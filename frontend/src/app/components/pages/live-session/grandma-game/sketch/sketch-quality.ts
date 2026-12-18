@@ -1,8 +1,10 @@
 /**
  * How finely the sketch is drawn, and the watchdog that makes it coarser when frames come
  * too slowly. Three tiers, as in the menu: on `auto` the game starts from what the machine
- * looks like and steps down by itself; it never steps back up during a ride (a picture that
- * keeps changing sharpness is worse than a slightly soft one).
+ * looks like and steps down by itself. Once frames have come on time for a while it tries
+ * the finer picture again (`ClimbBack`): a machine that was busy for a moment (another tab,
+ * a download) used to stay blurred for the rest of the ride. A try that fails makes the next
+ * one wait twice as long: a picture that keeps changing sharpness is worse than a soft one.
  */
 export type QualityLevel = 'low' | 'medium' | 'high';
 export type QualityPreference = QualityLevel | 'auto';
@@ -70,6 +72,12 @@ export function lowerQuality(level: QualityLevel): QualityLevel | null {
   return level === 'high' ? 'medium' : level === 'medium' ? 'low' : null;
 }
 
+/** The tier above `level`, no higher than `ceiling`; null when there is none. */
+export function higherQuality(level: QualityLevel, ceiling: QualityLevel): QualityLevel | null {
+  const next = TIERS[TIERS.indexOf(level) + 1];
+  return next && TIERS.indexOf(next) <= TIERS.indexOf(ceiling) ? next : null;
+}
+
 const TIERS: readonly QualityLevel[] = ['low', 'medium', 'high'];
 
 /** The lower of two tiers (`b` may be missing). */
@@ -87,6 +95,8 @@ const STRIKES = 3;
 const FAR_BEHIND = 2.2;
 /** After a change, frames are not judged for a while: baking the drawings again is slow. */
 const SETTLE_MS = 2500;
+/** A window whose frames took no more than this much longer than asked came on time. */
+const ON_TIME = 1.12;
 
 /** Watches frame times and says when the picture should be made coarser. */
 export class FrameWatch {
@@ -96,19 +106,25 @@ export class FrameWatch {
   private settle = SETTLE_MS;
   /** The last step down was asked by a machine far behind: one step will not be enough. */
   farBehind = false;
+  /** Mean frame time of the last window judged, ms. */
+  mean = 0;
+  /** For how long frames have come on time, window after window, ms (see `ClimbBack`). */
+  onTimeMs = 0;
 
   reset(): void {
     this.frames = 0;
     this.total = 0;
     this.strikes = 0;
     this.settle = SETTLE_MS;
+    this.onTimeMs = 0;
   }
 
   /**
    * Call once per drawn frame with the time since the previous one (ms) and the rate asked
-   * for. True when the device cannot keep up: lower the quality.
+   * for. True when the device cannot keep up: lower the quality. `paceMs`: frames cannot come
+   * sooner than this, whatever is drawn (a 30 Hz screen, a phone saving its battery).
    */
-  sample(frameMs: number, targetFps: number): boolean {
+  sample(frameMs: number, targetFps: number, paceMs = 0): boolean {
     // A gap (tab in the background, a pause) says nothing about the machine.
     if (!(frameMs > 0 && frameMs < 1000)) return false;
     if (this.settle > 0) {
@@ -118,10 +134,12 @@ export class FrameWatch {
     this.total += frameMs;
     this.frames++;
     if (this.total < WINDOW_MS) return false;
-    const mean = this.total / this.frames;
+    const mean = (this.mean = this.total / this.frames);
+    const span = this.total;
     this.frames = 0;
     this.total = 0;
-    const late = mean / (1000 / targetFps);
+    const late = mean / Math.max(1000 / targetFps, paceMs);
+    this.onTimeMs = late <= ON_TIME ? this.onTimeMs + span : 0;
     this.farBehind = late > FAR_BEHIND;
     this.strikes = late > SLOW ? this.strikes + (this.farBehind ? 2 : 1) : 0;
     if (this.strikes < STRIKES) return false;
@@ -130,6 +148,100 @@ export class FrameWatch {
   }
 }
 
+/** A coarser picture must bring frames this much sooner, or it was not the picture. */
+const GAIN = 0.9;
+/** This many steps down without that gain: the screen sets the pace, not the machine. */
+const PROBES = 2;
+
+export interface PictureSize {
+  quality: QualityLevel;
+  /** Share of the tier's pixels drawn, a side. */
+  shrink: number;
+}
+
+/**
+ * Tells a slow machine from a slow screen. Frames that come late usually mean the machine
+ * cannot keep up, and a coarser picture helps. But a 30 Hz screen, or a phone saving its
+ * battery, hands frames out at its own pace whatever is drawn: when steps down bring them
+ * no sooner, the picture should go back to what it was.
+ */
+export class PaceProbe {
+  private from: (PictureSize & { mean: number; misses: number }) | null = null;
+
+  /**
+   * Call when frames were judged slow, with their mean time (ms) and the picture drawn.
+   * Null: make it coarser. Otherwise the picture to go back to: coarser ones were no faster.
+   */
+  judge(mean: number, now: PictureSize): PictureSize | null {
+    const from = this.from;
+    if (!from || mean < from.mean * GAIN) {
+      this.from = { ...now, mean, misses: 0 };
+      return null;
+    }
+    if (++from.misses < PROBES) return null;
+    this.from = null;
+    return { quality: from.quality, shrink: from.shrink };
+  }
+
+  reset(): void {
+    this.from = null;
+  }
+}
+
 /** On the lowest tier a struggling machine draws fewer pixels, down to this share a side. */
 export const MIN_SHRINK = 0.5;
 export const SHRINK_STEP = 0.8;
+
+/** Frames have to come on time for this long before a finer picture is tried, ms. */
+const CLIMB_AFTER_MS = 10_000;
+/** A try that had to be undone within this long failed: the machine is not up to it, ms. */
+const TRIAL_MS = 25_000;
+/** After a failed try the next one waits this many times longer, up to `CLIMB_AFTER_MOST_MS`. */
+const BACK_OFF = 2;
+const CLIMB_AFTER_MOST_MS = 320_000;
+
+/**
+ * Decides when the picture, made coarser because frames came late, may be made finer again:
+ * after frames have come on time for a while, one step at a time, up to the picture the ride
+ * started with. With hysteresis: a step up that has to be undone soon after doubles the wait
+ * before the next try, so a machine that really is too slow is asked again less and less
+ * often (after 10 s, 20 s, 40 s... then every five minutes) instead of flickering between two
+ * pictures. Pure: times are passed in.
+ */
+export class ClimbBack {
+  private wait = CLIMB_AFTER_MS;
+  private triedAt = Number.NEGATIVE_INFINITY;
+
+  /**
+   * The picture to try next when frames have come on time for `onTimeMs`, or null: not yet,
+   * or `now` is already the finest allowed (`ceiling` at full size).
+   */
+  next(onTimeMs: number, now: PictureSize, ceiling: QualityLevel): PictureSize | null {
+    if (onTimeMs < this.wait) return null;
+    // Two steps of shrinking are undone at once: each alone is hard to tell from the other.
+    if (now.shrink < 1) {
+      const shrink = now.shrink / (SHRINK_STEP * SHRINK_STEP);
+      return { quality: now.quality, shrink: shrink > 0.95 ? 1 : shrink };
+    }
+    const quality = higherQuality(now.quality, ceiling);
+    return quality && { quality, shrink: 1 };
+  }
+
+  /** A finer picture is on screen from `at` (ms). */
+  tried(at: number): void {
+    this.triedAt = at;
+  }
+
+  /** Frames came late at `at` (ms) and the picture is made coarser. */
+  failed(at: number): void {
+    if (at - this.triedAt <= TRIAL_MS)
+      this.wait = Math.min(CLIMB_AFTER_MOST_MS, this.wait * BACK_OFF);
+    this.triedAt = Number.NEGATIVE_INFINITY;
+  }
+
+  /** A tier picked by hand, another ride: start afresh. */
+  reset(): void {
+    this.wait = CLIMB_AFTER_MS;
+    this.triedAt = Number.NEGATIVE_INFINITY;
+  }
+}

@@ -165,6 +165,10 @@ export const UI_ICON_SHAPES = {
     tint: [circle(10.5, 10.5, 6.5)],
     stroke: [circle(10.5, 10.5, 6.5), 'm21 21-5.5-5.5', 'M10.5 7.5v6', 'M7.5 10.5h6'],
   },
+  'zoom-out': {
+    tint: [circle(10.5, 10.5, 6.5)],
+    stroke: [circle(10.5, 10.5, 6.5), 'm21 21-5.5-5.5', 'M7.5 10.5h6'],
+  },
   filter: { tint: [FUNNEL], stroke: [FUNNEL] },
   edit: { tint: [PENCIL], stroke: [PENCIL, 'm13.5 6.5 3 3', 'M12.5 20h8'] },
   'edit-box': {

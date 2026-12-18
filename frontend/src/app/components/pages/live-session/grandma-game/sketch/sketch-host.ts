@@ -55,9 +55,9 @@ export function startSketch(
     worker.addEventListener('message', (event: MessageEvent<SketchReply>) => onReply(event.data));
     const offscreen = canvas.transferControlToOffscreen();
     const init: SketchMessage = {
+      ...options,
       type: 'init',
       canvas: offscreen,
-      ...options,
       fonts: fontSources('Inter'),
     };
     worker.postMessage(init, [offscreen]);
@@ -70,8 +70,14 @@ export function startSketch(
     },
     send: (msg) => {
       if (msg.type !== 'capture') latest.set(msg.type, msg);
-      if (msg.type === 'resize') Object.assign(options, msg);
+      // What an engine started later (the fallback) must start from.
+      if (msg.type === 'resize') {
+        options.width = msg.width;
+        options.height = msg.height;
+        options.dpr = msg.dpr;
+      }
       if (msg.type === 'settings') options.settings = msg.settings;
+      if (msg.type === 'motion') options.reducedMotion = msg.reduced;
       if (fallback) fallback.send(msg);
       else worker?.postMessage(msg);
     },
@@ -89,7 +95,7 @@ function onPage(
   onReply: (msg: SketchReply) => void,
 ): SketchHost {
   const engine = new SketchEngine((msg) => onReply(msg));
-  engine.handle({ type: 'init', canvas, ...options, fonts: [] });
+  engine.handle({ ...options, type: 'init', canvas, fonts: [] });
   return {
     threaded: false,
     send: (msg) => engine.handle(msg),

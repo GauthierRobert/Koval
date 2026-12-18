@@ -9,57 +9,78 @@
  * The SVG files are imported as text (the `.svg` loader in angular.json): an import
  * attribute would not do, the worker bundle does not understand it.
  */
+import acacia from './art/acacia.svg';
 import bakery from './art/bakery.svg';
-import ball from './art/ball.svg';
-import banana from './art/banana.svg';
-import bench from './art/bench.svg';
 import bale from './art/bale.svg';
+import ball from './art/ball.svg';
 import balloon from './art/balloon.svg';
+import bamboo from './art/bamboo.svg';
+import banana from './art/banana.svg';
+import baobab from './art/baobab.svg';
+import bench from './art/bench.svg';
 import boat from './art/boat.svg';
 import bush from './art/bush.svg';
 import cactus from './art/cactus.svg';
+import camel from './art/camel.svg';
 import camper from './art/camper.svg';
 import cart from './art/cart.svg';
 import castle from './art/castle.svg';
 import cat from './art/cat.svg';
 import chalet from './art/chalet.svg';
+import charred from './art/charred.svg';
+import cherry from './art/cherry.svg';
 import church from './art/church.svg';
 import cloud from './art/cloud.svg';
 import coral from './art/coral.svg';
 import coralarch from './art/coralarch.svg';
 import cottage from './art/cottage.svg';
 import cow from './art/cow.svg';
+import crater from './art/crater.svg';
 import cumulus from './art/cumulus.svg';
 import cypress from './art/cypress.svg';
+import earth from './art/earth.svg';
+import elephant from './art/elephant.svg';
 import fan from './art/fan.svg';
 import fedora from './art/fedora.svg';
 import fern from './art/fern.svg';
 import fin from './art/fin.svg';
+import fish from './art/fish.svg';
 import flag from './art/flag.svg';
 import floatisle from './art/floatisle.svg';
 import flowers from './art/flowers.svg';
+import fumarole from './art/fumarole.svg';
+import giraffe from './art/giraffe.svg';
+import headframe from './art/headframe.svg';
+import highlandcow from './art/highlandcow.svg';
 import hobbithole from './art/hobbithole.svg';
 import house from './art/house.svg';
+import hut from './art/hut.svg';
 import icearch from './art/icearch.svg';
 import iceberg from './art/iceberg.svg';
 import igloo from './art/igloo.svg';
 import jellyfish from './art/jellyfish.svg';
 import kapok from './art/kapok.svg';
 import kelp from './art/kelp.svg';
+import lantern from './art/lantern.svg';
+import lavarock from './art/lavarock.svg';
 import lighthouse from './art/lighthouse.svg';
 import mailbox from './art/mailbox.svg';
 import marmot from './art/marmot.svg';
 import milestone from './art/milestone.svg';
 import monolith from './art/monolith.svg';
 import oak from './art/oak.svg';
+import pagoda from './art/pagoda.svg';
 import palm from './art/palm.svg';
 import peak from './art/peak.svg';
 import penguin from './art/penguin.svg';
 import pine from './art/pine.svg';
 import pole from './art/pole.svg';
 import poplar from './art/poplar.svg';
+import pyramid from './art/pyramid.svg';
 import rainbow from './art/rainbow.svg';
 import rock from './art/rock.svg';
+import rocket from './art/rocket.svg';
+import rover from './art/rover.svg';
 import ruin from './art/ruin.svg';
 import serac from './art/serac.svg';
 import sheep from './art/sheep.svg';
@@ -68,72 +89,99 @@ import shoes from './art/shoes.svg';
 import skilift from './art/skilift.svg';
 import skycastle from './art/skycastle.svg';
 import snowman from './art/snowman.svg';
+import stones from './art/stones.svg';
 import sun from './art/sun.svg';
+import sunbare from './art/sunbare.svg';
+import tent from './art/tent.svg';
+import terril from './art/terril.svg';
+import torii from './art/torii.svg';
 import tractor from './art/tractor.svg';
 import tree from './art/tree.svg';
 import tulips from './art/tulips.svg';
 import umbrella from './art/umbrella.svg';
 import villa from './art/villa.svg';
 import vines from './art/vines.svg';
+import volcano from './art/volcano.svg';
 import windmill from './art/windmill.svg';
 import { Art, paintArt, parseArt } from './sketch-art';
 import { Atlas, Slot } from './sketch-atlas';
-import { Ctx, INK, Pen, Surface } from './sketch-ink';
+import { Ctx, INK, Pen } from './sketch-ink';
 import type { Light } from './sketch-looks';
 
 /** Every drawing of the sketch, by name: one SVG file each (see art/README.md). */
 export const ART_FILES = {
+  acacia,
   bakery,
   bale,
   ball,
-  banana,
-  bench,
   balloon,
+  bamboo,
+  banana,
+  baobab,
+  bench,
   boat,
   bush,
   cactus,
+  camel,
   camper,
   cart,
   castle,
   cat,
   chalet,
+  charred,
+  cherry,
   church,
   cloud,
   coral,
   coralarch,
   cottage,
   cow,
+  crater,
   cumulus,
   cypress,
+  earth,
+  elephant,
   fan,
   fedora,
   fern,
   fin,
+  fish,
   flag,
   floatisle,
   flowers,
+  fumarole,
+  giraffe,
+  headframe,
+  highlandcow,
   hobbithole,
   house,
+  hut,
   icearch,
   iceberg,
   igloo,
   jellyfish,
   kapok,
   kelp,
+  lantern,
+  lavarock,
   lighthouse,
   mailbox,
   marmot,
   milestone,
   monolith,
   oak,
+  pagoda,
   palm,
   peak,
   penguin,
   pine,
   pole,
   poplar,
+  pyramid,
   rainbow,
   rock,
+  rocket,
+  rover,
   ruin,
   serac,
   sheep,
@@ -142,13 +190,19 @@ export const ART_FILES = {
   skilift,
   skycastle,
   snowman,
+  stones,
   sun,
+  sunbare,
+  tent,
+  terril,
+  torii,
   tractor,
   tree,
   tulips,
   umbrella,
   villa,
   vines,
+  volcano,
   windmill,
 };
 
@@ -170,8 +224,25 @@ const STEP = Math.SQRT2;
  */
 const LEVELS = 13;
 const MIN_LEVELS = 7;
-/** Baking time allowed in one frame before stand-ins are used, ms. */
-const BAKE_BUDGET_MS = 3;
+/**
+ * The most of the sheet one drawing may take. A level's size is a height; a wide drawing (a
+ * summit, a tree with a broad crown) at the tallest level would take a sixth of the sheet on
+ * its own, and the level below it half as much again: such drawings stop a level or two
+ * earlier and are enlarged from there.
+ */
+const MAX_SHEET_SHARE = 0.06;
+/**
+ * The tallest level worth baking, as a share of the screen's height: a drawing taller than
+ * the screen is leaving the picture (the renderer fades it), and a sheet sized for a small
+ * screen has no room for drawings made for a large one.
+ */
+const TALLEST_OF_SCREEN = 0.75;
+/**
+ * Drawings asked for in one frame, as a share of the sheet's area, past which no more are
+ * taken: they are all inked when the next frame begins, and that frame must not be late. A
+ * large one always gets in (it is the first past the mark); small ones come by the dozen.
+ */
+const BAKE_BUDGET_SHARE = 0.012;
 /** Share of the way to the smaller level past which that level is laid over the drawing. */
 const BLEND_FROM = 0.55;
 /** A copy is on average this much smaller than its level: lines are baked that much bolder. */
@@ -199,18 +270,46 @@ export const POLE_ARM = {
   y: Number(ART.pole.attrs['data-arm-y'] ?? -90),
 };
 
+/** A sharpness (device px per CSS px) as it is written in a drawing's name on the sheet. */
+export function resolutionTag(dpr: number): string {
+  return String(Math.round(dpr * 1000));
+}
+
 export class SpriteCache {
-  private spentMs = 0;
   private levels = LEVELS;
+  /** The tallest level this screen needs (see `TALLEST_OF_SCREEN`). */
+  private ceiling = LEVELS - 1;
   private light: Light | null = null;
+  /** The tallest level each kind is baked at (see `MAX_SHEET_SHARE`), on a sheet this wide. */
+  private readonly tops = new Map<SpriteKind, number>();
+  private topsSide = 0;
+  private res: string;
+  /**
+   * The sharpness before the last change, and how many levels up a drawing of the same size
+   * in pixels was then: its drawings stand in until those of the new one are inked.
+   */
+  private before: { res: string; shift: number } | null = null;
 
   constructor(
     private readonly atlas: Atlas,
-    private readonly dpr: number,
-  ) {}
+    private dpr: number,
+  ) {
+    this.res = resolutionTag(dpr);
+  }
 
-  get sheet(): Surface {
-    return this.atlas.canvas;
+  /**
+   * Another sharpness: drawings are inked for it from now on, as they are asked for; those
+   * on the sheet stand in meanwhile. True when it changed.
+   */
+  setResolution(dpr: number): boolean {
+    const res = resolutionTag(dpr);
+    if (res === this.res) return false;
+    this.before = { res: this.res, shift: Math.round(Math.log(dpr / this.dpr) / Math.log(STEP)) };
+    this.dpr = dpr;
+    this.res = res;
+    this.tops.clear();
+    this.levels = LEVELS;
+    return true;
   }
 
   /** The light drawings are baked in (the renderer wipes the sheet when it changes). */
@@ -218,15 +317,29 @@ export class SpriteCache {
     this.light = light;
   }
 
-  /** Call once per frame: the baking allowance starts again. */
+  /** Call once per frame: the drawings asked for during the last one are inked. */
   beginFrame(): void {
     this.atlas.beginFrame();
-    this.spentMs = 0;
+  }
+
+  /** The height drawings are made for, CSS px. */
+  setScreen(height: number): void {
+    const level = Math.ceil(Math.log((height * TALLEST_OF_SCREEN) / BASE_PX) / Math.log(STEP));
+    this.ceiling = Math.min(LEVELS - 1, Math.max(MIN_LEVELS - 1, level));
+  }
+
+  /** How many size levels drawings are baked at. */
+  get detail(): number {
+    return this.levels;
+  }
+
+  set detail(levels: number) {
+    this.levels = Math.max(MIN_LEVELS, Math.min(LEVELS, levels));
   }
 
   /** Drop the tallest size level: near drawings are enlarged from the one below. */
   coarser(): void {
-    this.levels = Math.max(MIN_LEVELS, this.levels - 1);
+    this.levels = Math.max(MIN_LEVELS, Math.min(this.levels, this.ceiling + 1) - 1);
   }
 
   /**
@@ -236,29 +349,33 @@ export class SpriteCache {
    * baked for that level, so passing from one level to the next would change the drawing at
    * once: near the change the next level is laid over it, more and more, and the change
    * happens where the two look the same. The level a growing drawing needs next is baked
-   * ahead of time, so it is never missing when the drawing gets there.
+   * ahead of time, so it is never missing when the drawing gets there: a drawing asked for
+   * now is on the sheet from the next frame, and something already baked stands in for it.
    */
   get(kind: SpriteKind, px: number, variant: number, color = INK): Stamp | null {
     if (px < 4) return null;
     const exact = Math.log(px / BASE_PX) / Math.log(STEP);
-    const wanted = Math.min(this.levels - 1, Math.max(0, Math.ceil(exact)));
-    const key = (level: number) => `s|${kind}|${level}|${variant}|${color}`;
+    const top = Math.min(this.levels - 1, this.ceiling, this.topLevel(kind));
+    const wanted = Math.min(top, Math.max(0, Math.ceil(exact)));
+    const key = (level: number) => `s${this.res}|${kind}|${level}|${variant}|${color}`;
     let slot = this.atlas.get(key(wanted));
-    if (!slot && !this.canBake()) slot = this.standIn(kind, wanted, variant, color);
-    slot ??= this.bake(key(wanted), kind, wanted, variant, color) ?? undefined;
-    // The sheet is full until the next frame: whatever is already on it stands in.
-    slot ??= this.standIn(kind, wanted, variant, color);
+    if (!slot && this.canBake())
+      slot = this.bake(key(wanted), kind, wanted, variant, color) ?? undefined;
+    slot ??= this.standIn(this.res, kind, wanted, variant, color);
+    const before = this.before;
+    if (!slot && before)
+      slot = this.standIn(before.res, kind, wanted + before.shift, variant, color);
     if (!slot) return null;
     // Growing past half way to the next level: bake it now, while there is time.
     const next = wanted + 1;
-    if (exact > wanted - 0.5 && next < this.levels && !this.atlas.get(key(next)) && this.canBake())
+    if (exact > wanted - 0.5 && next <= top && !this.atlas.get(key(next)) && this.canBake())
       this.bake(key(next), kind, next, variant, color);
     const [l, t, r, b] = ART[kind].box;
     const k = px / 100;
     const st: Stamp = { slot, x: l * k, y: t * k, w: (r - l) * k, h: (b - t) * k };
     // Close to the smaller level: lay it over, fully at the change.
     const toSmaller = wanted - exact;
-    if (wanted > 0 && wanted <= this.levels - 1 && toSmaller > BLEND_FROM) {
+    if (wanted > 0 && toSmaller > BLEND_FROM) {
       const under = this.atlas.get(key(wanted - 1));
       if (under && under !== slot) {
         st.over = under;
@@ -271,14 +388,37 @@ export class SpriteCache {
   /** Copies a stamp with its foot at (x, y). */
   stamp(ctx: Ctx, st: Stamp, x: number, y: number): void {
     const s = st.slot;
-    const sheet = this.atlas.canvas;
-    ctx.drawImage(sheet, s.x, s.y, s.w, s.h, x + st.x, y + st.y, st.w, st.h);
+    ctx.drawImage(s.sheet, s.x, s.y, s.w, s.h, x + st.x, y + st.y, st.w, st.h);
     if (!st.over || !st.overAlpha) return;
     const o = st.over;
     const alpha = ctx.globalAlpha;
     ctx.globalAlpha = alpha * st.overAlpha;
-    ctx.drawImage(sheet, o.x, o.y, o.w, o.h, x + st.x, y + st.y, st.w, st.h);
+    ctx.drawImage(o.sheet, o.x, o.y, o.w, o.h, x + st.x, y + st.y, st.w, st.h);
     ctx.globalAlpha = alpha;
+  }
+
+  /** The largest size `kind` is inked at, CSS px tall: drawn larger, it is enlarged from that. */
+  sharpest(kind: SpriteKind): number {
+    return BASE_PX * STEP ** Math.min(this.levels - 1, this.ceiling, this.topLevel(kind));
+  }
+
+  /** The tallest level `kind` is baked at: the last one that leaves the sheet to the others. */
+  private topLevel(kind: SpriteKind): number {
+    if (this.topsSide !== this.atlas.side) {
+      this.tops.clear();
+      this.topsSide = this.atlas.side;
+    }
+    let top = this.tops.get(kind);
+    if (top === undefined) {
+      const [l, t, r, b] = ART[kind].box;
+      const room = this.atlas.side * this.atlas.side * MAX_SHEET_SHARE;
+      const fits = this.atlas.largest / Math.max(r - l, b - t);
+      const px = (100 / this.dpr) * Math.min(fits, Math.sqrt(room / ((r - l) * (b - t))));
+      top = Math.floor(Math.log(px / BASE_PX) / Math.log(STEP));
+      top = Math.min(LEVELS - 1, Math.max(MIN_LEVELS - 1, top));
+      this.tops.set(kind, top);
+    }
+    return top;
   }
 
   /**
@@ -286,11 +426,12 @@ export class SpriteCache {
    * the same size in another boil variant (the eye cannot tell), then a larger size (shrunk,
    * it stays sharp), then one level smaller; only then any size, rather than nothing.
    */
-  private standIn(kind: SpriteKind, level: number, variant: number, color: string) {
+  private standIn(res: string, kind: SpriteKind, level: number, variant: number, color: string) {
     const find = (l: number) => {
       if (l < 0 || l >= LEVELS) return undefined;
       for (let v = 0; v < BOIL_VARIANTS; v++) {
-        const slot = this.atlas.get(`s|${kind}|${l}|${(variant + v) % BOIL_VARIANTS}|${color}`);
+        const name = `s${res}|${kind}|${l}|${(variant + v) % BOIL_VARIANTS}|${color}`;
+        const slot = this.atlas.get(name);
         if (slot) return slot;
       }
       return undefined;
@@ -302,18 +443,19 @@ export class SpriteCache {
   }
 
   private canBake(): boolean {
-    return this.atlas.open && this.spentMs <= BAKE_BUDGET_MS;
+    const budget = this.atlas.side * this.atlas.side * BAKE_BUDGET_SHARE;
+    return this.atlas.eager || (this.atlas.open && this.atlas.waitingArea <= budget);
   }
 
+  /** Asks the sheet for a drawing: there from the next frame (at once while warming up). */
   private bake(key: string, kind: SpriteKind, level: number, variant: number, color: string) {
-    const started = performance.now();
     const px = BASE_PX * STEP ** level;
     const art = ART[kind];
     const [l, t, r, b] = art.box;
     const k = (px / 100) * this.dpr;
     const w = Math.max(1, Math.ceil((r - l) * k));
     const h = Math.max(1, Math.ceil((b - t) * k));
-    const slot = this.atlas.add(key, w, h, (ctx) => {
+    return this.atlas.add(key, w, h, (ctx) => {
       ctx.transform(k, 0, 0, k, -l * k, -t * k);
       // Ink width in px at this size, expressed in units: near drawings get bolder lines.
       const lwPx = Math.min(3, Math.max(0.8, px / MEAN_SHRINK / 42)) * MEAN_SHRINK;
@@ -323,8 +465,6 @@ export class SpriteCache {
       ctx.restore();
       tintBaked(ctx, this.light, kind, [l, t, r - l, b - t]);
     });
-    this.spentMs += performance.now() - started;
-    return slot;
   }
 }
 
@@ -339,7 +479,7 @@ export function tintBaked(
   kind: SpriteKind | 'rider',
   [x, y, w, h]: readonly number[],
 ): void {
-  if (!light || kind === 'sun') return;
+  if (!light || kind === 'sun' || kind === 'sunbare') return;
   const cloud = kind === 'cloud';
   const amount = cloud ? 0.55 : light.tintAmount * 0.75;
   if (amount <= 0.01) return;

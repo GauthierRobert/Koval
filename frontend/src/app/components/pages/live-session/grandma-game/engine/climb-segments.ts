@@ -2,6 +2,7 @@
  * The climbs of a route, found from its elevation, and the stopwatch that times you up each
  * of them against your best. Pure logic: no rendering, no storage.
  */
+import type { MonumentClimbId } from '../maps/world/monument-climbs';
 
 export interface ClimbTrack {
   readonly length: number;
@@ -16,6 +17,10 @@ export interface Climb {
   gain: number;
   /** Average gradient, as a fraction. */
   gradient: number;
+  /** A famous climb: its name, what its best time is kept under, its steepest gradient. */
+  name?: string;
+  id?: MonumentClimbId;
+  steepest?: number;
 }
 
 const STEP_M = 25;
@@ -72,10 +77,14 @@ export interface ClimbStatus {
   /** Metres to the top. */
   toTop: number;
   gain: number;
+  /** The climb's name, if it is a famous one. */
+  name?: string;
 }
 
 /** The timer starts when the foot of a climb is crossed within this distance. */
 const START_WINDOW_M = 60;
+/** Seconds to gain on the best time for a record. */
+const RECORD_BY_S = 1;
 
 export class ClimbTimer {
   private current = -1;
@@ -94,6 +103,19 @@ export class ClimbTimer {
   add(climb: Climb, best: number | null): void {
     this.climbs.push(climb);
     this.best.push(best);
+  }
+
+  /** The climb being timed and when it began (null: none), to come back to after a reload. */
+  get running(): { index: number; startedAt: number } | null {
+    return this.current < 0 ? null : { index: this.current, startedAt: this.startedAt };
+  }
+
+  /** Times that climb again, if the rider at `lapDistance` is still on it. */
+  resume(running: { index: number; startedAt: number } | null, lapDistance: number): void {
+    const climb = running ? this.climbs[running.index] : undefined;
+    if (!running || !climb || lapDistance < climb.start || lapDistance >= climb.end) return;
+    this.current = running.index;
+    this.startedAt = running.startedAt;
   }
 
   /**
@@ -121,7 +143,8 @@ export class ClimbTimer {
     this.current = -1;
     const seconds = rideSeconds - this.startedAt;
     const previousBest = this.best[index];
-    const record = previousBest === null || seconds < previousBest;
+    // A record is a second gained at least: a tie is not "0:00 faster".
+    const record = previousBest === null || seconds <= previousBest - RECORD_BY_S;
     if (record) this.best[index] = Math.round(seconds * 10) / 10;
     return { index, seconds, previousBest, record };
   }
@@ -135,6 +158,7 @@ export class ClimbTimer {
       best: this.best[this.current],
       toTop: Math.max(0, climb.end - lapDistance),
       gain: climb.gain,
+      name: climb.name,
     };
   }
 }

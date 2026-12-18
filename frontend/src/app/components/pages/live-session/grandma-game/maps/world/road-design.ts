@@ -5,8 +5,9 @@
  * points): only `roadTrack`, which densifies a road into a 5 m track, costs anything, and it
  * runs for the roads a ride takes, never for the whole world.
  */
-import { ElevationKey, PlanPoint, RouteTrack } from '../../engine/route-track';
+import { ElevationKey, PlanPoint, RouteTrack, SURVEYED } from '../../engine/route-track';
 import { SeededRandom, seedFrom } from '../../engine/seeded-random';
+import { climbFigures, MonumentClimb, monumentClimb, MonumentClimbId } from './monument-climbs';
 import { REGIONS } from './world-regions';
 import { RoadStyle, WorldNode, WorldRoad } from './world-types';
 import { WORLD_INDEX, WorldIndex } from './world-map';
@@ -18,6 +19,8 @@ export interface RoadDesign {
   cobbles: [number, number][];
   /** The design's approximate length, metres. */
   length: number;
+  /** The famous climb the road ends with, as shares of the road: the top is at its end. */
+  climb?: { id: MonumentClimbId; from: number; to: number };
 }
 
 /** Straight-ish ends: a road leaves a junction before it starts bending. */
@@ -25,6 +28,11 @@ const CALM_ENDS_M = 260;
 /** A climb is laid out for this share of the steepest gradient: hills come on top. */
 const CLIMB_SHARE = 0.72;
 const HAIRPIN_LEG_M = 1000;
+/** A famous climb is reached by at least this much ordinary road. */
+const APPROACH_M = 300;
+/** How far a climb gets, as the crow flies, per metre of road: straight up, or in hairpins. */
+const STRAIGHT_CLIMB = 0.97;
+const HAIRPIN_CLIMB = 0.7;
 
 export function styleOf(a: WorldNode, b: WorldNode): RoadStyle {
   const s = REGIONS[a.region].road;
@@ -45,6 +53,7 @@ export function designRoad(road: WorldRoad, index: WorldIndex = WORLD_INDEX): Ro
   const b = index.node(road.to)!;
   const style = styleOf(a, b);
   const rng = new SeededRandom(seedFrom(road.id));
+  if (road.climb) return designClimbRoad(road, road.climb, a, b, style, rng);
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const D = Math.hypot(dx, dy);
@@ -66,16 +75,65 @@ export function designRoad(road: WorldRoad, index: WorldIndex = WORLD_INDEX): Ro
   return { plan, elevation, cobbles, length };
 }
 
+/**
+ * A road that ends with a famous climb: ordinary road from `a` to the foot, then the climb
+ * as it is on the map (straight at the hill or in its hairpins) and as it is surveyed, its
+ * gradients and cobbles to the metre, up to the top at `b`.
+ */
+function designClimbRoad(
+  road: WorldRoad,
+  id: MonumentClimbId,
+  a: WorldNode,
+  b: WorldNode,
+  style: RoadStyle,
+  rng: SeededRandom,
+): RoadDesign {
+  const climb: MonumentClimb = monumentClimb(id);
+  const figures = climbFigures(climb);
+  const D = Math.hypot(b.x - a.x, b.y - a.y);
+  const ux = (b.x - a.x) / D;
+  const uy = (b.y - a.y) / D;
+  const reach = Math.min(
+    figures.length * (climb.hairpins ? HAIRPIN_CLIMB : STRAIGHT_CLIMB),
+    D - APPROACH_M,
+  );
+  const foot = { x: a.x + ux * (D - reach), y: a.y + uy * (D - reach) };
+  const approach = meander(a, ux, uy, D - reach, style, road.bends ?? 1, rng);
+  const ascent = climb.hairpins
+    ? switchbacks(foot, ux, uy, reach, figures.length, rng, climb.hairpins + 1)
+    : meander(foot, ux, uy, reach, { ...style, bends: style.bends * 0.3 }, 1, rng);
+  const plan = [...approach, ...ascent.slice(1)];
+  const length = RouteTrack.lengthOf(plan);
+  // The climb is measured back from the top: whatever the bends add goes to the approach.
+  const before = length - figures.length;
+  const footZ = b.z - figures.gain;
+  const elevation = profile(a.z, footZ, before, style, road.relief ?? style.relief, rng).map(
+    ([f, z]): ElevationKey => [(f * before) / length, z],
+  );
+  let at = before;
+  let z = footZ;
+  for (const [metres, percent] of climb.profile) {
+    at += metres;
+    z += (metres * percent) / 100;
+    elevation.push([at / length, z]);
+  }
+  const cobbles: [number, number][] = climb.cobbles
+    ? [[(before + climb.cobbles[0]) / length, (before + climb.cobbles[1]) / length]]
+    : [];
+  return { plan, elevation, cobbles, length, climb: { id, from: before / length, to: 1 } };
+}
+
 /** A climb in zigzags: legs across the slope, joined by hairpins. */
 function switchbacks(
-  a: WorldNode,
+  a: { x: number; y: number },
   ux: number,
   uy: number,
   D: number,
   wanted: number,
   rng: SeededRandom,
+  legs = 0,
 ): PlanPoint[] {
-  const n = Math.max(2, Math.round(wanted / HAIRPIN_LEG_M));
+  const n = legs || Math.max(2, Math.round(wanted / HAIRPIN_LEG_M));
   const advance = D / n;
   const width = Math.sqrt(Math.max(0, (wanted / n) ** 2 - advance ** 2));
   const plan: PlanPoint[] = [[a.x, a.y]];
@@ -91,7 +149,7 @@ function switchbacks(
 
 /** A country road: bends of the region's size, calm near both junctions. */
 function meander(
-  a: WorldNode,
+  a: { x: number; y: number },
   ux: number,
   uy: number,
   D: number,
@@ -196,13 +254,29 @@ export function roadTrack(road: WorldRoad, index: WorldIndex = WORLD_INDEX): Rou
     return cached;
   }
   const design = index === WORLD_INDEX ? designOf(road) : designRoad(road, index);
-  const track = RouteTrack.fromPlan(design.plan, design.elevation, false);
-  // Smoothing moves the ends a little: put them back on the places, where the next road starts.
+  const track = design.climb
+    ? RouteTrack.fromPlan(design.plan, design.elevation, false, SURVEYED)
+    : RouteTrack.fromPlan(design.plan, design.elevation, false);
+  // Smoothing moves the ends a little: put them back on the places, where the next road
+  // starts, and the foot of a famous climb back at its height, so it climbs what it climbs.
   const zs = track.zs;
   const last = zs.length - 1;
-  const z0 = index.node(road.from)!.z - zs[0];
-  const z1 = index.node(road.to)!.z - zs[last];
-  for (let i = 0; i <= last; i++) zs[i] += z0 + (z1 - z0) * (i / last);
+  const top = index.node(road.to)!.z;
+  const pins: [at: number, z: number][] = [
+    [0, index.node(road.from)!.z],
+    [last, top],
+  ];
+  if (design.climb) {
+    const gain = climbFigures(monumentClimb(design.climb.id)).gain;
+    pins.splice(1, 0, [Math.round(design.climb.from * last), top - gain]);
+  }
+  const offsets = pins.map(([at, z]) => z - zs[at]);
+  for (let p = 1; p < pins.length; p++) {
+    const [i0, i1] = [pins[p - 1][0], pins[p][0]];
+    // Each pin is moved once, by the stretch that ends at it (the first by the one it starts).
+    for (let i = p === 1 ? i0 : i0 + 1; i <= i1; i++)
+      zs[i] += offsets[p - 1] + (offsets[p] - offsets[p - 1]) * ((i - i0) / (i1 - i0));
+  }
   tracks.set(road.id, track);
   if (tracks.size > TRACKS_KEPT) tracks.delete(tracks.keys().next().value!);
   return track;

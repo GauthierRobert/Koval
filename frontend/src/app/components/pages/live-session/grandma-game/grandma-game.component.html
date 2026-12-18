@@ -1,97 +1,93 @@
 <div class="game-viewport">
-  @switch (phase()) {
-    @case ('loading') {
-      <app-loading-screen [region]="region" [tip]="tip()" />
+  @if (phase() === 'loading') {
+    <app-loading-screen [region]="region" [tip]="tip()" />
+  } @else {
+    @let snapshot = hud();
+    @let mini = markers.miniMap();
+    @let prefs = settings.prefs;
+    <div
+      #stage
+      class="stage"
+      [class.hidden]="!view.shown"
+      [attr.data-ambiance]="settings.ambiance"
+    ></div>
+    @if (view.loading !== null) {
+      <app-loading-screen
+        class="loading-over"
+        [region]="region"
+        [tip]="tip()"
+        [progress]="view.loading"
+      />
     }
-    @case ('racing') {
-      @let snapshot = hud();
-      @let mini = markers.miniMap();
-      @let prefs = settings.prefs;
-      <div
-        #stage
-        class="stage"
-        [class.hidden]="!view.shown"
-        [attr.data-ambiance]="settings.ambiance"
-      ></div>
-      @if (view.loading !== null) {
-        <app-loading-screen
-          class="loading-over"
-          [region]="region"
-          [tip]="tip()"
-          [progress]="view.loading"
-        />
-      }
-      @if (flash()) {
-        <div class="photo-flash" aria-hidden="true"></div>
-      }
-
-      @if (!view.shown && mini && snapshot) {
-        <app-map-mode
-          [geometry]="mini"
-          [markers]="markers"
-          [gap]="-snapshot.lead"
-          [quoteKey]="narrator.quoteKey"
-          (retryScene)="retryScene()"
-        />
-      }
-
-      @if (snapshot) {
-        <app-game-hud
-          [hud]="snapshot"
-          [currentPower]="currentPower"
-          [targetPower]="targetPower"
-          [cadence]="cadence"
-          [heartRate]="heartRate"
-          [toast]="narrator.toast"
-          [ghostShown]="view.shown"
-          [paused]="paused && started"
-          [stage]="workoutStage"
-          [minimal]="prefs.hud === 'minimal'"
-        />
-        @if (junction(); as j) {
-          <app-junction-card
-            [class.hidden]="prefs.hud === 'minimal' && j.byUser"
-            [view]="j"
-            [shortcuts]="active && started"
-            (choose)="chooseRoad($event)"
-          />
-        }
-        <!-- Her words are drawn in the picture; this says them to screen readers. -->
-        <p class="spoken" aria-live="polite">
-          {{ narrator.quoteKey ? (narrator.quoteKey | translate) : '' }}
-        </p>
-        <app-ride-side-stack
-          class="side-stack"
-          [class.hidden]="prefs.hud === 'minimal'"
-          [class.below-ghost]="snapshot.ghost && view.shown"
-          [hud]="snapshot"
-          [markers]="markers"
-          [showMap]="view.shown"
-        />
-      }
-
-      <div #dock class="bottom-dock">
-        <div class="dock-main"><ng-content select="[gameDock]" /></div>
-        <app-game-menu
-          class="menu-dock"
-          [muted]="prefs.muted"
-          [quality]="prefs.quality"
-          [activeQuality]="view.activeQuality"
-          [frameRate]="prefs.frameRate"
-          [ambiance]="prefs.ambiance"
-          [hud]="prefs.hud"
-          [shortcuts]="active && started"
-          [showScene]="view.shown"
-          (toggleSound)="settings.toggleSound()"
-          (qualityChange)="settings.setQuality($event)"
-          (frameRateChange)="settings.setFrameRate($event)"
-          (ambianceChange)="settings.setAmbiance($event)"
-          (hudChange)="settings.setHud($event)"
-          (photo)="takePhoto()"
-        >
-          <ng-content select="[gameActions]" />
-        </app-game-menu>
-      </div>
+    @if (camera.flash()) {
+      <div class="photo-flash" aria-hidden="true"></div>
     }
+
+    @if (!view.shown && mini && snapshot) {
+      <app-map-mode
+        [geometry]="mini"
+        [markers]="markers"
+        [gap]="-snapshot.lead"
+        [quoteKey]="narrator.quoteKey"
+        (retryScene)="retryScene()"
+      />
+    }
+
+    @if (snapshot) {
+      <app-game-hud
+        [hud]="snapshot"
+        [currentPower]="currentPower"
+        [targetPower]="targetPower"
+        [cadence]="cadence"
+        [heartRate]="heartRate"
+        [toast]="narrator.toast"
+        [ghostShown]="view.shown"
+        [paused]="paused && started"
+        [stage]="workoutStage"
+        [minimal]="prefs.hud === 'minimal'"
+      />
+      @let junction = markers.junction();
+      <app-junction-card
+        [class.hidden]="prefs.hud === 'minimal' && !!junction?.byUser"
+        [view]="junction"
+        [shortcuts]="active && started"
+        (choose)="chooseRoad($event)"
+      />
+      <!-- Her words are drawn in the picture; this says them to screen readers. -->
+      <p class="spoken" aria-live="polite">
+        {{ narrator.quoteKey ? (narrator.quoteKey | translate) : '' }}
+      </p>
+      <app-ride-side-stack
+        class="side-stack"
+        [class.hidden]="prefs.hud === 'minimal'"
+        [class.below-ghost]="snapshot.ghost && view.shown"
+        [hud]="snapshot"
+        [markers]="markers"
+        [showMap]="view.shown"
+      />
+    }
+
+    <div #dock class="bottom-dock">
+      <div class="dock-main"><ng-content select="[gameDock]" /></div>
+      <app-game-menu
+        class="menu-dock"
+        [muted]="prefs.muted"
+        [quality]="prefs.quality"
+        [activeQuality]="view.activeQuality"
+        [frameRate]="prefs.frameRate"
+        [ambiance]="prefs.ambiance"
+        [hud]="prefs.hud"
+        [shortcuts]="active && started"
+        [showScene]="view.shown"
+        (toggleSound)="settings.toggleSound()"
+        (qualityChange)="settings.setQuality($event)"
+        (frameRateChange)="settings.setFrameRate($event)"
+        (ambianceChange)="settings.setAmbiance($event)"
+        (hudChange)="settings.setHud($event)"
+        (photo)="takePhoto()"
+      >
+        <ng-content select="[gameActions]" />
+      </app-game-menu>
+    </div>
   }
 </div>

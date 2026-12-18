@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   classifyDevice,
+  ClimbBack,
   FrameWatch,
+  PaceProbe,
   frameRateFor,
+  higherQuality,
   lowerQuality,
   lowestOf,
   pixelRatioFor,
@@ -51,6 +54,61 @@ describe('FrameWatch on a machine far behind', () => {
   });
 });
 
+describe('FrameWatch on a screen with a pace of its own', () => {
+  it('accepts the pace of a 30 Hz screen once it is known', () => {
+    expect(run(new FrameWatch(), 30, 30)).toBe(true);
+    const watch = new FrameWatch();
+    for (let t = 0; t < 30; t += 1 / 30) expect(watch.sample(1000 / 30, 60, 33.3)).toBe(false);
+  });
+
+  it('still finds a machine slower than that pace', () => {
+    const watch = new FrameWatch();
+    let asked = false;
+    for (let t = 0; t < 12; t += 1 / 12) asked ||= watch.sample(1000 / 12, 60, 33.3);
+    expect(asked).toBe(true);
+    expect(watch.mean).toBeCloseTo(1000 / 12, 0);
+  });
+});
+
+describe('PaceProbe', () => {
+  const high = { quality: 'high', shrink: 1 } as const;
+  const medium = { quality: 'medium', shrink: 1 } as const;
+  const low = { quality: 'low', shrink: 1 } as const;
+
+  it('keeps stepping down while coarser pictures come sooner', () => {
+    const probe = new PaceProbe();
+    expect(probe.judge(40, high)).toBeNull();
+    expect(probe.judge(30, medium)).toBeNull();
+    expect(probe.judge(24, low)).toBeNull();
+    expect(probe.judge(21, { quality: 'low', shrink: 0.85 })).toBeNull();
+  });
+
+  it('goes back to the first picture when two coarser ones were no faster', () => {
+    const probe = new PaceProbe();
+    expect(probe.judge(33.3, high)).toBeNull();
+    expect(probe.judge(33.4, medium)).toBeNull();
+    expect(probe.judge(33.2, low)).toEqual(high);
+    // Learnt: the next slow spell starts a new count.
+    expect(probe.judge(50, high)).toBeNull();
+  });
+
+  it('counts from the last step that helped', () => {
+    const probe = new PaceProbe();
+    expect(probe.judge(60, high)).toBeNull();
+    expect(probe.judge(34, medium)).toBeNull();
+    expect(probe.judge(33.5, low)).toBeNull();
+    expect(probe.judge(33.4, { quality: 'low', shrink: 0.85 })).toEqual(medium);
+  });
+
+  it('forgets what it saw when the tier is picked by hand', () => {
+    const probe = new PaceProbe();
+    probe.judge(33, high);
+    probe.judge(33, medium);
+    probe.reset();
+    expect(probe.judge(33, low)).toBeNull();
+  });
+});
+
 describe('quality tiers', () => {
   it('caps the pixels drawn on a big screen', () => {
     const ratio = pixelRatioFor(QUALITY.low, 2560, 1440, 2);
@@ -77,5 +135,75 @@ describe('quality tiers', () => {
     expect(frameRateFor('auto', true)).toBe(30);
     expect(frameRateFor('auto', false)).toBe(60);
     expect(frameRateFor(60, true)).toBe(60);
+  });
+});
+
+describe('ClimbBack', () => {
+  const low = { quality: 'low' as const, shrink: 1 };
+
+  it('counts how long frames have come on time, and starts again after a late spell', () => {
+    const watch = new FrameWatch();
+    run(watch, 60, 20);
+    expect(watch.onTimeMs).toBeGreaterThan(12_000);
+    // 50 frames a second where 60 were asked: not slow enough to step down, but not on time.
+    expect(run(watch, 50, 4)).toBe(false);
+    expect(watch.onTimeMs).toBe(0);
+  });
+
+  it('waits for ten seconds of frames on time, then tries one tier finer', () => {
+    const climb = new ClimbBack();
+    expect(climb.next(8000, low, 'high')).toBeNull();
+    expect(climb.next(10_000, low, 'high')).toEqual({ quality: 'medium', shrink: 1 });
+  });
+
+  it('gives a shrunk picture its pixels back before a finer tier', () => {
+    const climb = new ClimbBack();
+    expect(climb.next(10_000, { quality: 'low', shrink: 0.512 }, 'high')).toEqual({
+      quality: 'low',
+      shrink: expect.closeTo(0.8, 5),
+    });
+    expect(climb.next(10_000, { quality: 'low', shrink: 0.64 }, 'high')).toEqual(low);
+    expect(climb.next(10_000, { quality: 'low', shrink: 0.8 }, 'high')).toEqual(low);
+  });
+
+  it('never goes above the picture the ride started with', () => {
+    const climb = new ClimbBack();
+    expect(climb.next(60_000, { quality: 'medium', shrink: 1 }, 'medium')).toBeNull();
+    expect(climb.next(60_000, low, 'low')).toBeNull();
+    expect(higherQuality('low', 'high')).toBe('medium');
+    expect(higherQuality('medium', 'high')).toBe('high');
+    expect(higherQuality('high', 'high')).toBeNull();
+  });
+
+  it('waits twice as long after a try that had to be undone, up to five minutes', () => {
+    const climb = new ClimbBack();
+    climb.tried(100_000);
+    climb.failed(112_000);
+    expect(climb.next(19_000, low, 'high')).toBeNull();
+    expect(climb.next(20_000, low, 'high')).not.toBeNull();
+    for (let i = 0, at = 200_000; i < 8; i++, at += 50_000) {
+      climb.tried(at);
+      climb.failed(at + 5000);
+    }
+    expect(climb.next(319_000, low, 'high')).toBeNull();
+    expect(climb.next(320_000, low, 'high')).not.toBeNull();
+  });
+
+  it('does not hold a step down long after a try against that try', () => {
+    const climb = new ClimbBack();
+    climb.tried(100_000);
+    climb.failed(100_000 + 26_000);
+    expect(climb.next(10_000, low, 'high')).not.toBeNull();
+    // Nor a step down that follows no try at all.
+    climb.failed(200_000);
+    expect(climb.next(10_000, low, 'high')).not.toBeNull();
+  });
+
+  it('starts afresh when the tier is picked by hand', () => {
+    const climb = new ClimbBack();
+    climb.tried(0);
+    climb.failed(1000);
+    climb.reset();
+    expect(climb.next(10_000, low, 'high')).not.toBeNull();
   });
 });

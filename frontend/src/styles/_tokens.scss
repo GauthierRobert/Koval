@@ -33,6 +33,17 @@
   /* Coloured text (sport, metric, tag tints) is mixed toward black by this much less in light themes. */
   --text-tint-mix: 80%;
   --text-tint-target: white;
+  /* Status colours used as text: tinted the same way, so they stay readable on light surfaces. */
+  --success-text: color-mix(
+    in srgb,
+    var(--success-color) var(--text-tint-mix),
+    var(--text-tint-target)
+  );
+  --danger-text: color-mix(
+    in srgb,
+    var(--danger-color) var(--text-tint-mix),
+    var(--text-tint-target)
+  );
   --accent-color-2: oklch(0.6 0.18 45); // second stop in gradient
   --accent-glow: oklch(0.75 0.18 65 / 0.3); // for glow shadows
   --accent-glow-soft: oklch(0.75 0.18 65 / 0.08);

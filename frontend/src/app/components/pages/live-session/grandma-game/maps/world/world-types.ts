@@ -7,6 +7,7 @@
 import type { EventKind } from '../../engine/race-events';
 import type { Look } from '../../sketch/sketch-looks';
 import type { SpriteKind } from '../../sketch/sketch-sprites';
+import type { MonumentClimbId } from './monument-climbs';
 
 export type RegionId =
   | 'polder'
@@ -20,7 +21,16 @@ export type RegionId =
   | 'glacier'
   | 'icefield'
   | 'clouds'
-  | 'reef';
+  | 'reef'
+  | 'flanders'
+  | 'nord'
+  | 'lario'
+  | 'highlands'
+  | 'sakura'
+  | 'savanna'
+  | 'dunes'
+  | 'volcano'
+  | 'moon';
 
 /** Things standing along the road, in a region's own drawings. */
 export interface RegionScenery {
@@ -112,6 +122,8 @@ export interface WorldRoad {
   bends?: number;
   /** A road that looks for its way (switchbacks) even on gentle ground. */
   hairpins?: boolean;
+  /** The famous climb the road ends with, its top at `to` (monument-climbs.ts). */
+  climb?: MonumentClimbId;
 }
 
 export interface World {

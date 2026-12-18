@@ -6,6 +6,7 @@ import {
   startOfOldRoute,
 } from './maps/world/world-starts';
 import type { FrameRatePreference, QualityLevel, QualityPreference } from './sketch/sketch-quality';
+import { readGameItem, writeGameItem } from './game-storage';
 
 export const HUD_MODES = ['full', 'minimal'] as const;
 export type HudMode = (typeof HUD_MODES)[number];
@@ -35,6 +36,11 @@ export interface GamePreferences {
   autoLevel?: QualityLevel;
   /** When `autoLevel` was set (epoch ms). Older preferences without it are dropped. */
   autoLevelAt?: number;
+  /**
+   * Pace the screen handed frames out at (ms) when that, not the machine, held them back:
+   * frames are judged against it, so a 30 Hz screen is not taken for a slow computer.
+   */
+  autoPaceMs?: number;
 }
 
 const AUTO_LEVEL_TTL_MS = 7 * 24 * 3600 * 1000;
@@ -53,7 +59,7 @@ const DEFAULTS: GamePreferences = {
 
 export function loadPreferences(): GamePreferences {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<GamePreferences>;
+    const raw = JSON.parse(readGameItem(KEY) ?? '{}') as Partial<GamePreferences>;
     const prefs = { ...DEFAULTS, ...raw };
     // Earlier versions remembered one of seven routes: start in its region.
     const old = (raw as { mapId?: unknown }).mapId;
@@ -72,6 +78,9 @@ export function loadPreferences(): GamePreferences {
       delete prefs.autoLevel;
       delete prefs.autoLevelAt;
     }
+    const pace = prefs.autoPaceMs;
+    if (!prefs.autoLevel || typeof pace !== 'number' || !(pace > 18 && pace < 250))
+      delete prefs.autoPaceMs;
     // Written by an earlier version of the game: no longer used.
     delete (prefs as { autoScale?: unknown }).autoScale;
     return prefs;
@@ -81,9 +90,5 @@ export function loadPreferences(): GamePreferences {
 }
 
 export function savePreferences(prefs: GamePreferences): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(prefs));
-  } catch {
-    // Private mode or storage full: settings just won't persist.
-  }
+  writeGameItem(KEY, JSON.stringify(prefs));
 }

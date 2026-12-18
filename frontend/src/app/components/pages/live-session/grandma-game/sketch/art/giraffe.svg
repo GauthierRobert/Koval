@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-48 -110 108 120" data-height-m="5" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A giraffe standing in side view, long neck, brown patches, calmly looking at the road. -->
+  <ellipse data-role="shadow" cx="6" cy="1" rx="34" ry="5.4" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- Far legs, darker. -->
+  <polygon points="-18,-44 -15,-24 -16,-3 -12,-3 -10,-24 -9,-42" fill="#d4b77e" data-wash="true" stroke-width="1.5"/>
+  <polygon points="17,-46 19,-24 18,-3 22,-3 23,-24 24,-46" fill="#d4b77e" data-wash="true" stroke-width="1.5"/>
+  <polygon points="-17,-3 -11,-3 -11,0 -17,0" fill="#4a3d33" stroke-width="1"/>
+  <polygon points="17,-3 23,-3 23,0 17,0" fill="#4a3d33" stroke-width="1"/>
+  <!-- Tail with its tuft. -->
+  <polyline points="-29,-52 -34,-40 -33,-26" stroke-width="1.6" data-smooth="true"/>
+  <ellipse cx="-33" cy="-22" rx="2" ry="4.5" fill="#4a3d33" stroke="none"/>
+  <!-- Body and neck in one sweep. -->
+  <polygon points="-30,-46 -28,-57 -8,-60 3,-67 12,-79 21,-94 30,-93 27,-78 23,-64 22,-50 14,-40 -4,-38 -24,-39" fill="#ecd49c" data-wash="true" data-smooth="true"/>
+  <!-- Near legs. -->
+  <polygon points="-27,-42 -22,-24 -24,-3 -19,-3 -17,-24 -15,-41" fill="#ecd49c" data-wash="true" stroke-width="1.6"/>
+  <polygon points="9,-42 12,-24 11,-3 16,-3 17,-24 20,-42" fill="#ecd49c" data-wash="true" stroke-width="1.6"/>
+  <polygon points="-25,-3 -18,-3 -18,0 -25,0" fill="#4a3d33" stroke-width="1"/>
+  <polygon points="10,-3 17,-3 17,0 10,0" fill="#4a3d33" stroke-width="1"/>
+  <!-- Patches. -->
+  <polygon points="-25,-54 -16,-57 -12,-50 -18,-45 -25,-48" fill="#b3773f" stroke="none" data-smooth="true"/>
+  <polygon points="-8,-57 2,-62 6,-55 -1,-49 -8,-51" fill="#b3773f" stroke="none" data-smooth="true"/>
+  <polygon points="-12,-47 -3,-46 -4,-41 -13,-41" fill="#b3773f" stroke="none" data-smooth="true"/>
+  <polygon points="8,-52 16,-55 19,-47 12,-43 6,-46" fill="#b3773f" stroke="none" data-smooth="true"/>
+  <polygon points="8,-66 15,-70 19,-62 13,-57 8,-60" fill="#b3773f" stroke="none" data-smooth="true"/>
+  <polygon points="14,-78 20,-80 23,-72 18,-68 13,-72" fill="#b3773f" stroke="none" data-smooth="true"/>
+  <polygon points="20,-89 25,-90 26,-83 22,-81 19,-84" fill="#b3773f" stroke="none" data-smooth="true"/>
+  <polygon points="1,-47 7,-48 8,-42 2,-41" fill="#b3773f" stroke="none" data-smooth="true"/>
+  <polygon points="-24,-38 -19,-38 -19,-30 -23,-30" fill="#b3773f" stroke="none" data-smooth="true"/>
+  <polygon points="12,-38 17,-38 16,-30 12,-30" fill="#b3773f" stroke="none" data-smooth="true"/>
+  <!-- Shade under the belly and down the throat. -->
+  <polygon points="-24,-40 14,-41 21,-50 14,-46 -6,-43 -24,-44" stroke="none" data-hatch-gap="2.6"/>
+  <polygon points="29,-90 27,-78 23,-64 22,-52 19,-54 21,-66 25,-80" stroke="none" data-hatch-gap="2.6"/>
+  <!-- Mane. -->
+  <polyline points="19,-92 10,-79 2,-67" stroke="#9a6238" stroke-width="2.2" data-smooth="true" data-double="false"/>
+  <!-- Horns, head, ear. -->
+  <line x1="24.5" y1="-95" x2="23.5" y2="-100" stroke-width="1.6"/>
+  <line x1="28" y1="-95" x2="28" y2="-100" stroke-width="1.6"/>
+  <ellipse cx="23.5" cy="-100.5" rx="1.3" ry="1.2" fill="#4a3d33" stroke="none"/>
+  <ellipse cx="28" cy="-100.5" rx="1.3" ry="1.2" fill="#4a3d33" stroke="none"/>
+  <polygon points="19,-91 23,-98 31,-97 40,-90 46,-86 45,-81 37,-80 29,-82 23,-84" fill="#ecd49c" data-wash="true" data-smooth="true" stroke-width="1.8"/>
+  <polygon points="21.5,-93 14.5,-95.5 20,-90" fill="#e0c084" stroke-width="1.2" data-double="false"/>
+  <ellipse cx="32" cy="-91" rx="1.3" ry="1.3" fill="#2a2622" stroke="none"/>
+  <ellipse cx="42.5" cy="-86" rx="0.7" ry="0.7" fill="#2a2622" stroke="none"/>
+  <polyline points="39,-82 43,-82.5" stroke-width="0.9" data-double="false"/>
+</svg>

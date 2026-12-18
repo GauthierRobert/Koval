@@ -20,13 +20,16 @@ const FURROW_GONE_M = 600;
 const DASH_M = 6;
 const DASH_EVERY_M = 18;
 const DASH_GONE_M = 230;
+/** Half the width of the paint, metres, and its colour: the paper, barely warmed. */
+const DASH_HALF_M = 0.07;
+export const DASH_PAINT = '#fffdf6';
 const COBBLE_GONE_M = 140;
 const ROAD_GONE_M = 620;
 /** Verge details (grass, fence posts) stand every this many metres. */
 export const VERGE_STEP_M = 6;
 export const GRASS_GONE_M = 260;
 export const FENCE_GONE_M = 400;
-const FENCE_LATERAL_M = ROAD_HALF_M + 2.2;
+export const FENCE_LATERAL_M = ROAD_HALF_M + 2.2;
 
 /** 1 up to `full` metres away, 0 from `gone` on, smooth in between. */
 export function fadeOut(z: number, full: number, gone: number): number {
@@ -185,17 +188,25 @@ export function drawEdges(ctx: Ctx, runs: readonly Slice[][], boilFrame: number)
   ctx.globalAlpha = 1;
 }
 
-/** Centre dashes, painted on the road every few metres: never on cobbles. */
+/**
+ * Centre dashes, painted on the road every few metres: never on cobbles. Each is a strip of
+ * pale paint as wide as a real one, outlined with the pencil: far away the two outlines
+ * merge into the pen stroke of a dashed line, near the riders it stays a road marking (one
+ * bold stroke of ink there read as a crack running under the wheels). `paint`: the paint's
+ * colour in the light of the hour.
+ */
 export function drawCentreLine(
   ctx: Ctx,
   cam: Camera,
   slices: readonly Slice[],
   boilFrame: number,
+  paint: string = DASH_PAINT,
 ): void {
   const camD = cam.riderD - cam.pose.back;
   const boil = boilFrame * 11 + 3;
   ctx.strokeStyle = INK;
-  ctx.lineCap = 'round';
+  ctx.fillStyle = paint;
+  ctx.lineJoin = 'round';
   const first = Math.floor((camD + DASH_GONE_M) / DASH_EVERY_M) * DASH_EVERY_M;
   for (let d0 = first; d0 + DASH_M > camD + 1; d0 -= DASH_EVERY_M) {
     const d1 = Math.max(d0, camD + 1);
@@ -209,11 +220,21 @@ export function drawCentreLine(
     if (alpha <= 0) continue;
     const wob = (p: { x: number; s: number }, d: number) =>
       p.x + noise1(d * 0.1, boil) * 0.05 * p.s;
-    ctx.globalAlpha = alpha;
-    ctx.lineWidth = Math.max(0.5, Math.min(3.4, ((a.s + b.s) / 2) * 0.05));
+    const xa = wob(a, d2);
+    const xb = wob(b, d1);
+    const wa = Math.max(0.25, a.s * DASH_HALF_M);
+    const wb = Math.max(0.25, b.s * DASH_HALF_M);
     ctx.beginPath();
-    ctx.moveTo(wob(a, d2), a.y);
-    ctx.lineTo(wob(b, d1), b.y);
+    ctx.moveTo(xa - wa, a.y);
+    ctx.lineTo(xa + wa, a.y);
+    ctx.lineTo(xb + wb, b.y);
+    ctx.lineTo(xb - wb, b.y);
+    ctx.closePath();
+    ctx.globalAlpha = alpha * 0.9;
+    ctx.fill();
+    // The pencil line thins as the paint widens: it only has to carry the dash far away.
+    ctx.globalAlpha = alpha * Math.max(0.45, 1 - wb / 14);
+    ctx.lineWidth = Math.max(0.5, Math.min(1.5, ((a.s + b.s) / 2) * 0.03));
     ctx.stroke();
   }
   ctx.globalAlpha = 1;

@@ -9,8 +9,8 @@ import { DEFAULT_START, RouteStart } from '../grandma-game/maps/world/world-star
 import { CareerCardComponent } from '../grandma-game/ui/career-card/career-card.component';
 import { StartPickerComponent } from '../grandma-game/ui/start-picker/start-picker.component';
 import { RideChartComponent } from '../ride-chart/ride-chart.component';
-
-export type RideView = 'game' | 'data';
+import type { RideView } from '../ride-view';
+import { RovingRadiosDirective } from '../roving-radios.directive';
 
 /**
  * The start screen of the home trainer: what to ride (a free ride or a workout), how to
@@ -27,6 +27,7 @@ export type RideView = 'game' | 'data';
     RideChartComponent,
     StartPickerComponent,
     CareerCardComponent,
+    RovingRadiosDirective,
   ],
   templateUrl: './ride-setup.component.html',
   styleUrl: './ride-setup.component.css',
@@ -42,6 +43,8 @@ export class RideSetupComponent {
   @Input() connectedSensors = 0;
   /** The ride world is still being built: Start waits for it. */
   @Input() loading = false;
+  /** The game's strings are loaded: its route picker is only shown with them. */
+  @Input() gameStrings = true;
   @Output() viewChange = new EventEmitter<RideView>();
   @Output() startPlaceChange = new EventEmitter<RouteStart>();
   @Output() freeRide = new EventEmitter<void>();

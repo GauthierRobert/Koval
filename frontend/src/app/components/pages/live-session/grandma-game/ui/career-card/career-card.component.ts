@@ -35,7 +35,7 @@ export class CareerCardComponent {
   badges: BadgeView[] = [];
   wonCount = 0;
   /** Today's challenge: its text key, icon and how far the best ride of the day got. */
-  challenge = { key: '', icon: 'flag' as UiIconName, pct: 0, done: false };
+  challenge = { key: '', icon: 'flag' as UiIconName, goal: 0, pct: 0, done: false };
   weeks = 0;
 
   @Input({ required: true }) set career(career: Career) {
@@ -60,10 +60,16 @@ export class CareerCardComponent {
     this.challenge = {
       key: challenge.key,
       icon: challenge.icon,
+      goal: challenge.goal,
       pct: state?.done ? 100 : Math.floor(Math.min(1, (state?.best ?? 0) / challenge.goal) * 100),
       done: !!state?.done,
     };
     this.weeks = liveWeekStreak(career.weekStreak, career.lastWeek, today);
+  }
+
+  /** The hours read "1": the unit is singular. */
+  get oneHour(): boolean {
+    return Math.round(this.hours * 10) === 10;
   }
 
   get hours(): number {

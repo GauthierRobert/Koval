@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-48 -108 112 118" data-height-m="22" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A five-storey wooden pagoda: five curved roofs of dark tiles getting smaller, red-brown walls, a bronze finial. -->
+  <ellipse data-role="shadow" cx="20" cy="1" rx="40" ry="6.4" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <polygon points="-22,0 -20,-4 20,-4 22,0" fill="#c4bba8" data-wash="true" stroke-width="1.4"/>
+  <!-- First storey: wall, door, the shade under the eave, the roof. -->
+  <polygon points="-15,-4 -15,-13 15,-13 15,-4" fill="#a8563c" data-wash="true" data-hatch-gap="3" data-hatch-from="5"/>
+  <polygon points="-3.5,-4 -3.5,-11 3.5,-11 3.5,-4" fill="#3a3530" stroke-width="1" data-double="false"/>
+  <polygon points="-35,-17.5 -21,-12 21,-12 35,-17.5 17,-16.5 14,-19 -14,-19 -17,-16.5" fill="#434851" data-wash="true" data-hatch-gap="3" data-hatch-from="6"/>
+  <!-- Second storey. -->
+  <polygon points="-13,-19 -13,-28 13,-28 13,-19" fill="#a8563c" data-wash="true" data-hatch-gap="3" data-hatch-from="4"/>
+  <line x1="-15" y1="-21.5" x2="15" y2="-21.5" stroke="#e9d6ae" stroke-width="1.4" data-double="false"/>
+  <polygon points="-31,-32.5 -19,-27 19,-27 31,-32.5 15,-31.5 12,-34 -12,-34 -15,-31.5" fill="#434851" data-wash="true" data-hatch-gap="3" data-hatch-from="5"/>
+  <!-- Third storey. -->
+  <polygon points="-11,-34 -11,-43 11,-43 11,-34" fill="#a8563c" data-wash="true" data-hatch-gap="3" data-hatch-from="4"/>
+  <line x1="-13" y1="-36.5" x2="13" y2="-36.5" stroke="#e9d6ae" stroke-width="1.4" data-double="false"/>
+  <polygon points="-27,-47.5 -17,-42 17,-42 27,-47.5 13,-46.5 10.5,-49 -10.5,-49 -13,-46.5" fill="#434851" data-wash="true" data-hatch-gap="3" data-hatch-from="4"/>
+  <!-- Fourth storey. -->
+  <polygon points="-9.5,-49 -9.5,-58 9.5,-58 9.5,-49" fill="#a8563c" data-wash="true" data-hatch-gap="3" data-hatch-from="3"/>
+  <line x1="-11.5" y1="-51.5" x2="11.5" y2="-51.5" stroke="#e9d6ae" stroke-width="1.4" data-double="false"/>
+  <polygon points="-23.5,-62.5 -15,-57 15,-57 23.5,-62.5 11.5,-61.5 9,-64 -9,-64 -11.5,-61.5" fill="#434851" data-wash="true" data-hatch-gap="3" data-hatch-from="3"/>
+  <!-- Fifth storey under the top roof. -->
+  <polygon points="-8,-64 -8,-73 8,-73 8,-64" fill="#a8563c" data-wash="true" data-hatch-gap="3" data-hatch-from="3"/>
+  <line x1="-10" y1="-66.5" x2="10" y2="-66.5" stroke="#e9d6ae" stroke-width="1.4" data-double="false"/>
+  <polygon points="-20.5,-77.5 -13,-72 13,-72 20.5,-77.5 9,-77.5 3,-82 -3,-82 -9,-77" fill="#434851" data-wash="true" data-hatch-gap="3" data-hatch-from="2"/>
+  <!-- The finial: a mast with its rings and a jewel. -->
+  <line x1="0" y1="-82" x2="0" y2="-103" stroke-width="1.6"/>
+  <polygon points="-2.6,-82 -2,-85 2,-85 2.6,-82" fill="#9a8552" stroke-width="1" data-double="false"/>
+  <ellipse cx="0" cy="-87.5" rx="3" ry="1" fill="#b79c5a" stroke-width="0.9" data-double="false"/>
+  <ellipse cx="0" cy="-90.5" rx="2.6" ry="0.9" fill="#b79c5a" stroke-width="0.9" data-double="false"/>
+  <ellipse cx="0" cy="-93.3" rx="2.2" ry="0.8" fill="#b79c5a" stroke-width="0.9" data-double="false"/>
+  <ellipse cx="0" cy="-95.9" rx="1.8" ry="0.8" fill="#b79c5a" stroke-width="0.9" data-double="false"/>
+  <ellipse cx="0" cy="-99" rx="1.5" ry="1.8" fill="#d9b85a" stroke-width="0.9" data-double="false"/>
+</svg>

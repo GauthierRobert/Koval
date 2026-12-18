@@ -1,52 +1,102 @@
-@if (view.next; as next) {
-  <div class="next-turn">
-    <span class="arrow" aria-hidden="true">{{ arrows[next.turn] }}</span>
-    <span aria-hidden="true">{{
-      'GRANDMA_GAME.JUNCTION_TURN_' + next.turn.toUpperCase()
-        | translate: { place: next.name, km: (next.distance / 1000 | number: '1.1-1') }
-    }}</span>
-  </div>
-}
-<!-- Read out once per kilometre, not on every refresh of the distance shown above. -->
+<!-- Read out when the card appears, then once per kilometre: not on every refresh. -->
 <p class="sr-only" role="status">
-  @if (view.next; as next) {
-    {{
-      'GRANDMA_GAME.JUNCTION_TURN_' + next.turn.toUpperCase()
-        | translate: { place: next.name, km: wholeKm(next.distance) }
-    }}
-  }
-</p>
-<section class="junction" [attr.aria-label]="'GRANDMA_GAME.JUNCTION_LABEL' | translate">
-  <header>
-    <b [id]="titleId">{{ 'GRANDMA_GAME.JUNCTION_AT' | translate: { place: view.place } }}</b>
-    <small>{{ view.distance / 1000 | number: '1.1-1' }} km</small>
-  </header>
-  <div class="options" role="radiogroup" [attr.aria-labelledby]="titleId">
-    @for (option of view.options; track $index) {
-      <button
-        type="button"
-        role="radio"
-        class="option"
-        [class.chosen]="$index === view.chosen"
-        [attr.aria-checked]="$index === view.chosen"
-        (click)="pick($index)"
-      >
-        <span class="arrow" aria-hidden="true">{{ arrows[option.turn] }}</span>
-        <span class="name">{{ option.name }}</span>
-        @if (option.newRegion) {
-          <span class="region">{{ option.regionKey | translate }}</span>
-        }
-        <kbd aria-hidden="true">{{ $index + 1 }}</kbd>
-      </button>
-    }
-  </div>
-  <p class="hint">
-    @if (view.byUser) {
-      {{ 'GRANDMA_GAME.JUNCTION_CHOSEN' | translate }}
-    } @else {
+  @if (view; as view) {
+    {{ titleKey(view) | translate: { place: view.place } }}
+    @if (view.next; as next) {
       {{
-        'GRANDMA_GAME.JUNCTION_RANDOM' | translate: { km: (view.toDecide / 1000 | number: '1.1-1') }
+        'GRANDMA_GAME.JUNCTION_TURN_' + next.turn.toUpperCase()
+          | translate: { place: next.name, distance: wholeKm(next.distance) }
       }}
     }
-  </p>
-</section>
+  }
+</p>
+@if (view; as view) {
+  @if (view.next; as next) {
+    <!-- The turn already decided comes first; the card below is the junction after it. -->
+    <div class="next-turn" aria-hidden="true">
+      <span class="arrow">{{ arrows[next.turn] }}</span>
+      <span class="turn-text">{{
+        'GRANDMA_GAME.JUNCTION_TURN_' + next.turn.toUpperCase()
+          | translate: { place: next.name, distance: distance(next.distance) }
+      }}</span>
+    </div>
+  }
+  @let choice = view.options.length > 1;
+  <section
+    class="junction"
+    [class.open]="open()"
+    [attr.aria-label]="'GRANDMA_GAME.JUNCTION_LABEL' | translate"
+  >
+    <header>
+      <b [id]="titleId">{{ titleKey(view) | translate: { place: view.place } }}</b>
+      <small>{{ distance(view.distance) }}</small>
+    </header>
+    @if (choice) {
+      <!-- Small screens: one line says the road taken; it opens the roads to choose from. -->
+      <button
+        #summary
+        type="button"
+        class="option summary"
+        [attr.aria-expanded]="open()"
+        [attr.aria-controls]="listId"
+        [attr.aria-label]="
+          'GRANDMA_GAME.JUNCTION_CHANGE'
+            | translate: { name: view.options[view.chosen].name, count: view.options.length }
+        "
+        (click)="toggle()"
+      >
+        <ng-container *ngTemplateOutlet="road; context: { $implicit: view.options[view.chosen] }" />
+        <span class="count" aria-hidden="true">
+          {{ view.chosen + 1 }}/{{ view.options.length }}
+          <svg appIcon="chevron-up" width="14" height="14"></svg>
+        </span>
+      </button>
+      <div class="chooser" [id]="listId">
+        <div class="options" role="radiogroup" [attr.aria-labelledby]="titleId">
+          @for (option of view.options; track $index) {
+            <button
+              #option
+              type="button"
+              role="radio"
+              class="option"
+              [class.chosen]="$index === view.chosen"
+              [attr.aria-checked]="$index === view.chosen"
+              [attr.tabindex]="$index === view.chosen ? 0 : -1"
+              (click)="pick($index)"
+            >
+              <ng-container *ngTemplateOutlet="road; context: { $implicit: option }" />
+              <kbd aria-hidden="true">{{ $index + 1 }}</kbd>
+            </button>
+          }
+        </div>
+        <p class="hint">
+          @if (view.byUser) {
+            {{ 'GRANDMA_GAME.JUNCTION_CHOSEN' | translate: { distance: distance(view.toDecide) } }}
+          } @else {
+            {{
+              'GRANDMA_GAME.JUNCTION_RANDOM'
+                | translate: { distance: distance(view.toDecide), lock: distance(lockMetres) }
+            }}
+          }
+        </p>
+      </div>
+    } @else {
+      <!-- A single road goes on: nothing to choose, only where it leads. -->
+      <p class="option only">
+        <ng-container *ngTemplateOutlet="road; context: { $implicit: view.options[0] }" />
+      </p>
+    }
+  </section>
+}
+
+<ng-template #road let-option>
+  <span class="arrow" aria-hidden="true">{{ arrowOf(option) }}</span>
+  <span class="label">
+    <span class="name">{{ option.name }}</span>
+    @if (option.climb) {
+      <app-climb-figures class="region" [climb]="option.climb" />
+    } @else if (option.newRegion) {
+      <span class="region">{{ option.regionKey | translate }}</span>
+    }
+  </span>
+</ng-template>

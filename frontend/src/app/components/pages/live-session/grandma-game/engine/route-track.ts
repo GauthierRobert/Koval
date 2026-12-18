@@ -35,6 +35,17 @@ const STEP = 5;
 const SUBDIVISIONS = 24;
 const GRADIENT_SPAN = 15;
 
+/** How far the elevation is averaged, in samples either side, and how many times. */
+export interface Smoothing {
+  radius: number;
+  passes: number;
+}
+
+/** A road that rolls: nothing sharper than about a hundred metres is left. */
+const ROLLING: Smoothing = { radius: 6, passes: 3 };
+/** A surveyed road: only its kinks are rounded, a 50 m ramp keeps its gradient. */
+export const SURVEYED: Smoothing = { radius: 1, passes: 2 };
+
 export class RouteTrack {
   readonly step = STEP;
   readonly count: number;
@@ -70,6 +81,7 @@ export class RouteTrack {
     plan: readonly PlanPoint[],
     elevation: readonly ElevationKey[],
     loop: boolean,
+    smoothing: Smoothing = ROLLING,
   ): RouteTrack {
     if (plan.length < 2) throw new Error('A route needs at least two plan points');
     const dense = densify(
@@ -78,8 +90,20 @@ export class RouteTrack {
     );
     const { xs, ys, zs } = resample(dense, STEP);
     for (let i = 0; i < zs.length; i++) zs[i] = keyframeElevation(i / (zs.length - 1), elevation);
-    smoothElevation(zs, loop, 6, 3);
+    smoothElevation(zs, loop, smoothing.radius, smoothing.passes);
     return new RouteTrack(loop, xs, ys, zs);
+  }
+
+  /** The length a track built from `plan` has, metres (cheap: no track is kept). */
+  static lengthOf(plan: readonly PlanPoint[]): number {
+    const dense = densify(
+      plan.map(([x, y]) => [x, y, 0] as const),
+      false,
+    );
+    let total = 0;
+    for (let i = 1; i < dense.length; i++)
+      total += Math.hypot(dense[i][0] - dense[i - 1][0], dense[i][1] - dense[i - 1][1]);
+    return Math.max(1, Math.round(total / STEP)) * STEP;
   }
 
   /** Map any distance onto the track: wraps on loops, clamps on point-to-point routes. */

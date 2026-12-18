@@ -11,6 +11,8 @@
  */
 import { Leg, Turn, WorldRoute } from '../engine/world-route';
 import { SeededRandom, seedFrom } from '../engine/seeded-random';
+import { decimalIn, percentIn } from '../game-typography';
+import { climbFigures, MonumentClimb, monumentClimb } from '../maps/world/monument-climbs';
 import { departureHeading } from '../maps/world/road-design';
 import { WORLD_INDEX } from '../maps/world/world-map';
 import { REGIONS } from '../maps/world/world-regions';
@@ -26,6 +28,7 @@ import {
   TERRAIN_M,
   Terrain,
   headingAt,
+  onSideRoad,
 } from './sketch-course';
 import { Look, blendLook } from './sketch-looks';
 import type { SpriteKind } from './sketch-sprites';
@@ -34,9 +37,31 @@ const SHIRTS = ['#d8452f', '#f2c230', '#3f7fbf', '#5c8f55', '#e9a3ad', '#f6f1e6'
 /** Regions spread their scenery over hundreds of metres: the drawing keeps it closer. */
 const SPREAD = 0.32;
 const FARTHEST_M = 60;
+/**
+ * Half the width of what some drawings set on the ground, metres at size 1: the roots of a
+ * kapok, a block of ice, the skirt of a fir. They stand at least that far from the road's
+ * edge, or they would sit on the road itself. A tree on a trunk needs none: its crown may
+ * well hang over the road.
+ */
+export const FOOT_M: Partial<Record<SpriteKind, number>> = {
+  kapok: 8.4,
+  cumulus: 4.8,
+  serac: 4.1,
+  pine: 3.5,
+  crater: 2.4,
+  igloo: 2.1,
+  bush: 1.4,
+  rock: 0.9,
+};
+/** Clear ground between the road's edge and the foot of what stands by it, metres. */
+const FOOT_CLEAR_M = 0.9;
 /** Share of the scenery density kept: a drawing reads from far, a few are enough. */
 const DENSITY = 0.55;
 const FANS_OVER_M = 260;
+const FAMOUS_FANS_OVER_M = 600;
+/** The banner of a famous climb stands this far before the place at its top. */
+const SUMMIT_ARCH_M = 30;
+const FLAG_RED = '#d8452f';
 /** The start arch stands a little way down the road: the riders set off toward it. */
 const ARCH_AT_M = 32;
 /** The stretch starts this far behind the rider (the camera, grandma behind, a passed banner). */
@@ -48,7 +73,7 @@ const BLEND_TO = 0.7;
 const BLEND_STEPS = 7;
 /** Things that only stand in water, and arches that span the road. */
 const IN_WATER: ReadonlySet<SpriteKind> = new Set(['boat', 'fin', 'iceberg']);
-const ARCHES: ReadonlySet<SpriteKind> = new Set(['icearch', 'coralarch', 'rainbow']);
+const ARCHES: ReadonlySet<SpriteKind> = new Set(['icearch', 'coralarch', 'rainbow', 'torii']);
 /** Wild flowers by the road, where flowers grow. */
 const FLOWERY: ReadonlySet<RegionId> = new Set([
   'polder',
@@ -58,12 +83,18 @@ const FLOWERY: ReadonlySet<RegionId> = new Set([
   'alpine',
   'fjord',
   'jungle',
+  'flanders',
+  'lario',
+  'highlands',
+  'sakura',
 ]);
 const ARROWS: Record<Turn, string> = { left: '↰', straight: '↑', right: '↱', back: '↶' };
 
 export interface RouteLabels {
   /** Written on the arch over the start line. */
   start: string;
+  /** The rider's language, for the figures on the climbs' signs (default: English). */
+  lang?: string;
 }
 
 /**
@@ -106,18 +137,20 @@ export function buildCourse(
   const { looks, zones } = colours(legs);
   const terrainFrom = Math.floor(origin / TERRAIN_M);
   const terrain = new Uint8Array(Math.ceil(end / TERRAIN_M) - terrainFrom + 2);
+  let li = 0;
   for (let i = 0; i < terrain.length; i++) {
     const d = (terrainFrom + i) * TERRAIN_M;
-    terrain[i] = classify(REGIONS[route.regionAt(d)], route.elevationAt(d), (k) =>
-      route.gradientAt(d + k * TERRAIN_M),
-    );
+    while (li < legs.length - 1 && d >= legs[li].start + legs[li].length) li++;
+    const leg = legs[li];
+    const lines = leg && d >= leg.start ? linesAt(leg, d - leg.start) : REGIONS[route.regionAt(d)];
+    terrain[i] = classify(lines, route.elevationAt(d), (k) => route.gradientAt(d + k * TERRAIN_M));
   }
   const scenery: Placed[] = [];
   const branches: Branch[] = [];
   const inside = (d: number) => d >= origin && d <= end;
   route.heldLegs.forEach((leg, k) => {
     if (leg.start + leg.length < origin) return;
-    for (const item of decorOf(leg)) {
+    for (const item of decorOf(leg, labels.lang ?? 'en')) {
       const d = item.d + leg.start;
       if (inside(d)) scenery.push({ ...item, d });
     }
@@ -136,6 +169,10 @@ export function buildCourse(
   if (inside(ARCH_AT_M))
     scenery.push({ d: ARCH_AT_M, kind: 'arch', size: 1, lateral: 0, label: labels.start });
   scenery.sort((a, b) => a.d - b.d);
+  // Nothing grows in the mouth of a side road; the signs stay, they are what announces it.
+  const clear = scenery.filter(
+    (p) => p.kind === 'sign' || p.kind === 'arch' || !onSideRoad({ branches }, p.d, p.lateral, 2),
+  );
   return {
     id,
     origin,
@@ -149,7 +186,7 @@ export function buildCourse(
     cobbles: legs.flatMap((l) =>
       l.cobbles.map(([a, b]): [number, number] => [a + l.start, b + l.start]),
     ),
-    scenery,
+    scenery: clear,
     branches,
     looks,
     zones,
@@ -214,12 +251,44 @@ function colours(legs: readonly Leg[]): { looks: Look[]; zones: LookZone[] } {
   return { looks, zones };
 }
 
-function classify(region: Region, altitude: number, gradient: (k: number) => number): Terrain {
+/** The altitudes above which a country's ground is bare rock, then snow. */
+type GroundLines = Pick<Region, 'rockLine' | 'snowLine'>;
+
+/** How much of the region a leg ends in there is `d` metres along it (0: none, 1: all). */
+function regionShare(leg: Leg, d: number): number {
+  if (leg.from.region === leg.to.region) return 0;
+  const t = Math.min(1, Math.max(0, (d / leg.length - BLEND_FROM) / (BLEND_TO - BLEND_FROM)));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * A rock or snow line between two countries, `share` of the way into the second. Where only
+ * one has such a line it comes down from the sky as that country nears: taken whole from the
+ * middle of the road, the hills of Tuscany turned to the Riviera's bare rock in one step.
+ */
+export function blendLine(a: number, b: number, share: number): number {
+  if (a === b) return a;
+  if (Number.isFinite(a) && Number.isFinite(b)) return a + (b - a) * share;
+  if (Number.isFinite(b)) return share > 0 ? b / share : Infinity;
+  return share < 1 ? a / (1 - share) : Infinity;
+}
+
+function linesAt(leg: Leg, d: number): GroundLines {
+  const a = REGIONS[leg.from.region];
+  const b = REGIONS[leg.to.region];
+  const share = regionShare(leg, d);
+  return {
+    rockLine: blendLine(a.rockLine, b.rockLine, share),
+    snowLine: blendLine(a.snowLine, b.snowLine, share),
+  };
+}
+
+function classify(lines: GroundLines, altitude: number, gradient: (k: number) => number): Terrain {
   let steep = 0;
   for (let k = -2; k <= 2; k++) steep += Math.abs(gradient(k)) / 5;
-  return altitude >= region.snowLine
+  return altitude >= lines.snowLine
     ? Terrain.Snow
-    : altitude >= region.rockLine
+    : altitude >= lines.rockLine
       ? Terrain.Rock
       : steep > 0.03
         ? Terrain.Slopes
@@ -247,22 +316,44 @@ function junction(before: Leg, leg: Leg, scenery: Placed[], branches: Branch[]):
   });
 }
 
+/** What the sign at the foot of a climb says: how long and how steep. */
+function climbSign(metres: number, gradient: number, lang: string): string {
+  return `↗ ${roadLength(metres, lang)} · ${percentIn(lang, gradient * 100)}`;
+}
+
+/** The sign of a famous climb: its name and its figures as the race gives them. */
+function famousSign(climb: MonumentClimb, lang: string): string {
+  const f = climbFigures(climb);
+  const length = roadLength(f.length, lang, 1);
+  // A cobbled sector is all but flat: its sign gives its length and its stars.
+  if (climb.pave) return `${climb.name}  ${length} · ${'★'.repeat(climb.pave)}`;
+  const gradient = percentIn(lang, f.gradient * 100, 1);
+  return `${climb.name}  ↗ ${length} · ${gradient} · max ${percentIn(lang, f.steepest * 100)}`;
+}
+
+/** `round`: metres are rounded to this many (a sign by the road says 350 m, not 347 m). */
+function roadLength(metres: number, lang: string, round = 10): string {
+  return metres < 1000
+    ? `${Math.round(metres / round) * round} m`
+    : `${decimalIn(lang, metres / 1000)} km`;
+}
+
 const decors = new Map<string, Placed[]>();
 const DECORS_KEPT = 16;
 
-/** What stands along a leg, metres from its start; made once per road and direction. */
-function decorOf(leg: Leg): Placed[] {
-  const key = `${leg.road.id}${leg.reverse ? '<' : '>'}`;
+/** What stands along a leg, metres from its start; made once per road, direction and language. */
+function decorOf(leg: Leg, lang: string): Placed[] {
+  const key = `${leg.road.id}${leg.reverse ? '<' : '>'}${lang}`;
   let decor = decors.get(key);
   if (!decor) {
-    decor = decorate(leg);
+    decor = decorate(leg, lang);
     decors.set(key, decor);
     if (decors.size > DECORS_KEPT) decors.delete(decors.keys().next().value!);
   }
   return decor;
 }
 
-function decorate(leg: Leg): Placed[] {
+function decorate(leg: Leg, lang: string): Placed[] {
   const { length } = leg;
   const rng = new SeededRandom(seedFrom(leg.road.id + (leg.reverse ? '<' : '>')));
   const zones = legZones(leg);
@@ -273,18 +364,12 @@ function decorate(leg: Leg): Placed[] {
   };
   const a = REGIONS[leg.from.region];
   const b = REGIONS[leg.to.region];
-  /** How much of region `b` there is at `d` (0 all `a`, 1 all `b`). */
-  const share = (d: number) => {
-    if (a === b) return 0;
-    const t = Math.min(1, Math.max(0, (d / length - BLEND_FROM) / (BLEND_TO - BLEND_FROM)));
-    return t * t * (3 - 2 * t);
-  };
-  const regionAt = (d: number) => (share(d) < 0.5 ? a : b);
+  const regionAt = (d: number) => (regionShare(leg, d) < 0.5 ? a : b);
   const zAt = (d: number) =>
     leg.zs[Math.min(leg.zs.length - 1, Math.max(0, Math.round(d / SAMPLE_M)))];
   const terrainAt = (d: number) =>
     classify(
-      regionAt(d),
+      linesAt(leg, d),
       zAt(d),
       (k) => (zAt(d + k * TERRAIN_M + 15) - zAt(d + k * TERRAIN_M - 15)) / 30,
     );
@@ -302,7 +387,7 @@ function decorate(leg: Leg): Placed[] {
   /** Keeps a thing of region `r` at `d` as often as the region is there. */
   const belongs = (r: Region, d: number) => {
     if (a === b) return true;
-    const s = share(d);
+    const s = regionShare(leg, d);
     return rng.next() < (r === b ? s : 1 - s);
   };
   for (const region of a === b ? [a] : [a, b]) {
@@ -315,10 +400,13 @@ function decorate(leg: Leg): Placed[] {
         const gap = 1000 / (rule.perKm * DENSITY);
         for (let d = rng.next() * gap; d < length; d += gap * (0.5 + rng.next())) {
           if (!belongs(region, d)) continue;
-          // Most stand near the road, a few far out.
-          const lateral = side * Math.min(FARTHEST_M, near + rng.next() * rng.next() * span);
+          // Most stand near the road, a few far out; none with its foot on the road.
+          const out = near + rng.next() * rng.next() * span;
           const lift = rule.lift ? rule.lift[0] + rng.next() * (rule.lift[1] - rule.lift[0]) : 0;
-          add({ d, kind: rule.kind, size: s0 + rng.next() * (s1 - s0), lateral, lift });
+          const size = s0 + rng.next() * (s1 - s0);
+          const clear = ROAD_HALF_M + FOOT_CLEAR_M + (FOOT_M[rule.kind] ?? 0) * size;
+          const lateral = side * Math.min(FARTHEST_M, Math.max(out, clear));
+          add({ d, kind: rule.kind, size, lateral, lift });
         }
       }
     }
@@ -335,7 +423,9 @@ function decorate(leg: Leg): Placed[] {
         if (IN_WATER.has(kind)) {
           const w = lookAt(d).water;
           if (!w) continue;
-          lateral = w.side * (w.to === null ? w.from + 16 + rng.next() * 30 : (w.from + w.to) / 2);
+          // On the sea or a wide lake, not far from the shore; on a canal, in the middle.
+          const middle = w.to !== null && w.to - w.from <= 90 ? (w.from + w.to) / 2 : null;
+          lateral = w.side * (middle ?? w.from + 16 + rng.next() * 30);
         } else if (ARCHES.has(kind)) {
           lateral = 0;
         } else {
@@ -364,16 +454,31 @@ function decorate(leg: Leg): Placed[] {
     }
   }
   for (const climb of leg.climbs) {
-    const km = ((climb.end - climb.start) / 1000).toFixed(1);
-    const label = `↗ ${km} km · ${Math.round(climb.gradient * 100)}%`;
-    add({ d: climb.start, kind: 'sign', size: 1, lateral: ROAD_HALF_M + 0.8, label });
-    add({ d: climb.end - 3, kind: 'flag', size: 1, lateral: ROAD_HALF_M + 1.2, color: '#d8452f' });
-    // The crowd thickens toward the top.
-    for (let d = Math.max(climb.start, climb.end - FANS_OVER_M); d < climb.end - 6;) {
+    const famous = climb.id ? monumentClimb(climb.id) : null;
+    add({
+      d: climb.start,
+      kind: 'sign',
+      size: 1,
+      lateral: ROAD_HALF_M + 0.8,
+      label: famous
+        ? famousSign(famous, lang)
+        : climbSign(climb.end - climb.start, climb.gradient, lang),
+    });
+    if (famous) {
+      // Race day at the top: the banner with the climb's name, and what stands there.
+      add({ d: climb.end - SUMMIT_ARCH_M, kind: 'arch', size: 1, lateral: 0, label: famous.name });
+      if (famous.summit)
+        add({ d: climb.end - 8, kind: famous.summit, size: 1.15, lateral: -(ROAD_HALF_M + 13) });
+    } else {
+      add({ d: climb.end - 3, kind: 'flag', size: 1, lateral: ROAD_HALF_M + 1.2, color: FLAG_RED });
+    }
+    // The crowd thickens toward the top, and lines a famous climb from further down.
+    const over = famous ? Math.min(climb.end - climb.start, FAMOUS_FANS_OVER_M) : FANS_OVER_M;
+    for (let d = Math.max(climb.start, climb.end - over); d < climb.end - 6;) {
       const side = rng.next() < 0.5 ? -1 : 1;
       const lateral = side * (ROAD_HALF_M + 0.9 + rng.next() * 1.4);
       add({ d, kind: 'fan', size: 0.9 + rng.next() * 0.2, lateral, color: rng.pick(SHIRTS) });
-      d += 4 + rng.next() * 18 * ((climb.end - d) / FANS_OVER_M);
+      d += 4 + rng.next() * 18 * ((climb.end - d) / over);
     }
   }
   // Wild flowers by the road wherever they grow.

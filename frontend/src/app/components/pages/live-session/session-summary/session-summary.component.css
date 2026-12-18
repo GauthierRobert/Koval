@@ -98,6 +98,8 @@
 
 .table-container {
   max-height: 400px;
+  /* On a short screen the card scrolls: the table is not squeezed to a row or two. */
+  flex-shrink: 0;
   overflow-y: auto;
   border-radius: var(--radius-md);
   background: var(--overlay-3);
@@ -117,6 +119,12 @@
   letter-spacing: 0.1em;
   font-weight: var(--weight-bold);
   border-bottom: 1px solid var(--overlay-5);
+  /* The rows scroll under their headings. */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  /* Opaque, in the table's own tone: the card's surface under the container's light wash. */
+  background: color-mix(in srgb, var(--text-color) 3%, var(--surface-color));
 }
 
 .summary-table td {
@@ -244,9 +252,49 @@
     font-size: var(--text-xl);
   }
 
+  /* Five columns on a phone: they fit, tightly, instead of sliding out of the card. */
+  .table-container {
+    overflow-x: hidden;
+  }
+
+  .summary-table {
+    min-width: 0;
+  }
+
   .summary-table th,
   .summary-table td {
-    padding: var(--space-sm);
-    font-size: var(--text-base);
+    padding: var(--space-sm) var(--space-xs);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+  }
+
+  .summary-table th {
+    font-size: var(--text-xs);
+    letter-spacing: 0.02em;
+  }
+
+  .summary-table th:first-child,
+  .summary-table td:first-child {
+    padding-left: var(--space-sm);
+  }
+
+  .summary-table th:last-child,
+  .summary-table td:last-child {
+    padding-right: var(--space-sm);
+    text-align: right;
+  }
+
+  /* The block's name gives way first, onto a second line: the numbers keep theirs. */
+  .summary-table td:first-child {
+    max-width: 0;
+    width: 34%;
+    white-space: normal;
+  }
+
+  .block-type {
+    max-width: 100%;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    vertical-align: middle;
   }
 }

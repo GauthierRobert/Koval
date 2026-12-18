@@ -26,7 +26,10 @@ export interface Actor {
 const SHIRTS = ['#d8452f', '#f2c230', '#3f7fbf', '#5c8f55', '#e9a3ad'];
 const ease = (t: number) => t * t * (3 - 2 * t);
 /** In and out over the first and last tenth of an event. */
-const presence = (t: number) => Math.min(1, t * 10, (1 - t) * 10);
+export const presence = (t: number) => Math.min(1, t * 10, (1 - t) * 10);
+/** The crowd lines the road this far ahead, metres, thinning out over the last stretch. */
+const CROWD_M = 64;
+const CROWD_THINS_M = 14;
 
 /** A herd crossing the road ahead, left to right, as the riders come up to it. */
 function herd(kind: SpriteKind, e: EventReport, count: number, size: number): Actor[] {
@@ -58,6 +61,27 @@ export function eventActors(view: WorldView): Actor[] {
       case 'sheep':
         out.push(...herd('sheep', e, 5, 1));
         break;
+      case 'highlandCows':
+        out.push(...herd('highlandcow', e, 3, 1));
+        break;
+      case 'penguins':
+        out.push(...herd('penguin', e, 6, 1));
+        break;
+      case 'elephants':
+        out.push(...herd('elephant', e, 3, 1));
+        break;
+      case 'camels':
+        out.push(...herd('camel', e, 4, 1));
+        break;
+      case 'fish':
+        // A shoal swimming across at handlebar height, each fish bobbing on its own.
+        out.push(
+          ...herd('fish', e, 7, 1.5).map((fish, i) => ({
+            ...fish,
+            lift: 0.9 + hash(e.id * 11 + i) * 1.4 + Math.sin(view.time * 2 + i) * 0.15,
+          })),
+        );
+        break;
       case 'cat':
         out.push({
           kind: 'cat',
@@ -73,11 +97,18 @@ export function eventActors(view: WorldView): Actor[] {
           ahead: 38 - t * 44,
           lateral: -(ROAD_HALF_M + 1.6),
           size: 1,
-          alpha: 1,
+          // It is passed and left behind: it only has to come out of the air.
+          alpha: Math.min(1, t * 10),
         });
         break;
       case 'tractor':
-        out.push({ kind: 'tractor', ahead: 9 + (1 - alpha) * 30, lateral: 0.4, size: 1, alpha: 1 });
+        out.push({
+          kind: 'tractor',
+          ahead: 9 + (1 - alpha) * 30,
+          lateral: 0.4,
+          size: 1,
+          alpha: Math.min(1, alpha * 4),
+        });
         break;
       case 'marmots':
         for (let i = 0; i < 4; i++)
@@ -86,21 +117,23 @@ export function eventActors(view: WorldView): Actor[] {
             ahead: 34 - t * 46 + i * 5,
             lateral: (i % 2 ? 1 : -1) * (ROAD_HALF_M + 0.8 + hash(e.id + i) * 1.2),
             size: 1.5 + hash(e.id * 3 + i) * 0.4,
-            alpha: 1,
+            alpha,
           });
         break;
       case 'spectators': {
         // A crowd standing still along the road: places are fixed to the ground.
+        // From behind the riders (they stay in the picture until the camera has passed them).
         const base = Math.floor(view.riderD / 4) * 4;
-        for (let k = 1; k <= 16; k++) {
+        for (let k = -2; k * 4 <= CROWD_M; k++) {
           const d = base + k * 4;
+          const ahead = d - view.riderD;
           const side = hash(d * 13) < 0.5 ? -1 : 1;
           out.push({
             kind: 'fan',
-            ahead: d - view.riderD,
+            ahead,
             lateral: side * (ROAD_HALF_M + 0.7 + hash(d * 5) * 1.5),
             size: 0.9 + hash(d * 3) * 0.2,
-            alpha,
+            alpha: alpha * Math.min(1, Math.max(0, (CROWD_M - ahead) / CROWD_THINS_M)),
             color: SHIRTS[Math.floor(hash(d * 17) * SHIRTS.length)],
           });
         }
@@ -125,21 +158,25 @@ export function eventActors(view: WorldView): Actor[] {
 
 const SKY: ReadonlySet<EventKind> = new Set(['rain', 'tailwind', 'headwind', 'geese', 'seagull']);
 
-/** Weather and birds: drawn over the whole picture. */
+/**
+ * Weather and birds: drawn over the whole picture. `calm` (the rider asked for less motion):
+ * the rain hangs still and the wind is not drawn, the game's words say it blows.
+ */
 export function drawWeather(
   ctx: Ctx,
   view: WorldView,
   W: number,
   H: number,
   horizon: number,
+  calm = false,
 ): void {
   for (const e of view.events) {
     if (!SKY.has(e.kind)) continue;
     const alpha = presence(e.progress);
-    if (e.kind === 'rain') rain(ctx, W, H, view.time, alpha);
-    else if (e.kind === 'tailwind' || e.kind === 'headwind')
-      wind(ctx, W, H, horizon, view.time, alpha, e.kind === 'tailwind' ? 1 : -1);
-    else if (e.kind === 'geese') flock(ctx, W, horizon, e.progress, alpha);
+    if (e.kind === 'rain') rain(ctx, W, H, calm ? 0 : view.time, alpha);
+    else if (e.kind === 'tailwind' || e.kind === 'headwind') {
+      if (!calm) wind(ctx, W, H, horizon, view.time, alpha, e.kind === 'tailwind' ? 1 : -1);
+    } else if (e.kind === 'geese') flock(ctx, W, horizon, e.progress, alpha);
     else seagull(ctx, W, horizon, view.time, alpha);
   }
 }

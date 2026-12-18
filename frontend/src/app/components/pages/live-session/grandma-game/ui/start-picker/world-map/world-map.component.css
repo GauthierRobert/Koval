@@ -1,0 +1,164 @@
+:host {
+  display: block;
+}
+
+/* As wide as its place allows, never taller than most of the screen: the whole world shows
+   when it is not zoomed in. */
+.frame {
+  --map-height: min(440px, 62dvh);
+  position: relative;
+  width: min(100%, calc(var(--map-height) * var(--aspect)));
+  margin-inline: auto;
+}
+
+.scroller {
+  aspect-ratio: var(--aspect);
+  overflow: auto;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--glass-border);
+  background:
+    radial-gradient(ellipse at 50% 40%, var(--overlay-5), transparent 70%), var(--glass-bg);
+  scrollbar-width: thin;
+}
+
+.scroller.pannable {
+  cursor: grab;
+}
+
+.scroller.pannable:active {
+  cursor: grabbing;
+}
+
+.world {
+  display: block;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* The ground of each region, one even tint under its places. */
+.area {
+  opacity: 0.2;
+  pointer-events: none;
+}
+
+.road {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text-color) 30%, transparent);
+  stroke-width: 1.4px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.road.leaving {
+  stroke: color-mix(in srgb, var(--accent-color) 65%, transparent);
+  stroke-width: 2.2px;
+}
+
+.road.first {
+  stroke: var(--accent-color);
+  stroke-width: 3px;
+}
+
+.region-name,
+.place-name {
+  paint-order: stroke;
+  stroke: var(--surface-color);
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.region-name {
+  fill: var(--text-muted);
+  font-size: calc(11px * var(--u));
+  font-weight: 800;
+  stroke-width: calc(3px * var(--u));
+  text-anchor: middle;
+}
+
+.place-name {
+  fill: var(--text-color);
+  font-size: calc(10px * var(--u));
+  font-weight: 500;
+  stroke-width: calc(2.5px * var(--u));
+}
+
+.place-name.selected {
+  fill: var(--accent-color);
+  font-weight: 700;
+}
+
+.place {
+  cursor: pointer;
+  outline: none;
+}
+
+/* The ring of the focused place (the dot alone is too small to show where the keys are). */
+.place .hit {
+  r: calc(11px * var(--u));
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.place:focus-visible .hit {
+  stroke: var(--text-color);
+}
+
+.place .dot {
+  r: calc(4px * var(--u));
+  stroke: color-mix(in srgb, var(--text-color) 70%, var(--bg-color));
+  stroke-width: 1.2px;
+  vector-effect: non-scaling-stroke;
+  transition: r 0.15s;
+}
+
+.place:hover .dot,
+.place:focus-visible .dot {
+  r: calc(6px * var(--u));
+  stroke: var(--text-color);
+}
+
+.place.selected .dot {
+  r: calc(7px * var(--u));
+  stroke: var(--accent-color);
+  stroke-width: 2.5px;
+}
+
+.zoom {
+  position: absolute;
+  bottom: var(--space-sm);
+  right: var(--space-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.zoom-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--glass-border);
+  background: var(--surface-elevated);
+  color: var(--text-color);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.zoom-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.zoom-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .place .dot {
+    transition: none;
+  }
+}

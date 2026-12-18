@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GameSession } from '../engine/game-session';
 import { WORLD_INDEX } from '../maps/world/world-map';
 import { curvatureAt } from './sketch-course';
-import { Camera, leanAt, placeOnRoad, projectRoad } from './sketch-projection';
+import { Camera, focalPx, leanAt, placeOnRoad, projectRoad } from './sketch-projection';
 import { buildCourse } from './sketch-route';
 
 const L1 = WORLD_INDEX.node('L1')!;
@@ -61,5 +61,32 @@ describe('road projection', () => {
     expect(Math.abs(leanAt(course, bend, 12))).toBeGreaterThan(Math.abs(leanAt(course, bend, 4)));
     expect(leanAt(course, bend, 0)).toBeCloseTo(0, 9);
     expect(Math.abs(leanAt(course, bend, 30))).toBeLessThanOrEqual(0.3);
+  });
+});
+
+describe('zoom', () => {
+  /** Where the rider's wheels touch the road, as a share of the screen's height. */
+  const wheels = (width: number, height: number) =>
+    pose.horizon + (pose.height * focalPx(width, height)) / pose.back / height;
+
+  it('grows with the screen up to 16:9', () => {
+    expect(focalPx(1280, 720)).toBeCloseTo(768, 6);
+    expect(focalPx(390, 844)).toBeCloseTo(506.4, 6);
+  });
+
+  it('shows more country, not larger riders, on a wider screen', () => {
+    expect(focalPx(2560, 1080)).toBeCloseTo(focalPx(1920, 1080), 6);
+    expect(focalPx(844, 390)).toBeCloseTo(focalPx((390 * 16) / 9, 390), 6);
+  });
+
+  it('keeps the wheels above the dials on every screen', () => {
+    for (const [w, h] of [
+      [844, 390],
+      [2560, 1080],
+      [1920, 1080],
+      [1024, 768],
+      [390, 844],
+    ])
+      expect(wheels(w, h)).toBeLessThan(0.79);
   });
 });

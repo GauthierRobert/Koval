@@ -4,7 +4,8 @@
  */
 import type { RouteStart } from '../../engine/world-route';
 import { WORLD_INDEX } from './world-map';
-import { RegionId } from './world-types';
+import { REGIONS } from './world-regions';
+import { Region, RegionId } from './world-types';
 
 export type { RouteStart };
 
@@ -22,6 +23,15 @@ export const REGION_STARTS: Record<RegionId, string> = {
   reef: 'U1',
   mesa: 'M1',
   jungle: 'J1',
+  flanders: 'V1',
+  nord: 'N0',
+  lario: 'O2',
+  highlands: 'H1',
+  sakura: 'K1',
+  savanna: 'S1',
+  dunes: 'D1',
+  volcano: 'Y1',
+  moon: 'X1',
 };
 
 export const DEFAULT_START: RouteStart = { node: 'P1', road: null };
@@ -46,4 +56,9 @@ export function startOfOldRoute(mapId: unknown): RouteStart | null {
 
 export function sameStart(a: RouteStart, b: RouteStart): boolean {
   return a.node === b.node && (a.road ?? null) === (b.road ?? null);
+}
+
+/** The region a start lies in. */
+export function regionOf(start: RouteStart): Region {
+  return REGIONS[WORLD_INDEX.node(start.node)?.region ?? 'polder'];
 }

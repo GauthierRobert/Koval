@@ -8,7 +8,8 @@ import {
   QualityLevel,
   QualityPreference,
 } from './sketch/sketch-quality';
-import type { SketchScene } from './sketch/sketch-scene';
+import type { OutfitId } from './engine/outfits';
+import type { SceneOptions, SketchScene } from './sketch/sketch-scene';
 
 /** Frames a second while the workout is paused: the world stands still, spare the battery. */
 const PAUSED_FPS = 10;
@@ -40,6 +41,18 @@ export class GameSettings {
     return paused ? PAUSED_FPS : frameRateFor(this.prefs.frameRate, this.onBattery);
   }
 
+  /** What the picture is started with: the rider's settings, and what grandma wears. */
+  sceneOptions(outfits: readonly OutfitId[]): SceneOptions {
+    return {
+      quality: this.prefs.quality,
+      autoCeiling: this.prefs.autoLevel,
+      autoPace: this.prefs.autoPaceMs,
+      ambiance: this.ambiance,
+      maxFps: this.maxFps(false),
+      outfits,
+    };
+  }
+
   /** A ride starts at `start`: it becomes where the game opens. */
   startRide(start: RouteStart): void {
     this.prefs.start = { ...start };
@@ -59,14 +72,20 @@ export class GameSettings {
     // Choosing Auto again gives the device a fresh chance at its detected tier.
     delete this.prefs.autoLevel;
     delete this.prefs.autoLevelAt;
+    delete this.prefs.autoPaceMs;
     this.save();
     this.rebuild();
   }
 
-  /** The device struggled: remember the tier for the next rides on it. */
-  rememberTier(level: QualityLevel): void {
+  /**
+   * The device struggled: remember the tier for the next rides on it. With `paceMs`, it was
+   * the screen that set the pace, and the tier is the one the picture went back to.
+   */
+  rememberTier(level: QualityLevel, paceMs?: number): void {
     this.prefs.autoLevel = level;
     this.prefs.autoLevelAt = Date.now();
+    if (paceMs) this.prefs.autoPaceMs = Math.round(paceMs * 10) / 10;
+    else delete this.prefs.autoPaceMs;
     this.save();
   }
 

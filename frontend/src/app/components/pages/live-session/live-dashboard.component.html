@@ -4,24 +4,25 @@
   @let ftp = user?.ftp || (ftp$ | async);
   @let started = hasStarted(state);
   @let shown = shownView(state);
-  @let gameShown = shown === 'game';
   @let setup = !state.finalSummary && (!state.training || !started);
+  <!-- A ride under way whose game cannot be shown yet (its strings are missing) shows its data. -->
+  @let gameShown = shown === 'game' && (setup || gameMounted);
 
-  <ng-template #notices>
-    @if (ergState$ | async; as erg) {
-      @if (started && state.isActive && (erg.status === 'suspended' || erg.status === 'error')) {
-        <p class="notice" role="status">
-          {{ 'DEVICE_MANAGER.ERG_' + erg.status.toUpperCase() | translate }}
-        </p>
-      }
-    }
-    @if (state.recovered && state.isActive && state.isPaused) {
-      <p class="notice" role="status">{{ 'LIVE_SESSION.RECOVERED_NOTICE' | translate }}</p>
-    }
-  </ng-template>
+  @let riding = started && state.isActive;
+  @let ergStatus = (ergState$ | async)?.status;
+  @let ergTrouble =
+    riding && (ergStatus === 'suspended' || ergStatus === 'error') ? ergStatus : null;
+  @let recovered = state.recovered && state.isActive && state.isPaused;
+
+  <!-- A ride on screen covers the app shell: nothing behind takes the focus. -->
+  @if (state.training || state.finalSummary) {
+    <ng-container appCoversShell />
+  }
 
   @if (gameMounted && metrics) {
     <app-grandma-game
+      [attr.inert]="setup ? '' : null"
+      [appFocusWhen]="gameShown && started"
       [active]="gameShown"
       [started]="started"
       [start]="startPlace"
@@ -41,42 +42,17 @@
           <app-ride-control-bar appearance="game" [state]="state" [ftp]="ftp" [showChart]="true" />
         }
       </ng-container>
-      <ng-container gameActions>
-        @if (started) {
-          <button
-            type="button"
-            class="game-action"
-            [title]="'LIVE_SESSION.VIEW_DATA' | translate"
-            [attr.aria-label]="'LIVE_SESSION.VIEW_DATA' | translate"
-            (click)="setView('data')"
-          >
-            <svg appIcon="bar-chart" width="16" height="16" aria-hidden="true"></svg>
-            <span class="game-action-label">{{ 'LIVE_SESSION.VIEW_DATA' | translate }}</span>
-          </button>
-          <button
-            type="button"
-            class="game-action icon-only"
-            [title]="'LIVE_SESSION.BTN_DEVICES' | translate"
-            [attr.aria-label]="'LIVE_SESSION.BTN_DEVICES' | translate"
-            (click)="openDevices()"
-          >
-            <svg appIcon="bluetooth" width="16" height="16" aria-hidden="true"></svg>
-          </button>
-          <button
-            type="button"
-            class="game-action end"
-            [title]="'LIVE_SESSION.STOP_WORKOUT_BTN' | translate"
-            [attr.aria-label]="'LIVE_SESSION.STOP_WORKOUT_BTN' | translate"
-            (click)="endRide()"
-          >
-            <svg appIcon="stop" width="16" height="16" aria-hidden="true"></svg>
-            <span class="game-action-label">{{ 'LIVE_SESSION.STOP_WORKOUT_BTN' | translate }}</span>
-          </button>
-        }
-      </ng-container>
+      @if (started) {
+        <app-ride-game-actions
+          gameActions
+          (showData)="setView('data')"
+          (openDevices)="openDevices()"
+          (end)="endRide()"
+        />
+      }
     </app-grandma-game>
     @if (gameShown && started) {
-      <div class="game-notices"><ng-container [ngTemplateOutlet]="notices" /></div>
+      <app-ride-notices class="game-notices" [erg]="ergTrouble" [recovered]="recovered" />
     }
   }
 
@@ -92,7 +68,8 @@
         [startPlace]="startPlace"
         [ftp]="ftp"
         [connectedSensors]="(connectedSensors$ | async) ?? 0"
-        [loading]="gameShown && !gameReady()"
+        [loading]="gameShown && !(gameReady() && gameStrings())"
+        [gameStrings]="gameStrings()"
         (viewChange)="setView($event)"
         (startPlaceChange)="setStart($event)"
         (freeRide)="startFreeRide()"
@@ -102,7 +79,7 @@
       />
     </div>
   } @else if (state.training && !gameShown && metrics) {
-    <div class="live-page fixed">
+    <div class="live-page fixed" [appFocusWhen]="true">
       <app-ride-data-view
         [state]="state"
         [metrics]="metrics"
@@ -118,7 +95,7 @@
         (togglePip)="ridePip.toggle()"
         (end)="endRide()"
       >
-        <ng-container [ngTemplateOutlet]="notices" />
+        <app-ride-notices [erg]="ergTrouble" [recovered]="recovered" />
       </app-ride-data-view>
     </div>
   }

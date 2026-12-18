@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ZoneStreak } from './zone-streak';
 
-function ride(streak: ZoneStreak, seconds: number, zone: 'zone' | 'low', hasTarget = true) {
-  for (let t = 0; t < seconds; t += 0.5) streak.update(0.5, zone, hasTarget);
+function ride(streak: ZoneStreak, seconds: number, zone: 'zone' | 'low' | 'over') {
+  for (let t = 0; t < seconds; t += 0.5) streak.update(0.5, zone);
 }
 
 describe('ZoneStreak', () => {
@@ -23,10 +23,11 @@ describe('ZoneStreak', () => {
     expect(streak.best).toBeGreaterThanOrEqual(60);
   });
 
-  it('has no streak on a free ride', () => {
+  it('does not count riding well over the target', () => {
     const streak = new ZoneStreak();
-    ride(streak, 300, 'zone', false);
+    ride(streak, 60, 'zone');
+    ride(streak, 10, 'over');
     expect(streak.seconds).toBe(0);
-    expect(streak.best).toBe(0);
+    expect(streak.best).toBeCloseTo(60, 5);
   });
 });

@@ -1,4 +1,8 @@
-import { formatTimeMS } from '../../../../shared/format/format.utils';
+import { signal } from '@angular/core';
+import { formatTimeHMS } from '../../../../shared/format/format.utils';
+import type { GameSession } from '../engine/game-session';
+import { decimalIn } from '../game-typography';
+import { REGIONS } from '../maps/world/world-regions';
 
 /**
  * Photo mode: the frame on screen with a caption band (route, distance, time), saved as a
@@ -51,20 +55,65 @@ export function downloadCanvas(canvas: HTMLCanvasElement, fileName: string): voi
   }, 'image/png');
 }
 
+interface RideFacts {
+  distanceKm: number;
+  rideSeconds: number;
+  climbed: number;
+}
+
+/** The caption's words in the rider's language: the unit of the metres climbed. */
+export interface PhotoWords {
+  lang: string;
+  climbed: string;
+}
+
+/** The ride so far as the caption writes it: distance, time (hours past the first), climb. */
+export function photoFacts(ride: RideFacts, words: PhotoWords): string[] {
+  return [
+    `${decimalIn(words.lang, ride.distanceKm)} km`,
+    formatTimeHMS(Math.floor(ride.rideSeconds)),
+    `${Math.round(ride.climbed)} ${words.climbed}`,
+  ];
+}
+
 /** Saves the ride's picture, captioned with the route and the ride so far. */
 export function saveRidePhoto(
   frame: HTMLCanvasElement,
   route: { id: string; name: string },
-  ride: { distanceKm: number; rideSeconds: number; climbed: number },
+  ride: RideFacts,
+  words: PhotoWords,
 ): void {
-  composePhoto(frame, {
-    title: route.name,
-    facts: [
-      `${ride.distanceKm.toFixed(1)} km`,
-      formatTimeMS(Math.floor(ride.rideSeconds)),
-      `${Math.round(ride.climbed)} m+`,
-    ],
-    credit: 'Koval',
-  });
+  composePhoto(frame, { title: route.name, facts: photoFacts(ride, words), credit: 'Koval' });
   downloadCanvas(frame, `koval-${route.id}-${new Date().toISOString().slice(0, 10)}.png`);
+}
+
+/** How long the screen flashes white when a picture is taken, ms. */
+const FLASH_MS = 250;
+
+/**
+ * Photo mode on a ride: saves the view on screen, captioned with the route and the ride so
+ * far, and flashes the screen. `frame` gives the picture (null when there is none to take).
+ */
+export class RideCamera {
+  readonly flash = signal(false);
+
+  constructor(private readonly frame: () => Promise<HTMLCanvasElement | null>) {}
+
+  /** True when a picture of `session`'s ride was saved. `say` translates a key into `lang`. */
+  async snap(
+    session: Pick<GameSession, 'region' | 'snapshot'>,
+    say: (key: string) => string,
+    lang: string,
+  ): Promise<boolean> {
+    const frame = await this.frame();
+    if (!frame) return false;
+    const region = REGIONS[session.region];
+    saveRidePhoto(frame, { id: region.id, name: say(region.nameKey) }, session.snapshot(), {
+      lang,
+      climbed: say('GRANDMA_GAME.STAT_CLIMBED'),
+    });
+    this.flash.set(true);
+    setTimeout(() => this.flash.set(false), FLASH_MS);
+    return true;
+  }
 }

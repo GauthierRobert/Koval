@@ -9,6 +9,7 @@ import {
   sanitizeCareer,
 } from './career';
 import { challengeOf, CHALLENGES, dayKey, liveWeekStreak, weekIndex } from './daily-challenge';
+import { MONUMENT_CLIMB_IDS } from '../maps/world/monument-climbs';
 import type { RideRecap } from './game-session';
 
 const ROUTES = ['polder', 'alpine'];
@@ -24,6 +25,7 @@ function recap(over: Partial<RideRecap> = {}): RideRecap {
     attacks: 0,
     bestStreak: 0,
     climbRecords: 0,
+    summits: [],
     ghostLead: null,
     laps: 0,
     ghostBeaten: false,
@@ -88,6 +90,15 @@ describe('career', () => {
     expect(tracker.career.badges.ghostBuster).toBeDefined();
   });
 
+  it('takes a beaten ghost back when the ride falls behind it again', () => {
+    const tracker = new CareerTracker(emptyCareer(), 'day', ROUTES);
+    tracker.update(recap({ ghostBeaten: true }));
+    tracker.update(recap({ ghostBeaten: false }));
+    expect(tracker.career.ghostsBeaten).toBe(0);
+    tracker.update(recap({ ghostBeaten: true }));
+    expect(tracker.career.ghostsBeaten).toBe(1);
+  });
+
   it('only judges time beside grandma on a real ride', () => {
     const tracker = new CareerTracker(emptyCareer(), 'day', ROUTES);
     tracker.update(recap({ rideSeconds: 600, togetherPct: 100 }));
@@ -107,7 +118,10 @@ describe('career', () => {
     const career = emptyCareer();
     career.km = 10;
     career.badges.firstRide = 1;
-    expect(experience(career)).toBe(150);
+    expect(experience(career)).toBe(90);
+    // An hour is worth as much whoever rides it: 240 for the time, the distance on top.
+    career.seconds = 3600;
+    expect(experience(career)).toBe(330);
   });
 
   it('drops malformed stored careers', () => {
@@ -118,18 +132,56 @@ describe('career', () => {
       cookies: 10,
       routes: { polder: { rides: 2, laps: -1, km: 12 }, bad: null },
       ambiances: ['day', 'day', 4],
+      summits: ['paterberg', 'paterberg', 'everest', 7],
       badges: { firstRide: 99, unknown: 1, sweetTooth: 5 },
     });
     expect(career.rides).toBe(3);
     expect(career.km).toBe(0);
     expect(career.routes).toEqual({ polder: { rides: 2, laps: 0, km: 12 } });
     expect(career.ambiances).toEqual(['day']);
+    expect(career.summits).toEqual(['paterberg']);
     expect(career.badges).toEqual({ firstRide: 99 });
+  });
+
+  it('collects the famous climbs ridden to the top, over the rides', () => {
+    const career = emptyCareer();
+    const first = new CareerTracker(career, 'day', ROUTES);
+    expect(first.update(recap({ summits: ['paterberg'] }))).toEqual(['firstSummit']);
+    expect(first.update(recap({ summits: ['paterberg', 'koppenberg'] }))).toEqual([]);
+    const second = new CareerTracker(career, 'day', ROUTES);
+    const rest = MONUMENT_CLIMB_IDS.filter((id) => id !== 'paterberg');
+    expect(second.update(recap({ summits: rest.slice(0, -1) }))).toEqual([]);
+    expect(second.update(recap({ summits: rest }))).toEqual(['monuments']);
+    expect(career.summits).toHaveLength(MONUMENT_CLIMB_IDS.length);
   });
 
   it('gives every badge a progress between 0 and 1', () => {
     const career = emptyCareer();
     for (const badge of BADGES) expect(badge.progress(career, ROUTES)).toBe(0);
+  });
+});
+
+describe('a ride whose figures are not numbers', () => {
+  it('adds nothing to the career, and takes nothing from it', () => {
+    const career = emptyCareer();
+    const tracker = new CareerTracker(career, 'day', ROUTES);
+    tracker.update(recap({ rideSeconds: 600, distanceKm: 5, climbed: 40, regions: { polder: 5 } }));
+    tracker.update(
+      recap({
+        rideSeconds: 660,
+        distanceKm: NaN,
+        climbed: NaN,
+        bestStreak: NaN,
+        togetherPct: NaN,
+        regions: { polder: NaN },
+      }),
+    );
+    expect(career.km).toBe(5);
+    expect(career.climbed).toBe(40);
+    expect(career.routes['polder'].km).toBe(5);
+    expect(career.bestStreak).toBe(0);
+    expect(career.seconds).toBe(660);
+    expect(JSON.parse(JSON.stringify(career)).km).toBe(5);
   });
 });
 
@@ -170,6 +222,10 @@ describe('daily challenge and weekly streak', () => {
       keys.add(challengeOf(`2026-11-${String(d).padStart(2, '0')}`).key);
     expect(keys.size).toBeGreaterThan(3);
     expect(CHALLENGES.every((c) => c.goal > 0)).toBe(true);
+    // A short, slow ride (twenty minutes, 8 km, 100 m climbed) can win the day's challenge.
+    const short = recap({ rideSeconds: 1200, distanceKm: 8, climbed: 100, togetherPct: 80 });
+    const short2 = { ...short, bestStreak: 320, attacksCaught: 2 };
+    for (const c of CHALLENGES) expect(c.value(short2), c.key).toBeGreaterThanOrEqual(c.goal);
   });
 
   it('counts weeks in a row with a ride', () => {

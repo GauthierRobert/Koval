@@ -1,18 +1,15 @@
 <div class="profile-head">
   <span class="gradient" [attr.data-kind]="gradientClass">
-    {{ gradientPct | number: '1.1-1' }}%
+    {{ 'GRANDMA_GAME.PERCENT' | translate: { value: gradientPct | number: '1.1-1' } }}
   </span>
   <span class="altitude"
     ><svg appIcon="mountain" width="12" height="12" aria-hidden="true"></svg>
-    {{ altitude | number: '1.0-0' }} m</span
+    {{ signed(altitude) }} m</span
   >
   @if (climb) {
     <span class="climb-timer" [class.behind]="climbBest && !climbAhead" role="timer">
       <svg appIcon="timer" width="12" height="12" aria-hidden="true"></svg>
       <b>{{ climbTime }}</b>
-      @if (climbBest) {
-        <small>{{ 'GRANDMA_GAME.CLIMB_BEST' | translate: { best: climbBest } }}</small>
-      }
     </span>
   } @else if (toSummit !== null) {
     <span class="summit">{{
@@ -20,6 +17,22 @@
     }}</span>
   }
 </div>
+<!-- What does not change while it is climbed has its own line: the one above never wraps. -->
+@if (climb && (climb.name || climbBest)) {
+  <div class="climb-line">
+    @if (climb.name) {
+      <span class="climb-name">{{ climb.name }}</span>
+    }
+    @if (famous; as id) {
+      <app-climb-figures class="climb-figures" [climb]="id" />
+    }
+    @if (climbBest) {
+      <small class="climb-best">{{
+        'GRANDMA_GAME.CLIMB_BEST' | translate: { best: climbBest }
+      }}</small>
+    }
+  </div>
+}
 <div class="chart">
   <svg
     class="profile"
@@ -28,7 +41,7 @@
     role="img"
     [attr.aria-label]="'GRANDMA_GAME.PROFILE_LABEL' | translate"
   >
-    <path class="area" [attr.d]="geometry.area" />
+    <path class="area" [attr.d]="area" />
     @for (c of geometry.cobbles; track c.x) {
       <rect
         class="cobbles"
@@ -38,7 +51,7 @@
         [attr.height]="geometry.height"
       />
     }
-    @for (j of geometry.junctions; track j) {
+    @for (j of geometry.junctions; track $index) {
       <line class="junction" [attr.x1]="j" [attr.x2]="j" y1="0" [attr.y2]="geometry.height" />
     }
     @for (c of geometry.climbs; track c.index) {
@@ -54,8 +67,8 @@
     <clipPath id="grandma-game-profile-done">
       <rect x="0" y="0" [attr.width]="geometry.xAt(riderDist)" [attr.height]="geometry.height" />
     </clipPath>
-    <path class="done" [attr.d]="geometry.area" clip-path="url(#grandma-game-profile-done)" />
-    <path class="line" [attr.d]="geometry.line" />
+    <path class="done" [attr.d]="area" clip-path="url(#grandma-game-profile-done)" />
+    <path class="line" [attr.d]="line" />
   </svg>
   <span class="cursor" [style.left.%]="left(riderDist)" aria-hidden="true"></span>
   <!-- Each dot rides a track the chart's size, moved by transform: no layout as it moves. -->
@@ -73,6 +86,6 @@
 </div>
 <div class="profile-scale">
   <span>{{ geometry.from / 1000 | number: '1.1-1' }} km</span>
-  <span>{{ geometry.minZ | number: '1.0-0' }}–{{ geometry.maxZ | number: '1.0-0' }} m</span>
+  <span>{{ range }}</span>
   <span>{{ (geometry.from + geometry.length) / 1000 | number: '1.1-1' }} km</span>
 </div>

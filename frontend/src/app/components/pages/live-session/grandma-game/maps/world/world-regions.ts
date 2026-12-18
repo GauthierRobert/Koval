@@ -1,7 +1,9 @@
 /**
- * The regions of the world: seven countries one could ride for real, and five dreams (a
- * jungle, a glacier, the pack ice, a kingdom above the clouds and a reef under the sea).
- * Each one says how its roads are laid out, what stands along them and what can happen.
+ * The regions of the world: countries one could ride for real (the polder, the bergs of
+ * Flanders, the pavé of the Nord, Lake Como, the Highlands, Japan, the savanna, the
+ * Sahara...) and dreams (a jungle, a glacier, the pack ice, a kingdom above the clouds, a
+ * reef under the sea, a volcano and the Moon). Each one says how its roads are laid out,
+ * what stands along them and what can happen.
  */
 import { LOOKS } from '../../sketch/sketch-looks';
 import { Region, RegionId } from './world-types';
@@ -17,7 +19,12 @@ function region(r: Omit<Region, 'nameKey' | 'descriptionKey' | 'look'>): Region 
   };
 }
 
-const PEAKS = { kind: 'peak', everyKm: 2.4, lateral: [300, 360], scale: 1.8 } as const;
+/**
+ * A summit off to one side, far enough to slide out of the picture while it is still a
+ * mountain in the distance: nearer, or taller, it would grow over the road and the sky as
+ * the riders pass it (its foot is 1.7 times as wide as it is tall).
+ */
+const PEAKS = { kind: 'peak', everyKm: 2.4, lateral: [560, 720], scale: 0.9 } as const;
 
 export const REGIONS: Record<RegionId, Region> = {
   polder: region({
@@ -80,7 +87,7 @@ export const REGIONS: Record<RegionId, Region> = {
       { kind: 'boat', everyKm: 2, lateral: [0, 0] },
       { kind: 'church', everyKm: 6, lateral: [16, 18] },
       { kind: 'bakery', everyKm: 9, lateral: [12, 13] },
-      { kind: 'peak', everyKm: 3, lateral: [300, 360], scale: 1.8 },
+      { ...PEAKS, everyKm: 3 },
     ],
     eggs: [
       { kind: 'iceberg', lateral: 0, where: 'sea' },
@@ -299,7 +306,7 @@ export const REGIONS: Record<RegionId, Region> = {
     snowLine: Infinity,
     road: { bends: 120, wavelength: 320, relief: 14, reliefWavelength: 650, maxGrade: 0.1 },
     scenery: [
-      { kind: 'kapok', perKm: 10, lateral: [14, 70], scale: [0.8, 1.3] },
+      { kind: 'kapok', perKm: 8, lateral: [24, 90], scale: [0.8, 1.3] },
       { kind: 'palm', perKm: 8, lateral: [8, 40], scale: [0.9, 1.4] },
       { kind: 'fern', perKm: 28, lateral: [4.5, 30], scale: [0.8, 1.6] },
       { kind: 'banana', perKm: 12, lateral: [6, 35], scale: [0.8, 1.3] },
@@ -331,13 +338,13 @@ export const REGIONS: Record<RegionId, Region> = {
     ],
     landmarks: [
       { kind: 'icearch', everyKm: 1.6, lateral: [0, 0] },
-      { kind: 'peak', everyKm: 2.5, lateral: [300, 360], scale: 2 },
+      { ...PEAKS, everyKm: 2.5, scale: 1 },
     ],
     eggs: [
       { kind: 'monolith', lateral: 12 },
       { kind: 'mailbox', lateral: 5 },
     ],
-    events: ['selfie', 'puncture', 'spectators', 'headwind', 'tailwind'],
+    events: ['penguins', 'selfie', 'puncture', 'spectators', 'balloon', 'headwind', 'tailwind'],
   }),
   icefield: region({
     id: 'icefield',
@@ -361,7 +368,7 @@ export const REGIONS: Record<RegionId, Region> = {
       { kind: 'fin', lateral: 0, where: 'sea' },
       { kind: 'shoes', lateral: 4.6 },
     ],
-    events: ['seagull', 'selfie', 'puncture', 'headwind', 'tailwind'],
+    events: ['penguins', 'seagull', 'selfie', 'puncture', 'balloon', 'headwind', 'tailwind'],
   }),
   clouds: region({
     id: 'clouds',
@@ -409,8 +416,354 @@ export const REGIONS: Record<RegionId, Region> = {
       { kind: 'mailbox', lateral: 5 },
       { kind: 'ball', lateral: 9 },
     ],
-    events: ['selfie', 'puncture', 'spectators', 'tailwind', 'headwind'],
+    events: ['fish', 'selfie', 'puncture', 'spectators'],
+  }),
+  flanders: region({
+    id: 'flanders',
+    difficulty: 2,
+    poster: { sky: ['#6aa3d8', '#dbe8ee'], hills: '#7f9a6c', ground: '#6fae4a' },
+    rockLine: Infinity,
+    snowLine: Infinity,
+    // The same roads as the Ardennes next door: short walls, and cobbles on many of them.
+    road: {
+      bends: 90,
+      wavelength: 600,
+      relief: 32,
+      reliefWavelength: 900,
+      maxGrade: 0.12,
+      cobbles: 0.4,
+    },
+    scenery: [
+      { kind: 'poplar', perKm: 12, lateral: [9, 60], scale: [0.8, 1.2] },
+      { kind: 'oak', perKm: 12, lateral: [14, 150], scale: [0.8, 1.4] },
+      { kind: 'house', perKm: 3.5, lateral: [16, 90] },
+      { kind: 'cottage', perKm: 1, lateral: [40, 160] },
+      { kind: 'cow', perKm: 5, lateral: [25, 120] },
+      { kind: 'bale', perKm: 5, lateral: [20, 110] },
+      { kind: 'bush', perKm: 8, lateral: [8, 80] },
+    ],
+    landmarks: [
+      { kind: 'church', everyKm: 3, lateral: [16, 18], scale: 1.1 },
+      { kind: 'windmill', everyKm: 5, lateral: [30, 60] },
+      { kind: 'bakery', everyKm: 6, lateral: [12, 13] },
+    ],
+    eggs: [
+      { kind: 'bench', lateral: -6 },
+      { kind: 'mailbox', lateral: 5.5 },
+    ],
+    events: [
+      'spectators',
+      'cows',
+      'tractor',
+      'iceCream',
+      'cat',
+      'puncture',
+      'selfie',
+      'geese',
+      'rain',
+      'headwind',
+      'tailwind',
+    ],
+  }),
+  nord: region({
+    id: 'nord',
+    difficulty: 1,
+    poster: { sky: ['#8aa9c8', '#dde3e3'], hills: '#5f5a58', ground: '#a9b77a' },
+    rockLine: Infinity,
+    snowLine: Infinity,
+    road: {
+      bends: 45,
+      wavelength: 1000,
+      relief: 3,
+      reliefWavelength: 800,
+      maxGrade: 0.035,
+      cobbles: 0.6,
+    },
+    scenery: [
+      { kind: 'poplar', perKm: 8, lateral: [9, 40], scale: [0.8, 1.2] },
+      { kind: 'oak', perKm: 3, lateral: [30, 160] },
+      { kind: 'house', perKm: 2.5, lateral: [18, 100] },
+      { kind: 'bale', perKm: 6, lateral: [20, 120] },
+      { kind: 'cow', perKm: 3, lateral: [30, 130] },
+      { kind: 'bush', perKm: 6, lateral: [8, 70] },
+    ],
+    landmarks: [
+      { kind: 'terril', everyKm: 2.6, lateral: [300, 420] },
+      { kind: 'headframe', everyKm: 5, lateral: [40, 80] },
+      { kind: 'church', everyKm: 5, lateral: [16, 18] },
+      { kind: 'bakery', everyKm: 7, lateral: [-13, -12] },
+    ],
+    eggs: [
+      { kind: 'shoes', lateral: 4.6 },
+      { kind: 'bench', lateral: -6 },
+    ],
+    events: [
+      'spectators',
+      'tractor',
+      'puncture',
+      'cows',
+      'geese',
+      'cat',
+      'selfie',
+      'iceCream',
+      'rain',
+      'headwind',
+      'tailwind',
+    ],
+  }),
+  lario: region({
+    id: 'lario',
+    difficulty: 3,
+    poster: { sky: ['#3f86d6', '#e3ecf2'], hills: '#7f8ea6', ground: '#7fae5a', water: '#2f6fa8' },
+    rockLine: 1500,
+    snowLine: Infinity,
+    road: { bends: 85, wavelength: 380, relief: 16, reliefWavelength: 800, maxGrade: 0.1 },
+    scenery: [
+      { kind: 'cypress', perKm: 18, lateral: [8, 90], scale: [0.9, 1.5] },
+      { kind: 'pine', perKm: 14, lateral: [14, 140], scale: [0.8, 1.4] },
+      { kind: 'oak', perKm: 8, lateral: [16, 140], scale: [0.8, 1.3] },
+      { kind: 'bush', perKm: 12, lateral: [8, 90] },
+      { kind: 'villa', perKm: 3, lateral: [20, 120] },
+      { kind: 'rock', perKm: 4, lateral: [8, 70] },
+    ],
+    landmarks: [
+      { kind: 'church', everyKm: 4, lateral: [-18, -16] },
+      { kind: 'boat', everyKm: 2.5, lateral: [0, 0] },
+      { kind: 'castle', everyKm: 7, lateral: [-70, -40] },
+      { kind: 'bakery', everyKm: 8, lateral: [-13, -12] },
+      { ...PEAKS, everyKm: 3.5 },
+    ],
+    eggs: [
+      { kind: 'bench', lateral: -6 },
+      { kind: 'ball', lateral: 0, where: 'beach' },
+    ],
+    events: [
+      'spectators',
+      'selfie',
+      'iceCream',
+      'cat',
+      'puncture',
+      'balloon',
+      'geese',
+      'rain',
+      'tailwind',
+      'headwind',
+    ],
+  }),
+  highlands: region({
+    id: 'highlands',
+    difficulty: 2,
+    poster: { sky: ['#7f9fc0', '#dfe5e6'], hills: '#8f7f9c', ground: '#7f9f62', water: '#3f6f94' },
+    rockLine: 480,
+    snowLine: Infinity,
+    road: { bends: 95, wavelength: 520, relief: 22, reliefWavelength: 1000, maxGrade: 0.09 },
+    scenery: [
+      { kind: 'highlandcow', perKm: 4, lateral: [10, 90], scale: [0.9, 1.2] },
+      { kind: 'sheep', perKm: 8, lateral: [10, 110] },
+      { kind: 'rock', perKm: 14, lateral: [8, 110], scale: [0.6, 2.2] },
+      { kind: 'bush', perKm: 14, lateral: [8, 90], scale: [0.6, 1.1] },
+      { kind: 'pine', perKm: 8, lateral: [16, 150], scale: [0.8, 1.4] },
+      { kind: 'cottage', perKm: 1, lateral: [30, 140] },
+    ],
+    landmarks: [
+      { kind: 'castle', everyKm: 4.5, lateral: [-90, -50], scale: 1.2 },
+      { kind: 'stones', everyKm: 3.5, lateral: [-60, -22] },
+      { kind: 'boat', everyKm: 4, lateral: [0, 0] },
+      { kind: 'church', everyKm: 8, lateral: [-18, -16] },
+      { kind: 'bakery', everyKm: 9, lateral: [-13, -12] },
+    ],
+    eggs: [
+      // Something long-necked in the loch.
+      { kind: 'fin', lateral: 0, where: 'sea' },
+      { kind: 'mailbox', lateral: -5.5 },
+    ],
+    events: [
+      'highlandCows',
+      'sheep',
+      'geese',
+      'spectators',
+      'selfie',
+      'cat',
+      'puncture',
+      'rain',
+      'headwind',
+      'tailwind',
+    ],
+  }),
+  sakura: region({
+    id: 'sakura',
+    difficulty: 2,
+    poster: { sky: ['#6fa8e0', '#fbe6ee'], hills: '#8f9fc0', ground: '#8fc078' },
+    rockLine: 1700,
+    snowLine: 2300,
+    road: { bends: 100, wavelength: 420, relief: 16, reliefWavelength: 850, maxGrade: 0.09 },
+    scenery: [
+      { kind: 'cherry', perKm: 26, lateral: [8, 110], scale: [0.8, 1.4] },
+      { kind: 'bamboo', perKm: 14, lateral: [8, 60], scale: [0.8, 1.3] },
+      { kind: 'pine', perKm: 10, lateral: [20, 150], scale: [0.8, 1.4] },
+      { kind: 'lantern', perKm: 4, lateral: [5, 7] },
+      { kind: 'bush', perKm: 8, lateral: [8, 70] },
+      { kind: 'rock', perKm: 4, lateral: [8, 70] },
+    ],
+    landmarks: [
+      { kind: 'torii', everyKm: 2.4, lateral: [0, 0] },
+      { kind: 'pagoda', everyKm: 3.5, lateral: [30, 70] },
+      { ...PEAKS, everyKm: 4, scale: 1 },
+    ],
+    eggs: [
+      { kind: 'bench', lateral: -6 },
+      { kind: 'monolith', lateral: 18 },
+    ],
+    events: [
+      'spectators',
+      'selfie',
+      'cat',
+      'iceCream',
+      'puncture',
+      'balloon',
+      'geese',
+      'rain',
+      'tailwind',
+      'headwind',
+    ],
+  }),
+  savanna: region({
+    id: 'savanna',
+    difficulty: 2,
+    poster: { sky: ['#3f8fe0', '#fde8bf'], hills: '#a89a8a', ground: '#d8bd62' },
+    rockLine: Infinity,
+    snowLine: Infinity,
+    road: { bends: 60, wavelength: 1000, relief: 10, reliefWavelength: 1300, maxGrade: 0.07 },
+    scenery: [
+      { kind: 'acacia', perKm: 14, lateral: [10, 160], scale: [0.8, 1.4] },
+      { kind: 'bush', perKm: 12, lateral: [8, 110], scale: [0.6, 1] },
+      { kind: 'rock', perKm: 6, lateral: [8, 100], scale: [0.7, 2] },
+      { kind: 'giraffe', perKm: 2, lateral: [24, 130] },
+      { kind: 'elephant', perKm: 1.2, lateral: [34, 150] },
+      { kind: 'hut', perKm: 1.2, lateral: [22, 110] },
+    ],
+    landmarks: [
+      { kind: 'baobab', everyKm: 1.6, lateral: [18, 70], scale: 1.1 },
+      { ...PEAKS, everyKm: 5 },
+    ],
+    eggs: [
+      { kind: 'camper', lateral: -17 },
+      { kind: 'fedora', lateral: 7 },
+    ],
+    events: [
+      'elephants',
+      'selfie',
+      'puncture',
+      'balloon',
+      'spectators',
+      'cat',
+      'tailwind',
+      'headwind',
+      'rain',
+    ],
+  }),
+  dunes: region({
+    id: 'dunes',
+    difficulty: 2,
+    poster: { sky: ['#3d93e6', '#ffe9c4'], hills: '#d9b06c', ground: '#ecd09a' },
+    rockLine: Infinity,
+    snowLine: Infinity,
+    road: { bends: 70, wavelength: 900, relief: 16, reliefWavelength: 1100, maxGrade: 0.07 },
+    scenery: [
+      { kind: 'palm', perKm: 5, lateral: [8, 60], scale: [0.9, 1.4] },
+      { kind: 'rock', perKm: 8, lateral: [8, 120], scale: [0.6, 2] },
+      { kind: 'bush', perKm: 5, lateral: [8, 90], scale: [0.5, 0.9] },
+      { kind: 'camel', perKm: 2.5, lateral: [12, 100] },
+      { kind: 'tent', perKm: 1, lateral: [20, 90] },
+    ],
+    landmarks: [
+      { kind: 'pyramid', everyKm: 3.2, lateral: [380, 520] },
+      { kind: 'ruin', everyKm: 6, lateral: [-80, -30] },
+    ],
+    eggs: [
+      { kind: 'monolith', lateral: 22 },
+      { kind: 'fedora', lateral: 7 },
+      { kind: 'shoes', lateral: 4.6 },
+    ],
+    events: [
+      'camels',
+      'selfie',
+      'puncture',
+      'balloon',
+      'cat',
+      'spectators',
+      'tailwind',
+      'headwind',
+    ],
+  }),
+  volcano: region({
+    id: 'volcano',
+    difficulty: 3,
+    fantastic: true,
+    poster: { sky: ['#7a5266', '#f6c690'], hills: '#4f4747', ground: '#7d7672', water: '#f08a3c' },
+    rockLine: Infinity,
+    snowLine: Infinity,
+    road: { bends: 90, wavelength: 480, relief: 18, reliefWavelength: 900, maxGrade: 0.09 },
+    scenery: [
+      { kind: 'lavarock', perKm: 20, lateral: [7, 110], scale: [0.7, 2.2] },
+      { kind: 'charred', perKm: 14, lateral: [8, 120], scale: [0.8, 1.4] },
+      { kind: 'fumarole', perKm: 6, lateral: [8, 80], scale: [0.8, 1.4] },
+      { kind: 'rock', perKm: 5, lateral: [8, 90], scale: [0.7, 1.8] },
+    ],
+    landmarks: [{ kind: 'volcano', everyKm: 2.6, lateral: [700, 900] }],
+    eggs: [
+      { kind: 'monolith', lateral: 14 },
+      { kind: 'mailbox', lateral: 5 },
+    ],
+    events: ['selfie', 'puncture', 'spectators', 'cat', 'balloon', 'headwind', 'tailwind'],
+  }),
+  moon: region({
+    id: 'moon',
+    difficulty: 2,
+    fantastic: true,
+    poster: { sky: ['#10122a', '#3d4470'], hills: '#8f90a6', ground: '#c9c9cf' },
+    rockLine: Infinity,
+    snowLine: Infinity,
+    road: { bends: 80, wavelength: 700, relief: 14, reliefWavelength: 1000, maxGrade: 0.08 },
+    scenery: [
+      { kind: 'crater', perKm: 12, lateral: [8, 110], scale: [1, 4] },
+      { kind: 'rock', perKm: 12, lateral: [8, 110], scale: [0.5, 1.8] },
+      { kind: 'rover', perKm: 0.7, lateral: [10, 40] },
+    ],
+    landmarks: [
+      { kind: 'earth', everyKm: 2.2, lateral: [500, 700], lift: 230 },
+      { kind: 'rocket', everyKm: 3.5, lateral: [30, 80] },
+    ],
+    eggs: [
+      { kind: 'monolith', lateral: 16 },
+      { kind: 'flag', lateral: 8 },
+      { kind: 'shoes', lateral: 4.6 },
+    ],
+    events: ['selfie', 'puncture', 'spectators', 'cat'],
   }),
 };
 
-export const REGION_IDS = Object.keys(REGIONS) as RegionId[];
+/** The regions in the order they are offered: from home outwards, the fantastic ones last. */
+export const REGION_IDS: RegionId[] = [
+  'polder',
+  'flanders',
+  'ardennes',
+  'nord',
+  'fjord',
+  'highlands',
+  'toscana',
+  'riviera',
+  'lario',
+  'alpine',
+  'mesa',
+  'dunes',
+  'savanna',
+  'sakura',
+  'jungle',
+  'volcano',
+  'glacier',
+  'icefield',
+  'reef',
+  'clouds',
+  'moon',
+];

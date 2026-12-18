@@ -7,14 +7,26 @@
 >
   <path class="world-roads" [attr.d]="geometry.roads" />
   @for (place of geometry.places; track place.name) {
-    <circle class="place" [attr.cx]="place.at.x" [attr.cy]="place.at.y" r="3" />
-    <text class="place-name" [attr.x]="place.at.x + 5" [attr.y]="place.at.y - 4">
-      {{ place.name }}
-    </text>
+    @if (whole(place.at)) {
+      <circle class="place" [attr.cx]="place.at.x" [attr.cy]="place.at.y" r="3" />
+    }
   }
   <path class="route-shadow" [attr.d]="geometry.path" />
   <path class="route" [attr.d]="geometry.path" />
   <path class="route-next" [attr.d]="geometry.next" />
+  <!-- Names last, beside their dot where no road leaves it: the route never crosses them. -->
+  @for (place of geometry.places; track place.name) {
+    @if (labelFor(place); as label) {
+      <text
+        class="place-name"
+        [attr.x]="label.x"
+        [attr.y]="label.y"
+        [attr.text-anchor]="label.anchor"
+      >
+        {{ place.name }}
+      </text>
+    }
+  }
   @for (mark of geometry.landmarks; track $index) {
     <rect
       class="landmark"
@@ -25,7 +37,7 @@
       [attr.transform]="'rotate(45 ' + mark.at.x + ' ' + mark.at.y + ')'"
     />
   }
-  @if (geometry.start) {
+  @if (geometry.start && whole(geometry.start, 6)) {
     <circle class="start" [attr.cx]="geometry.start.x" [attr.cy]="geometry.start.y" r="4.5" />
   }
   @if (ghost) {

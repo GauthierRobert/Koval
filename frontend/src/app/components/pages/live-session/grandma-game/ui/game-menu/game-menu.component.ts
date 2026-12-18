@@ -1,16 +1,21 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   ElementRef,
   EventEmitter,
   HostListener,
   inject,
+  Injector,
   Input,
   Output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { CloseOnEscapeDirective } from '../../../../../shared/close-on-escape/close-on-escape.directive';
 import { IconComponent } from '../../../../../shared/icon/icon.component';
+import { ModalStackService } from '../../../../../shared/modal-shell/modal-stack.service';
 import { HUD_MODES, type HudMode } from '../../game-preferences';
 import { AMBIANCE_PREFERENCES, type AmbiancePreference } from '../../maps/ambiance';
 import {
@@ -23,12 +28,12 @@ import {
 /**
  * Game toolbar: settings (graphics, frame rate, ambiance), sound, browser full
  * screen, then whatever the host projects (the ride actions: data view, end ride).
- * Shortcuts: M sound, F full screen, H overlay, P photo.
+ * Shortcuts: M sound, F full screen, H overlay, P photo; none of them under a dialog.
  */
 @Component({
   selector: 'app-game-menu',
   standalone: true,
-  imports: [TranslatePipe, IconComponent],
+  imports: [TranslatePipe, IconComponent, CloseOnEscapeDirective],
   templateUrl: './game-menu.component.html',
   styleUrl: './game-menu.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,8 +46,15 @@ export class GameMenuComponent {
   @Input() ambiance: AmbiancePreference = 'auto';
   @Input() hud: HudMode = 'full';
   @Input() showScene = true;
-  /** False while the game is hidden or not started: its keys must not act behind the scenes. */
-  @Input() shortcuts = true;
+  /**
+   * False while the game is hidden or not started: its keys must not act behind the scenes,
+   * and its settings card must not stay open there (an open card mutes the ride's shortcuts).
+   */
+  @Input() set shortcuts(on: boolean) {
+    this.keys = on;
+    if (!on) this.settingsOpen.set(false);
+  }
+  private keys = true;
   @Output() toggleSound = new EventEmitter<void>();
   @Output() qualityChange = new EventEmitter<QualityPreference>();
   @Output() frameRateChange = new EventEmitter<FrameRatePreference>();
@@ -51,6 +63,10 @@ export class GameMenuComponent {
   @Output() photo = new EventEmitter<void>();
 
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly injector = inject(Injector);
+  private readonly modals = inject(ModalStackService);
+  private readonly settingsButton = viewChild<ElementRef<HTMLElement>>('settingsButton');
+  private readonly settingsCard = viewChild<ElementRef<HTMLElement>>('settingsCard');
 
   readonly qualities: QualityPreference[] = ['auto', 'low', 'medium', 'high'];
   readonly frameRates = FRAME_RATES;
@@ -65,7 +81,7 @@ export class GameMenuComponent {
 
   /** From the settings card (phones): close it first so the photo shows the road. */
   takePhoto(): void {
-    this.settingsOpen.set(false);
+    this.closeSettings();
     this.photo.emit();
   }
 
@@ -81,7 +97,25 @@ export class GameMenuComponent {
   }
 
   toggleSettings(): void {
-    this.settingsOpen.update((open) => !open);
+    if (this.settingsOpen()) this.closeSettings();
+    else this.openSettings();
+  }
+
+  /** The card sits after the whole toolbar: the focus goes to its first setting. */
+  private openSettings(): void {
+    this.settingsOpen.set(true);
+    afterNextRender(
+      () => this.settingsCard()?.nativeElement.querySelector<HTMLElement>('select')?.focus(),
+      { injector: this.injector },
+    );
+  }
+
+  /** Closes the card; the focus it held goes back to the button that opened it. */
+  closeSettings(): void {
+    if (!this.settingsOpen()) return;
+    const held = this.settingsCard()?.nativeElement.contains(document.activeElement);
+    this.settingsOpen.set(false);
+    if (held) this.settingsButton()?.nativeElement.focus();
   }
 
   onQuality(event: Event): void {
@@ -104,17 +138,15 @@ export class GameMenuComponent {
   @HostListener('document:pointerdown', ['$event'])
   onOutsidePointer(event: Event): void {
     if (this.settingsOpen() && !this.host.nativeElement.contains(event.target as Node))
-      this.settingsOpen.set(false);
+      this.closeSettings();
   }
 
   @HostListener('document:keydown', ['$event'])
   onKey(event: KeyboardEvent): void {
-    if (event.key === 'Escape' && this.settingsOpen()) {
-      this.settingsOpen.set(false);
-      return;
-    }
     if (
-      !this.shortcuts ||
+      !this.keys ||
+      // The settings card is a layer of its own, and it lists these shortcuts: they work in it.
+      this.modals.openCount > (this.settingsOpen() ? 1 : 0) ||
       event.ctrlKey ||
       event.metaKey ||
       event.altKey ||
@@ -133,14 +165,22 @@ export class GameMenuComponent {
         this.hudChange.emit(this.hud === 'full' ? 'minimal' : 'full');
         break;
       case 'p':
-        if (this.showScene) this.photo.emit();
+        if (this.showScene) this.takePhoto();
         break;
     }
   }
 }
 
-/** Keys typed in a field (or a select being browsed) are not shortcuts. */
+/**
+ * Keys typed in a field are not shortcuts. A select only takes a letter that starts one of
+ * its choices (it jumps to it): any other letter stays a shortcut, so that H still changes
+ * the display right after the display was picked from its list.
+ */
 function isTyping(event: KeyboardEvent): boolean {
   const target = event.target as HTMLElement | null;
-  return !!target?.closest?.('input, textarea, select, [contenteditable="true"]');
+  const field = target?.closest?.('input, textarea, select, [contenteditable="true"]');
+  if (!field) return false;
+  if (!(field instanceof HTMLSelectElement)) return true;
+  const key = event.key.toLowerCase();
+  return Array.from(field.options).some((o) => o.text.trim().toLowerCase().startsWith(key));
 }

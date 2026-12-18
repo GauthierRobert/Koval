@@ -7,7 +7,9 @@
   box-shadow: var(--shadow-md);
 }
 
+/* `--side-map`: the game hides the map while the settings card is open in its place. */
 .minimap-card {
+  display: var(--side-map, block);
   padding: var(--space-xs);
 }
 

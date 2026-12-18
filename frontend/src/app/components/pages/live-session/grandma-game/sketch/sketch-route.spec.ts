@@ -4,9 +4,17 @@ import { REGIONS } from '../maps/world/world-regions';
 import { RegionId } from '../maps/world/world-types';
 import { REGION_STARTS } from '../maps/world/world-starts';
 import { WORLD_INDEX } from '../maps/world/world-map';
-import { curvatureAt, elevationAt, headingAt, lateralAt, lookAt } from './sketch-course';
+import {
+  ROAD_HALF_M,
+  curvatureAt,
+  elevationAt,
+  headingAt,
+  lateralAt,
+  lookAt,
+  onSideRoad,
+} from './sketch-course';
 import { LOOKS } from './sketch-looks';
-import { buildCourse } from './sketch-route';
+import { FOOT_M, blendLine, buildCourse } from './sketch-route';
 import { ART_FILES } from './sketch-sprites';
 
 function courseOf(region: RegionId, seed = 1) {
@@ -35,13 +43,29 @@ describe('buildCourse', () => {
   });
 
   it('never puts scenery on the road, except what the road rides through', () => {
-    const through = new Set(['arch', 'icearch', 'coralarch', 'rainbow']);
+    const through = new Set(['arch', 'icearch', 'coralarch', 'rainbow', 'torii']);
     for (const id of regions) {
       const { course } = courseOf(id);
       for (const p of course.scenery)
         if (!through.has(p.kind))
           expect(Math.abs(p.lateral), `${id} ${p.kind}`).toBeGreaterThan(2.6);
     }
+  });
+
+  it('keeps the foot of wide drawings (kapok roots, ice blocks, firs, craters) off the road', () => {
+    let wide = 0;
+    for (const id of ['jungle', 'glacier', 'alpine', 'clouds', 'moon'] as RegionId[]) {
+      const { course } = courseOf(id);
+      for (const p of course.scenery) {
+        const foot = FOOT_M[p.kind as keyof typeof FOOT_M];
+        // Only what the regions scatter: landmarks and events are placed by hand.
+        if (!foot || Math.abs(p.lateral) > 59) continue;
+        wide++;
+        const edge = Math.abs(p.lateral) - foot * p.size;
+        expect(edge, `${id} ${p.kind}`).toBeGreaterThanOrEqual(ROAD_HALF_M + 0.85);
+      }
+    }
+    expect(wide).toBeGreaterThan(20);
   });
 
   it('has a continuous road: no kink in position or direction between samples', () => {
@@ -85,5 +109,90 @@ describe('buildCourse', () => {
         true,
       );
     }
+  });
+
+  it('dresses a famous climb for race day: its name at the foot and over the top', () => {
+    const session = new GameSession({ node: 'A8', road: 'A8-A9' }, 75, undefined, 1);
+    const course = buildCourse('ride', session.track, 0, { start: '' });
+    const muur = session.climbs.find((c) => c.id === 'kapelmuur')!;
+    const near = (d: number, within: number) => (p: { d: number }) => Math.abs(p.d - d) < within;
+    const sign = course.scenery.find((p) => p.kind === 'sign' && near(muur.start, 5)(p));
+    expect(sign?.label).toBe('Muur van Geraardsbergen  ↗ 1.1 km · 9.3% · max 20%');
+    const banner = course.scenery.find((p) => p.kind === 'arch' && near(muur.end, 60)(p));
+    expect(banner?.label).toBe('Muur van Geraardsbergen');
+    // The chapel stands at the top, and the crowd lines the last 600 m.
+    expect(course.scenery.some((p) => p.kind === 'church' && near(muur.end, 20)(p))).toBe(true);
+    const fans = course.scenery.filter((p) => p.kind === 'fan' && p.d > muur.start);
+    expect(fans.length).toBeGreaterThan(30);
+    expect(Math.min(...fans.map((p) => p.d))).toBeLessThan(muur.end - 450);
+    // A famous climb has its banner, not the flag of an ordinary one.
+    expect(course.scenery.some((p) => p.kind === 'flag' && near(muur.end, 30)(p))).toBe(false);
+  });
+
+  it('writes the figures on the signs the way the rider reads them', () => {
+    const session = new GameSession({ node: 'A8', road: 'A8-A9' }, 75, undefined, 1);
+    const muur = session.climbs.find((c) => c.id === 'kapelmuur')!;
+    const signIn = (lang: string) =>
+      buildCourse('ride', session.track, 0, { start: '', lang }).scenery.find(
+        (p) => p.kind === 'sign' && Math.abs(p.d - muur.start) < 5,
+      )?.label;
+    // French: decimal comma, a (non-breaking) space before the percent sign.
+    expect(signIn('fr')).toBe('Muur van Geraardsbergen  ↗ 1,1 km · 9,3\u00a0% · max 20\u00a0%');
+    // Asked again in English, the same road is not served from the French signs.
+    expect(signIn('en')).toBe('Muur van Geraardsbergen  ↗ 1.1 km · 9.3% · max 20%');
+  });
+
+  it('plants nothing in the mouth of a side road', () => {
+    let junctions = 0;
+    for (const region of Object.keys(REGION_STARTS) as RegionId[]) {
+      const { course } = courseOf(region);
+      junctions += course.branches.length;
+      for (const p of course.scenery)
+        if (p.kind !== 'sign' && p.kind !== 'arch')
+          expect(onSideRoad(course, p.d, p.lateral)).toBe(false);
+    }
+    expect(junctions).toBeGreaterThan(0);
+  });
+});
+
+describe('onSideRoad', () => {
+  const junction = { branches: [{ d: 1000, angle: Math.PI / 2 }] };
+
+  it('is true along a road leaving to the right, and nowhere else', () => {
+    expect(onSideRoad(junction, 1000, 20)).toBe(true);
+    expect(onSideRoad(junction, 1000, 69)).toBe(true);
+    expect(onSideRoad(junction, 1000, 80)).toBe(false);
+    expect(onSideRoad(junction, 1000, -20)).toBe(false);
+    expect(onSideRoad(junction, 1012, 20)).toBe(false);
+    expect(onSideRoad(junction, 1012, 20, 10)).toBe(true);
+  });
+
+  it('follows a road leaving at an angle', () => {
+    const fork = { branches: [{ d: 500, angle: -Math.PI / 4 }] };
+    expect(onSideRoad(fork, 520, -20)).toBe(true);
+    expect(onSideRoad(fork, 520, 20)).toBe(false);
+    expect(onSideRoad(fork, 480, -20)).toBe(false);
+  });
+});
+
+describe('blendLine', () => {
+  it("goes from one country's line to the next", () => {
+    expect(blendLine(400, 400, 0.3)).toBe(400);
+    expect(blendLine(400, 800, 0)).toBe(400);
+    expect(blendLine(400, 800, 0.5)).toBe(600);
+    expect(blendLine(400, 800, 1)).toBe(800);
+  });
+
+  it('brings a line down from the sky toward a country that has one', () => {
+    expect(blendLine(Infinity, 300, 0)).toBe(Infinity);
+    expect(blendLine(Infinity, 300, 0.25)).toBe(1200);
+    expect(blendLine(Infinity, 300, 1)).toBe(300);
+    expect(blendLine(Infinity, Infinity, 0.5)).toBe(Infinity);
+  });
+
+  it('lifts a line away when leaving the only country that has one', () => {
+    expect(blendLine(300, Infinity, 0)).toBe(300);
+    expect(blendLine(300, Infinity, 0.5)).toBe(600);
+    expect(blendLine(300, Infinity, 1)).toBe(Infinity);
   });
 });

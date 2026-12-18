@@ -91,6 +91,6 @@ describe('sprite sheet packing', () => {
   it('sizes the sheet to the screen, within what every browser accepts', () => {
     expect(atlasSide(800, 400, 2)).toBeLessThan(atlasSide(1400, 800, 2));
     expect(atlasSide(3840, 2160, 2)).toBe(4096);
-    expect(atlasSide(320, 200, 1)).toBe(1024);
+    expect(atlasSide(320, 200, 1)).toBe(2048);
   });
 });

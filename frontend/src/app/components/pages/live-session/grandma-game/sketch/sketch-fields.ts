@@ -27,6 +27,12 @@ const ROW_GAP_M = 0.9;
 /** Rows closer than this many px across are painted as their blended colour instead. */
 const ROW_MIN_PX = 1.6;
 const HEDGE_GONE_M = 520;
+/** Width of a polder ditch, metres. */
+const DITCH_M = 0.9;
+/** A ditch shorter than this (between the road and a canal close by) is not dug. */
+const DITCH_MIN_M = 8;
+/** The earth of a ditch's bank, in shade. */
+const DITCH_BANK = '#3f5a4a';
 const GLINT_EVERY_M = 5;
 const STROKE_EVERY_M = 3;
 const STROKES_GONE_M = 180;
@@ -207,8 +213,8 @@ export function drawGround(
       if (far.z < GLINT_GONE_M) drawGlints(out, far, near, screen, look, (up.s + down.s) / 2);
     }
     if (look.hedge && open && far.z < HEDGE_GONE_M) drawHedges(out, far, near, look, paint);
-    if (far.z < STROKES_GONE_M && far.terrain < Terrain.Rock)
-      drawStrokes(out, far, near, look, paint, palette, sea);
+    if (far.z < STROKES_GONE_M && far.terrain < Terrain.Snow)
+      drawStrokes(out, far, near, look, paint, palette, sea, far.terrain === Terrain.Rock);
   }
   // Far away the road thins to a thread and melts into the fields.
   const verge = ROAD_HALF_M + VERGE_M;
@@ -278,17 +284,76 @@ function drawRows(
 }
 
 /** Where a road distance `d` inside the strip lands on screen. */
-function inStrip(far: Slice, near: Slice, d: number): { x: number; y: number; s: number } {
+function inStrip(
+  far: Slice,
+  near: Slice,
+  d: number,
+): { x: number; y: number; s: number; flat: number } {
   // Screen position is linear in 1 / z between the strip's ends.
   const zf = far.z;
   const zn = Math.max(0.5, near.z);
   const z = Math.max(0.5, far.z - (far.d - d));
-  const t = (1 / z - 1 / zf) / (1 / zn - 1 / zf || 1);
+  const span = 1 / zn - 1 / zf || 1;
+  const t = (1 / z - 1 / zf) / span;
   return {
     x: far.x + (near.x - far.x) * t,
     y: far.y + (near.y - far.y) * t,
     s: far.s + (near.s - far.s) * t,
+    // Screen px a metre of ground along the road takes here: what lies flat is this thin.
+    flat: Math.max(0, near.y - far.y) / span / (z * z),
   };
+}
+
+/**
+ * A ditch between two fields: a strip of water lying flat on the ground, so drawn as the
+ * ground is, between the two road distances of its banks (its ends converge on the vanishing
+ * point like everything else), with a bright far edge where it catches the sky and the near
+ * bank in shade. Far off it is a thread. It used to be an upright bar as tall as a third of
+ * a metre standing there: near the camera, a light-blue rectangle floating on the grass.
+ */
+function drawDitch(
+  out: FillBatch,
+  far: Slice,
+  near: Slice,
+  d: number,
+  side: number,
+  from: number,
+  to: number,
+  alpha: number,
+  water: string,
+  light: string,
+  bank: string,
+): void {
+  const a = inStrip(far, near, d + DITCH_M / 2);
+  const b = inStrip(far, near, d - DITCH_M / 2);
+  const ends = (p: { x: number; s: number }) => {
+    const [u, v] = [p.x + side * from * p.s, p.x + side * to * p.s];
+    return u < v ? [u, v] : [v, u];
+  };
+  const [fl, fr] = ends(a);
+  const [nl, nr] = ends(b);
+  const deep = b.y - a.y;
+  if (!(deep > 1.4)) {
+    const p = inStrip(far, near, d);
+    const [l, r] = ends(p);
+    out.rect(GroundLayer.Hedge, water, alpha, l, p.y - 0.7, r - l, 0.7);
+    return;
+  }
+  out.quad(GroundLayer.Hedge, water, alpha, [fl, fr, nl, nr], a.y, b.y);
+  // The far edge catches the sky; the near bank, a hand high, is in its own shade.
+  const t = 0.22;
+  const mid = [fl + (nl - fl) * t, fr + (nr - fr) * t, 0, 0];
+  out.quad(GroundLayer.HedgeLight, light, alpha, [fl, fr, mid[0], mid[1]], a.y, a.y + deep * t);
+  const lip = Math.max(0.8, deep * 0.16);
+  const k = lip / deep;
+  out.quad(
+    GroundLayer.Bushes,
+    bank,
+    alpha * 0.8,
+    [nl, nr, nl + (nl - fl) * k, nr + (nr - fr) * k],
+    b.y,
+    b.y + lip,
+  );
 }
 
 /** Hedges between the fields: a dark band of bushes across each border inside the strip. */
@@ -303,6 +368,7 @@ function drawHedges(
   const alpha = Math.min(1, (HEDGE_GONE_M - far.z) / 100);
   const dark = paint(hedge);
   const light = paint(mix(hedge, look.ditches ? '#ffffff' : '#e8f0c0', look.ditches ? 0.45 : 0.25));
+  const bank = look.ditches ? paint(mix(hedge, DITCH_BANK, 0.6)) : dark;
   for (const side of [-1, 1]) {
     if (look.water && look.water.side === side && look.water.to === null) continue;
     for (const bandIndex of [0, 1]) {
@@ -311,26 +377,23 @@ function drawHedges(
       const first = Math.ceil((near.d + off) / FIELD_M) * FIELD_M - off;
       for (let d = first; d < far.d; d += FIELD_M) {
         const p = inStrip(far, near, d);
-        const from = bandIndex === 0 ? ROAD_HALF_M + VERGE_M + 0.6 : INNER_M;
-        const to = bandIndex === 0 ? INNER_M : 120;
+        let from = bandIndex === 0 ? ROAD_HALF_M + VERGE_M + 0.6 : INNER_M;
+        let to = bandIndex === 0 ? INNER_M : 120;
+        // A border stops at the canal's bank and starts again on the other one.
+        if (look.water?.side === side && look.water.to !== null) {
+          if (bandIndex === 0) to = Math.min(to, look.water.from - 0.4);
+          else from = Math.max(from, look.water.to + 0.4);
+          if (to <= from) continue;
+        }
         const thick = Math.max(1, 0.9 * p.s);
         const xa = p.x + side * from * p.s;
         const xb = p.x + side * to * p.s;
         const left = Math.min(xa, xb);
         const wide = Math.abs(xb - xa);
         if (look.ditches) {
-          // A ditch: a thread of water with a bright edge where it catches the sky.
-          const t = Math.max(0.7, 0.32 * p.s);
-          out.rect(GroundLayer.Hedge, dark, alpha, left, p.y - t, wide, t);
-          out.rect(
-            GroundLayer.HedgeLight,
-            light,
-            alpha,
-            left,
-            p.y - t,
-            wide,
-            Math.max(0.5, t * 0.3),
-          );
+          // A stub between the road and a canal a few metres off is no ditch: skip it.
+          if (to - from < DITCH_MIN_M) continue;
+          drawDitch(out, far, near, d, side, from, to, alpha, dark, light, bank);
           continue;
         }
         out.rect(GroundLayer.Hedge, dark, alpha, left, p.y - thick, wide, thick);
@@ -379,9 +442,13 @@ function drawGlints(
   }
 }
 
+/** The shade of a crack in bare rock. */
+const ROCK_MARK = '#4a4744';
+
 /**
  * Brush marks in the meadows: short strokes of a darker green laid flat, fixed on the
  * ground. They give the plain fields a texture and, rushing past, the feeling of speed.
+ * Bare rock has them too: without, a rocky hillside was a flat fill that looked unpainted.
  */
 function drawStrokes(
   out: FillBatch,
@@ -391,10 +458,12 @@ function drawStrokes(
   paint: (c: string) => string,
   palette: readonly string[],
   sea: number,
+  rock: boolean,
 ): void {
   const fade = Math.min(1, (STROKES_GONE_M - far.z) / 60);
-  const a = fade * 0.3;
-  const color = paint(mix(palette[0], '#3d5a2c', 0.35));
+  const a = fade * (rock ? 0.36 : 0.3);
+  // On bare rock the same marks are cracks and ledges, in the stone's own shade.
+  const color = paint(mix(palette[0], rock ? ROCK_MARK : '#3d5a2c', rock ? 0.42 : 0.35));
   const first = Math.ceil(near.d / STROKE_EVERY_M) * STROKE_EVERY_M;
   for (let d = first; d < far.d; d += STROKE_EVERY_M) {
     const p = inStrip(far, near, d);

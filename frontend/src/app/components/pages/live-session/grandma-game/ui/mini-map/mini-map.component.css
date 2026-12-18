@@ -11,7 +11,7 @@
 
 .route-shadow {
   fill: none;
-  stroke: var(--overlay-backdrop);
+  stroke: color-mix(in srgb, var(--bg-color) 85%, transparent);
   stroke-width: 7;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -38,7 +38,7 @@
 }
 
 .grandma {
-  fill: var(--grandma-color);
+  fill: var(--grandma-mark, var(--grandma-color));
   stroke: var(--bg-color);
   stroke-width: 2;
 }
@@ -79,7 +79,7 @@
 }
 
 .grandma-key {
-  background: var(--grandma-color);
+  background: var(--grandma-mark, var(--grandma-color));
 }
 
 /* Your ghost: a hollow ring, so it never reads as a third rider. */
@@ -97,7 +97,7 @@
 
 .world-roads {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.28);
+  stroke: color-mix(in srgb, var(--text-color) 30%, transparent);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -105,7 +105,7 @@
 
 .route-next {
   fill: none;
-  stroke: #ffb547;
+  stroke: var(--accent-color);
   stroke-width: 2.5;
   stroke-dasharray: 5 4;
   stroke-linecap: round;
@@ -113,16 +113,17 @@
 }
 
 .place {
-  fill: rgba(255, 255, 255, 0.85);
-  stroke: rgba(0, 0, 0, 0.45);
+  fill: color-mix(in srgb, var(--text-color) 85%, transparent);
+  stroke: var(--bg-color);
   stroke-width: 1;
 }
 
 .place-name {
-  fill: rgba(255, 255, 255, 0.9);
+  fill: var(--text-color);
   font-size: 9px;
   font-weight: 700;
   paint-order: stroke;
-  stroke: rgba(0, 0, 0, 0.55);
-  stroke-width: 2px;
+  stroke: color-mix(in srgb, var(--bg-color) 92%, transparent);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }

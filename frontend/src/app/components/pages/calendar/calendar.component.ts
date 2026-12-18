@@ -31,6 +31,7 @@ import { RaceGoalService } from '../../../services/race-goal.service';
 import { ClubGroup, ClubService } from '../../../services/club.service';
 import { ClubSessionService } from '../../../services/club-session.service';
 import { PlanService } from '../../../services/plan.service';
+import { ShellUiService } from '../../../services/shell-ui.service';
 import { TrainingActionModalComponent } from '../../shared/training-action-modal/training-action-modal.component';
 import { WorkoutDetailModalComponent } from '../../shared/workout-detail-modal/workout-detail-modal.component';
 import { CalendarWeekViewComponent } from './week-view/calendar-week-view.component';
@@ -106,6 +107,7 @@ export class CalendarComponent {
   private readonly translate = inject(TranslateService);
   private readonly toast = inject(ErrorToastService);
   private readonly workoutSync = inject(WorkoutSyncService);
+  private readonly shell = inject(ShellUiService);
 
   private readonly view$ = new BehaviorSubject<ViewState>({
     mode: readStorage<{ mode: CalendarMode }>(MODE_KEY, { mode: 'week' }).mode,
@@ -214,7 +216,8 @@ export class CalendarComponent {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     const target = event.target as HTMLElement | null;
     if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
-    if (document.querySelector('[aria-modal="true"]')) return;
+    // Not under a dialog, nor behind a ride started from here (it has its own keys).
+    if (this.shell.covered() || document.querySelector('[aria-modal="true"]')) return;
     const handlers: Record<string, () => void> = {
       ArrowLeft: () => this.step(-1),
       ArrowRight: () => this.step(1),

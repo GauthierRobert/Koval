@@ -1,4 +1,4 @@
-<div class="map-mode">
+<section class="board" [attr.aria-label]="'GRANDMA_GAME.MINIMAP_LABEL' | translate">
   <app-mini-map
     class="map"
     [geometry]="geometry"
@@ -6,17 +6,22 @@
     [grandma]="markers.grandma()"
     [heading]="markers.heading()"
   />
-  <div class="side">
-    <p class="note">{{ 'GRANDMA_GAME.MAP_MODE_NOTE' | translate }}</p>
+  <div class="race">
+    <p class="race-gap">{{ gapKey | translate: { gap: gapMetres } }}</p>
     <div class="race-bar" aria-hidden="true">
-      <span [style.left.%]="riderLeft"><svg appIcon="bike" width="16" height="16"></svg></span>
-      <span [style.left.%]="50"><svg appIcon="grandma" width="16" height="16"></svg></span>
+      <span class="chip grandma"><svg appIcon="grandma" width="16" height="16"></svg></span>
+      <span class="rider-track" [style.transform]="'translateX(' + riderLeft + '%)'">
+        <span class="chip rider"><svg appIcon="bike" width="16" height="16"></svg></span>
+      </span>
     </div>
     @if (quoteKey) {
-      <div class="quote">“{{ quoteKey | translate }}”</div>
+      <p class="quote">{{ 'GRANDMA_GAME.QUOTED' | translate: { text: quoteKey | translate } }}</p>
     }
-    <button class="btn-ghost-neutral" (click)="retryScene.emit()">
+  </div>
+  <div class="about">
+    <p class="note">{{ 'GRANDMA_GAME.MAP_MODE_NOTE' | translate }}</p>
+    <button type="button" class="btn-ghost-neutral retry" (click)="retryScene.emit()">
       {{ 'GRANDMA_GAME.BTN_RETRY_SCENE' | translate }}
     </button>
   </div>
-</div>
+</section>

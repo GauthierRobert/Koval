@@ -1,13 +1,23 @@
-import { ChangeDetectionStrategy, Component, HostBinding, Input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  ElementRef,
+  HostBinding,
+  inject,
+  Input,
+  viewChild,
+} from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { IconComponent } from '../../../../../shared/icon/icon.component';
 import { UiIconName } from '../../../../../shared/icon/ui-icon.shapes';
 import { HudSnapshot } from '../../engine/game-session';
 import type { RideStage } from '../../engine/workout-stage';
 import { ATTACK_GAP_M, CAUGHT_GAP_M } from '../../engine/grandma-attack';
-import { MAX_LEAD } from '../../engine/grandma-race';
-import { formatTimeMS } from '../../../../../shared/format/format.utils';
+import { CLOSE_FROM, MAX_LEAD, ZONE_FROM, ZONE_TO } from '../../engine/grandma-race';
+import { formatTimeHMS, formatTimeMS } from '../../../../../shared/format/format.utils';
+import { numbersWithUnits } from '../../game-typography';
 
 export interface GameToast {
   id: number;
@@ -45,32 +55,78 @@ export class GameHudComponent {
   /** The workout block being ridden, as a stretch of road; null on a free ride. */
   @Input() stage: RideStage | null = null;
   /** The workout is paused (and has started): a veil says so. */
-  @Input() paused = false;
+  @HostBinding('class.is-paused') @Input() paused = false;
   /** Only the power panel, the attack and the toasts: the road to yourself. */
   @HostBinding('class.minimal') @Input() minimal = false;
+
+  private readonly translate = inject(TranslateService);
+
+  private readonly toastEl = viewChild<ElementRef<HTMLElement>>('toastEl');
+
+  constructor() {
+    // How far down a toast reaches, as `--toast-bottom` on the game: grandma's words, drawn
+    // in the picture, stay under it (see the game's styles).
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    effect((onCleanup) => {
+      const toast = this.toastEl()?.nativeElement;
+      const game = host.parentElement;
+      if (!toast || !game || typeof ResizeObserver === 'undefined') return;
+      // Written on the next frame: the line it moves is itself watched for its size.
+      let frame = 0;
+      const observer = new ResizeObserver(() => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() =>
+          game.style.setProperty('--toast-bottom', `${toast.offsetTop + toast.offsetHeight}px`),
+        );
+      });
+      observer.observe(toast);
+      onCleanup(() => {
+        observer.disconnect();
+        cancelAnimationFrame(frame);
+        game.style.removeProperty('--toast-bottom');
+      });
+    });
+  }
+
+  /** The toast's words; a figure stays on the line of its unit ("2.1 km", "5 stars"). */
+  get toastText(): string {
+    const toast = this.toast;
+    if (!toast) return '';
+    const params = toast.nameKey
+      ? { name: this.translate.instant(toast.nameKey, toast.params) }
+      : toast.params;
+    return numbersWithUnits(this.translate.instant(toast.titleKey, params));
+  }
 
   /** Metres between you and your ghost, whichever is ahead. */
   get ghostGap(): number {
     return Math.round(Math.abs(this.hud.ghost?.gap ?? 0));
   }
 
-  readonly bandStart = (0.95 / GAUGE_SPAN) * 100;
-  readonly bandWidth = ((1.15 - 0.95) / GAUGE_SPAN) * 100;
-  readonly closeStart = (0.85 / GAUGE_SPAN) * 100;
-  readonly closeWidth = ((0.95 - 0.85) / GAUGE_SPAN) * 100;
+  readonly bandStart = (ZONE_FROM / GAUGE_SPAN) * 100;
+  readonly bandWidth = ((ZONE_TO - ZONE_FROM) / GAUGE_SPAN) * 100;
+  readonly closeStart = (CLOSE_FROM / GAUGE_SPAN) * 100;
+  readonly closeWidth = ((ZONE_FROM - CLOSE_FROM) / GAUGE_SPAN) * 100;
 
+  /** `45:10`, and `1:50:15` past the hour (never `110:15`). */
   get rideTime(): string {
-    return formatTimeMS(Math.floor(this.hud.rideSeconds));
+    return formatTimeHMS(Math.floor(this.hud.rideSeconds));
   }
 
   get togetherTime(): string {
-    return formatTimeMS(Math.floor(this.hud.togetherSeconds));
+    return formatTimeHMS(Math.floor(this.hud.togetherSeconds));
   }
 
   /** Share of the ride spent side by side, in percent. */
   get togetherShare(): number {
-    if (this.hud.rideSeconds < 1) return 100;
-    return Math.round((this.hud.togetherSeconds / this.hud.rideSeconds) * 100);
+    return this.hud.rideSeconds < 1 ? 100 : this.hud.togetherPct;
+  }
+
+  /** What her attack asks of the rider, as a key; null while she is not attacking. */
+  get attackTitleKey(): string | null {
+    const phase = this.hud.attack.phase;
+    if (phase === 'idle') return null;
+    return phase === 'sprint' ? 'GRANDMA_GAME.ATTACK_SPRINT' : 'GRANDMA_GAME.ATTACK_CHASE';
   }
 
   get attackTimeLeft(): string {

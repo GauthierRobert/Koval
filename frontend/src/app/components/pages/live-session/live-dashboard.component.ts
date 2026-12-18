@@ -1,7 +1,9 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   DestroyRef,
+  effect,
   inject,
   Injector,
   OnDestroy,
@@ -10,9 +12,9 @@ import {
   runInInjectionContext,
   signal,
 } from '@angular/core';
-import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslateService } from '@ngx-translate/core';
 import { map, tap } from 'rxjs/operators';
 import {
   ActiveSessionState,
@@ -22,8 +24,9 @@ import { BluetoothService } from '../../../services/bluetooth.service';
 import { TrainingService } from '../../../services/training.service';
 import { AuthService } from '../../../services/auth.service';
 import { freeRideTraining, isFreeRide } from '../../../services/free-ride';
-import { IconComponent } from '../../shared/icon/icon.component';
+import { CoversShellDirective } from '../../shared/covers-shell/covers-shell.directive';
 import { EndRideDialogComponent } from './end-ride-dialog/end-ride-dialog.component';
+import { FocusWhenDirective } from './focus-when.directive';
 import { GrandmaGameComponent } from './grandma-game/grandma-game.component';
 import { rideStage, RideStage } from './grandma-game/engine/workout-stage';
 import { GameI18nService } from './grandma-game/game-i18n.service';
@@ -33,10 +36,11 @@ import type { RouteStart } from './grandma-game/maps/world/world-starts';
 import { RidePip, startDemoRide } from './ride-pip';
 import { RideControlBarComponent } from './ride-control-bar/ride-control-bar.component';
 import { RideDataViewComponent } from './ride-data-view/ride-data-view.component';
-import { RideSetupComponent, RideView } from './ride-setup/ride-setup.component';
+import { RideGameActionsComponent } from './ride-game-actions/ride-game-actions.component';
+import { RideNoticesComponent } from './ride-notices/ride-notices.component';
+import { RideSetupComponent } from './ride-setup/ride-setup.component';
+import { RideView, storedView, storeView } from './ride-view';
 import { SessionSummaryComponent } from './session-summary/session-summary.component';
-
-const VIEW_KEY = 'koval.liveSession.view';
 
 /**
  * The home-trainer ride: a start screen (free ride or workout, grandma or data, route,
@@ -49,13 +53,14 @@ const VIEW_KEY = 'koval.liveSession.view';
   standalone: true,
   imports: [
     AsyncPipe,
-    NgTemplateOutlet,
-    TranslatePipe,
-    IconComponent,
+    CoversShellDirective,
     EndRideDialogComponent,
+    FocusWhenDirective,
     GrandmaGameComponent,
     RideControlBarComponent,
     RideDataViewComponent,
+    RideGameActionsComponent,
+    RideNoticesComponent,
     RideSetupComponent,
     SessionSummaryComponent,
   ],
@@ -73,17 +78,13 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly gameI18n = inject(GameI18nService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   /** Once shown, the game stays mounted for the rest of the ride (see class comment). */
   gameMounted = false;
-  readonly state$ = this.execution.state$.pipe(
-    tap((s) => {
-      const playable = s.isActive && this.canPlay(s);
-      // Fetch the game's strings as soon as a ride could show it, before the view switches.
-      if (playable) this.gameI18n.load();
-      this.gameMounted = playable && (this.gameMounted || this.shownView(s) === 'game');
-    }),
-  );
+  readonly state$ = this.execution.state$.pipe(tap((s) => this.syncGame(s)));
+  /** The game's strings are loaded: it and its route picker wait for them (see the service). */
+  readonly gameStrings = this.gameI18n.ready;
   readonly metrics$ = this.bluetooth.metrics$;
   readonly ergState$ = this.bluetooth.ergState$;
   readonly ftp$ = this.trainingService.ftp$;
@@ -108,6 +109,15 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   /** The ride whose Start was pressed (its clock shows 0:00 for up to a second). */
   private startedTraining: unknown = null;
   private resumeOnCancel = false;
+
+  constructor() {
+    // The strings arrived between two ticks of the ride: the game can be mounted now.
+    effect(() => {
+      if (!this.gameStrings()) return;
+      this.syncGame(this.execution.currentState);
+      this.cdr.markForCheck();
+    });
+  }
 
   ngOnInit(): void {
     // Devices paired on an earlier visit come back without the chooser where the browser allows.
@@ -149,9 +159,18 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
 
   setView(view: RideView): void {
     this.view = view;
-    localStorage.setItem(VIEW_KEY, view);
+    storeView(view);
     const state = this.execution.currentState;
-    if (this.shownView(state) === 'game') this.gameMounted = state.isActive;
+    this.syncGame(state);
+  }
+
+  /** Mounts the game once a ride can show it and its strings are there. */
+  private syncGame(s: ActiveSessionState): void {
+    const playable = s.isActive && this.canPlay(s);
+    // Fetched as soon as a ride could show the game, before the view switches.
+    if (playable) this.gameI18n.load();
+    this.gameMounted =
+      playable && this.gameStrings() && (this.gameMounted || this.shownView(s) === 'game');
   }
 
   setStart(start: RouteStart): void {
@@ -173,7 +192,7 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   start(state: ActiveSessionState): void {
     // The button is locked meanwhile; this also covers a keyboard or stale click.
     const shown = this.shownView(state);
-    if (shown === 'game' && !this.gameReady()) return;
+    if (shown === 'game' && !(this.gameReady() && this.gameStrings())) return;
     this.startedTraining = state.training;
     if (shown !== 'data')
       void document.documentElement.requestFullscreen?.().catch(() => undefined);
@@ -239,9 +258,4 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   private exitFullscreen(): void {
     if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => undefined);
   }
-}
-
-function storedView(): RideView {
-  const stored = localStorage.getItem(VIEW_KEY);
-  return stored === 'data' ? 'data' : 'game';
 }

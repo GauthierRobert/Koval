@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-82 -108 174 118" data-height-m="4" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A ring of standing stones on a moor: tall rough grey stones, one leaning, a lintel across two of them, lichen on their faces. -->
+  <ellipse data-role="shadow" cx="-40" cy="1" rx="20" ry="3.2" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <ellipse data-role="shadow" cx="12" cy="1" rx="34" ry="5.4" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <ellipse data-role="shadow" cx="68" cy="1" rx="18" ry="2.9" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <!-- The far side of the ring: two stones further away. -->
+  <polygon points="-36,-8 -37,-34 -34,-52 -28,-56 -24,-50 -23,-30 -24,-8" fill="#bdb8ac" data-wash="true" stroke-width="1.4" data-hatch-gap="3" data-hatch-from="-28"/>
+  <polygon points="30,-8 29,-30 31,-46 36,-51 41,-46 42,-28 41,-8" fill="#bdb8ac" data-wash="true" stroke-width="1.4" data-hatch-gap="3" data-hatch-from="37"/>
+  <!-- The tall stone on the left. -->
+  <polygon points="-64,0 -66,-28 -63,-56 -58,-70 -51,-73 -46,-64 -44,-34 -45,0" fill="#b3aea2" data-wash="true" data-hatch-gap="3.2" data-hatch-from="-51"/>
+  <polygon points="-51,-73 -46,-64 -44,-34 -45,0 -50,0 -49,-36 -51,-60" fill="rgba(90,86,80,0.35)" stroke="none"/>
+  <!-- Two uprights and their lintel. -->
+  <polygon points="-22,0 -23,-40 -21,-82 -9,-83 -7,-40 -8,0" fill="#b3aea2" data-wash="true" data-hatch-gap="3.2" data-hatch-from="-13"/>
+  <polygon points="-12,0 -12,-40 -13,-82 -9,-83 -7,-40 -8,0" fill="rgba(90,86,80,0.35)" stroke="none"/>
+  <polygon points="8,0 7,-42 9,-83 21,-82 23,-40 22,0" fill="#aaa598" data-wash="true" data-hatch-gap="3.2" data-hatch-from="17"/>
+  <polygon points="18,0 18,-42 17,-82 21,-82 23,-40 22,0" fill="rgba(90,86,80,0.35)" stroke="none"/>
+  <polygon points="-28,-84 -27,-96 -10,-100 14,-99 27,-95 28,-83 12,-81 -12,-82" fill="#bdb8ac" data-wash="true" data-hatch-gap="3.2" data-hatch-from="16"/>
+  <polygon points="-28,-84 -12,-82 12,-81 28,-83 27,-86 12,-84.5 -12,-85.5 -28,-87" fill="rgba(90,86,80,0.4)" stroke="none"/>
+  <!-- The leaning stone and a fallen one. -->
+  <polygon points="42,0 46,-30 54,-58 62,-64 68,-58 64,-28 58,0" fill="#b3aea2" data-wash="true" data-hatch-gap="3.2" data-hatch-from="57"/>
+  <polygon points="62,-64 68,-58 64,-28 58,0 53,0 59,-30 63,-52" fill="rgba(90,86,80,0.35)" stroke="none"/>
+  <polygon points="62,0 64,-7 72,-11 82,-9 86,-3 85,0" fill="#aaa598" data-wash="true" stroke-width="1.5" data-hatch-gap="3" data-hatch-from="76"/>
+  <!-- Cracks. -->
+  <polyline points="-60,-50 -56,-42 -58,-30" stroke-width="0.9" data-double="false"/>
+  <polyline points="-18,-64 -15,-54 -17,-46" stroke-width="0.9" data-double="false"/>
+  <polyline points="12,-30 15,-22 13,-12" stroke-width="0.9" data-double="false"/>
+  <polyline points="-4,-99 -2,-92 4,-90" stroke-width="0.9" data-double="false"/>
+  <!-- Lichen: mustard and pale patches. -->
+  <ellipse cx="-58" cy="-40" rx="4" ry="2.6" fill="rgba(198,184,92,0.75)" stroke="none"/>
+  <ellipse cx="-56" cy="-16" rx="3" ry="2" fill="rgba(226,222,204,0.85)" stroke="none"/>
+  <ellipse cx="-17" cy="-28" rx="3.4" ry="2.4" fill="rgba(198,184,92,0.75)" stroke="none"/>
+  <ellipse cx="12" cy="-60" rx="3" ry="2.2" fill="rgba(226,222,204,0.85)" stroke="none"/>
+  <ellipse cx="-14" cy="-93" rx="5" ry="2.2" fill="rgba(198,184,92,0.75)" stroke="none"/>
+  <ellipse cx="52" cy="-34" rx="3.4" ry="2.4" fill="rgba(198,184,92,0.75)" stroke="none"/>
+  <ellipse cx="70" cy="-8" rx="3" ry="1.4" fill="rgba(226,222,204,0.85)" stroke="none"/>
+  <!-- Moor grass at their feet. -->
+  <polyline points="-74,0 -72,-7 -70,0 -68,-5 -66,0" stroke="#7c8f55" stroke-width="1.1" data-double="false"/>
+  <polyline points="-4,0 -2,-8 0,0 2,-6 4,0" stroke="#7c8f55" stroke-width="1.1" data-double="false"/>
+  <polyline points="-38,-8 -36,-13 -34,-8" stroke="#7c8f55" stroke-width="1" data-double="false"/>
+  <polyline points="28,-8 30,-13 32,-8 43,-8 45,-12" stroke="#7c8f55" stroke-width="1" data-double="false"/>
+</svg>

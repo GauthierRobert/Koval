@@ -40,9 +40,8 @@
 
 .route-card.selected {
   border-color: var(--accent-color);
-  box-shadow:
-    0 0 0 1px var(--accent-color),
-    var(--shadow-lg);
+  --ring: 0 0 0 1px var(--accent-color);
+  box-shadow: var(--ring), var(--shadow-lg);
 }
 
 .poster {
@@ -146,7 +145,7 @@
 
 .chip.mine b,
 .chip.mine {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .visually-hidden {
@@ -234,70 +233,22 @@
   gap: var(--space-md);
 }
 
-/* ---- The world map ------------------------------------------------------ */
+/* ---- The three ways to pick ---------------------------------------------- */
 
-.world {
-  width: 100%;
-  max-height: 340px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--glass-border);
-  background:
-    radial-gradient(ellipse at 50% 40%, rgb(255 255 255 / 0.06), transparent 70%), var(--glass-bg);
+.views {
+  align-self: flex-start;
+  max-width: 100%;
 }
 
-.road {
-  fill: none;
-  stroke: rgb(255 255 255 / 0.22);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+.views .ui-seg__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
 }
 
-.road.leaving {
-  stroke: color-mix(in srgb, var(--accent-color) 60%, transparent);
-  stroke-width: 2.4;
-}
-
-.road.first {
-  stroke: var(--accent-color);
-  stroke-width: 3.2;
-}
-
-.region-name {
-  fill: var(--text-muted);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-anchor: middle;
-  text-transform: uppercase;
-  pointer-events: none;
-}
-
-.place {
-  cursor: pointer;
-  outline: none;
-}
-
-.place .hit {
-  fill: transparent;
-}
-
-.place .dot {
-  stroke: rgb(0 0 0 / 0.55);
-  stroke-width: 1;
-  transition: r 0.15s;
-}
-
-.place:hover .dot,
-.place:focus-visible .dot {
-  r: 6;
-  stroke: var(--text-color);
-}
-
-.place.selected .dot {
-  r: 7;
-  stroke: var(--accent-color);
-  stroke-width: 2.5;
+.views .ui-seg__btn svg {
+  flex-shrink: 0;
 }
 
 /* ---- The first road ----------------------------------------------------- */
@@ -354,8 +305,88 @@
 }
 
 .road-chip .other {
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-weight: 700;
+}
+
+/* The climbs of the Monuments: a tap starts the ride on the road to the foot of one. */
+.famous {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.famous-hint {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.famous-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.famous-chip {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  flex: 1 1 190px;
+  column-gap: var(--space-sm);
+  row-gap: 2px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px var(--space-sm);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--glass-border);
+  background: var(--overlay-10);
+  color: var(--text-color);
+  font-size: var(--text-xs);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.famous-chip:hover {
+  background: var(--overlay-20);
+}
+
+.famous-chip:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.famous-chip.on {
+  border-color: var(--accent-color);
+  background: color-mix(in srgb, var(--accent-color) 18%, transparent);
+}
+
+/* A name is never cut ("Côte de la Roche-aux-Faucons"): it takes a second line. */
+.famous-chip b {
+  min-width: 0;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+.famous-chip .topped {
+  margin-right: 2px;
+  color: var(--success-text);
+  vertical-align: -1px;
+}
+
+.famous-chip .figures {
+  color: var(--accent-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.famous-chip small {
+  grid-column: 1 / -1;
+  color: var(--text-muted);
 }
 
 .route-description {
@@ -365,6 +396,6 @@
 }
 
 .chip.magic {
-  color: #d9b8ff;
-  background: rgb(190 140 255 / 0.16);
+  color: var(--info-text);
+  background: color-mix(in srgb, var(--info-color) 16%, transparent);
 }

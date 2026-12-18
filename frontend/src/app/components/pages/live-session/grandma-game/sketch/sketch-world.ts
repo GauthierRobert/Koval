@@ -24,8 +24,67 @@ const CHASE: CameraPose = { back: 6.5, height: 2.3, horizon: 0.4 };
 /** The nearest the camera comes: riders are baked for that size. */
 export const NEAREST_BACK_M = CHASE.back;
 const POSE_SETTLE_S = 1.2;
-/** The camera backs off for grandma up to this far behind the rider, metres. */
+/**
+ * On a wall or down one, the camera keeps the riders in the picture: never less than this
+ * above the road under them (or they climb into the sky), never more (or they sink under
+ * the screen), and always clear of the ground it stands on.
+ */
+const MIN_OVER_RIDERS_M = 1.25;
+/** Higher than this down a descent and the riders' wheels sit behind the dials at the bottom. */
+const MAX_OVER_RIDERS_M = 2.45;
+const MIN_OVER_GROUND_M = 0.6;
+
+/**
+ * The camera's height over the datum: `height` above the road where it stands, brought
+ * back toward the riders' road when the slope between the two would lose them.
+ * `groundY` and `ridersY` are drawn heights (relief included) under the camera and the riders.
+ */
+export function cameraHeight(groundY: number, ridersY: number, height: number): number {
+  const framed = Math.min(
+    Math.max(groundY + height, ridersY + MIN_OVER_RIDERS_M),
+    ridersY + MAX_OVER_RIDERS_M,
+  );
+  return Math.max(framed, groundY + MIN_OVER_GROUND_M);
+}
+/** The camera backs off for grandma or the ghost up to this far behind the rider, metres. */
 const MAX_BEHIND_M = 9;
+/**
+ * Farther behind than `MAX_BEHIND_M` a rider dissolves before her wheels go under the dials,
+ * over `BEHIND_FADE_M` metres (the renderer's `RIDER_FADE_M`), and once she has, the camera
+ * comes home: by `HOME_BEHIND_M` behind it is back where it usually is.
+ */
+export const BEHIND_FADE_M = 1.5;
+const GONE_BEHIND_M = MAX_BEHIND_M + BEHIND_FADE_M;
+const HOME_BEHIND_M = 18;
+
+/**
+ * How far the camera backs off for a rider `behind` metres behind the player: by as much
+ * while she can be kept in the picture, so she is never nearer to the lens than the riders
+ * usually are (nearer, her wheels go under the bottom of the screen); not at all once she is
+ * long gone, or the player would ride small in the distance for as long as she trails.
+ */
+export function backOff(behind: number): number {
+  if (behind <= MAX_BEHIND_M) return Math.max(0, behind);
+  const t = Math.min(1, Math.max(0, (behind - GONE_BEHIND_M) / (HOME_BEHIND_M - GONE_BEHIND_M)));
+  return MAX_BEHIND_M * (1 - t * t * (3 - 2 * t));
+}
+/**
+ * On a wall the camera looks up it. Up to `TILT_FROM` (a drawn slope, relief included) the
+ * riders climb on the screen and the horizon stays put: that is what makes a climb look like
+ * one. Steeper, the camera is as low behind them as it goes and the road ahead would rise to
+ * the top of the screen: it tips up instead, by the slope in excess, until the riders are
+ * back where they ride on the flat (`TILT_MOST`). A 25 % ramp keeps a sixth of sky.
+ */
+const TILT_FROM = (CHASE.height - MIN_OVER_RIDERS_M) / CHASE.back;
+const TILT_MOST = TILT_FROM;
+/** The slope the camera tips for is the mean one over this far ahead of the riders, metres. */
+const TILT_AHEAD_M = 60;
+const TILT_SETTLE_S = 0.6;
+
+/** How far the camera tips up (a slope) for the drawn slope ahead of the riders. Pure. */
+export function tiltFor(slope: number): number {
+  return Math.min(TILT_MOST, Math.max(0, slope - TILT_FROM));
+}
 
 export interface EventReport {
   id: number;
@@ -69,6 +128,11 @@ export interface WorldView {
   /** Camera height over the datum, metres, and its pose. */
   camY: number;
   pose: CameraPose;
+  /**
+   * How far the camera looks up a wall, as a slope: everything on screen moves down by this
+   * times the focal length (see `tiltFor`).
+   */
+  tilt: number;
   /** Direction of the road under the rider, radians. */
   heading: number;
   crank: number;
@@ -93,6 +157,12 @@ const CAM_SETTLE_S = 0.1;
 const MAX_CARRY_S = 0.35;
 /** Farther than this in one frame is a new lap or another ride: cut, do not glide. */
 const JUMP_M = 40;
+/**
+ * Nothing was drawn for this long (the data view was up, the tab hidden): the next picture
+ * is a cut too. Gliding on from where the camera stood then showed half a second of riders
+ * drawn too high, back from the data view on a climb.
+ */
+const CUT_AFTER_S = 0.3;
 type Banner = WorldView['banner'];
 const BANNER_SETTLE_S = 4;
 const BANNER_GONE_M = 30;
@@ -109,6 +179,7 @@ export class SketchWorld {
   private lastNow = Number.NaN;
   private lastD = Number.NaN;
   private camY = 0;
+  private tilt = 0;
   private crank = 0;
   private grandmaCrank = 0;
   private rpm = 0;
@@ -137,10 +208,14 @@ export class SketchWorld {
     const dt = elapsed > 0 && elapsed < 1 ? Math.min(MAX_FRAME_S, elapsed) : 0;
     const carry = state.paused ? 0 : Math.min(MAX_CARRY_S, Math.max(0, (now - state.at) / 1000));
     const riderD = state.riderD + state.speed * carry;
-    const jumped = !(Math.abs(riderD - this.lastD) <= JUMP_M);
+    const jumped = !(Math.abs(riderD - this.lastD) <= JUMP_M) || !(elapsed <= CUT_AFTER_S);
     this.lastD = riderD;
     this.settlePose(dt, jumped);
-    let roadY = elevationAt(course, riderD - this.pose.back) * RELIEF + this.pose.height;
+    let roadY = cameraHeight(
+      elevationAt(course, riderD - this.pose.back) * RELIEF,
+      elevationAt(course, riderD) * RELIEF,
+      this.pose.height,
+    );
     if (!state.paused) {
       this.time += dt;
       const rpm = state.cadence > 0 ? state.cadence : state.speed > 1 ? 85 : 0;
@@ -155,12 +230,20 @@ export class SketchWorld {
     this.camY = jumped
       ? roadY
       : this.camY + (roadY - this.camY) * (1 - Math.exp(-dt / CAM_SETTLE_S));
+    const ahead =
+      ((elevationAt(course, riderD + TILT_AHEAD_M) - elevationAt(course, riderD)) * RELIEF) /
+      TILT_AHEAD_M;
+    const tilt = tiltFor(ahead);
+    this.tilt = jumped
+      ? tilt
+      : this.tilt + (tilt - this.tilt) * (1 - Math.exp(-dt / TILT_SETTLE_S));
     const gap = state.grandmaLead + state.leadRate * carry;
     return {
       course,
       riderD,
       camY: this.camY,
       pose: this.pose,
+      tilt: this.tilt,
       heading: headingAt(course, riderD),
       crank: this.crank,
       grandmaCrank: this.grandmaCrank,
@@ -200,9 +283,12 @@ export class SketchWorld {
 
   private settlePose(dt: number, cut: boolean): void {
     const k = cut ? 1 : 1 - Math.exp(-dt / POSE_SETTLE_S);
-    // Grandma dropped behind: the camera backs off to keep her in the picture.
-    const behind = Math.min(MAX_BEHIND_M, Math.max(0, -(this.state?.grandmaLead ?? 0) - 1));
-    const back = CHASE.back + behind * 0.8;
+    // Grandma or the ghost dropped behind: the camera backs off (see `backOff`). The pose
+    // settles late by `POSE_SETTLE_S`: it aims at where grandma will be by then, or she would
+    // close in on the camera for as long as she is losing ground.
+    const lead = (this.state?.grandmaLead ?? 0) + (this.state?.leadRate ?? 0) * POSE_SETTLE_S;
+    const ghost = this.state?.ghostGap ?? 0;
+    const back = CHASE.back + Math.max(backOff(-lead), backOff(-ghost));
     this.pose = {
       back: this.pose.back + (back - this.pose.back) * k,
       height: CHASE.height,

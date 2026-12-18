@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -110 120 118" data-height-m="60" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- The Earth seen from the Moon: a blue disc with green and ochre land and white cloud swirls, its lower right in night, a thin pale halo. It floats: the foot is its lowest point. -->
+  <!-- The halo. -->
+  <circle cx="0" cy="-50" r="55" fill="rgba(190,220,245,0.22)" stroke="none"/>
+  <circle cx="0" cy="-50" r="52.5" fill="rgba(200,228,248,0.4)" stroke="none"/>
+  <!-- The oceans, lighter where the sun strikes. -->
+  <circle cx="0" cy="-50" r="50" fill="#6a9fc9" stroke="none"/>
+  <ellipse cx="-16" cy="-66" rx="26" ry="20" fill="rgba(160,205,235,0.45)" stroke="none" transform="rotate(-40 -16 -66)"/>
+  <!-- Land: green, with ochre deserts. -->
+  <path d="M-8 -70 C 2 -75 14 -72 18 -64 C 25 -60 23 -52 16 -48 C 15 -38 10 -28 4 -24 C -2 -26 -4 -36 -4 -44 C -12 -46 -19 -54 -17 -62 C -15 -66 -12 -68 -8 -70 Z" fill="#8fae6a" stroke="none"/>
+  <path d="M-10 -66 C -2 -71 10 -69 15 -63 C 12 -58 2 -58 -6 -59 C -11 -60 -13 -63 -10 -66 Z" fill="#cdb877" stroke="none"/>
+  <path d="M-10 -84 C 0 -92 20 -92 30 -84 C 36 -78 34 -72 26 -74 C 16 -79 6 -76 -4 -78 C -10 -78 -12 -82 -10 -84 Z" fill="#8fae6a" stroke="none"/>
+  <path d="M-40 -58 C -34 -62 -27 -56 -28 -48 C -28 -40 -32 -30 -36 -28 C -40 -34 -45 -46 -40 -58 Z" fill="#8fae6a" stroke="none"/>
+  <path d="M26 -46 C 32 -50 40 -46 40 -40 C 38 -34 30 -34 26 -38 C 24 -41 24 -44 26 -46 Z" fill="#b9b06e" stroke="none"/>
+  <!-- Polar ice. -->
+  <path d="M-16 -97.4 A 50 50 0 0 1 16 -97.4 C 8 -93 -8 -93 -16 -97.4 Z" fill="#f4f7f8" stroke="none"/>
+  <!-- Cloud swirls. -->
+  <polyline points="-36,-74 -24,-80 -10,-77 2,-82 14,-80" stroke="#ffffff" stroke-width="3.4" data-smooth="true" data-double="false"/>
+  <polyline points="-40,-44 -28,-38 -14,-42 -2,-36 8,-38" stroke="#ffffff" stroke-width="3.4" data-smooth="true" data-double="false"/>
+  <polyline points="-22,-18 -8,-14 6,-18 18,-12" stroke="#ffffff" stroke-width="3" data-smooth="true" data-double="false"/>
+  <polyline points="20,-62 30,-58 40,-62" stroke="#ffffff" stroke-width="2.8" data-smooth="true" data-double="false"/>
+  <ellipse cx="-24" cy="-56" rx="11" ry="3" fill="rgba(255,255,255,0.85)" stroke="none" transform="rotate(-18 -24 -56)"/>
+  <ellipse cx="8" cy="-30" rx="9" ry="2.6" fill="rgba(255,255,255,0.8)" stroke="none" transform="rotate(20 8 -30)"/>
+  <!-- The night side: a crescent of shade on the lower right. -->
+  <path d="M35.4 -85.4 A 50 50 0 0 1 -35.4 -14.6 A 50 15 -45 0 0 35.4 -85.4 Z" fill="rgba(22,28,52,0.62)" stroke="none"/>
+  <polygon points="35,-85 46,-69 49.6,-50 46,-31 35,-15 19,-4.2 0,-0.4 -19,-4.2 -35,-15 -17.5,-17.5 10.6,-39.4 32.5,-67.5" stroke="none" data-hatch-gap="3.4" data-hatch-weight="0.35"/>
+  <!-- Its outline. -->
+  <polygon points="51,-50 47.1,-30.5 36.1,-13.9 19.5,-2.9 0,1 -19.5,-2.9 -36.1,-13.9 -47.1,-30.5 -51,-50 -47.1,-69.5 -36.1,-86.1 -19.5,-97.1 0,-101 19.5,-97.1 36.1,-86.1 47.1,-69.5" data-smooth="true" data-rough="0.5" stroke-width="1.6"/>
+</svg>

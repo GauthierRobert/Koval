@@ -15,6 +15,7 @@ import { BehaviorSubject, catchError, combineLatest, map, of, take } from 'rxjs'
 import { Training } from '../../../models/training.model';
 import { TrainingService } from '../../../services/training.service';
 import { ErrorToastService } from '../../../services/error-toast.service';
+import { ShellUiService } from '../../../services/shell-ui.service';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 import { BuilderStateService } from './builder-state.service';
 import { BuilderUnitsService } from './builder-units.service';
@@ -69,6 +70,7 @@ export class WorkoutBuilderComponent implements OnInit {
   private translate = inject(TranslateService);
   private state = inject(BuilderStateService);
   private units = inject(BuilderUnitsService);
+  private shell = inject(ShellUiService);
   private deck = inject(BuilderDeckService);
 
   mode: Mode = 'BLOCKS';
@@ -201,6 +203,8 @@ export class WorkoutBuilderComponent implements OnInit {
 
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
+    // A ride over the page has its own keys.
+    if (this.shell.covered()) return;
     const key = event.key.toLowerCase();
     const inField = !!(event.target as HTMLElement | null)?.closest(
       'input, textarea, select, [contenteditable]',

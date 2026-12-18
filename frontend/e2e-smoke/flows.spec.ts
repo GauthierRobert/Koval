@@ -618,6 +618,31 @@ test.describe('live session (simulated trainer)', () => {
     await expect(page.getByText('Saved to your history')).toBeVisible();
     expect(problems.errors).toEqual([]);
   });
+
+  test('picks where the ride starts: a region, a famous climb, a place on the map', async ({
+    page,
+    problems,
+  }) => {
+    await page.goto('/active-session?demo=1');
+    const by = page.getByRole('radiogroup', { name: 'Choose the start from' });
+    await by.getByRole('radio', { name: 'Regions' }).click();
+    await page.getByRole('radio', { name: /Lake Como/ }).click();
+    await expect(page.getByText('Start from Como')).toBeVisible();
+    await by.getByRole('radio', { name: 'Famous climbs' }).click();
+    await page.getByRole('button', { name: /Trouée d'Arenberg/ }).click();
+    await expect(page.getByText('Start from Wallers')).toBeVisible();
+    // The map: one Tab stop, Enter starts from the focused place; it zooms in and out.
+    await by.getByRole('radio', { name: 'Map' }).click();
+    await page.getByRole('button', { name: 'Zoom in' }).click();
+    const map = page.getByRole('group', { name: /pick a place to start from/ });
+    await map.getByRole('button', { name: 'Orchies' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Start from Orchies')).toBeVisible();
+    await page.getByRole('button', { name: 'Zoom out' }).click();
+    await page.getByRole('button', { name: 'Start workout' }).click();
+    await expect(page.locator('app-grandma-game')).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
 });
 
 test.describe('form, power and thresholds', () => {
@@ -897,7 +922,9 @@ test.describe('import from text', () => {
     const generated = page.waitForRequest('**/api/plans/ai/generate');
     await next.click();
     expect((await generated).postDataJSON().goalId).toBe('g-2');
-    const created = page.waitForRequest((r) => r.url().endsWith('/api/plans/notation') && r.method() === 'POST');
+    const created = page.waitForRequest(
+      (r) => r.url().endsWith('/api/plans/notation') && r.method() === 'POST',
+    );
     await page.getByTestId('notation-submit').click();
     expect((await created).postDataJSON().goalId).toBe('g-2');
     await expect(page).toHaveURL(/\/plans\/plans-/);

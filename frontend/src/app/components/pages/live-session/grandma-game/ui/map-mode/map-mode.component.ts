@@ -5,7 +5,7 @@ import { MiniMapComponent } from '../mini-map/mini-map.component';
 import type { RideMarkers } from '../../ride-markers';
 import { MiniMapGeometry } from '../map-geometry';
 
-/** 2D fallback when the browser cannot draw the ride: big map, race bar and grandma's quotes. */
+/** 2D fallback when the browser cannot draw the ride: a board with the map, the race and her words. */
 @Component({
   selector: 'app-map-mode',
   standalone: true,
@@ -22,8 +22,18 @@ export class MapModeComponent {
   @Input() quoteKey = '';
   @Output() retryScene = new EventEmitter<void>();
 
-  /** Rider position on the race bar, grandma sits in the middle. */
+  /** Who leads, in words (within a couple of metres: side by side). */
+  get gapKey(): string {
+    if (Math.abs(this.gap) < 3) return 'GRANDMA_GAME.LABEL_TOGETHER';
+    return this.gap > 0 ? 'GRANDMA_GAME.MAP_MODE_AHEAD' : 'GRANDMA_GAME.MAP_MODE_BEHIND';
+  }
+
+  get gapMetres(): number {
+    return Math.round(Math.abs(this.gap));
+  }
+
+  /** Your place on the race bar, in percent of its width: grandma sits in the middle. */
   get riderLeft(): number {
-    return Math.min(95, Math.max(5, 50 + this.gap / 2));
+    return Math.min(100, Math.max(0, 50 + this.gap / 2));
   }
 }

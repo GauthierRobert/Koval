@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { EVENT_DEFS } from '../../engine/race-events';
 import { ART_FILES } from '../../sketch/sketch-sprites';
+import { climbFigures, monumentClimb } from './monument-climbs';
 import { roadTrack } from './road-design';
 import { WORLD, WORLD_INDEX } from './world-map';
 import { REGIONS, REGION_IDS } from './world-regions';
 
 describe('the world', () => {
-  it('is much bigger than a route: hundreds of kilometres of road', () => {
+  it('is much bigger than a route: close to two thousand kilometres of road', () => {
     const km = WORLD.roads.reduce((sum, r) => sum + roadTrack(r).length, 0) / 1000;
-    expect(km).toBeGreaterThan(400);
+    expect(km).toBeGreaterThan(1800);
   });
 
   it('has unique places and roads between known places', () => {
@@ -41,6 +42,12 @@ describe('the world', () => {
     expect(forks).toBeGreaterThan(WORLD.nodes.length * 0.5);
   });
 
+  it('offers every region once, the fantastic ones last', () => {
+    expect([...REGION_IDS].sort()).toEqual(Object.keys(REGIONS).sort());
+    const firstFantastic = REGION_IDS.findIndex((id) => REGIONS[id].fantastic);
+    expect(REGION_IDS.slice(firstFantastic).every((id) => REGIONS[id].fantastic)).toBe(true);
+  });
+
   it('has every region on the map', () => {
     for (const id of REGION_IDS)
       expect(
@@ -57,7 +64,9 @@ describe('the world', () => {
       expect(track.length).toBeLessThan(16000);
       let max = 0;
       for (let d = 0; d < track.length; d += 25) max = Math.max(max, Math.abs(track.gradientAt(d)));
-      expect(max).toBeLessThan(0.15);
+      // Only a famous climb may be steeper: it is as steep as it really is.
+      const steepest = road.climb ? climbFigures(monumentClimb(road.climb)).steepest + 0.005 : 0.15;
+      expect(max).toBeLessThan(Math.max(0.15, steepest));
       const a = WORLD_INDEX.node(road.from)!;
       const b = WORLD_INDEX.node(road.to)!;
       expect(Math.hypot(track.xs[0] - a.x, track.ys[0] - a.y)).toBeLessThan(1);

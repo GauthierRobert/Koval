@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 import { BehaviorSubject, Subject } from 'rxjs';
 
 const COLLAPSED_KEY = 'koval.sidebar.collapsed';
@@ -44,6 +44,26 @@ export class ShellUiService {
   private readonly connectedAppsRequestSubject = new Subject<void>();
   /** Pages ask the shell to open the "Connected apps" dialog (it lives in the app nav). */
   readonly connectedAppsRequests$ = this.connectedAppsRequestSubject.asObservable();
+
+  private readonly covers = new Set<object>();
+  private readonly coveredState = signal(false);
+  /**
+   * A full-screen surface (the home-trainer ride) hides the shell: its links must not take
+   * the keyboard focus and its shortcuts must not open what nobody can see.
+   */
+  readonly covered = this.coveredState.asReadonly();
+
+  cover(by: object): void {
+    this.covers.add(by);
+    this.coveredState.set(true);
+    this.closeDrawer();
+    this.closePalette();
+  }
+
+  uncover(by: object): void {
+    this.covers.delete(by);
+    this.coveredState.set(this.covers.size > 0);
+  }
 
   requestConnectedApps(): void {
     this.connectedAppsRequestSubject.next();
