@@ -385,15 +385,24 @@ export class SpriteCache {
     return st;
   }
 
-  /** Copies a stamp with its foot at (x, y). */
-  stamp(ctx: Ctx, st: Stamp, x: number, y: number): void {
+  /**
+   * Copies a stamp with its foot at (x, y); with `above`, only what of it is higher on screen
+   * than that line (a drawing half behind a crest). Cut from the sheet, not clipped: a clip
+   * is a state change of its own, and between two copies it keeps the browser from sending
+   * them to the graphics card together.
+   */
+  stamp(ctx: Ctx, st: Stamp, x: number, y: number, above = Infinity): void {
     const s = st.slot;
-    ctx.drawImage(s.sheet, s.x, s.y, s.w, s.h, x + st.x, y + st.y, st.w, st.h);
+    const top = y + st.y;
+    const share = above >= top + st.h ? 1 : (above - top) / st.h;
+    if (share <= 0) return;
+    const h = st.h * share;
+    ctx.drawImage(s.sheet, s.x, s.y, s.w, s.h * share, x + st.x, top, st.w, h);
     if (!st.over || !st.overAlpha) return;
     const o = st.over;
     const alpha = ctx.globalAlpha;
     ctx.globalAlpha = alpha * st.overAlpha;
-    ctx.drawImage(o.sheet, o.x, o.y, o.w, o.h, x + st.x, y + st.y, st.w, st.h);
+    ctx.drawImage(o.sheet, o.x, o.y, o.w, o.h * share, x + st.x, top, st.w, h);
     ctx.globalAlpha = alpha;
   }
 

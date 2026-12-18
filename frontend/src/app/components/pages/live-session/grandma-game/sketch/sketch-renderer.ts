@@ -660,14 +660,21 @@ export class SketchRenderer {
     const st = this.sprites.get(p.kind, px, f.worldBoil, p.color);
     if (!st) return;
     ctx.globalAlpha = alpha;
+    const lettered = !!p.label && px > 22;
+    // A drawing alone is cut at the crest as it is copied (see `SpriteCache.stamp`).
+    if (!lettered && p.kind !== 'windmill') {
+      if (foot.y <= clip) this.sprites.stamp(ctx, st, x, sl.y);
+      else if (clip > 0) this.sprites.stamp(ctx, st, x, sl.y, clip);
+      return;
+    }
     this.behindCrest(foot.y, clip, () => {
       this.sprites.stamp(ctx, st, x, sl.y);
-      if (p.label && px > 22) {
+      if (lettered) {
         ctx.font = `800 ${Math.round(px * 0.24)}px Inter, sans-serif`;
         ctx.fillStyle = INK;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(p.label, x, sl.y - px * 0.38);
+        ctx.fillText(p.label ?? '', x, sl.y - px * 0.38);
       }
       if (p.kind === 'windmill')
         drawSails(ctx, x, sl.y - px * 0.7, px * 0.5, f.time * 1.1, f.worldBoil);

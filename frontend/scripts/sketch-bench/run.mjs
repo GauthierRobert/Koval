@@ -1,0 +1,196 @@
+#!/usr/bin/env node
+/**
+ * Benchmark of the ride game's picture (the Canvas 2D "pencil sketch" renderer).
+ *
+ *   node scripts/sketch-bench/run.mjs                 # the table: every region, three screens
+ *   node scripts/sketch-bench/run.mjs --profile       # where the time goes, by function
+ *   node scripts/sketch-bench/run.mjs --headroom      # how much more scenery fits in a frame
+ *   node scripts/sketch-bench/run.mjs --layers        # what each layer of the picture costs
+ *   node scripts/sketch-bench/run.mjs --shots=out     # a PNG per region, to compare by eye
+ *   node scripts/sketch-bench/run.mjs --regions=polder,alpine --throttle=4 --frames=900
+ *
+ * It bundles bench-entry.ts with esbuild, opens it in headless Chromium and rides real roads
+ * of the world. Headless Chromium paints canvases on the CPU: "paint" times are a pessimistic
+ * stand-in for a weak GPU, "record" times (the JavaScript of a frame) are what the worker
+ * thread really spends. `--throttle=N` slows the CPU N times (4: a mid-range phone).
+ * Compare runs on the same machine only.
+ */
+import { build } from 'esbuild';
+import { chromium } from 'playwright';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const args = Object.fromEntries(
+  process.argv.slice(2).map((a) => {
+    const [k, v] = a.replace(/^--/, '').split('=');
+    return [k, v ?? true];
+  }),
+);
+const FRAMES = Number(args.frames ?? 600);
+const THROTTLE = Number(args.throttle ?? 1);
+const ALL_REGIONS = [
+  'polder',
+  'fjord',
+  'glacier',
+  'icefield',
+  'ardennes',
+  'alpine',
+  'clouds',
+  'toscana',
+  'riviera',
+  'reef',
+  'mesa',
+  'jungle',
+  'flanders',
+  'nord',
+  'lario',
+  'highlands',
+  'sakura',
+  'savanna',
+  'dunes',
+  'volcano',
+  'moon',
+];
+const REGIONS = args.regions ? String(args.regions).split(',') : ALL_REGIONS;
+/** A laptop on the finest tier, a phone lying down and one upright on the middle tier. */
+const SCREENS = {
+  desktop: { width: 1440, height: 800, dpr: 2, quality: 'high' },
+  landscape: { width: 844, height: 390, dpr: 3, quality: 'medium' },
+  portrait: { width: 390, height: 760, dpr: 3, quality: 'medium' },
+  low: { width: 1280, height: 720, dpr: 1, quality: 'low' },
+};
+const SCREEN_NAMES = args.screens ? String(args.screens).split(',') : ['desktop', 'landscape'];
+
+const bundle = await build({
+  entryPoints: [path.join(here, 'bench-entry.ts')],
+  bundle: true,
+  write: false,
+  format: 'iife',
+  loader: { '.svg': 'text' },
+  target: 'es2022',
+  keepNames: true,
+  logLevel: 'error',
+});
+const script = bundle.outputFiles[0].text;
+
+const browser = await chromium.launch({
+  executablePath: process.env.PW_CHROMIUM_PATH || undefined,
+});
+const page = await browser.newPage();
+page.on('pageerror', (e) => console.error('page error:', e.message));
+await page.setContent('<!doctype html><body style="margin:0"></body>');
+await page.addScriptTag({ content: script });
+const cdp = await page.context().newCDPSession(page);
+if (THROTTLE > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
+
+const base = { ambiance: 'day', frames: FRAMES, warmup: 120, speed: 9, fps: 60, count: false };
+const run = (spec) => page.evaluate((s) => globalThis.sketchBench(s), { ...base, ...spec });
+const pct = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))];
+const stats = (ms) => {
+  const s = [...ms].sort((a, b) => a - b);
+  return { p50: pct(s, 0.5), p95: pct(s, 0.95), p99: pct(s, 0.99), max: s[s.length - 1] };
+};
+const f = (n) => n.toFixed(2).padStart(6);
+
+if (args.profile) {
+  const screen = SCREENS[SCREEN_NAMES[0]];
+  await cdp.send('Profiler.enable');
+  await cdp.send('Profiler.setSamplingInterval', { interval: 100 });
+  await cdp.send('Profiler.start');
+  for (const region of REGIONS) await run({ ...screen, region, raster: true, hollow: !args.paint });
+  const { profile } = await cdp.send('Profiler.stop');
+  const self = new Map();
+  const dt = profile.timeDeltas;
+  const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+  let total = 0;
+  profile.samples.forEach((id, i) => {
+    const n = byId.get(id);
+    const name = n.callFrame.functionName || `(anonymous:${n.callFrame.lineNumber})`;
+    self.set(name, (self.get(name) ?? 0) + dt[i]);
+    total += dt[i];
+  });
+  console.log(`self time by function, ${SCREEN_NAMES[0]}, ${REGIONS.length} regions`);
+  for (const [name, t] of [...self].sort((a, b) => b[1] - a[1]).slice(0, Number(args.top ?? 40)))
+    console.log(`${((t / total) * 100).toFixed(1).padStart(5)} %  ${name}`);
+} else if (args.shots) {
+  // The picture after a few hundred metres, a PNG per region and screen: to compare by eye.
+  const { mkdir, writeFile } = await import('node:fs/promises');
+  const dir = path.resolve(String(args.shots));
+  await mkdir(dir, { recursive: true });
+  for (const name of SCREEN_NAMES)
+    for (const region of REGIONS) {
+      const { png } = await run({ ...SCREENS[name], region, raster: false, shot: true });
+      await writeFile(
+        path.join(dir, `${name}-${region}.png`),
+        Buffer.from(png.split(',')[1], 'base64'),
+      );
+    }
+  console.log(`pictures in ${dir}`);
+} else if (args.layers) {
+  // What each layer costs: the frame without it, against the whole frame.
+  for (const name of SCREEN_NAMES) {
+    const time = async (skip) => {
+      const all = [];
+      for (const region of REGIONS)
+        all.push(...(await run({ ...SCREENS[name], region, raster: true, skip })).ms);
+      return stats(all).p50;
+    };
+    const whole = await time([]);
+    console.log(`\n${name}: whole frame ${f(whole)} ms (median, record + paint)`);
+    for (const layer of ['sky', 'panorama', 'skyline', 'road', 'items', 'actors', 'paper'])
+      console.log(`  ${layer.padEnd(9)} ${f(whole - (await time([layer])))} ms`);
+  }
+} else if (args.headroom) {
+  // The scenery drawn `load` times over: how much more the picture holds before frames are late.
+  for (const name of SCREEN_NAMES) {
+    console.log(`\n${name}, CPU /${THROTTLE}: frame time as the scenery is multiplied, ms`);
+    console.log('load   js p50    p95 | +paint p50    p95    p99 | stamps  sheet: tidies  levels');
+    for (const load of [1, 2, 4, 8, 16]) {
+      const js = [];
+      const paint = [];
+      let images = 0;
+      let tidies = 0;
+      let levels = 13;
+      for (const region of REGIONS) {
+        const spec = { ...SCREENS[name], region, load };
+        js.push(...(await run({ ...spec, raster: false, hollow: true })).ms);
+        const painted = await run({ ...spec, raster: true });
+        paint.push(...painted.ms);
+        tidies += painted.sheet.tidies;
+        levels = Math.min(levels, painted.sheet.levels);
+        const c = await run({ ...spec, raster: false, count: true, frames: 120 });
+        images += c.calls.drawImage ?? 0;
+      }
+      const [j, p] = [stats(js), stats(paint)];
+      console.log(
+        `${String(load).padStart(3)}x ${f(j.p50)} ${f(j.p95)} |  ${f(p.p50)} ${f(p.p95)} ${f(p.p99)} | ` +
+          `${String(Math.round(images / REGIONS.length)).padStart(6)}  ${String(tidies).padStart(13)}  ${String(levels).padStart(6)}`,
+      );
+    }
+  }
+} else {
+  for (const name of SCREEN_NAMES) {
+    const screen = SCREENS[name];
+    console.log(
+      `\n${name} ${screen.width}x${screen.height} @${screen.dpr} (${screen.quality}), CPU /${THROTTLE}`,
+    );
+    console.log(
+      'region           js p50    p95    p99 |  +paint p50    p95    p99    max | calls: image fill stroke rect clip',
+    );
+    const worst = { record: 0, paint: 0 };
+    for (const region of REGIONS) {
+      const rec = stats((await run({ ...screen, region, raster: false, hollow: true })).ms);
+      const full = stats((await run({ ...screen, region, raster: true })).ms);
+      const { calls } = await run({ ...screen, region, raster: false, count: true, frames: 240 });
+      worst.record = Math.max(worst.record, rec.p99);
+      worst.paint = Math.max(worst.paint, full.p99);
+      console.log(
+        `${region.padEnd(12)}     ${f(rec.p50)} ${f(rec.p95)} ${f(rec.p99)} |      ${f(full.p50)} ${f(full.p95)} ${f(full.p99)} ${f(full.max)} | ` +
+          `${calls.drawImage ?? 0} ${calls.fill ?? 0} ${calls.stroke ?? 0} ${calls.fillRect ?? 0} ${calls.clip ?? 0}`,
+      );
+    }
+    console.log(`worst p99: js ${f(worst.record)} ms, js + paint ${f(worst.paint)} ms`);
+  }
+}
+await browser.close();
