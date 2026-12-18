@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-330 -112 670 124" data-height-m="1.9" fill="none" stroke="#2a2622" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A stretch of field hedge, a dozen metres long: thick, bumpy on top, trimmed now and then. -->
+  <ellipse data-role="shadow" cx="20" cy="2" rx="318" ry="5" fill="#77716a" fill-opacity="0.25" stroke="none"/>
+  <g data-role="blob" fill="#4f8a45" data-wash="true" stroke-width="6">
+    <circle cx="-270" cy="-56" r="51"/>
+    <circle cx="-210" cy="-46" r="46"/>
+    <circle cx="-150" cy="-52" r="51"/>
+    <circle cx="-90" cy="-50" r="46"/>
+    <circle cx="-30" cy="-52" r="51"/>
+    <circle cx="30" cy="-46" r="46"/>
+    <circle cx="90" cy="-56" r="51"/>
+    <circle cx="150" cy="-46" r="46"/>
+    <circle cx="210" cy="-52" r="51"/>
+    <circle cx="270" cy="-50" r="46"/>
+  </g>
+  <path d="M-316 -2 L316 -2 L316 -40 L-316 -40 Z" fill="#4f8a45" stroke="none"/>
+  <path d="M-318.4 -40.7 A51 51 0 0 1 -254.7 -104.4 A132.6 132.6 0 0 0 -318.4 -40.7 Z M-253.7 -32.2 A46 46 0 0 1 -196.2 -89.7 A119.6 119.6 0 0 0 -253.7 -32.2 Z M-198.4 -36.7 A51 51 0 0 1 -134.7 -100.4 A132.6 132.6 0 0 0 -198.4 -36.7 Z M-133.7 -36.2 A46 46 0 0 1 -76.2 -93.7 A119.6 119.6 0 0 0 -133.7 -36.2 Z M-78.4 -36.7 A51 51 0 0 1 -14.7 -100.4 A132.6 132.6 0 0 0 -78.4 -36.7 Z M-13.7 -32.2 A46 46 0 0 1 43.8 -89.7 A119.6 119.6 0 0 0 -13.7 -32.2 Z M41.6 -40.7 A51 51 0 0 1 105.3 -104.4 A132.6 132.6 0 0 0 41.6 -40.7 Z M106.3 -32.2 A46 46 0 0 1 163.8 -89.7 A119.6 119.6 0 0 0 106.3 -32.2 Z M161.6 -36.7 A51 51 0 0 1 225.3 -100.4 A132.6 132.6 0 0 0 161.6 -36.7 Z M226.3 -36.2 A46 46 0 0 1 283.8 -93.7 A119.6 119.6 0 0 0 226.3 -36.2 Z" fill="#9cc477" stroke="none"/>
+  <path d="M-312 -2 L312 -2 L312 -22 Q0 -12 -312 -22 Z" fill="#3c6c40" stroke="none"/>
+  <polyline points="-288,-64 -274,-80 -258,-66" stroke="#2f5a34" stroke-width="3" data-smooth="true" data-double="false"/>
+  <polyline points="-276,-40 -262,-54 -246,-42" stroke="#2f5a34" stroke-width="3" data-smooth="true" data-double="false"/>
+  <line x1="-250" y1="-30" x2="-240" y2="-8" stroke="#2f5a34" stroke-width="2.6" data-double="false"/>
+  <polyline points="-228,-54 -214,-70 -198,-56" stroke="#2f5a34" stroke-width="3" data-smooth="true" data-double="false"/>
+  <polyline points="-216,-30 -202,-44 -186,-32" stroke="#2f5a34" stroke-width="3" data-smooth="true" data-double="false"/>
+  <line x1="-190" y1="-30" x2="-180" y2="-8" stroke="#2f5a34" stroke-width="2.6" data-double="false"/>
+  <polyline points="-168,-60 -154,-76 -138,-62" stroke="#2f5a34" stroke-width="3" data-smooth="true" data-double="false"/>
+  <polyline points="-156,-36 -142,-50 -126,-38" stroke="#2f5a34" stroke-width="3" data-smooth="true" data-double="false"/>
+  <line x1="-130" y1="-30" x2="-120" y2="-8" stroke="#2f5a34" stroke-width="2.6" data-double="false"/>
+  <polyline points="-108,-58 -94,-74 -78,-60" stroke="#2f5a34" stroke-width="3" data-smooth="true" data-double="false"/>
+  <polyline points="-96,-34 -82,-48 -66,-36" stroke="#2f5a34" stroke-width="3" data-smooth="true" data-double="false"/>
+  <line x1="-70" y1="-30" x2="-60" y2="-8" stroke="#2f5a34" stroke-width="2.6" data-double="false"/>
+  <polyline points="-48,-60 -34,-76 -18,-62" stroke="#2f5a34" stroke-width="3" data-smooth="true" data-double="false"/>
+  <polyline points="-36,-36 -22,-50 -6,-38" stroke="#2f5a34" stroke-width="3" data-smooth="true" data-double="false"/>
+  <line x1="-10" y1="-30" x2="0" y2="-8" stroke="#2f5a34" stroke-width="2.6" data-double="false"/>
+  <polyline points="12,-54 26,-70 42,-56" stroke="#2f5a34" stroke-width="3" data-smooth="true" data-double="false"/>
+  <polyline points="24,-30 38,-44 54,-32" stroke="#2f5a34" stroke-width="3" data-smooth="true" data-double="false"/>
+  <line x1="50" y1="-30" x2="60" y2="-8" stroke="#2f5a34" stroke-width="2.6" data-double="false"/>
+  <polyline points="72,-64 86,-80 102,-66" stroke="#2f5a34" stroke-width="3" data-smooth="true" data-double="false"/>
+  <polyline points="84,-40 98,-54 114,-42" stroke="#2f5a34" stroke-width="3" data-smooth="true" data-double="false"/>
+  <line x1="110" y1="-30" x2="120" y2="-8" stroke="#2f5a34" stroke-width="2.6" data-double="false"/>
+  <polyline points="132,-54 146,-70 162,-56" stroke="#2f5a34" stroke-width="3" data-smooth="true" data-double="false"/>
+  <polyline points="144,-30 158,-44 174,-32" stroke="#2f5a34" stroke-width="3" data-smooth="true" data-double="false"/>
+  <line x1="170" y1="-30" x2="180" y2="-8" stroke="#2f5a34" stroke-width="2.6" data-double="false"/>
+  <polyline points="192,-60 206,-76 222,-62" stroke="#2f5a34" stroke-width="3" data-smooth="true" data-double="false"/>
+  <polyline points="204,-36 218,-50 234,-38" stroke="#2f5a34" stroke-width="3" data-smooth="true" data-double="false"/>
+  <line x1="230" y1="-30" x2="240" y2="-8" stroke="#2f5a34" stroke-width="2.6" data-double="false"/>
+  <polyline points="252,-58 266,-74 282,-60" stroke="#2f5a34" stroke-width="3" data-smooth="true" data-double="false"/>
+  <polyline points="264,-34 278,-48 294,-36" stroke="#2f5a34" stroke-width="3" data-smooth="true" data-double="false"/>
+  <line x1="290" y1="-30" x2="300" y2="-8" stroke="#2f5a34" stroke-width="2.6" data-double="false"/>
+  <polyline points="-316,0 -316,-56 -301.6,-92.7 -270,-107 -238.4,-92.7 -238.5,-79.1 -210,-92 -181.5,-79.1 -181.6,-88.7 -150,-103 -118.4,-88.7 -118.5,-83.1 -90,-96 -61.5,-83.1 -61.6,-88.7 -30,-103 1.6,-88.7 1.5,-79.1 30,-92 58.5,-79.1 58.4,-92.7 90,-107 121.6,-92.7 121.5,-79.1 150,-92 178.5,-79.1 178.4,-88.7 210,-103 241.6,-88.7 241.5,-83.1 270,-96 298.5,-83.1 316,-50 316,0" stroke-width="3" data-smooth="true"/>
+  <polyline points="-318,0 318,0" stroke-width="3" data-rough="0.6"/>
+</svg>

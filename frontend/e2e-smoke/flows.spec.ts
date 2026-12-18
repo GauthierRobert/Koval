@@ -594,6 +594,8 @@ test.describe('live session (simulated trainer)', () => {
     // One Start button on the start screen; cycling rides open on the full-screen grandma ride.
     await page.getByRole('button', { name: 'Start workout' }).click();
     await expect(page.locator('app-grandma-game')).toBeVisible();
+    // The frame-time readout is for ?perf=1 only.
+    await expect(page.locator('.perf-readout')).toHaveCount(0);
     // Switch to the data view to read live metrics: the ride goes on, it does not restart.
     await page.getByRole('button', { name: 'Data', exact: true }).click();
     await expectRideElapsedAtLeast(page, 3, 8_000);
@@ -641,6 +643,17 @@ test.describe('live session (simulated trainer)', () => {
     await page.getByRole('button', { name: 'Zoom out' }).click();
     await page.getByRole('button', { name: 'Start workout' }).click();
     await expect(page.locator('app-grandma-game')).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('shows the frame-time readout with ?perf=1', async ({ page, problems }) => {
+    await page.goto('/active-session?demo=1&perf=1');
+    await page.getByRole('button', { name: 'Start workout' }).click();
+    await expect(page.locator('app-grandma-game')).toBeVisible();
+    // One report a second: frames a second, the tier, the canvas and where it is drawn.
+    await expect(page.locator('.perf-readout')).toContainText(/\d+ fps/, { timeout: 10_000 });
+    await expect(page.locator('.perf-readout')).toContainText(/low|medium|high|ultra/);
+    await expect(page.locator('.perf-readout')).toContainText(/worker|page/);
     expect(problems.errors).toEqual([]);
   });
 });

@@ -10,14 +10,17 @@
  * attribute would not do, the worker bundle does not understand it.
  */
 import acacia from './art/acacia.svg';
+import apple from './art/apple.svg';
 import bakery from './art/bakery.svg';
 import bale from './art/bale.svg';
 import ball from './art/ball.svg';
 import balloon from './art/balloon.svg';
 import bamboo from './art/bamboo.svg';
 import banana from './art/banana.svg';
+import barn from './art/barn.svg';
 import baobab from './art/baobab.svg';
 import bench from './art/bench.svg';
+import birch from './art/birch.svg';
 import boat from './art/boat.svg';
 import bush from './art/bush.svg';
 import cactus from './art/cactus.svg';
@@ -51,6 +54,7 @@ import flowers from './art/flowers.svg';
 import fumarole from './art/fumarole.svg';
 import giraffe from './art/giraffe.svg';
 import headframe from './art/headframe.svg';
+import hedge from './art/hedge.svg';
 import highlandcow from './art/highlandcow.svg';
 import hobbithole from './art/hobbithole.svg';
 import house from './art/house.svg';
@@ -100,6 +104,7 @@ import tree from './art/tree.svg';
 import tulips from './art/tulips.svg';
 import umbrella from './art/umbrella.svg';
 import villa from './art/villa.svg';
+import willow from './art/willow.svg';
 import vines from './art/vines.svg';
 import volcano from './art/volcano.svg';
 import windmill from './art/windmill.svg';
@@ -111,14 +116,17 @@ import type { Light } from './sketch-looks';
 /** Every drawing of the sketch, by name: one SVG file each (see art/README.md). */
 export const ART_FILES = {
   acacia,
+  apple,
   bakery,
   bale,
   ball,
   balloon,
   bamboo,
   banana,
+  barn,
   baobab,
   bench,
+  birch,
   boat,
   bush,
   cactus,
@@ -152,6 +160,7 @@ export const ART_FILES = {
   fumarole,
   giraffe,
   headframe,
+  hedge,
   highlandcow,
   hobbithole,
   house,
@@ -201,6 +210,7 @@ export const ART_FILES = {
   tulips,
   umbrella,
   villa,
+  willow,
   vines,
   volcano,
   windmill,
@@ -225,12 +235,16 @@ const STEP = Math.SQRT2;
 const LEVELS = 13;
 const MIN_LEVELS = 7;
 /**
- * The most of the sheet one drawing may take. A level's size is a height; a wide drawing (a
- * summit, a tree with a broad crown) at the tallest level would take a sixth of the sheet on
- * its own, and the level below it half as much again: such drawings stop a level or two
- * earlier and are enlarged from there.
+ * The most of the sheet one drawing may take, from the finest detail to the coarsest. A
+ * level's size is a height; a wide drawing (a summit, a tree with a broad crown) at the
+ * tallest level would take a sixth of the sheet on its own, and the level below it half as
+ * much again: such drawings stop a level or two earlier and are enlarged from there.
+ *
+ * When the sheet proves too small for what stands by the road (see `coarser`), the share
+ * goes down a step: only the drawings that take the most room give up a level, the slim
+ * ones (a pole, a poplar, a sign) stay as sharp as they were.
  */
-const MAX_SHEET_SHARE = 0.06;
+const SHEET_SHARES = [0.06, 0.042, 0.03, 0.021, 0.015, 0.0105] as const;
 /**
  * The tallest level worth baking, as a share of the screen's height: a drawing taller than
  * the screen is leaving the picture (the renderer fades it), and a sheet sized for a small
@@ -249,11 +263,18 @@ const BAKE_BUDGET_SHARE = 0.012;
  */
 const FAR_BAKE_SHARE = 0.35;
 /**
- * Tallest level of that far scenery: 10 × √2^7 = 113 px, enlarged past that. With a single
- * variant (it does not boil), hundreds of far drawings then take little of the sheet:
- * given every level and variant, they crowded it until the drawings by the road went coarse.
+ * Where a drawing stands, which says how much of the sheet it may take:
+ * - `road`: by the road, seen close and sharp: every level, every variant;
+ * - `field`: out in the fields. It is only large when it passes at the edge of the picture,
+ *   for a moment: it stops at `TOP_LEVEL.field` and is enlarged from there;
+ * - `far`: the far scenery of the full landscape, by the hundred: small levels and a single
+ *   variant (it does not boil).
+ * Given every level, the fields crowded the sheet until the drawings by the road, the ones
+ * looked at, were inked coarser to make room (see `coarser`).
  */
-const FAR_TOP_LEVEL = 7;
+export type Reach = 'road' | 'field' | 'far';
+/** Tallest level by reach: 640 px, 10 × √2^9 = 226 px, 10 × √2^7 = 113 px. */
+const TOP_LEVEL: Record<Reach, number> = { road: LEVELS - 1, field: 9, far: 7 };
 /** Share of the way to the smaller level past which that level is laid over the drawing. */
 const BLEND_FROM = 0.55;
 /** A copy is on average this much smaller than its level: lines are baked that much bolder. */
@@ -287,11 +308,12 @@ export function resolutionTag(dpr: number): string {
 }
 
 export class SpriteCache {
-  private levels = LEVELS;
+  /** How far down `SHEET_SHARES` the sheet had to go. */
+  private coarse = 0;
   /** The tallest level this screen needs (see `TALLEST_OF_SCREEN`). */
   private ceiling = LEVELS - 1;
   private light: Light | null = null;
-  /** The tallest level each kind is baked at (see `MAX_SHEET_SHARE`), on a sheet this wide. */
+  /** The tallest level each kind is baked at (see `SHEET_SHARES`), on a sheet this wide. */
   private readonly tops = new Map<SpriteKind, number>();
   private topsSide = 0;
   private res: string;
@@ -319,7 +341,7 @@ export class SpriteCache {
     this.dpr = dpr;
     this.res = res;
     this.tops.clear();
-    this.levels = LEVELS;
+    this.coarse = 0;
     return true;
   }
 
@@ -339,18 +361,28 @@ export class SpriteCache {
     this.ceiling = Math.min(LEVELS - 1, Math.max(MIN_LEVELS - 1, level));
   }
 
-  /** How many size levels drawings are baked at. */
+  /** How fine the largest drawings are inked: `SHEET_SHARES.length` at best, 1 at worst. */
   get detail(): number {
-    return this.levels;
+    return SHEET_SHARES.length - this.coarse;
   }
 
-  set detail(levels: number) {
-    this.levels = Math.max(MIN_LEVELS, Math.min(LEVELS, levels));
+  set detail(detail: number) {
+    const coarse = Math.max(0, Math.min(SHEET_SHARES.length - 1, SHEET_SHARES.length - detail));
+    if (coarse === this.coarse) return;
+    this.coarse = coarse;
+    this.tops.clear();
   }
 
-  /** Drop the tallest size level: near drawings are enlarged from the one below. */
+  /** The largest drawings take less of the sheet: they are enlarged from a level below. */
   coarser(): void {
-    this.levels = Math.max(MIN_LEVELS, Math.min(this.levels, this.ceiling + 1) - 1);
+    this.detail--;
+  }
+
+  /** The way back, when the sheet has had room for a while. False at the finest already. */
+  finer(): boolean {
+    if (!this.coarse) return false;
+    this.detail++;
+    return true;
   }
 
   /**
@@ -363,16 +395,18 @@ export class SpriteCache {
    * ahead of time, so it is never missing when the drawing gets there: a drawing asked for
    * now is on the sheet from the next frame, and something already baked stands in for it.
    */
-  get(kind: SpriteKind, px: number, variant: number, color = INK, far = false): Stamp | null {
+  get(
+    kind: SpriteKind,
+    px: number,
+    variant: number,
+    color = INK,
+    reach: Reach = 'road',
+  ): Stamp | null {
     if (px < 4) return null;
     const exact = Math.log(px / BASE_PX) / Math.log(STEP);
+    const far = reach === 'far';
     if (far) variant = 0;
-    const top = Math.min(
-      this.levels - 1,
-      this.ceiling,
-      this.topLevel(kind),
-      far ? FAR_TOP_LEVEL : LEVELS,
-    );
+    const top = Math.min(this.ceiling, this.topLevel(kind), TOP_LEVEL[reach]);
     const wanted = Math.min(top, Math.max(0, Math.ceil(exact)));
     const key = (level: number) => `s${this.res}|${kind}|${level}|${variant}|${color}`;
     let slot = this.atlas.get(key(wanted));
@@ -424,8 +458,9 @@ export class SpriteCache {
   }
 
   /** The largest size `kind` is inked at, CSS px tall: drawn larger, it is enlarged from that. */
-  sharpest(kind: SpriteKind): number {
-    return BASE_PX * STEP ** Math.min(this.levels - 1, this.ceiling, this.topLevel(kind));
+  sharpest(kind: SpriteKind, reach: Reach = 'road'): number {
+    const top = Math.min(this.ceiling, this.topLevel(kind), TOP_LEVEL[reach]);
+    return BASE_PX * STEP ** top;
   }
 
   /** The tallest level `kind` is baked at: the last one that leaves the sheet to the others. */
@@ -437,7 +472,7 @@ export class SpriteCache {
     let top = this.tops.get(kind);
     if (top === undefined) {
       const [l, t, r, b] = ART[kind].box;
-      const room = this.atlas.side * this.atlas.side * MAX_SHEET_SHARE;
+      const room = this.atlas.side * this.atlas.side * SHEET_SHARES[this.coarse];
       const fits = this.atlas.largest / Math.max(r - l, b - t);
       const px = (100 / this.dpr) * Math.min(fits, Math.sqrt(room / ((r - l) * (b - t))));
       top = Math.floor(Math.log(px / BASE_PX) / Math.log(STEP));
