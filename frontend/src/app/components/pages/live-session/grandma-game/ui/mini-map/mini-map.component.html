@@ -5,6 +5,7 @@
   role="img"
   [attr.aria-label]="'GRANDMA_GAME.MINIMAP_LABEL' | translate"
 >
+  <rect class="ground" width="100%" height="100%" [attr.fill]="geometry.ground" />
   <path class="world-roads" [attr.d]="geometry.roads" />
   @for (place of geometry.places; track place.name) {
     @if (whole(place.at)) {
@@ -13,7 +14,19 @@
   }
   <path class="route-shadow" [attr.d]="geometry.path" />
   <path class="route" [attr.d]="geometry.path" />
+  <!-- The same road coloured by its gradient, as the course really climbs and falls. -->
+  @for (stretch of geometry.grades; track $index) {
+    <path [class]="'grade grade-' + stretch.grade" [attr.d]="stretch.d" />
+  }
   <path class="route-next" [attr.d]="geometry.next" />
+  @for (mark of geometry.kms; track mark.km) {
+    @if (whole(mark.at, 6)) {
+      <g class="km" [attr.transform]="'translate(' + mark.at.x + ' ' + mark.at.y + ')'">
+        <circle r="4.2" />
+        <text y="1.8">{{ mark.km }}</text>
+      </g>
+    }
+  }
   <!-- Names last, beside their dot where no road leaves it: the route never crosses them. -->
   @for (place of geometry.places; track place.name) {
     @if (labelFor(place); as label) {
@@ -58,6 +71,13 @@
 <div class="legend">
   <span><i class="key rider-key"></i>{{ 'GRANDMA_GAME.LEGEND_YOU' | translate }}</span>
   <span><i class="key grandma-key"></i>{{ 'GRANDMA_GAME.LEGEND_GRANDMA' | translate }}</span>
+  <span><i class="key grade-key grade-up"></i>{{ 'GRANDMA_GAME.LEGEND_CLIMB' | translate }}</span>
+  <span
+    ><i class="key grade-key grade-steep"></i>{{ 'GRANDMA_GAME.LEGEND_STEEP' | translate }}</span
+  >
+  <span
+    ><i class="key grade-key grade-down"></i>{{ 'GRANDMA_GAME.LEGEND_DESCENT' | translate }}</span
+  >
   @if (ghost) {
     <span><i class="key ghost-key"></i>{{ 'GRANDMA_GAME.LEGEND_GHOST' | translate }}</span>
   }

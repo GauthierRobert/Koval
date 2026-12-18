@@ -39,11 +39,16 @@ import {
   drawSpeedStreaks,
 } from './sketch-figures';
 import {
-  DASH_PAINT,
   FENCE_GONE_M,
-  FENCE_LATERAL_M,
   GRASS_GONE_M,
+  PaintAt,
+  ROADSIDE_COLOURS,
+  ROADSIDE_COARSE_M,
+  ROADSIDE_GONE_M,
+  ROADSIDE_LATERAL_M,
   RoadPoint,
+  RoadsideColours,
+  SNOWPOLE_STEPS,
   VERGE_STEP_M,
   clipFor,
   drawCentreLine,
@@ -52,14 +57,18 @@ import {
   drawFencePost,
   drawFurrows,
   drawGrass,
+  drawRoadside,
+  drawSlabs,
+  drawSolidLines,
   fadeOut,
   fenceAt,
   visibleRuns,
+  wallAt,
 } from './sketch-ground';
 import { FAR_FROM_M, FAR_TO_M } from './sketch-far-scenery';
 import { Ctx, INK, Surface, context2d, hash, mix } from './sketch-ink';
 import { landAt } from './sketch-land';
-import { LIGHTS, Light, Look, lit } from './sketch-looks';
+import { LIGHTS, Light, Look, Roadside, WHITE_DASHES, lit } from './sketch-looks';
 import { drawAmbient } from './sketch-particles';
 import { Camera, Slice, focalPx, leanAt, placeOnRoad, projectRoad } from './sketch-projection';
 import { RaisedLand, landGrown } from './sketch-raised';
@@ -202,8 +211,10 @@ export class SketchRenderer {
   private readonly sheetWatch = new SheetWatch();
   /** Sheets made so far: a new one holds nothing, whatever the old one's count of wipes. */
   private sheets = 0;
-  /** The road paint in the current light. */
-  private dashPaint?: string;
+  /** Paint colours (road markings) in the current light, by their colour by day. */
+  private readonly paints = new Map<string, string>();
+  /** What lines the road, in the current light. */
+  private roadsideColours?: RoadsideColours;
   private landShade?: string;
   private landGlow?: string;
   /** The farther pole already drawn, to string the wires to the next one. */
@@ -254,7 +265,8 @@ export class SketchRenderer {
     this.light = light;
     this.backcloth.drop();
     this.hazeBand = null;
-    this.dashPaint = undefined;
+    this.paints.clear();
+    this.roadsideColours = undefined;
     this.landShade = this.landGlow = undefined;
     this.lits.clear();
     // Every drawing is baked in the light: bake them again in the new one.
@@ -524,7 +536,10 @@ export class SketchRenderer {
     }
     // Clouds thin out where the sun is veiled (under the sea there are none), and need air.
     ctx.globalAlpha = 0.85 * (1 - veil);
-    for (let i = 0; i < (here.airless ? 0 : light.clouds); i++) {
+    const clouds = here.airless
+      ? 0
+      : Math.min(light.clouds + 2, Math.round(light.clouds * (here.cloudiness ?? 1)));
+    for (let i = 0; i < clouds; i++) {
       const span = W + 260;
       const px = 34 + ((i * 37) % 26);
       const x =
@@ -534,7 +549,9 @@ export class SketchRenderer {
         this.sprites.stamp(ctx, st, x - 130, H * (0.08 + ((i * 5) % 3) * 0.06) + px * 0.6 + lift);
     }
     // The full landscape: a second band of clouds, small and slow, low over the far hills.
-    for (let i = 0; i < (this.detail.rich && !here.airless && light.clouds ? FAR_CLOUDS : 0); i++) {
+    const farClouds =
+      this.detail.rich && clouds ? Math.round(FAR_CLOUDS * Math.min(1.5, here.cloudiness ?? 1)) : 0;
+    for (let i = 0; i < farClouds; i++) {
       // No two alike, nor in a row: each has its size, its height and its pace.
       const span = W + 200;
       const px = 13 + hash(i * 31 + 5) * 24;
@@ -547,7 +564,7 @@ export class SketchRenderer {
     }
     ctx.globalAlpha = 0.85 * (1 - veil);
     // No birds under the sea, nor where there is no air.
-    if (!here.particles?.bubbles && !here.airless) drawBirds(ctx, W, H, time, drift);
+    if (!here.particles?.bubbles && !here.airless) drawBirds(ctx, W, H, time, drift, here.birds);
     ctx.globalAlpha = 1;
     this.backcloth.drawPanorama(drift, horizon);
   }
@@ -585,9 +602,19 @@ export class SketchRenderer {
     const runs = visibleRuns(slices);
     if (detail.extras && look.furrows && !look.rows) drawFurrows(ctx, runs, look);
     drawCobbles(ctx, cam, slices);
-    drawEdges(ctx, runs, f.worldBoil);
-    this.dashPaint ??= lit(DASH_PAINT, this.light);
-    drawCentreLine(ctx, cam, slices, f.worldBoil, this.dashPaint);
+    // Each region's road: its surface, its paint (the look of each place, not the rider's).
+    const surfaceAt = (d: number) => lookAt(f.course, d).surface ?? 'paved';
+    drawSlabs(ctx, cam, slices, runs, (d) => surfaceAt(d) === 'slabs');
+    drawEdges(ctx, runs, f.worldBoil, (d) => {
+      const s = surfaceAt(d);
+      return s === 'track' || s === 'snow';
+    });
+    const paintAt: PaintAt = (d) => {
+      const m = lookAt(f.course, d).markings ?? WHITE_DASHES;
+      return { centre: m.centre, paint: this.markingPaint(m.paint), edges: !!m.edges };
+    };
+    drawSolidLines(ctx, runs, paintAt);
+    drawCentreLine(ctx, cam, slices, f.worldBoil, paintAt);
     this.drawBranches(f, cam, slices);
     // 3. The land that stands higher than the road, over all of that.
     land?.paintAll(ctx);
@@ -597,6 +624,7 @@ export class SketchRenderer {
     const endD = slices[slices.length - 1]?.d ?? camD;
     this.lastPole = null;
     let prevPost: RoadPoint | null = null;
+    let prevKind: Roadside | null = null;
     let si = firstAfter(items, endD) - 1;
     const vergeFrom = Math.min(endD, camD + Math.max(GRASS_GONE_M, FENCE_GONE_M));
     for (
@@ -612,18 +640,67 @@ export class SketchRenderer {
       const there = this.lit(lookAt(f.course, d));
       const mouth = (lateral: number) => onSideRoad(f.course, d, lateral, 1);
       const verge = ROAD_HALF_M + 1;
-      const grassy = terrainAt(f.course, d) < Terrain.Rock && !there.airless;
+      // Pebbles lie on bare rock and on the Moon too; grass needs soil and air.
+      const grassy =
+        there.tufts === 'stones'
+          ? terrainAt(f.course, d) < Terrain.Snow
+          : terrainAt(f.course, d) < Terrain.Rock && !there.airless;
       if (shown && grassy && !mouth(verge) && !mouth(-verge)) {
         drawGrass(ctx, p, d, there);
         if (detail.rich) drawGrass(ctx, p, d, there, true);
       }
-      const fenced = shown && open && there.fence && fenceAt(d) && !mouth(FENCE_LATERAL_M);
-      const post = fenced ? p : null;
-      if (post) drawFencePost(ctx, post, d, prevPost);
+      const kind = there.roadside ?? (there.fence ? 'fence' : null);
+      // Far away a wall or a barrier skips every other post: the stretch spans two steps.
+      const coarse = kind && kind !== 'fence' && kind !== 'snowpoles' && p.z > ROADSIDE_COARSE_M;
+      if (coarse && Math.round(d / VERGE_STEP_M) % 2 && prevKind === kind && prevPost) continue;
+      const post = shown && kind && this.lined(f, kind, d, open, mouth, p.z) ? p : null;
+      if (post && kind === 'fence')
+        drawFencePost(ctx, post, d, prevKind === kind ? prevPost : null);
+      else if (post && kind && kind !== 'fence') {
+        this.roadsideColours ??= {
+          stone: lit(ROADSIDE_COLOURS.stone, this.light),
+          steel: lit(ROADSIDE_COLOURS.steel, this.light),
+          tip: lit(ROADSIDE_COLOURS.tip, this.light),
+        };
+        const prev = prevKind === kind ? prevPost : null;
+        drawRoadside(ctx, kind, post, d, prev, there, this.roadsideColours);
+      }
       prevPost = post;
+      prevKind = kind;
     }
     for (; si >= 0 && items[si].d > camD + 1; si--) this.drawItem(f, items[si], cam, slices);
     ctx.globalAlpha = 1;
+  }
+
+  /** A road marking's colour in the light of the hour. */
+  private markingPaint(colour: string): string {
+    let shown = this.paints.get(colour);
+    if (!shown) this.paints.set(colour, (shown = lit(colour, this.light)));
+    return shown;
+  }
+
+  /**
+   * True when what lines the road (`kind`) stands at road distance `d`: a fence and a wall
+   * along the open fields, with gaps; a crash barrier all along; snow poles every few steps.
+   * Never across the mouth of a side road.
+   */
+  private lined(
+    f: SketchFrame,
+    kind: Roadside,
+    d: number,
+    open: boolean,
+    mouth: (lateral: number) => boolean,
+    z: number,
+  ): boolean {
+    const lat = ROADSIDE_LATERAL_M[kind];
+    const step = Math.round(d / VERGE_STEP_M);
+    if (kind !== 'fence' && z > ROADSIDE_GONE_M) return false;
+    if (kind === 'snowpoles') return step % SNOWPOLE_STEPS === 0 && !mouth(lat) && !mouth(-lat);
+    if (mouth(lat)) return false;
+    if (kind === 'barrier') return terrainAt(f.course, d) < Terrain.Snow;
+    // A wall runs on for long stretches, over rock too: it is built of it.
+    if (kind === 'wall') return terrainAt(f.course, d) < Terrain.Snow && wallAt(d);
+    return open && fenceAt(d);
   }
 
   /** How much a drawing at depth `z` shows: hazier far away, fading in at the far end. */

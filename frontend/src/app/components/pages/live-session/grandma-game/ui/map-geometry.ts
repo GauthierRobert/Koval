@@ -16,8 +16,17 @@ export interface MiniMapGeometry {
   viewBox: string;
   /** Width over height of the view box. */
   aspect: number;
-  /** The road of the ride, as far as it is decided. */
+  /** The road of the ride, as far as it is decided: the 5 m track, to the map's own pixel. */
   path: string;
+  /**
+   * The same road in stretches coloured by their gradient (as a ride computer colours its
+   * map): flat, climbing, steep, descending.
+   */
+  grades: { d: string; grade: Grade }[];
+  /** A mark at every kilometre of the ride, with its number. */
+  kms: { at: Point; km: number }[];
+  /** The colour of the country around the rider, laid faintly under the map. */
+  ground: string;
   /** The road picked at the next junction, not yet final. */
   next: string;
   /** The other roads of the world around. */
@@ -53,6 +62,55 @@ export interface ProfileGeometry {
   junctions: number[];
   xAt(distance: number): number;
   yAt(z: number): number;
+}
+
+/** How a stretch of the ride climbs, by its gradient over `GRADE_SPAN_M`. */
+export type Grade = 'down' | 'flat' | 'up' | 'steep';
+const GRADE_SPAN_M = 100;
+/** Gradients that part the grades, as fractions: below -3 % down, from 3 % up, from 7 % steep. */
+const DOWN_FROM = -0.03;
+const UP_FROM = 0.03;
+const STEEP_FROM = 0.07;
+/** The track keeps every point that strays farther than this from a straight cut, map units. */
+const MAP_TOLERANCE = 0.3;
+
+export function gradeOf(slope: number): Grade {
+  if (slope >= STEEP_FROM) return 'steep';
+  if (slope >= UP_FROM) return 'up';
+  return slope <= DOWN_FROM ? 'down' : 'flat';
+}
+
+/**
+ * The points of a polyline that a pen of `tolerance` can tell apart (Ramer-Douglas-Peucker):
+ * every bend that shows on the map stays where it is, straight stretches lose their points.
+ * Returns the indices kept, in order.
+ */
+export function keepBends(pts: readonly Point[], tolerance: number): number[] {
+  const n = pts.length;
+  if (n <= 2) return pts.map((_, i) => i);
+  const keep = new Uint8Array(n);
+  keep[0] = keep[n - 1] = 1;
+  const stack: [number, number][] = [[0, n - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop()!;
+    const [ax, ay, bx, by] = [pts[a].x, pts[a].y, pts[b].x, pts[b].y];
+    const len = Math.hypot(bx - ax, by - ay);
+    let far = -1;
+    let most = tolerance;
+    for (let i = a + 1; i < b; i++) {
+      const dist =
+        len > 1e-9
+          ? Math.abs((bx - ax) * (ay - pts[i].y) - (ax - pts[i].x) * (by - ay)) / len
+          : Math.hypot(pts[i].x - ax, pts[i].y - ay);
+      if (dist > most) [most, far] = [dist, i];
+    }
+    if (far < 0) continue;
+    keep[far] = 1;
+    stack.push([a, far], [far, b]);
+  }
+  const out: number[] = [];
+  keep.forEach((k, i) => k && out.push(i));
+  return out;
 }
 
 const MAP_SIZE = 200;
@@ -176,20 +234,22 @@ export function miniMapGeometry(
   radius = MINI_RADIUS_M,
 ): MiniMapGeometry {
   const scale = MAP_SIZE / (radius * 2);
-  const project = (x: number, y: number): Point => ({
-    x: round((x - centre.x + radius) * scale),
-    y: round(MAP_SIZE - (y - centre.y + radius) * scale),
+  const exact = (x: number, y: number): Point => ({
+    x: (x - centre.x + radius) * scale,
+    y: MAP_SIZE - (y - centre.y + radius) * scale,
   });
+  const project = (x: number, y: number): Point => {
+    const p = exact(x, y);
+    return { x: round(p.x), y: round(p.y) };
+  };
   const legs = route.heldLegs;
-  const line = (xs: ArrayLike<number>, ys: ArrayLike<number>, stride: number) => {
-    const parts: string[] = [];
-    for (let i = 0; i < xs.length; i += stride) {
-      const p = project(xs[i], ys[i]);
-      parts.push(`${parts.length ? 'L' : 'M'}${p.x} ${p.y}`);
-    }
-    const p = project(xs[xs.length - 1], ys[ys.length - 1]);
-    parts.push(`L${p.x} ${p.y}`);
-    return parts.join('');
+  /** The track from point `from` to `to` (inclusive), every bend the map can show. */
+  const line = (xs: ArrayLike<number>, ys: ArrayLike<number>, from = 0, to = xs.length - 1) => {
+    const pts: Point[] = [];
+    for (let i = from; i <= to; i++) pts.push(exact(xs[i], ys[i]));
+    return keepBends(pts, MAP_TOLERANCE)
+      .map((i, k) => `${k ? 'L' : 'M'}${round(pts[i].x)} ${round(pts[i].y)}`)
+      .join('');
   };
   const decided = legs.slice(0, -1);
   const near = (x: number, y: number) =>
@@ -205,11 +265,53 @@ export function miniMapGeometry(
     project,
   );
   const s = route.start;
+  const inside = (p: Point) => p.x >= 0 && p.x <= MAP_SIZE && p.y >= 0 && p.y <= MAP_SIZE;
+  // Stretches by gradient and the kilometre marks, on the roads the map shows.
+  const grades: MiniMapGeometry['grades'] = [];
+  const kms: MiniMapGeometry['kms'] = [];
+  for (const leg of legs) {
+    const n = leg.xs.length;
+    const step = leg.length / Math.max(1, n - 1);
+    const half = Math.max(1, Math.round(GRADE_SPAN_M / step / 2));
+    const gradeAt = (i: number) => {
+      const a = Math.max(0, i - half);
+      const b = Math.min(n - 1, i + half);
+      return gradeOf(b > a ? (leg.zs[b] - leg.zs[a]) / ((b - a) * step) : 0);
+    };
+    if (leg !== legs[legs.length - 1]) {
+      let from = 0;
+      let grade = gradeAt(0);
+      for (let i = 1; i < n; i++) {
+        const g = i === n - 1 ? null : gradeAt(i);
+        if (g === grade) continue;
+        if (near(leg.xs[i], leg.ys[i]) || near(leg.xs[from], leg.ys[from]))
+          grades.push({ d: line(leg.xs, leg.ys, from, i), grade });
+        from = i;
+        grade = g ?? grade;
+      }
+    }
+    for (let km = Math.ceil(leg.start / 1000); km * 1000 <= leg.start + leg.length; km++) {
+      if (km === 0) continue;
+      const i = Math.min(n - 1, Math.round((km * 1000 - leg.start) / step));
+      const at = project(leg.xs[i], leg.ys[i]);
+      if (inside(at)) kms.push({ at, km });
+    }
+  }
+  let nearest = WORLD.nodes[0];
+  for (const node of WORLD.nodes)
+    if (
+      Math.hypot(node.x - centre.x, node.y - centre.y) <
+      Math.hypot(nearest.x - centre.x, nearest.y - centre.y)
+    )
+      nearest = node;
   return {
     viewBox: `0 0 ${MAP_SIZE} ${MAP_SIZE}`,
     aspect: 1,
-    path: decided.map((l) => line(l.xs, l.ys, 8)).join(''),
-    next: line(legs[legs.length - 1].xs, legs[legs.length - 1].ys, 8),
+    path: decided.map((l) => line(l.xs, l.ys)).join(''),
+    grades,
+    kms,
+    ground: REGIONS[nearest.region].poster.ground,
+    next: line(legs[legs.length - 1].xs, legs[legs.length - 1].ys),
     roads,
     places,
     start: near(s.x, s.y) ? project(s.x, s.y) : null,
