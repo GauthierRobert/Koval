@@ -1,19 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-34 -106 78 116" data-height-m="5" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A saguaro: ribbed column, two arms raised, a pink flower on top. -->
+  <!-- A saguaro: a ribbed column, two arms raised at different heights, flowers on top. -->
   <ellipse data-role="shadow" cx="8" cy="1" rx="22" ry="3.5" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <polygon points="-8,-40 -22,-42 -26,-50 -26,-70 -21,-74 -16,-70 -16,-52 -8,-52" fill="#6a9c68" data-wash="true" stroke-width="1.6" data-smooth="true" data-hatch-gap="3" data-hatch-from="-20"/>
-  <polygon points="8,-30 20,-32 24,-42 24,-64 19,-68 15,-62 15,-42 8,-42" fill="#6a9c68" data-wash="true" stroke-width="1.6" data-smooth="true" data-hatch-gap="3" data-hatch-from="19"/>
-  <polygon points="-7,0 -8,-70 -5,-92 0,-98 5,-92 8,-70 7,0" fill="#74a872" data-wash="true" data-smooth="true" data-hatch-gap="3" data-hatch-from="2"/>
-  <polyline points="-3,-4 -4,-60 -2,-90" stroke="#4f7d4f" stroke-width="0.9" data-smooth="true" data-double="false"/>
-  <polyline points="3,-4 4,-60 2,-90" stroke="#4f7d4f" stroke-width="0.9" data-smooth="true" data-double="false"/>
-  <polyline points="-21,-50 -21,-70" stroke="#4f7d4f" stroke-width="0.8" data-double="false"/>
-  <polyline points="19.5,-40 19.5,-62" stroke="#4f7d4f" stroke-width="0.8" data-double="false"/>
-  <ellipse cx="-5" cy="-80" rx="1.6" ry="8" fill="rgba(167,210,158,0.6)" stroke="none"/>
+  <polygon points="-8,-38 -20,-39 -26,-46 -26,-68 -23.5,-75 -18.5,-75 -16,-68 -16,-52 -8,-51" fill="#6a9c68" data-wash="true" stroke-width="1.6" data-smooth="true"/>
+  <polygon points="8,-28 19,-29 25,-36 25,-60 22.5,-67 17.5,-67 15,-60 15,-42 8,-41" fill="#5f9162" data-wash="true" stroke-width="1.6" data-smooth="true" data-hatch-gap="3" data-hatch-from="20"/>
+  <polygon points="-7.5,0 -8.5,-66 -6.5,-88 -2.5,-97 2.5,-97 6.5,-88 8.5,-66 7.5,0" fill="#74a872" data-wash="true" data-smooth="true" data-hatch-gap="3" data-hatch-from="3.5"/>
+  <!-- Shade down the right of each limb, light down the left. -->
+  <path d="M4.5 -90 Q7 -70 7 -40 L6.5 -10 L4.5 -10 Q5 -40 4.5 -90 Z" fill="#558a5c" stroke="none"/>
+  <path d="M-5 -88 Q-7 -70 -7 -44 L-6.5 -8 L-5 -8 Q-5.5 -50 -5 -88 Z" fill="#a7d29e" stroke="none"/>
+  <path d="M-24.5 -66 Q-24.5 -54 -24 -47 L-22.5 -47 Q-23 -56 -22.5 -70 Z" fill="#a7d29e" stroke="none"/>
+  <!-- Ribs. -->
+  <polyline points="-2.5,-4 -3.2,-60 -1.8,-92" stroke="#4f7d4f" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="2.5,-4 3.2,-60 1.8,-92" stroke="#4f7d4f" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="-21,-46 -21,-70" stroke="#4f7d4f" stroke-width="0.8" data-double="false"/>
+  <polyline points="20,-36 20,-62" stroke="#4f7d4f" stroke-width="0.8" data-double="false"/>
   <!-- Spines. -->
-  <line x1="-8" y1="-30" x2="-11" y2="-31" stroke-width="0.7" data-double="false"/>
-  <line x1="-8" y1="-50" x2="-11" y2="-51" stroke-width="0.7" data-double="false"/>
-  <line x1="8" y1="-58" x2="11" y2="-59" stroke-width="0.7" data-double="false"/>
-  <line x1="7" y1="-16" x2="10" y2="-17" stroke-width="0.7" data-double="false"/>
-  <ellipse cx="0" cy="-99" rx="3.4" ry="2.6" fill="#ef8fb0" stroke-width="1" data-double="false"/>
-  <ellipse cx="-21" cy="-75" rx="2.4" ry="2" fill="#f2c230" stroke-width="0.8" data-double="false"/>
+  <line x1="-8.5" y1="-28" x2="-11.5" y2="-29.5" stroke-width="0.7" data-double="false"/>
+  <line x1="-8.5" y1="-62" x2="-11.5" y2="-63.5" stroke-width="0.7" data-double="false"/>
+  <line x1="8.5" y1="-56" x2="11.5" y2="-57.5" stroke-width="0.7" data-double="false"/>
+  <line x1="8" y1="-16" x2="11" y2="-17.5" stroke-width="0.7" data-double="false"/>
+  <line x1="-26" y1="-58" x2="-29" y2="-59.5" stroke-width="0.7" data-double="false"/>
+  <line x1="25" y1="-48" x2="28" y2="-49.5" stroke-width="0.7" data-double="false"/>
+  <!-- Flowers. -->
+  <ellipse cx="-2.5" cy="-98.5" rx="3" ry="2.4" fill="#ef8fb0" stroke-width="1" data-double="false"/>
+  <ellipse cx="2.5" cy="-99.5" rx="2.6" ry="2.2" fill="#f6b7cb" stroke-width="1" data-double="false"/>
+  <ellipse cx="-21" cy="-76.5" rx="2.6" ry="2.1" fill="#f2c230" stroke-width="0.8" data-double="false"/>
+  <ellipse cx="20" cy="-68.5" rx="2.4" ry="2" fill="#ef8fb0" stroke-width="0.8" data-double="false"/>
+  <!-- Stones and dry grass at its foot. -->
+  <ellipse cx="-13" cy="-1.5" rx="3.6" ry="2" fill="#c9b99a" stroke-width="0.9" data-double="false"/>
+  <polyline points="11,0 13,-7 15,-1 18,-6" stroke="#b08d4a" stroke-width="0.9" data-double="false"/>
 </svg>

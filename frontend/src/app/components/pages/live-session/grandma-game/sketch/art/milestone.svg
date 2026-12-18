@@ -5,8 +5,18 @@
   <polygon points="-30,0 -30,-66 30,-66 30,0" fill="#f6f1e6" data-hatch-gap="3.5" data-hatch-from="18"/>
   <polygon points="-30,-66 -28.5,-75.9 -24.3,-84.8 -17.6,-91.9 -9.3,-96.4 -0,-98 9.3,-96.4 17.6,-91.9 24.3,-84.8 28.5,-75.9 30,-66" fill="#c9473a" data-wash="true"/>
   <polygon points="30,-66 28.5,-75.9 24.3,-84.8 30,-90 38,-80 40,-70" fill="#a63a2f" data-wash="true" stroke-width="1.4"/>
+  <!-- Light on the cap, weather on the stone. -->
+  <path d="M-25 -70 Q-21 -86 -6 -93 Q-16 -84 -19 -70 Z" fill="#ee9a8c" stroke="none"/>
+  <path d="M-30 -66 L30 -66 L30 -63 L-30 -63 Z" fill="#a63a2f" stroke="none"/>
+  <path d="M-30 0 L-30 -9 Q-22 -5 -12 -7 Q0 -3 12 -6 Q22 -3 30 -7 L30 0 Z" fill="#d9d4c2" stroke="none"/>
+  <path d="M-30 -12 Q-27 -8 -22 -6 L-30 -5 Z" fill="#9db27c" stroke="none"/>
   <polygon points="-20,-54 20,-54 20,-22 -20,-22" fill="#f6f1e6" stroke-width="1.2" data-double="false"/>
+  <polyline points="-28,-60 -26,-50 -28,-42" stroke="#a7a094" stroke-width="0.7" data-smooth="true" data-double="false"/>
   <!-- Grass round its foot. -->
   <polyline points="-34,0 -32,-10 -30,0 -27,-8 -24,0" stroke="#5c8f55" stroke-width="1.2" data-double="false"/>
   <polyline points="24,0 27,-9 29,0 33,-7 36,0" stroke="#5c8f55" stroke-width="1.2" data-double="false"/>
+  <!-- A poppy. -->
+  <polyline points="-40,0 -41,-10 -39,-18" stroke="#5c8f55" stroke-width="1" data-smooth="true" data-double="false"/>
+  <ellipse cx="-39" cy="-20" rx="3.6" ry="3.2" fill="#d8452f" stroke-width="0.9" data-double="false"/>
+  <ellipse cx="-39" cy="-20" rx="1.1" ry="1.1" fill="#2a2622" stroke="none"/>
 </svg>

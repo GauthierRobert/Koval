@@ -2,8 +2,8 @@
   <!-- A Holstein cow in three-quarter view, grazing calmly, her bell round her neck. -->
   <ellipse data-role="shadow" cx="10" cy="1" rx="72" ry="11" fill="#77716a" fill-opacity="0.25" stroke="none"/>
   <!-- Far legs, darker. -->
-  <polygon points="-32,-38 -30,-4 -24,-4 -24,-38" fill="#d9d2c4" stroke-width="1.5"/>
-  <polygon points="28,-38 30,-4 36,-4 36,-38" fill="#d9d2c4" stroke-width="1.5"/>
+  <polygon points="-33,-38 -23,-38 -24.5,-22 -24,-18 -24.5,-4 -30.5,-4 -30,-18 -31,-22" fill="#cfc7b8" stroke-width="1.5"/>
+  <polygon points="27,-38 37,-38 35.5,-22 36,-18 35.5,-4 29.5,-4 30,-18 29,-22" fill="#cfc7b8" stroke-width="1.5"/>
   <polygon points="-31,-4 -23,-4 -23,0 -31,0" fill="#2a2622" stroke-width="1"/>
   <polygon points="29,-4 37,-4 37,0 29,0" fill="#2a2622" stroke-width="1"/>
   <!-- Body. -->
@@ -11,11 +11,14 @@
   <path d="M-36 -86 Q-14 -92 -8 -74 Q-16 -58 -34 -62 Q-46 -72 -36 -86 Z" fill="#2a2622" stroke="none"/>
   <path d="M10 -70 Q28 -82 40 -66 Q36 -48 18 -50 Q4 -56 10 -70 Z" fill="#2a2622" stroke="none"/>
   <path d="M-52 -54 Q-44 -60 -38 -48 Q-42 -38 -50 -42 Z" fill="#2a2622" stroke="none"/>
+  <path d="M-44 -41 Q-10 -30 28 -35 Q46 -40 55 -54 Q42 -44 24 -42 Q-10 -38 -44 -41 Z" fill="#ddd6c8" stroke="none"/>
   <!-- Udder. -->
   <ellipse cx="-4" cy="-33" rx="9" ry="6" fill="#efb3b8" data-wash="true" stroke-width="1.2" data-double="false"/>
   <!-- Near legs. -->
-  <polygon points="-44,-40 -42,-4 -35,-4 -36,-40" fill="#f6f1e6" stroke-width="1.6"/>
-  <polygon points="16,-38 18,-4 25,-4 24,-38" fill="#f6f1e6" stroke-width="1.6"/>
+  <polygon points="-46,-42 -34,-40 -36,-23 -35,-18 -35.5,-4 -42.5,-4 -42,-18 -43.5,-23" fill="#f6f1e6" stroke-width="1.6"/>
+  <path d="M-38.5 -38 L-35 -38 L-36.6 -23 L-35.6 -18 L-36 -5 L-38.5 -5 L-38 -18 L-39 -23 Z" fill="#ddd6c8" stroke="none"/>
+  <polygon points="14,-38 26,-38 24,-23 25,-18 24.5,-4 17.5,-4 18,-18 16.5,-23" fill="#f6f1e6" stroke-width="1.6"/>
+  <path d="M21.5 -36 L25 -36 L23.4 -23 L24.4 -18 L24 -5 L21.5 -5 L22 -18 L21 -23 Z" fill="#ddd6c8" stroke="none"/>
   <polygon points="-43,-4 -34,-4 -34,0 -43,0" fill="#2a2622" stroke-width="1"/>
   <polygon points="17,-4 26,-4 26,0 17,0" fill="#2a2622" stroke-width="1"/>
   <!-- Tail with its tuft. -->
@@ -35,6 +38,7 @@
   <!-- The bell on its strap. -->
   <polyline points="56,-60 60,-48 64,-44" stroke="#8a5a3c" stroke-width="1.8" data-smooth="true" data-double="false"/>
   <polygon points="58,-48 66,-48 67,-40 57,-40" fill="#e0b23a" data-wash="true" stroke-width="1.1" data-double="false"/>
+  <polyline points="-66,0 -64,-8 -62,-1 -60,-6" stroke="#5c8f55" stroke-width="1" data-double="false"/>
   <!-- A mouthful of grass. -->
   <polyline points="80,-36 84,-30" stroke="#5c8f55" stroke-width="1" data-double="false"/>
   <polyline points="78,-36 79,-28" stroke="#5c8f55" stroke-width="1" data-double="false"/>

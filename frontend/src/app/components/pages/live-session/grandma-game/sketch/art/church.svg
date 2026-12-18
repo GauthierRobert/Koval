@@ -1,41 +1,66 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-42 -108 128 118" data-height-m="18" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A village church: the nave behind a stone bell tower with its slate spire. -->
+  <!-- A village church: the nave behind a stone bell tower with its slate spire and weathercock. -->
   <ellipse data-role="shadow" cx="30" cy="1" rx="46" ry="7.4" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <polygon points="14,0 14,-30 62,-30 62,0" fill="#e9d6ae" data-wash="true" data-hatch-gap="3.5" data-hatch-from="40"/>
-  <polygon points="62,0 62,-30 72,-34 72,-4" fill="#d9c49a" data-wash="true" data-hatch-gap="3" data-hatch-from="62"/>
-  <polygon points="10,-30 22,-48 58,-48 66,-30" fill="#7d8aa0" data-wash="true" data-hatch-gap="4" data-hatch-angle="0" data-hatch-weight="0.45"/>
-  <polygon points="58,-48 68,-52 76,-34 66,-30" fill="#6c7890" data-wash="true"/>
-  <!-- Buttresses and pointed windows along the nave. -->
+  <!-- The nave. -->
+  <polygon points="14,0 14,-30 62,-30 62,0" fill="#ecdab2" data-wash="true"/>
+  <polygon points="62,0 62,-30 72,-34 72,-4" fill="#cdb88e" data-hatch-gap="3" data-hatch-from="62"/>
+  <polygon points="10,-30 22,-48 58,-48 66,-30" fill="#7d8aa0" data-wash="true" data-hatch-gap="4.5" data-hatch-angle="0" data-hatch-weight="0.45"/>
+  <polygon points="58,-48 68,-52 76,-34 66,-30" fill="#5f6b84" stroke-width="1.6"/>
+  <!-- The tower's shadow across wall and roof. -->
+  <path d="M16 -30 L25 -30 L22 0 L16 0 Z" fill="#cdb894" stroke="none"/>
+  <path d="M16 -39 L22 -48 L30 -48 L24 -31 L16 -31 Z" fill="#65728a" stroke="none"/>
+  <!-- Buttresses and stained-glass windows along the nave. -->
   <polygon points="26,0 26,-14 30,-18 30,0" fill="#d9c49a" stroke-width="1" data-double="false"/>
   <polygon points="46,0 46,-14 50,-18 50,0" fill="#d9c49a" stroke-width="1" data-double="false"/>
-  <polygon points="34,-8 34,-20 38,-25 42,-20 42,-8" fill="#9fc0d6" data-wash="true" stroke-width="1.2"/>
-  <polygon points="54,-8 54,-20 57,-24 60,-20 60,-8" fill="#9fc0d6" data-wash="true" stroke-width="1.2"/>
-  <!-- The tower, its stones. -->
-  <polygon points="-14,0 -14,-56 14,-56 14,0" fill="#efdfbb" data-wash="true" data-hatch-gap="3.5" data-hatch-from="5"/>
-  <line x1="-14" y1="-20" x2="-6" y2="-20" stroke-width="0.8" data-double="false"/>
-  <line x1="-10" y1="-34" x2="-2" y2="-34" stroke-width="0.8" data-double="false"/>
-  <line x1="6" y1="-12" x2="12" y2="-12" stroke-width="0.8" data-double="false"/>
-  <polygon points="-16,-56 -16,-60 16,-60 16,-56" fill="#d9c49a" stroke-width="1.2" data-double="false"/>
-  <!-- Belfry openings and the clock. -->
-  <polygon points="-8,-46 -8,-52 -5,-55 -2,-52 -2,-46" fill="#3a3530" stroke-width="1" data-double="false"/>
-  <polygon points="2,-46 2,-52 5,-55 8,-52 8,-46" fill="#3a3530" stroke-width="1" data-double="false"/>
-  <ellipse cx="0" cy="-36" rx="5.5" ry="5.5" fill="#f6f1e6" stroke-width="1.4"/>
-  <line x1="0" y1="-36" x2="0" y2="-40" stroke-width="1" data-double="false"/>
-  <line x1="0" y1="-36" x2="3" y2="-35" stroke-width="1" data-double="false"/>
-  <!-- Spire. -->
-  <polygon points="-17,-60 0,-96 17,-60" fill="#7d8aa0" data-wash="true" data-hatch-gap="3" data-hatch-from="0"/>
-  <line x1="0" y1="-96" x2="0" y2="-106"/>
-  <line x1="-4" y1="-102" x2="4" y2="-102"/>
-  <!-- Door, round-headed, with its steps. -->
-  <polygon points="-6,0 -6,-12 -4,-16 0,-18 4,-16 6,-12 6,0" fill="#7a4a32" data-wash="true" stroke-width="1.4"/>
-  <line x1="0" y1="-18" x2="0" y2="0" stroke-width="0.8" data-double="false"/>
-  <polygon points="-9,0 -9,-1.6 9,-1.6 9,0" fill="#c4bba8" stroke-width="1" data-double="false"/>
-  <polygon points="-5,-22 -5,-28 0,-31 5,-28 5,-22" fill="#9fc0d6" data-wash="true" stroke-width="1.2"/>
+  <polygon points="34,-8 34,-20 38,-25 42,-20 42,-8" fill="#8fb4cf" stroke-width="1.2"/>
+  <polygon points="54,-8 54,-20 57,-24 60,-20 60,-8" fill="#8fb4cf" stroke-width="1.2"/>
+  <path d="M35 -14 L38 -14 L38 -9 L35 -9 Z" fill="#d86a52" stroke="none"/>
+  <path d="M38 -22 L41 -19 L41 -14 L38 -14 Z" fill="#e7c25a" stroke="none"/>
+  <path d="M57 -22 L59.5 -19 L59.5 -14 L57 -14 Z" fill="#d86a52" stroke="none"/>
+  <path d="M54.5 -14 L57 -14 L57 -9 L54.5 -9 Z" fill="#7fb07a" stroke="none"/>
+  <line x1="38" y1="-25" x2="38" y2="-8" stroke-width="0.7" data-double="false"/>
+  <line x1="57" y1="-24" x2="57" y2="-8" stroke-width="0.7" data-double="false"/>
+  <!-- The tower: its sunlit front, its side in shade. -->
+  <polygon points="-14,0 -14,-56 10,-56 10,0" fill="#f2e3c0" data-wash="true"/>
+  <polygon points="10,0 10,-56 16,-59 16,-3" fill="#cdb88e" data-hatch-gap="3" data-hatch-from="10"/>
+  <path d="M-14 0 L-14 -8 L-10 -8 L-10 -16 L-14 -16 L-14 -24 L-10 -24 L-10 -32 L-14 -32 L-14 -40 L-10 -40 L-10 -48 L-14 -48 L-14 -56 L-12 -56 L-12 0 Z" fill="#fbf2d9" stroke="none"/>
+  <line x1="-10" y1="-20" x2="-3" y2="-20" stroke-width="0.8" data-double="false"/>
+  <line x1="-7" y1="-12" x2="-1" y2="-12" stroke-width="0.8" data-double="false"/>
+  <line x1="3" y1="-26" x2="9" y2="-26" stroke-width="0.8" data-double="false"/>
+  <polygon points="-16,-56 -16,-60 12,-60 12,-56" fill="#e0cca2" stroke-width="1.2" data-double="false"/>
+  <polygon points="12,-56 12,-60 18,-63 18,-59" fill="#b9a47c" stroke-width="1.2" data-double="false"/>
+  <!-- Belfry louvres and the clock. -->
+  <polygon points="-10,-44 -10,-51 -7,-54 -4,-51 -4,-44" fill="#3a3530" stroke-width="1" data-double="false"/>
+  <polygon points="0,-44 0,-51 3,-54 6,-51 6,-44" fill="#3a3530" stroke-width="1" data-double="false"/>
+  <line x1="-10" y1="-47.5" x2="-4" y2="-47.5" stroke="#8f8676" stroke-width="0.7" data-double="false"/>
+  <line x1="0" y1="-47.5" x2="6" y2="-47.5" stroke="#8f8676" stroke-width="0.7" data-double="false"/>
+  <ellipse cx="-2" cy="-35" rx="5.5" ry="5.5" fill="#f8f4ea" stroke-width="1.4"/>
+  <line x1="-2" y1="-35" x2="-2" y2="-39" stroke-width="1" data-double="false"/>
+  <line x1="-2" y1="-35" x2="1" y2="-34" stroke-width="1" data-double="false"/>
+  <!-- Spire: two faces of slate, a cock on the cross. -->
+  <polygon points="-17,-60 -1,-97 12,-60" fill="#8492a8" data-wash="true"/>
+  <polygon points="12,-60 -1,-97 19,-63" fill="#5f6b84" data-hatch-gap="3" data-hatch-from="4"/>
+  <path d="M-15 -61 L-2 -92 L-4 -61 Z" fill="#9daabd" stroke="none"/>
+  <line x1="-1" y1="-97" x2="-1" y2="-106"/>
+  <line x1="-5" y1="-102" x2="3" y2="-102"/>
+  <path d="M-1 -106 L3 -107.5 L5 -105 L2 -104.5 Z" fill="#e0b23a" stroke="none"/>
+  <!-- Door, round-headed, with its steps; a rose window over it. -->
+  <polygon points="-8,0 -8,-12 -6,-16 -2,-18 2,-16 4,-12 4,0" fill="#7a4a32" stroke-width="1.4"/>
+  <path d="M-8 0 L-8 -12 L-6 -16 L-2 -18 L-2 0 Z" fill="#94603f" stroke="none"/>
+  <line x1="-2" y1="-18" x2="-2" y2="0" stroke-width="0.8" data-double="false"/>
+  <ellipse cx="0" cy="-9" rx="0.8" ry="0.8" fill="#e0b23a" stroke="none"/>
+  <polygon points="-11,0 -11,-1.6 7,-1.6 7,0" fill="#c4bba8" stroke-width="1" data-double="false"/>
+  <ellipse cx="-2" cy="-25" rx="3.2" ry="3.2" fill="#8fb4cf" stroke-width="1.1" data-double="false"/>
+  <path d="M-2 -28 L0.8 -25 L-2 -22 Z" fill="#d86a52" stroke="none"/>
   <!-- Two old gravestones and a yew. -->
   <polygon points="66,0 66,-6 68,-8 70,-6 70,0" fill="#c4bba8" stroke-width="1" data-double="false"/>
-  <polygon points="74,0 74,-5 76,-7 78,-5 78,0" fill="#c4bba8" stroke-width="1" data-double="false"/>
+  <polygon points="74,0 74,-5 76,-7 78,-5 78,0" fill="#b0a898" stroke-width="1" data-double="false"/>
+  <line x1="-28" y1="0" x2="-28" y2="-6" stroke-width="1.4"/>
   <g data-role="blob" fill="#4f7a55" data-wash="true" data-hatch-from="-26" stroke-width="1.4">
-    <circle cx="-28" cy="-10" r="8"/>
-    <circle cx="-28" cy="-20" r="6"/>
+    <circle cx="-28" cy="-11" r="8"/>
+    <circle cx="-28" cy="-21" r="6"/>
+    <circle cx="-27" cy="-28" r="3.5"/>
   </g>
+  <path d="M-33 -14 Q-34 -9 -31 -6 Q-31 -11 -33 -14 Z" fill="#7fa878" stroke="none"/>
+  <path d="M-31.5 -24 Q-32 -20 -30 -18 Q-30 -21 -31.5 -24 Z" fill="#7fa878" stroke="none"/>
 </svg>

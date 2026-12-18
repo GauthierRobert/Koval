@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-52 -110 136 120" data-height-m="8" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A round field tree: a full crown of clumps, lit from the upper left. -->
+  <!-- A round field tree: a forked trunk, a full crown of clumps, lit from the upper left. -->
   <ellipse data-role="shadow" cx="22" cy="1" rx="38" ry="6" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <polygon points="-6,0 -3,-28 -5,-50 5,-50 3,-28 7,0" fill="#9a7a58" data-wash="true" data-hatch-gap="3" data-hatch-from="1"/>
-  <polyline points="-6,0 -10,2" stroke-width="1.4" data-double="false"/>
-  <polyline points="7,0 12,2" stroke-width="1.4" data-double="false"/>
-  <line x1="-2" y1="-44" x2="-16" y2="-60" stroke-width="1.6"/>
-  <line x1="2" y1="-44" x2="14" y2="-62" stroke-width="1.6"/>
-  <g data-role="blob" data-hatch-from="14" fill="#7da657" data-wash="true">
+  <polygon points="-7,0 -4,-14 -4.5,-30 -10,-48 -3,-50 0,-38 3,-50 10,-48 5,-30 4.5,-14 8,0" fill="#9a7a58" data-wash="true" data-hatch-gap="3" data-hatch-from="1.5"/>
+  <path d="M-6 -2 L-3.4 -14 L-3.8 -30 L-2 -30 L-1.6 -14 L-3.6 -2 Z" fill="#bd9c78" stroke="none"/>
+  <polyline points="-7,0 -11,2" stroke-width="1.4" data-double="false"/>
+  <polyline points="8,0 13,2" stroke-width="1.4" data-double="false"/>
+  <polyline points="1,-6 2,-16 0.5,-26" stroke="#6f5038" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <g data-role="blob" data-hatch-from="20" fill="#7da657" data-wash="true">
     <circle cx="-22" cy="-60" r="17"/>
     <circle cx="16" cy="-58" r="18"/>
     <circle cx="-2" cy="-84" r="21"/>
@@ -14,17 +14,23 @@
     <circle cx="26" cy="-80" r="13"/>
     <circle cx="-4" cy="-60" r="16"/>
     <circle cx="12" cy="-96" r="10"/>
+    <circle cx="-38" cy="-66" r="8"/>
+    <circle cx="35" cy="-66" r="8"/>
   </g>
   <!-- The shaded underside of the clumps. -->
   <ellipse cx="18" cy="-52" rx="13" ry="6" fill="rgba(95,138,69,0.5)" stroke="none"/>
   <ellipse cx="-6" cy="-50" rx="12" ry="5" fill="rgba(95,138,69,0.5)" stroke="none"/>
+  <path d="M27 -72 Q33 -70 36 -76 Q38 -82 36 -88 Q34 -80 27 -72 Z" fill="#8fae70" stroke="none"/>
   <!-- Sunlit clumps, to the upper left. -->
   <ellipse cx="-24" cy="-68" rx="8" ry="5" fill="rgba(182,210,138,0.6)" stroke="none"/>
   <ellipse cx="-10" cy="-94" rx="9" ry="5.5" fill="rgba(182,210,138,0.6)" stroke="none"/>
   <ellipse cx="-32" cy="-84" rx="5" ry="3.5" fill="rgba(182,210,138,0.6)" stroke="none"/>
+  <path d="M6 -100 Q11 -104 16 -100 Q11 -99 6 -100 Z" fill="#b6d28a" stroke="none"/>
   <polyline points="-26,-64 -21,-69 -15,-66" stroke="#4f7a40" stroke-width="1" data-smooth="true" data-double="false"/>
   <polyline points="-8,-84 -3,-89 3,-86" stroke="#4f7a40" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="6,-62 11,-67 17,-64" stroke="#4f7a40" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="6,-60 11,-65 17,-62" stroke="#4f7a40" stroke-width="1" data-smooth="true" data-double="false"/>
   <polyline points="-14,-74 -9,-79 -3,-76" stroke="#4f7a40" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="14,-84 19,-89 25,-86" stroke="#4f7a40" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="14,-80 19,-85 25,-82" stroke="#4f7a40" stroke-width="1" data-smooth="true" data-double="false"/>
+  <!-- Grass round the foot. -->
+  <polyline points="-17,0 -15,-7 -13,-1 -11,-5" stroke="#5c8f55" stroke-width="1" data-double="false"/>
 </svg>

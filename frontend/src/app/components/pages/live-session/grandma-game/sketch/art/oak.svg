@@ -1,14 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-70 -114 164 124" data-height-m="10" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- An old oak: a thick gnarled trunk, wide boughs, a broad crown of clumps. -->
+  <!-- An old oak: a thick gnarled trunk with a hollow, wide boughs, a broad crown of clumps. -->
   <ellipse data-role="shadow" cx="26" cy="1" rx="54" ry="8.6" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <polygon points="-11,0 -7,-20 -9,-40 -4,-48 6,-48 9,-38 7,-20 12,0" fill="#8f6e4f" data-wash="true" data-hatch-gap="3" data-hatch-from="1"/>
-  <polyline points="-11,0 -17,3" stroke-width="1.6" data-double="false"/>
-  <polyline points="12,0 19,3" stroke-width="1.6" data-double="false"/>
-  <polyline points="-3,-8 -1,-22 -3,-34" stroke="#6f5038" stroke-width="0.9" data-smooth="true" data-double="false"/>
-  <ellipse cx="2" cy="-26" rx="1.8" ry="2.6" fill="#4f3a2a" stroke="none"/>
-  <polyline points="-5,-42 -18,-52 -30,-54" stroke-width="2.2" data-smooth="true"/>
-  <polyline points="4,-42 18,-54 32,-56" stroke-width="2.2" data-smooth="true"/>
-  <g data-role="blob" data-hatch-from="22" fill="#5f9152" data-wash="true">
+  <polyline points="-5,-42 -18,-52 -32,-54" stroke-width="2.2" data-smooth="true"/>
+  <polyline points="4,-42 18,-54 34,-56" stroke-width="2.2" data-smooth="true"/>
+  <polygon points="-12,0 -8,-10 -7,-22 -9,-38 -5,-48 6,-48 9,-38 7,-22 9,-10 13,0" fill="#8f6e4f" data-wash="true" data-hatch-gap="3" data-hatch-from="2"/>
+  <path d="M-10 -2 L-6.5 -11 L-5.5 -22 L-7.5 -38 L-5 -38 L-3 -22 L-4 -11 L-7 -2 Z" fill="#b08a66" stroke="none"/>
+  <polyline points="-12,0 -18,3" stroke-width="1.6" data-double="false"/>
+  <polyline points="13,0 20,3" stroke-width="1.6" data-double="false"/>
+  <polyline points="-1,-6 0,-18 -2,-34" stroke="#6f5038" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <ellipse cx="3" cy="-26" rx="2" ry="3" fill="#4f3a2a" stroke-width="0.9" data-double="false"/>
+  <g data-role="blob" data-hatch-from="30" fill="#5f9152" data-wash="true">
     <circle cx="-40" cy="-58" r="18"/>
     <circle cx="-14" cy="-56" r="18"/>
     <circle cx="14" cy="-56" r="19"/>
@@ -18,16 +19,24 @@
     <circle cx="30" cy="-82" r="18"/>
     <circle cx="-52" cy="-70" r="11"/>
     <circle cx="56" cy="-74" r="10"/>
+    <circle cx="-12" cy="-102" r="9"/>
+    <circle cx="18" cy="-100" r="10"/>
   </g>
+  <!-- Deep shade under the boughs and down the right of the crown. -->
   <ellipse cx="-14" cy="-46" rx="16" ry="5" fill="rgba(70,115,63,0.5)" stroke="none"/>
   <ellipse cx="24" cy="-48" rx="16" ry="5" fill="rgba(70,115,63,0.5)" stroke="none"/>
+  <path d="M46 -78 Q56 -80 62 -72 Q60 -64 52 -58 Q56 -68 46 -78 Z" fill="#7a9e72" stroke="none"/>
+  <!-- Sunlit clumps. -->
   <ellipse cx="-42" cy="-64" rx="8" ry="5" fill="rgba(156,199,122,0.6)" stroke="none"/>
   <ellipse cx="-30" cy="-88" rx="9" ry="5" fill="rgba(156,199,122,0.6)" stroke="none"/>
   <ellipse cx="-4" cy="-98" rx="10" ry="5" fill="rgba(156,199,122,0.6)" stroke="none"/>
+  <path d="M-56 -74 Q-52 -79 -47 -76 Q-52 -74 -56 -74 Z" fill="#9cc77a" stroke="none"/>
+  <path d="M12 -104 Q18 -108 24 -104 Q18 -103 12 -104 Z" fill="#9cc77a" stroke="none"/>
   <polyline points="-46,-58 -41,-63 -35,-60" stroke="#3f6b38" stroke-width="1" data-smooth="true" data-double="false"/>
   <polyline points="-20,-80 -15,-85 -9,-82" stroke="#3f6b38" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="0,-62 5,-67 11,-64" stroke="#3f6b38" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="0,-60 5,-65 11,-62" stroke="#3f6b38" stroke-width="1" data-smooth="true" data-double="false"/>
   <polyline points="24,-86 29,-91 35,-88" stroke="#3f6b38" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="36,-64 41,-69 47,-66" stroke="#3f6b38" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="-32,-70 -27,-75 -21,-72" stroke="#3f6b38" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="36,-62 41,-67 47,-64" stroke="#3f6b38" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-32,-72 -27,-77 -21,-74" stroke="#3f6b38" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="2,-92 7,-97 13,-94" stroke="#3f6b38" stroke-width="1" data-smooth="true" data-double="false"/>
 </svg>

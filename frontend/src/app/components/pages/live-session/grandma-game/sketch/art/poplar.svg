@@ -1,26 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-24 -106 68 116" data-height-m="16" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A poplar: a tall column of leaves on a slim trunk. -->
+  <!-- A Lombardy poplar: a tall column of leaves in tufts, on a slim trunk. -->
   <ellipse data-role="shadow" cx="11" cy="1" rx="18" ry="2.9" fill="#77716a" fill-opacity="0.25" stroke="none"/>
-  <polygon points="-2,0 -1.4,-24 1.4,-24 2,0" fill="#9a7a58" data-wash="true" data-hatch-gap="3" data-hatch-from="0"/>
-  <line x1="0" y1="-20" x2="-4" y2="-27" stroke-width="1.1" data-double="false"/>
-  <line x1="0" y1="-30" x2="3" y2="-36" stroke-width="1" data-double="false"/>
-  <g data-role="blob" data-hatch-from="2" fill="#6a9a58" data-wash="true">
-    <circle cx="0" cy="-97" r="6"/>
-    <circle cx="-1.5" cy="-88" r="8.5"/>
-    <circle cx="2.5" cy="-78" r="10"/>
-    <circle cx="-2" cy="-67" r="11"/>
-    <circle cx="2.5" cy="-55" r="11.5"/>
-    <circle cx="-1.5" cy="-43" r="11"/>
-    <circle cx="1" cy="-33" r="8.5"/>
-  </g>
-  <ellipse cx="4" cy="-38" rx="6" ry="4" fill="rgba(79,122,69,0.5)" stroke="none"/>
-  <ellipse cx="5" cy="-62" rx="5" ry="5" fill="rgba(79,122,69,0.5)" stroke="none"/>
-  <ellipse cx="-5" cy="-84" rx="3" ry="6" fill="rgba(168,207,134,0.6)" stroke="none"/>
-  <ellipse cx="-7" cy="-64" rx="3.4" ry="8" fill="rgba(168,207,134,0.6)" stroke="none"/>
-  <ellipse cx="-6" cy="-44" rx="3" ry="6" fill="rgba(168,207,134,0.6)" stroke="none"/>
-  <polyline points="-7,-76 -4,-80 -1,-77" stroke="#3f6b3a" stroke-width="0.9" data-smooth="true" data-double="false"/>
-  <polyline points="-8,-60 -5,-64 -2,-61" stroke="#3f6b3a" stroke-width="0.9" data-smooth="true" data-double="false"/>
-  <polyline points="-1,-50 2,-54 5,-51" stroke="#3f6b3a" stroke-width="0.9" data-smooth="true" data-double="false"/>
-  <polyline points="-6,-38 -3,-42 0,-39" stroke="#3f6b3a" stroke-width="0.9" data-smooth="true" data-double="false"/>
-  <polyline points="-1,-91 1,-94 4,-92" stroke="#3f6b3a" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polygon points="-2.2,0 -1.4,-26 1.4,-26 2.3,0" fill="#9a7a58" data-hatch-gap="3" data-hatch-from="0.2"/>
+  <line x1="-1" y1="-17" x2="-5" y2="-24" stroke-width="1.1" data-double="false"/>
+  <line x1="1" y1="-14" x2="4" y2="-21" stroke-width="1" data-double="false"/>
+  <polygon points="0.5,-105 4,-98 3,-92 8,-86 6,-79 10.5,-72 8.5,-64 11.5,-56 9.5,-48 11.5,-40 8.5,-33 9.5,-26 4,-20 0,-23 -4,-20 -9,-27 -8,-34 -11,-41 -9,-49 -11.5,-57 -9,-65 -10.5,-73 -7,-80 -8,-87 -4,-92 -4.5,-99" fill="#6a9a58" data-wash="true" data-smooth="true" data-hatch-gap="3.2" data-hatch-from="4"/>
+  <!-- The tufts' shaded undersides, and the sunlit ones to the left. -->
+  <path d="M6 -80 Q9 -74 8.5 -67 Q5 -66 4 -70 Q6 -74 6 -80 Z" fill="#558550" stroke="none"/>
+  <path d="M7 -63 Q10.5 -57 10 -50 Q6 -48 4.5 -53 Q7 -57 7 -63 Z" fill="#558550" stroke="none"/>
+  <path d="M7 -47 Q10.5 -41 9.5 -35 Q5.5 -33 4 -38 Q7 -42 7 -47 Z" fill="#558550" stroke="none"/>
+  <path d="M-5 -27 Q1 -30 7 -27 Q4 -22.5 0 -24.5 Q-3 -22.5 -5 -27 Z" fill="#558550" stroke="none"/>
+  <path d="M-3 -98 Q-5 -94 -4 -89 Q-1 -92 0 -98 Z" fill="#a8cf86" stroke="none"/>
+  <path d="M-6.5 -84 Q-9 -78 -7 -72 Q-3 -76 -3 -84 Z" fill="#a8cf86" stroke="none"/>
+  <path d="M-9 -68 Q-11 -60 -8.5 -54 Q-4.5 -60 -5 -68 Z" fill="#a8cf86" stroke="none"/>
+  <path d="M-9 -50 Q-11 -43 -8 -37 Q-4.5 -43 -5 -50 Z" fill="#a8cf86" stroke="none"/>
+  <!-- Leaves, in a few strokes. -->
+  <polyline points="-2,-92 1,-96 3.5,-93" stroke="#3f6b3a" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="-3,-78 0,-82 3,-79" stroke="#3f6b3a" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="-4,-62 -1,-66 2,-63" stroke="#3f6b3a" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="-1,-47 2,-51 5,-48" stroke="#3f6b3a" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="-6,-34 -3,-38 0,-35" stroke="#3f6b3a" stroke-width="0.9" data-smooth="true" data-double="false"/>
 </svg>

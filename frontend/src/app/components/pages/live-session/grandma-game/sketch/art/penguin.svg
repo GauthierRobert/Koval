@@ -4,13 +4,17 @@
   <!-- The adult: black back, white front, gold patch at the neck. -->
   <polygon points="-8,0 -20,-12 -24,-40 -18,-70 -12,-88 -4,-98 6,-98 14,-88 18,-70 22,-40 18,-12 10,0" fill="#2f343a" data-wash="true" data-smooth="true"/>
   <polygon points="-4,-4 -14,-14 -16,-40 -12,-64 -4,-76 6,-74 12,-62 14,-40 12,-14 4,-4" fill="#f6f4ee" data-smooth="true" stroke-width="1.2" data-hatch-gap="2.6" data-hatch-from="6"/>
+  <!-- Gold at the neck fading into the breast, a sheen down the back. -->
+  <path d="M-9 -70 C-5 -75 4 -75 9 -69 C9 -63 5 -58 0 -57 C-5 -58 -9 -63 -9 -70 Z" fill="#faf0cc" stroke="none"/>
   <polygon points="-4,-76 -8,-84 -4,-88 4,-84 6,-74" fill="#e8b64a" data-wash="true" stroke="none"/>
+  <path d="M-10 -90 C-16 -78 -21 -58 -21.5 -40 C-21 -30 -20 -22 -18 -16 C-18.5 -36 -16 -62 -7 -92 Z" fill="#a9afb5" stroke="none"/>
   <!-- Flipper. -->
   <polygon points="16,-64 26,-44 28,-26 22,-30 18,-46" fill="#2a2e33" data-wash="true" stroke-width="1.4" data-smooth="true"/>
   <!-- Head: eye, beak. -->
   <ellipse cx="2" cy="-91" rx="1.4" ry="1.4" fill="#f6f4ee" stroke="none"/>
   <polygon points="4,-90 16,-86 4,-86" fill="#3a3530" stroke-width="1" data-double="false"/>
   <line x1="6" y1="-87" x2="14" y2="-86" stroke="#d8823a" stroke-width="1.2" data-double="false"/>
+  <path d="M-2 -96 C2 -97.5 6 -96 9 -93 C5 -94.5 1 -95 -2 -96 Z" fill="#a9afb5" stroke="none"/>
   <!-- Feet. -->
   <polygon points="-10,0 -16,1 -14,3 -4,2" fill="#3a3530" stroke-width="1" data-double="false"/>
   <polygon points="6,0 16,1 14,3 4,2" fill="#3a3530" stroke-width="1" data-double="false"/>
@@ -24,6 +28,7 @@
   <ellipse cx="36.5" cy="-30" rx="0.9" ry="0.9" fill="#2a2622" stroke="none"/>
   <polygon points="39,-29 44,-28 39,-27" fill="#3a3530" stroke-width="0.8" data-double="false"/>
   <polyline points="28,-16 30,-12 28,-8" stroke="#77716a" stroke-width="0.8" data-double="false"/>
+  <path d="M27 -24 C25 -18 25 -10 28 -4 C27 -11 28 -18 30 -25 Z" fill="#dfe2e4" stroke="none"/>
   <polyline points="30,0 28,1" stroke-width="1" data-double="false"/>
   <polyline points="38,0 40,1" stroke-width="1" data-double="false"/>
 </svg>

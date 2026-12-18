@@ -3,8 +3,11 @@
   <ellipse data-role="shadow" cx="14" cy="1" rx="26" ry="4" fill="#77716a" fill-opacity="0.25" stroke="none"/>
   <polygon points="-3,0 -2.4,-16 2.4,-16 3,0" fill="#8a6a4c" data-wash="true"/>
   <polygon points="-29,-10 -22,-18 -26,-20 -13,-30 -16,-32 -2,-50 0,-50 16,-32 13,-30 26,-20 22,-18 29,-10 14,-15 7,-11 0,-14 -7,-11 -14,-15" fill="#4a7d5c" data-wash="true" data-smooth="true" data-hatch-gap="3.2" data-hatch-from="2"/>
+  <path d="M-11 -37 L12 -37 L15 -29 C10 -26.5 4 -30 0 -27.5 C-4 -30 -8 -27.5 -11 -30 Z" fill="#6c9078" stroke="none"/>
   <polygon points="-23,-34 -17,-41 -20,-43 -10,-52 -12,-54 -1,-70 1,-70 12,-54 10,-52 20,-43 17,-41 23,-34 11,-38 5,-35 0,-37 -5,-35 -11,-38" fill="#4f8462" data-wash="true" data-smooth="true" data-hatch-gap="3.2" data-hatch-from="2"/>
+  <path d="M-9 -59 L9 -59 L12 -51 C8 -48.8 3 -52 0 -49.8 C-3 -52 -6 -49.8 -9 -52 Z" fill="#70957c" stroke="none"/>
   <polygon points="-17,-56 -12,-62 -14,-64 -7,-72 -9,-74 -1,-88 1,-88 9,-74 7,-72 14,-64 12,-62 17,-56 8,-59 3,-57 0,-58 -3,-57 -8,-59" fill="#558a68" data-wash="true" data-smooth="true" data-hatch-gap="3.2" data-hatch-from="2"/>
+  <path d="M-6 -79 L6 -79 L8 -72.5 C5 -70.5 2 -73.5 0 -71.5 C-2 -73.5 -4 -71.5 -6 -73 Z" fill="#759a81" stroke="none"/>
   <polygon points="-10,-76 -6,-82 -8,-84 -1,-100 0,-111 1,-100 8,-84 6,-82 10,-76 4,-79 0,-77 -4,-79" fill="#5c916e" data-wash="true" data-smooth="true" data-hatch-gap="3.2" data-hatch-from="1"/>
   <!-- Light catching the upper left of each tier. -->
   <polyline points="-20,-20 -12,-28 -4,-44" stroke="#9cc79f" stroke-width="1.6" data-smooth="true" data-double="false"/>
@@ -12,4 +15,8 @@
   <polyline points="-10,-62 -5,-70 -1,-82" stroke="#9cc79f" stroke-width="1.4" data-smooth="true" data-double="false"/>
   <ellipse cx="6" cy="-24" rx="1.2" ry="1.8" fill="#8a5a3c" stroke="none"/>
   <ellipse cx="-8" cy="-46" rx="1.1" ry="1.6" fill="#8a5a3c" stroke="none"/>
+  <ellipse cx="12" cy="-22" rx="1.1" ry="1.7" fill="#8a5a3c" stroke="none"/>
+  <ellipse cx="4" cy="-66" rx="1" ry="1.5" fill="#8a5a3c" stroke="none"/>
+  <!-- Trunk in the shade of the lowest tier. -->
+  <path d="M0.4 -14 L2.4 -14 L3 0 L0.8 0 Z" fill="#6f553d" stroke="none"/>
 </svg>
