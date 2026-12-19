@@ -13,13 +13,15 @@ import { Leg, Turn, WorldRoute } from '../engine/world-route';
 import { SeededRandom, seedFrom } from '../engine/seeded-random';
 import { decimalIn, percentIn } from '../game-typography';
 import { climbFigures, MonumentClimb, monumentClimb } from '../maps/world/monument-climbs';
-import { departureHeading } from '../maps/world/road-design';
+import { departureHeading, townAt } from '../maps/world/road-design';
 import { WORLD_INDEX } from '../maps/world/world-map';
 import { REGIONS } from '../maps/world/world-regions';
 import { Region, RegionId } from '../maps/world/world-types';
 import {
   Branch,
   Course,
+  CourseFeature,
+  House,
   LookZone,
   POLE_EVERY_M,
   Placed,
@@ -31,6 +33,7 @@ import {
   onSideRoad,
 } from './sketch-course';
 import { plantFarScenery } from './sketch-far-scenery';
+import { hillTrees, layHouses, portalHill, VIADUCT_HALF_M } from './sketch-structures';
 import { Look, blendLook } from './sketch-looks';
 import type { SpriteKind } from './sketch-sprites';
 
@@ -100,6 +103,42 @@ const FLOWERY: ReadonlySet<RegionId> = new Set([
   'sakura',
 ]);
 const ARROWS: Record<Turn, string> = { left: '↰', straight: '↑', right: '↱', back: '↶' };
+/** Drawings that make a tree on the hill over a tunnel's mouth, by the region's own scenery. */
+const TREES: ReadonlySet<SpriteKind> = new Set([
+  'pine',
+  'oak',
+  'cypress',
+  'palm',
+  'birch',
+  'cherry',
+  'poplar',
+  'kapok',
+  'banana',
+  'acacia',
+  'baobab',
+  'willow',
+  'apple',
+  'bamboo',
+  'coral',
+  'kelp',
+  'serac',
+  'cactus',
+  'tree',
+  'cumulus',
+]);
+/** What stays where a structure clears the roadside: the signs and the race. */
+const KEPT: ReadonlySet<Placed['kind']> = new Set(['sign', 'arch', 'flag']);
+/** How far either side of the road an overpass, a viaduct and a gate clear, metres. */
+const SPAN_CLEAR_M: Partial<Record<CourseFeature['kind'], number>> = {
+  overpass: 140,
+  viaduct: VIADUCT_HALF_M,
+  gate: 90,
+};
+/** The crowd in a village street: over this far from the middle of the village, metres. */
+const CROWD_OVER_M = 160;
+/** Trees of an avenue: this far apart, metres, and this far from the road's edge. */
+const AVENUE_EVERY_M = 12;
+const AVENUE_OUT_M = 1.9;
 
 export interface RouteLabels {
   /** Written on the arch over the start line. */
@@ -159,15 +198,38 @@ export function buildCourse(
   const scenery: Placed[] = [];
   const branches: Branch[] = [];
   const inside = (d: number) => d >= origin && d <= end;
+  const features: CourseFeature[] = [];
+  const laid: House[] = [];
   route.heldLegs.forEach((leg, k) => {
     if (leg.start + leg.length < origin) return;
-    for (const item of decorOf(leg, labels.lang ?? 'en')) {
+    const decor = decorOf(leg, labels.lang ?? 'en');
+    for (const item of decor.items) {
       const d = item.d + leg.start;
       if (inside(d)) scenery.push({ ...item, d });
     }
+    for (const h of decor.houses)
+      if (inside(h.d + leg.start)) laid.push({ ...h, d: h.d + leg.start });
+    for (const f of leg.features)
+      features.push({
+        kind: f.kind,
+        from: f.from + leg.start,
+        to: f.to + leg.start,
+        seed: seedFrom(`${leg.road.id}#${f.index}`),
+        stone: townOf(leg, f.from)?.style.walls[0],
+        centre:
+          f.kind === 'town' ? leg.start + (f.from < leg.length / 2 ? 0 : leg.length) : undefined,
+      });
     const before = route.heldLegs[k - 1];
     if (before && inside(leg.start)) junction(before, leg, scenery, branches);
   });
+  // No house across the mouth of a side road: the street opens onto it.
+  const houses = laid.filter((h) => {
+    for (const t of [0, 0.5, 1])
+      for (const o of [h.out, h.out + h.depth])
+        if (onSideRoad({ branches }, h.d + h.length * t, h.side * o, 3)) return false;
+    return true;
+  });
+  houses.sort((a, b) => a.d - b.d);
   for (let km = Math.ceil(origin / 1000); km * 1000 < end; km++)
     if (km > 0)
       scenery.push({
@@ -179,6 +241,15 @@ export function buildCourse(
       });
   if (inside(ARCH_AT_M))
     scenery.push({ d: ARCH_AT_M, kind: 'arch', size: 1, lateral: 0, label: labels.start });
+  // What would stand in the mouth of a side road (a climb's flag, the chapel at the top)
+  // goes to the other side of the road; a flag with side roads on both sides steps back.
+  const blocked = (p: Placed) => onSideRoad({ branches }, p.d, p.lateral, 2);
+  for (const p of scenery) {
+    if (!p.lateral || !blocked(p)) continue;
+    p.lateral = -p.lateral;
+    for (let k = 0; p.kind === 'flag' && k < 4 && blocked(p); k++) p.d -= 6;
+    if (blocked(p)) p.lateral = -p.lateral;
+  }
   scenery.sort((a, b) => a.d - b.d);
   // Nothing grows in the mouth of a side road; the signs stay, they are what announces it.
   const clear = scenery.filter(
@@ -202,7 +273,14 @@ export function buildCourse(
     looks,
     zones,
     look: looks[0],
+    features: features.sort((a, b) => a.from - b.from),
+    houses,
   };
+}
+
+/** The village a feature of `leg` `from` metres along it belongs to: the nearer end's. */
+function townOf(leg: Leg, from: number) {
+  return townAt(from < leg.length / 2 ? leg.from : leg.to);
 }
 
 /** Moving average over `radius` samples each side (the ends use what there is). */
@@ -375,15 +453,22 @@ function roadLength(metres: number, lang: string, round = 10): string {
     : `${decimalIn(lang, metres / 1000)} km`;
 }
 
-const decors = new Map<string, Placed[]>();
+/** What stands along a leg, and the houses of its villages, metres from its start. */
+interface Decor {
+  items: Placed[];
+  houses: House[];
+}
+
+const decors = new Map<string, Decor>();
 const DECORS_KEPT = 16;
 
 /** What stands along a leg, metres from its start; made once per road, direction and language. */
-function decorOf(leg: Leg, lang: string): Placed[] {
+function decorOf(leg: Leg, lang: string): Decor {
   const key = `${leg.road.id}${leg.reverse ? '<' : '>'}${lang}`;
   let decor = decors.get(key);
   if (!decor) {
-    decor = decorate(leg, lang);
+    const items = decorate(leg, lang);
+    decor = { items: build(leg, items), houses: villages(leg) };
     decors.set(key, decor);
     if (decors.size > DECORS_KEPT) decors.delete(decors.keys().next().value!);
   }
@@ -540,4 +625,84 @@ function decorate(leg: Leg, lang: string): Placed[] {
     if (lookAt(d).poles && terrainAt(d) === Terrain.Open)
       add({ d, kind: 'pole', size: 1, lateral: -(ROAD_HALF_M + 4.5) });
   return out.sort((x, y) => x.d - y.d);
+}
+
+/**
+ * What a leg's tunnels, bridges, villages and avenues do to what stands along it: the
+ * roadside cleared where they stand (a tree in a tunnel's wall, a cow on a river, a barn in
+ * the middle of a village street), trees on the hill over each tunnel, rows of trees along
+ * an avenue, the crowd in a village street. On dice of their own: the rest of the roadside
+ * is the same whatever is built.
+ */
+function build(leg: Leg, items: Placed[]): Placed[] {
+  if (!leg.features.length) return items;
+  const rng = new SeededRandom(seedFrom(`${leg.road.id}${leg.reverse ? '<' : '>'}built`));
+  const regionAt = (d: number) => REGIONS[(d < leg.length / 2 ? leg.from : leg.to).region];
+  const cleared = (p: Placed): boolean => {
+    if (KEPT.has(p.kind)) return false;
+    const out = Math.abs(p.lateral);
+    for (const f of leg.features) {
+      const span = SPAN_CLEAR_M[f.kind];
+      if (span !== undefined) {
+        if (Math.abs(p.d - f.from) < 10 && out < span) return true;
+        continue;
+      }
+      if (p.d < f.from - 4 || p.d > f.to + 4) continue;
+      if (f.kind === 'tunnel' || f.kind === 'town') return true;
+      if (f.kind === 'bridge' || f.kind === 'flyover')
+        return out < 90 && !IN_WATER.has(p.kind as SpriteKind);
+      if (f.kind === 'avenue' && out < 14 && p.kind !== 'fan') return true;
+    }
+    return false;
+  };
+  const out = items.filter((p) => !cleared(p));
+  for (const f of leg.features) {
+    const region = regionAt((f.from + f.to) / 2);
+    const tree = region.scenery.find((r) => TREES.has(r.kind))?.kind;
+    if (f.kind === 'tunnel' && tree && f.from > 2) {
+      // The hill's own trees, standing on its outline over the mouth.
+      const seed = seedFrom(`${leg.road.id}#${f.index}`);
+      for (const [lateral, lift] of hillTrees(seed, portalHill(seed)))
+        out.push({ d: f.from - 0.4, kind: tree, size: 0.9 + rng.next() * 0.5, lateral, lift });
+    } else if (f.kind === 'avenue') {
+      const kind = region.built?.avenue ?? tree;
+      if (!kind) continue;
+      const clear = ROAD_HALF_M + AVENUE_OUT_M + (FOOT_M[kind] ?? 0);
+      for (let d = f.from; d < f.to; d += AVENUE_EVERY_M * (0.92 + rng.next() * 0.16))
+        for (const side of [-1, 1])
+          out.push({ d: d + side * 0.8, kind, size: 1 + rng.next() * 0.12, lateral: side * clear });
+    } else if (f.kind === 'town' && rng.next() < 0.7) {
+      // The village turns out for the race: thickest at its middle, the junction.
+      const middle = f.from < 1 ? 0 : leg.length;
+      for (let k = 0; k < 80; k++) {
+        const away = CROWD_OVER_M * rng.next() ** 1.6;
+        const d = middle === 0 ? away : leg.length - away;
+        if (d < f.from || d > f.to || d < 8 || d > leg.length - 8) continue;
+        const side = rng.next() < 0.5 ? -1 : 1;
+        const lateral = side * (ROAD_HALF_M + 0.9 + rng.next() * 1.2);
+        out.push({
+          d,
+          kind: 'fan',
+          size: 0.9 + rng.next() * 0.2,
+          lateral,
+          color: rng.pick(SHIRTS),
+        });
+      }
+    }
+  }
+  return out.sort((x, y) => x.d - y.d);
+}
+
+/** The houses of a leg's villages, metres from its start. */
+function villages(leg: Leg): House[] {
+  const houses: House[] = [];
+  for (const f of leg.features) {
+    if (f.kind !== 'town') continue;
+    const town = townOf(leg, f.from);
+    if (!town) continue;
+    const rng = new SeededRandom(seedFrom(`${leg.road.id}#${f.index}houses`));
+    for (const side of [-1, 1] as const)
+      houses.push(...layHouses(f.from, f.to, side, town.style, rng, () => false));
+  }
+  return houses.sort((a, b) => a.d - b.d);
 }

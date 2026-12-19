@@ -10,7 +10,7 @@
  * Distances are metres ridden since the start; they never wrap.
  */
 import { REGIONS } from '../maps/world/world-regions';
-import { RegionId, WorldNode, WorldRoad } from '../maps/world/world-types';
+import { FeatureKind, RegionId, WorldNode, WorldRoad } from '../maps/world/world-types';
 import { WORLD_INDEX, WorldIndex } from '../maps/world/world-map';
 import { climbFigures, monumentClimb } from '../maps/world/monument-climbs';
 import { departureHeading, designOf, roadTrack } from '../maps/world/road-design';
@@ -55,6 +55,18 @@ export interface Leg {
   cobbles: [number, number][];
   /** Climbs, metres from the leg's start. */
   climbs: Climb[];
+  /** Tunnels, bridges, villages..., metres from the leg's start, in the order ridden. */
+  features: LegFeature[];
+}
+
+/** A tunnel, a bridge, a village... on a leg (see `RoadFeature`). */
+export interface LegFeature {
+  kind: FeatureKind;
+  /** Metres from the leg's start; equal for what spans the road (an overpass, a gate). */
+  from: number;
+  to: number;
+  /** The feature's place in its road's design: what makes each one look its own way. */
+  index: number;
 }
 
 /** The junction ahead whose road is still to choose. */
@@ -311,9 +323,17 @@ export class WorldRoute {
     const ys = flip(track.ys);
     const zs = flip(track.zs);
     const length = track.length;
-    const cobbles = designOf(road).cobbles.map(([a, b]): [number, number] =>
+    const design = designOf(road);
+    const cobbles = design.cobbles.map(([a, b]): [number, number] =>
       reverse ? [(1 - b) * length, (1 - a) * length] : [a * length, b * length],
     );
+    const features = design.features
+      .map((f, index): LegFeature =>
+        reverse
+          ? { kind: f.kind, from: (1 - f.to) * length, to: (1 - f.from) * length, index }
+          : { kind: f.kind, from: f.from * length, to: f.to * length, index },
+      )
+      .sort((x, y) => x.from - y.from);
     const elevationAt = (d: number) => {
       const f = Math.min(zs.length - 1, Math.max(0, d / STEP));
       const i = Math.min(zs.length - 2, Math.floor(f));
@@ -332,6 +352,7 @@ export class WorldRoute {
       zs,
       cobbles,
       climbs: climbsOf(road, reverse, length, elevationAt),
+      features,
     };
   }
 }

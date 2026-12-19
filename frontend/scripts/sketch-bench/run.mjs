@@ -12,6 +12,7 @@
  *   node scripts/sketch-bench/run.mjs --ambiance=golden --season=autumn --rain --minutes=120
  *   node scripts/sketch-bench/run.mjs --riders --out=riders.png  # every pose in every light
  *   node scripts/sketch-bench/run.mjs --art=house,oak --ambiance=dusk --season=autumn
+ *   node scripts/sketch-bench/run.mjs --shots=out --regions=fjord --feature=tunnel --before=60
  *
  * It bundles bench-entry.ts with esbuild, opens it in headless Chromium and rides real roads
  * of the world. Headless Chromium paints canvases on the CPU: "paint" times are a pessimistic
@@ -96,6 +97,9 @@ const base = {
   season: args.season ? String(args.season) : undefined,
   rain: !!args.rain,
   minutes: Number(args.minutes ?? 0),
+  feature: args.feature ? String(args.feature) : undefined,
+  before: args.before !== undefined ? Number(args.before) : undefined,
+  node: args.node ? String(args.node) : undefined,
   frames: FRAMES,
   warmup: 120,
   speed: Number(args.speed ?? 9),
@@ -165,7 +169,10 @@ if (args.art) {
     for (const region of REGIONS) {
       const { png } = await run({ ...SCREENS[name], region, raster: false, shot: true });
       await writeFile(
-        path.join(dir, `${name}-${region}.png`),
+        path.join(
+          dir,
+          `${name}-${region}${base.feature ? `-${base.feature}${base.before ?? ''}` : ''}.png`,
+        ),
         Buffer.from(png.split(',')[1], 'base64'),
       );
     }

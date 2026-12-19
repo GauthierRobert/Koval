@@ -6,18 +6,285 @@
  * what stands along them and what can happen.
  */
 import { LOOKS } from '../../sketch/sketch-looks';
-import { Region, RegionId } from './world-types';
+import { Built, Region, RegionId, RoadMove, TownStyle } from './world-types';
 
 const key = (id: string) => `GRANDMA_GAME.REGION_${id.toUpperCase()}`;
 
 function region(r: Omit<Region, 'nameKey' | 'descriptionKey' | 'look'>): Region {
   return {
     ...r,
+    road: { ...r.road, moves: r.road.moves ?? ROAD_MOVES[r.id] },
+    built: r.built ?? BUILT[r.id],
     nameKey: `${key(r.id)}_NAME`,
     descriptionKey: `${key(r.id)}_DESC`,
     look: LOOKS[r.id],
   };
 }
+
+type Moves = Partial<Record<RoadMove, number>>;
+
+/**
+ * How each region's roads go: dead straight between the polder's canals with sharp corners
+ * at the farms, esses along the Riviera and Lake Como, long sweeps over the Tuscan hills and
+ * the savanna, a bit of everything in the Ardennes.
+ */
+const ROAD_MOVES: Record<RegionId, Moves> = {
+  polder: { straight: 3, corner: 2.5, sweep: 0.6, esses: 0.2 },
+  flanders: { straight: 1.5, corner: 2, sweep: 1.2, esses: 0.6 },
+  nord: { straight: 3, corner: 1.5, sweep: 0.8, esses: 0.2 },
+  fjord: { sweep: 2, esses: 1.5, corner: 0.5, straight: 0.7 },
+  toscana: { sweep: 2.5, esses: 1.2, straight: 0.8, corner: 0.6 },
+  ardennes: { sweep: 1.5, esses: 1.2, corner: 1, straight: 0.8 },
+  riviera: { esses: 2.5, sweep: 1.5, corner: 0.4, straight: 0.4 },
+  alpine: { sweep: 1.5, esses: 1.5, corner: 0.5, straight: 0.8 },
+  mesa: { straight: 3, sweep: 1.5, corner: 0.2, esses: 0.3 },
+  jungle: { esses: 2.5, sweep: 1.5, corner: 0.8, straight: 0.3 },
+  glacier: { sweep: 2, straight: 1, esses: 1, corner: 0.3 },
+  icefield: { straight: 3, sweep: 1, corner: 0.2, esses: 0.1 },
+  clouds: { sweep: 2.5, esses: 1.5, straight: 0.5, corner: 0.2 },
+  reef: { esses: 2, sweep: 2, straight: 0.5, corner: 0.5 },
+  lario: { esses: 2.5, sweep: 1.2, corner: 0.8, straight: 0.5 },
+  highlands: { sweep: 1.5, straight: 1.5, esses: 0.8, corner: 0.4 },
+  sakura: { sweep: 1.2, esses: 1, corner: 1.2, straight: 1 },
+  savanna: { straight: 3, sweep: 1.2, corner: 0.2, esses: 0.2 },
+  dunes: { straight: 2, sweep: 2, esses: 0.4, corner: 0.1 },
+  volcano: { sweep: 1.5, esses: 1.2, corner: 0.6, straight: 0.8 },
+  moon: { straight: 1.5, sweep: 1.5, corner: 0.3, esses: 0.5 },
+};
+
+const BRICK = ['#b5543c', '#9c4a36', '#c8735a', '#8e3f2f', '#a8604a'];
+const SLATE = ['#4a5058', '#3c434b', '#5a6068'];
+const TERRACOTTA = ['#c0603e', '#b5583a', '#a64b30'];
+const PASTEL = ['#f0c9a0', '#e9a88a', '#f3e2b8', '#e7b9b0', '#d8c4e0', '#f4e9d0'];
+const STONE = ['#a59c8e', '#8f8a80', '#b9ae9b', '#cfc6b4'];
+const ADOBE = ['#d9a273', '#c98e5c', '#e3b58a', '#efd2a8'];
+
+const town = (t: TownStyle): TownStyle => t;
+
+/**
+ * What each region builds: tunnels through the fjords' and Lake Como's rock, river bridges
+ * in the Highlands and the jungle, canal bridges and red-brick villages in the polder, stone
+ * viaducts over the Tuscan and Scottish roads, gates in the walls of hill towns and kasbahs,
+ * cherry avenues in Japan. The dreams build little: ice tunnels, coral caves, lava tubes.
+ */
+const BUILT: Record<RegionId, Built> = {
+  polder: {
+    bridges: 1.4,
+    overpasses: 0.3,
+    overpass: 'road',
+    flyovers: 0.35,
+    avenues: 0.45,
+    avenue: 'poplar',
+    town: town({
+      share: 0.8,
+      walls: BRICK,
+      roofs: ['#5a4a44', '#3f3a3a', '#a0472f'],
+      roof: 'step',
+      floors: [2, 4],
+    }),
+  },
+  flanders: {
+    bridges: 0.7,
+    overpasses: 0.3,
+    overpass: 'road',
+    flyovers: 0.35,
+    gates: 0.1,
+    avenues: 0.4,
+    avenue: 'poplar',
+    town: town({
+      share: 0.8,
+      walls: BRICK,
+      roofs: ['#5a4a44', '#a0472f', ...SLATE],
+      roof: 'step',
+      floors: [2, 3],
+    }),
+  },
+  nord: {
+    bridges: 0.5,
+    overpasses: 0.3,
+    overpass: 'road',
+    flyovers: 0.25,
+    avenues: 0.4,
+    avenue: 'poplar',
+    town: town({
+      share: 0.7,
+      walls: ['#9c4a36', '#7d3a2c', '#b5543c', '#8a5a48'],
+      roofs: SLATE,
+      roof: 'gable',
+      floors: [2, 3],
+    }),
+  },
+  fjord: {
+    tunnels: 0.8,
+    spurs: 1,
+    rivers: 0.7,
+    bridges: 0.4,
+    overpasses: 0.1,
+    overpass: 'road',
+    town: town({
+      share: 0.55,
+      walls: ['#b23a2c', '#e8c55a', '#f3eee2', '#d9d2c4', '#a8322a'],
+      roofs: ['#3d4a4f', '#6b7c4c'],
+      roof: 'gable',
+      floors: [1, 3],
+    }),
+  },
+  toscana: {
+    tunnels: 0.15,
+    rivers: 0.4,
+    overpasses: 0.35,
+    overpass: 'viaduct',
+    flyovers: 0.15,
+    gates: 0.5,
+    avenues: 0.45,
+    avenue: 'cypress',
+    town: town({
+      share: 0.7,
+      walls: ['#e3c48f', '#d9a86c', '#e8d3a8', '#c98e5c'],
+      roofs: TERRACOTTA,
+      roof: 'gable',
+      floors: [2, 4],
+    }),
+  },
+  ardennes: {
+    tunnels: 0.35,
+    spurs: 0.3,
+    rivers: 0.6,
+    overpasses: 0.3,
+    overpass: 'viaduct',
+    gates: 0.25,
+    avenues: 0.2,
+    avenue: 'oak',
+    town: town({ share: 0.65, walls: STONE, roofs: SLATE, roof: 'gable', floors: [2, 3] }),
+  },
+  riviera: {
+    tunnels: 0.7,
+    spurs: 1.2,
+    rivers: 0.2,
+    overpasses: 0.35,
+    overpass: 'viaduct',
+    flyovers: 0.2,
+    avenues: 0.3,
+    avenue: 'palm',
+    town: town({ share: 0.75, walls: PASTEL, roofs: TERRACOTTA, roof: 'gable', floors: [3, 5] }),
+  },
+  alpine: {
+    tunnels: 0.7,
+    spurs: 0.9,
+    rivers: 0.6,
+    overpasses: 0.15,
+    overpass: 'viaduct',
+    town: town({
+      share: 0.5,
+      walls: ['#f4efe4', '#e8dcc4', '#c7a77d'],
+      roofs: ['#6d4b36', '#5a3f2f', '#4a5058'],
+      roof: 'gable',
+      floors: [2, 3],
+    }),
+  },
+  mesa: {
+    tunnels: 0.3,
+    spurs: 0.5,
+    rivers: 0.3,
+    overpasses: 0.12,
+    overpass: 'viaduct',
+    town: town({ share: 0.35, walls: ADOBE, roofs: ['#b07a50'], roof: 'flat', floors: [1, 2] }),
+  },
+  jungle: {
+    tunnels: 0.3,
+    spurs: 0.4,
+    rivers: 0.9,
+    bridges: 0.5,
+    town: town({
+      share: 0.3,
+      walls: ['#b08a5a', '#9c7a4e', '#c49a66'],
+      roofs: ['#c9b27a', '#8f7a4a'],
+      roof: 'gable',
+      floors: [1, 2],
+    }),
+  },
+  glacier: { tunnels: 0.9, spurs: 1.2 },
+  icefield: {},
+  clouds: {},
+  reef: { tunnels: 0.4, spurs: 0.6 },
+  lario: {
+    tunnels: 0.8,
+    spurs: 1.4,
+    rivers: 0.3,
+    overpasses: 0.2,
+    overpass: 'viaduct',
+    gates: 0.15,
+    avenues: 0.2,
+    avenue: 'cypress',
+    town: town({ share: 0.75, walls: PASTEL, roofs: TERRACOTTA, roof: 'gable', floors: [3, 5] }),
+  },
+  highlands: {
+    tunnels: 0.2,
+    rivers: 0.8,
+    bridges: 0.3,
+    overpasses: 0.35,
+    overpass: 'viaduct',
+    gates: 0.1,
+    town: town({
+      share: 0.45,
+      walls: ['#9a9a92', '#b4b0a4', '#f0ece2', '#c9c4b8'],
+      roofs: SLATE,
+      roof: 'gable',
+      floors: [1, 2],
+    }),
+  },
+  sakura: {
+    tunnels: 0.5,
+    spurs: 0.5,
+    rivers: 0.6,
+    bridges: 0.6,
+    overpasses: 0.3,
+    overpass: 'road',
+    avenues: 0.5,
+    avenue: 'cherry',
+    town: town({
+      share: 0.7,
+      walls: ['#efe6d4', '#8a5a3c', '#d8cbb0', '#6f4a34'],
+      roofs: ['#3c4450', '#5a4a44'],
+      roof: 'gable',
+      floors: [1, 3],
+    }),
+  },
+  savanna: {
+    rivers: 0.3,
+    town: town({
+      share: 0.3,
+      walls: ['#c98e5c', '#b5784a', '#d9a273'],
+      roofs: ['#c9a868', '#b8975a'],
+      roof: 'gable',
+      floors: [1, 1],
+    }),
+  },
+  dunes: {
+    gates: 0.4,
+    avenues: 0.3,
+    avenue: 'palm',
+    town: town({
+      share: 0.3,
+      walls: ['#e3c48f', '#d9b07a', '#efe0bf'],
+      roofs: ['#c9a06a'],
+      roof: 'flat',
+      floors: [1, 3],
+    }),
+  },
+  volcano: {
+    tunnels: 0.6,
+    spurs: 0.8,
+    town: town({
+      share: 0.25,
+      walls: ['#5a524c', '#6d625a', '#7a6e64'],
+      roofs: ['#3a3330', '#4a403a'],
+      roof: 'gable',
+      floors: [1, 2],
+    }),
+  },
+  moon: { tunnels: 0.3, spurs: 0.3 },
+};
 
 /**
  * A summit off to one side, far enough to slide out of the picture while it is still a

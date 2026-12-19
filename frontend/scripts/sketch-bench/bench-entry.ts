@@ -74,6 +74,14 @@ export interface BenchSpec {
   rain?: boolean;
   /** Minutes into the ride, for the light moving on (see `daylightAt`). */
   minutes?: number;
+  /**
+   * Start just before the first tunnel, bridge, village... the road comes to (a `FeatureKind`),
+   * `before` metres short of it, when the frames begin: to look at one without riding to it.
+   */
+  feature?: string;
+  before?: number;
+  /** Start from this place instead of the region's own. */
+  node?: string;
 }
 
 export interface BenchResult {
@@ -210,9 +218,21 @@ export function run(spec: BenchSpec): BenchResult {
   counting = spec.count ? { canvas: real, calls } : null;
   if (spec.count) countCalls();
 
-  const route = new WorldRoute({ node: REGION_STARTS[spec.region] }, 7);
+  const route = new WorldRoute({ node: spec.node ?? REGION_STARTS[spec.region] }, 7);
   const id = `bench-${spec.region}`;
   let riderD = 0;
+  if (spec.feature) {
+    // Ride ahead (without drawing) to the first one the road comes to.
+    const warm = (spec.warmup * spec.speed) / spec.fps;
+    for (let d = 0; d < 80000 && !riderD; d += 400) {
+      route.update(d);
+      for (const leg of route.heldLegs)
+        for (const f of leg.features)
+          if (f.kind === spec.feature && leg.start + f.from > d + 200 && !riderD)
+            riderD = Math.max(0, leg.start + f.from - (spec.before ?? 30) - warm);
+    }
+    route.update(riderD);
+  }
   let version = -1;
   let course: Course | null = null;
   const ctx = real.getContext('2d') as CanvasRenderingContext2D;
