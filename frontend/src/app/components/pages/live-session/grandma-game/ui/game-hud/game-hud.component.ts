@@ -13,7 +13,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { IconComponent } from '../../../../../shared/icon/icon.component';
 import { UiIconName } from '../../../../../shared/icon/ui-icon.shapes';
 import { HudSnapshot } from '../../engine/game-session';
-import type { RideStage } from '../../engine/workout-stage';
+import type { RideStage, StageTarget } from '../../engine/workout-stage';
 import { ATTACK_GAP_M, CAUGHT_GAP_M } from '../../engine/grandma-attack';
 import { CLOSE_FROM, MAX_LEAD, ZONE_FROM, ZONE_TO } from '../../engine/grandma-race';
 import { formatTimeHMS, formatTimeMS } from '../../../../../shared/format/format.utils';
@@ -58,6 +58,10 @@ export class GameHudComponent {
   @HostBinding('class.is-paused') @Input() paused = false;
   /** Only the power panel, the attack and the toasts: the road to yourself. */
   @HostBinding('class.minimal') @Input() minimal = false;
+  /** The essentials: the stats and grandma's card without its extras (time together, ghost). */
+  @HostBinding('class.standard') @Input() standard = false;
+  /** A hard block is ridden: the power panel alone, its figures larger (see `isHardEffort`). */
+  @HostBinding('class.focus') @Input() focus = false;
 
   private readonly translate = inject(TranslateService);
 
@@ -96,6 +100,48 @@ export class GameHudComponent {
       ? { name: this.translate.instant(toast.nameKey, toast.params) }
       : toast.params;
     return numbersWithUnits(this.translate.instant(toast.titleKey, params));
+  }
+
+  /**
+   * What comes after the block being ridden, and in how long: "Next: 95% · 3:00" and
+   * "in 0:12" (kept apart: on a narrow card the first gives way, never the countdown).
+   * Null on a free ride, or when the block lasts until it is skipped.
+   */
+  get nextLine(): { what: string; when: string } | null {
+    const stage = this.stage;
+    if (!stage || !Number.isFinite(stage.remainingS)) return null;
+    const time = formatTimeMS(Math.ceil(stage.remainingS));
+    const when = this.translate.instant('GRANDMA_GAME.STAGE_IN', { time });
+    const what = stage.nextTarget
+      ? this.translate.instant('GRANDMA_GAME.STAGE_NEXT', {
+          what: this.targetText(stage.nextTarget),
+        })
+      : this.translate.instant('GRANDMA_GAME.STAGE_FINISH');
+    return { what: numbersWithUnits(what), when };
+  }
+
+  /** The next block starts within ten seconds: the line says so louder. */
+  get nextSoon(): boolean {
+    const left = this.stage?.remainingS ?? Infinity;
+    return Number.isFinite(left) && left <= 10;
+  }
+
+  /** "95% · 3:00", "80→110% · 2:00", "free": the target first, it matters most. */
+  private targetText(target: StageTarget): string {
+    const duration = target.seconds ? formatTimeMS(target.seconds) : null;
+    const percent =
+      target.percent == null
+        ? null
+        : target.from != null
+          ? this.translate.instant('GRANDMA_GAME.STAGE_RAMP', {
+              from: target.from,
+              to: target.percent,
+            })
+          : this.translate.instant('GRANDMA_GAME.PERCENT', { value: target.percent });
+    if (!percent) return this.translate.instant('GRANDMA_GAME.STAGE_TARGET_FREE');
+    return duration
+      ? this.translate.instant('GRANDMA_GAME.STAGE_TARGET_AT', { duration, percent })
+      : percent;
   }
 
   /** Metres between you and your ghost, whichever is ahead. */

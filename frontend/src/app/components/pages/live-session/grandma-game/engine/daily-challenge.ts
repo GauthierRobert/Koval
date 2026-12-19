@@ -9,7 +9,7 @@ export interface Challenge {
   /** Translation key suffix: `GRANDMA_GAME.CHALLENGE_<KEY>`, with the goal as `{{goal}}`. */
   key: string;
   icon: UiIconName;
-  /** In the unit the text names: km, minutes, metres, attacks. */
+  /** In the unit the text names: km, minutes, metres. */
   goal: number;
   /** How far a ride has got, in the goal's unit. */
   value: (recap: RideRecap) => number;
@@ -18,7 +18,8 @@ export interface Challenge {
 /**
  * Goals a twenty-minute workout can reach, from any start and for a rider of any strength
  * (the slowest ride measured covers 7.6 km and climbs 100 m in that time on the hilly
- * starts): a challenge nobody can win on a short day is not a game.
+ * starts): a challenge nobody can win on a short day is not a game. None asks for her
+ * attacks: she only attacks on a free ride, and a workout must be able to win the day too.
  */
 export const CHALLENGES: readonly Challenge[] = [
   { key: 'DISTANCE', icon: 'route', goal: 8, value: (r) => r.distanceKm },
@@ -31,7 +32,6 @@ export const CHALLENGES: readonly Challenge[] = [
     value: (r) => (r.rideSeconds * r.togetherPct) / 100 / 60,
   },
   { key: 'CLIMB', icon: 'mountain', goal: 100, value: (r) => r.climbed },
-  { key: 'ATTACK', icon: 'rocket', goal: 2, value: (r) => r.attacksCaught },
   { key: 'TIME', icon: 'timer', goal: 20, value: (r) => r.rideSeconds / 60 },
 ];
 

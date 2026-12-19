@@ -72,6 +72,12 @@ export interface BenchSpec {
   season?: Season;
   /** A shower on all the way (the road wet, rain falling). */
   rain?: boolean;
+  /**
+   * The workout's marks all the way: the zone under the rider, a block banner with the next
+   * target painted past it every few hundred metres, a sprint (standing, sweating in summer)
+   * and a tailwind bending the grass.
+   */
+  effort?: boolean;
   /** Minutes into the ride, for the light moving on (see `daylightAt`). */
   minutes?: number;
 }
@@ -241,12 +247,17 @@ export function run(spec: BenchSpec): BenchResult {
       leadRate: 0,
       ghostGap: 14,
       cadence: 88,
-      effort: 1,
+      effort: spec.effort ? 1.3 : 1,
+      intensity: spec.effort ? 1.6 : 0,
+      zone: spec.effort ? 'over' : null,
       boosting: false,
       paused: false,
       speech: null,
-      banner: null,
-      events: spec.rain ? [{ id: 1, kind: 'rain', progress: 0.5 }] : [],
+      banner: spec.effort ? benchBanner(riderD) : null,
+      events: [
+        ...(spec.rain ? [{ id: 1, kind: 'rain' as const, progress: 0.5 }] : []),
+        ...(spec.effort ? [{ id: 2, kind: 'tailwind' as const, progress: 0.5 }] : []),
+      ],
       surface: 1,
     });
     const view = world.view(at);
@@ -352,3 +363,9 @@ function riders(px: number): string {
 }
 
 (globalThis as unknown as { sketchRiders: typeof riders }).sketchRiders = riders;
+
+/** A block banner every 300 m of road, seen from 120 m off, the next target painted past it. */
+function benchBanner(riderD: number): { ahead: number; label: string; paint: string } | null {
+  const ahead = 300 - (riderD % 300);
+  return ahead <= 120 ? { ahead, label: 'HARD EFFORT', paint: '110%' } : null;
+}

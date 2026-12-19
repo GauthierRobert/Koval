@@ -110,15 +110,32 @@ export interface RideState {
   cadence: number;
   /** Power over target (1: on target; 0: no target). */
   effort: number;
+  /** Power over threshold (FTP), 0: unknown. The rider sprints out of the saddle when high. */
+  intensity?: number;
+  /** Where the power stands against the workout's target; null: no target to hold. */
+  zone?: TargetZone | null;
   boosting: boolean;
   paused: boolean;
   /** Grandma's words, translated; null: silent. */
   speech: string | null;
   /** The banner that closes the workout block: metres ahead and its words; null: none. */
-  banner: { ahead: number; label: string } | null;
+  banner: Banner | null;
   events: EventReport[];
   /** Rolling-resistance factor of the surface (cobbles > 1). */
   surface: number;
+}
+
+/** Power against the target, as the overlay tells it: on it, near it, over it, under it. */
+export type TargetZone = 'zone' | 'close' | 'over' | 'low';
+
+/**
+ * The banner across the road at the end of a workout block: metres ahead and its words, and
+ * what the next block asks painted on the tarmac just past it ("95%"; null: nothing).
+ */
+export interface Banner {
+  ahead: number;
+  label: string;
+  paint?: string | null;
 }
 
 /** The world at one instant, ready to draw. */
@@ -142,6 +159,10 @@ export interface WorldView {
   ghostGap: number | null;
   speed: number;
   effort: number;
+  /** Where the power stands against the target; null: no target. */
+  zone: TargetZone | null;
+  /** Power over threshold, smoothed (0: unknown). */
+  intensity: number;
   /** Seconds of riding, for animations. */
   time: number;
   /** How the player rides: seated, out of the saddle up a steep climb, tucked down a fast descent. */
@@ -149,7 +170,7 @@ export interface WorldView {
   boosting: boolean;
   speech: string | null;
   /** The banner closing the workout block, metres ahead of the rider; null: none. */
-  banner: { ahead: number; label: string } | null;
+  banner: Banner | null;
   paused: boolean;
   events: readonly EventReport[];
 }
@@ -166,7 +187,6 @@ const JUMP_M = 40;
  * drawn too high, back from the data view on a climb.
  */
 const CUT_AFTER_S = 0.3;
-type Banner = WorldView['banner'];
 
 /** A new riding pose is held at least this long, seconds. */
 const POSE_HOLD_S = 1.5;
@@ -180,6 +200,9 @@ const STAND_MAX_MS = 7.5;
 const TUCK_FROM = -0.035;
 const TUCK_UNTIL = -0.015;
 const TUCK_MIN_MS = 11;
+/** Out of the saddle at this share of threshold power or more; seated again under the next. */
+export const SPRINT_FROM = 1.5;
+const SPRINT_UNTIL = 1.3;
 
 /** The road's gradient at `d`, rise over run (0.08: 8 %), over a few metres either side. Pure. */
 export function gradeAt(course: Course, d: number): number {
@@ -188,10 +211,21 @@ export function gradeAt(course: Course, d: number): number {
   return up / (GRADE_SPAN_M * 2);
 }
 
-/** The pose after `now` for a rider on `grade` at `speed` m/s, pedalling at `cadence`. Pure. */
-export function nextPose(now: RiderPose, grade: number, speed: number, cadence: number): RiderPose {
+/**
+ * The pose after `now` for a rider on `grade` at `speed` m/s, pedalling at `cadence`, at
+ * `intensity` times threshold power (0: unknown). A sprint stands, whatever the road. Pure.
+ */
+export function nextPose(
+  now: RiderPose,
+  grade: number,
+  speed: number,
+  cadence: number,
+  intensity = 0,
+): RiderPose {
   if (speed < 1) return 'seated';
   const pedalling = cadence > 0 || speed > 1;
+  if (pedalling && intensity >= (now === 'standing' ? SPRINT_UNTIL : SPRINT_FROM))
+    return 'standing';
   if (now === 'standing')
     return grade >= STAND_UNTIL && speed <= STAND_MAX_MS * 1.15 && pedalling ? now : 'seated';
   if (now === 'tuck') return grade <= TUCK_UNTIL && speed >= TUCK_MIN_MS * 0.85 ? now : 'seated';
@@ -207,7 +241,7 @@ export class SketchWorld {
   /** The rider asked for less motion: the cobbles do not shake the camera. */
   calm = false;
   private course: Course = EMPTY_COURSE;
-  private banner: Banner = null;
+  private banner: Banner | null = null;
   private bannerSeenAt = 0;
   private state: RideState | null = null;
   private pose: CameraPose = { ...CHASE };
@@ -219,6 +253,7 @@ export class SketchWorld {
   private grandmaCrank = 0;
   private rpm = 0;
   private effort = 0;
+  private intensity = 0;
   private time = 0;
   private riderPose: RiderPose = 'seated';
   /** When the pose last changed, seconds of riding: a pose is held a moment at least. */
@@ -266,6 +301,7 @@ export class SketchWorld {
       this.crank += (this.rpm / 60) * Math.PI * 2 * dt;
       this.grandmaCrank += ((state.speed > 1 ? 88 : 0) / 60) * Math.PI * 2 * dt;
       this.effort += (state.effort - this.effort) * Math.min(1, dt / 2);
+      this.intensity += ((state.intensity ?? 0) - this.intensity) * Math.min(1, dt / 0.8);
       // Cobbles rattle the picture.
       if (!this.calm && state.surface > 1 && cobbledAt(course, riderD))
         roadY += Math.sin(this.time * 61) * 0.012 * Math.min(1, state.speed / 4);
@@ -294,6 +330,8 @@ export class SketchWorld {
       ghostGap: state.ghostGap,
       speed: state.paused ? 0 : state.speed,
       effort: this.effort,
+      zone: state.paused ? null : (state.zone ?? null),
+      intensity: this.intensity,
       time: this.time,
       riderPose: this.poseFor(state, riderD, jumped),
       boosting: state.boosting,
@@ -309,7 +347,7 @@ export class SketchWorld {
    * (however long the frame took), and only slides slowly toward where the block will end
    * when their speed changes.
    */
-  private placeBanner(state: RideState, dt: number, riderD: number, cut: boolean): Banner {
+  private placeBanner(state: RideState, dt: number, riderD: number, cut: boolean): Banner | null {
     const moved = riderD - this.bannerSeenAt;
     this.bannerSeenAt = riderD;
     const old = this.banner && !cut ? this.banner.ahead - moved : null;
@@ -317,7 +355,7 @@ export class SketchWorld {
       const wanted = state.banner.ahead - (riderD - state.riderD);
       const ahead =
         old === null ? wanted : old + (wanted - old) * (1 - Math.exp(-dt / BANNER_SETTLE_S));
-      this.banner = { ahead, label: state.banner.label };
+      this.banner = { ...state.banner, ahead };
     } else if (this.banner) {
       // Passed: it stays behind until it leaves the picture.
       this.banner = old !== null && old > -BANNER_GONE_M ? { ...this.banner, ahead: old } : null;
@@ -332,7 +370,13 @@ export class SketchWorld {
    */
   private poseFor(state: RideState, d: number, cut: boolean): RiderPose {
     const grade = gradeAt(this.course, d);
-    const pose = nextPose(this.riderPose, grade, state.paused ? 0 : state.speed, state.cadence);
+    const pose = nextPose(
+      this.riderPose,
+      grade,
+      state.paused ? 0 : state.speed,
+      state.cadence,
+      this.intensity,
+    );
     if (pose !== this.riderPose && (cut || this.time - this.poseSince >= POSE_HOLD_S)) {
       this.riderPose = pose;
       this.poseSince = this.time;

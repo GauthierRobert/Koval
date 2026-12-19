@@ -24,11 +24,12 @@ import { GameSession, HudSnapshot } from './engine/game-session';
 import { localQuoteMemory } from './engine/grandma-quotes';
 import { localRecordStore } from './engine/ride-records';
 import { openRide, readRideCheckpoint, rideCheckpoint } from './engine/ride-resume';
-import type { RideStage } from './engine/workout-stage';
+import { isHardEffort, type RideStage } from './engine/workout-stage';
 import { loadPreferences } from './game-preferences';
 import { GameSettings } from './game-settings';
 import type { Region } from './maps/world/world-types';
 import { regionOf, RouteStart, sameStart } from './maps/world/world-starts';
+import { HighlightRecorder, type RideHighlights } from './ride-highlights';
 import { RideJournal } from './ride-journal';
 import { every, HIDDEN_HZ, HUD_INTERVAL_S, RIDE_HZ, RideLoop } from './ride-loop';
 import { RideCourse } from './ride-course';
@@ -77,6 +78,8 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   @Input() paused = false;
   @Input() blockIndex = 0;
   @Input() workoutStage: RideStage | null = null;
+  /** A ride without a workout: only then does grandma attack (a workout sets its own pace). */
+  @Input() freeRide = true;
   /** Where in the world the ride starts; changing it starts again from there. */
   @Input() start: RouteStart = loadPreferences().start;
   /** False while another view is shown: the ride goes on but nothing is drawn. */
@@ -89,6 +92,8 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   @Output() readyChange = new EventEmitter<boolean>();
   /** The ride so far in a few numbers, refreshed every few seconds, for the end summary. */
   @Output() recapChange = new EventEmitter<RideOutcome>();
+  /** The ride's line, its moments and the pictures taken at them, for the end summary. */
+  @Output() highlightsChange = new EventEmitter<RideHighlights>();
 
   @ViewChild('stage') private stageRef?: ElementRef<HTMLDivElement>;
 
@@ -127,6 +132,15 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   readonly narrator = new GameNarrator(Math.random, localQuoteMemory());
   readonly tip = signal(1);
   readonly camera = new RideCamera(() => this.view.capture());
+  private readonly highlights = new HighlightRecorder(
+    () => this.view.capture(),
+    (highlights) => this.ngZone.run(() => this.highlightsChange.emit(highlights)),
+  );
+
+  /** A hard block of the workout is ridden: the overlay steps aside (see `prefs.focus`). */
+  get focused(): boolean {
+    return this.settings.prefs.focus && !this.paused && isHardEffort(this.workoutStage);
+  }
 
   private session?: GameSession;
   private readonly records = localRecordStore();
@@ -154,6 +168,11 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   );
   private readonly stopBatteryWatch = watchBattery((on) => (this.settings.onBattery = on));
   private readonly say = (key: string) => this.translate.instant(key) as string;
+
+  /** The rider's threshold power, W (0: unknown): a sprint is told from it. */
+  private get ftp(): number {
+    return this.auth.currentUser?.ftp ?? 0;
+  }
 
   ngOnInit(): void {
     void this.startRide(this.start, this.keeper.take());
@@ -204,6 +223,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     // The checkpoint was of no use after all: this is a new ride like any other.
     if (saved && !career) this.settings.startRide(start);
     this.session = session;
+    this.highlights.reset();
     this.journal.progress.startRide(this.settings.ambiance, career);
     this.keeper.keep(() => rideCheckpoint(session, this.journal.progress));
     this.markers.start(session);
@@ -273,11 +293,19 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
       powerW: this.currentPower,
       targetW: this.targetPower,
       paused: this.paused,
+      attacks: this.freeRide,
     });
     // Before the start nothing is on screen yet: her welcome waits for the rider.
     const pausedS = this.paused && this.started ? elapsed : 0;
     this.narration.react(tick, session, this.cadence, pausedS, this.workoutStage);
     this.journal.tick(elapsed, session);
+    this.highlights.update(
+      tick.race.riderDist,
+      (d) => session.track.sample(d),
+      tick.play,
+      tick.race.rideSeconds,
+      this.active && this.started && this.view.shown,
+    );
     const grade = this.course.gradeChange(session);
     if (grade !== null) this.ngZone.run(() => this.gradeChange.emit(grade));
     if (this.active) this.slideCourse(session);
@@ -289,6 +317,8 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
           lapDistance: tick.race.riderDist,
           cadence: this.cadence,
           effort: this.targetPower > 0 ? this.currentPower / this.targetPower : 0,
+          intensity: this.ftp > 0 ? this.currentPower / this.ftp : 0,
+          hasTarget: this.targetPower > 0,
           paused: this.paused || !this.started,
           speech: this.narration.spoken(this.say),
           banner: this.narration.banner(this.workoutStage, tick.race, this.say),

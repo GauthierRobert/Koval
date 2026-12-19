@@ -11,6 +11,11 @@ export interface SessionInput {
   powerW: number;
   targetW: number;
   paused: boolean;
+  /**
+   * False while a structured workout is ridden: grandma only attacks on a free ride, where
+   * nothing else sets the pace (left out: she may attack).
+   */
+  attacks?: boolean;
 }
 
 /** What happened in the attack, on the climbs and with the ghost during a tick. */

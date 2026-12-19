@@ -166,13 +166,16 @@ export class GameSession {
       this.state.riderSpeed < STOPPED_MS &&
       input.powerW < STOPPED_W;
     const zone = stopped && !input.paused ? 'low' : steady;
+    // A structured workout sets the pace itself: her attacks are for free rides only, and
+    // one under way when a workout starts is called off.
+    const attacks = input.attacks !== false;
     const attack = input.paused
       ? NO_ATTACK
       : this.attack.update(
           dt,
           this.state.rideSeconds,
           zone,
-          hasTarget || pace > 0,
+          attacks && (hasTarget || pace > 0),
           leadOf(this.state),
         );
     this.state = stepRace(

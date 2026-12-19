@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import type { GameAudio } from './audio/game-audio';
 import { GameNarrator } from './engine/game-narrator';
 import { GameSession } from './engine/game-session';
-import { FINISH_BEAT_S, rideStage } from './engine/workout-stage';
+import { FINISH_BEAT_S, rideStage, type RideStage } from './engine/workout-stage';
 import type { Moment } from './engine/quote-situations';
 import { SITUATION_LINES } from './engine/quote-situations';
-import { RideNarration } from './ride-narration';
+import { paintOf, RideNarration } from './ride-narration';
 
 const BLOCKS = [
   { type: 'WARMUP', durationSeconds: 60 },
@@ -158,5 +158,31 @@ describe('RideNarration: what is around', () => {
     // A ride that opens inside the last stretch (a reload) gets no such word out of the blue.
     const late = around('P1', 'day', 270, 5, 240);
     expect(late.quotes.every((q) => !lines.includes(q.quote))).toBe(true);
+  });
+});
+
+describe('paintOf', () => {
+  const say = (key: string) =>
+    ({ 'GRANDMA_GAME.PERCENT': '{{value}}%', 'GRANDMA_GAME.STAGE_RAMP': '{{from}}→{{to}}%' })[
+      key
+    ] ?? key;
+  const stage = (nextTarget: RideStage['nextTarget']): RideStage => ({
+    index: 1,
+    total: 3,
+    kind: 'village',
+    next: 'climb',
+    remainingS: 30,
+    target: { seconds: 600, percent: 55, from: null },
+    nextTarget,
+  });
+
+  it('paints the next target on the road, a ramp from where it starts', () => {
+    expect(paintOf(stage({ seconds: 300, percent: 95, from: null }), say)).toBe('95%');
+    expect(paintOf(stage({ seconds: 120, percent: 110, from: 80 }), say)).toBe('80→110%');
+  });
+
+  it('paints nothing at the finish or before a block without a target', () => {
+    expect(paintOf(stage(null), say)).toBeNull();
+    expect(paintOf(stage({ seconds: null, percent: null, from: null }), say)).toBeNull();
   });
 });

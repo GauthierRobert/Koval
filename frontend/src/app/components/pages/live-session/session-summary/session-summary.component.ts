@@ -17,6 +17,7 @@ import { FitExportService } from '../../../../services/fit-export.service';
 import { StravaUploadService } from '../../../../services/strava-upload.service';
 import { formatTimeHMS } from '../../../shared/format/format.utils';
 import type { RideOutcome } from '../grandma-game/ride-progress';
+import type { RideHighlights } from '../grandma-game/ride-highlights';
 import { GameRecapComponent } from '../grandma-game/ui/game-recap/game-recap.component';
 
 @Component({
@@ -32,6 +33,7 @@ export class SessionSummaryComponent {
   @Input() saveStatus: SaveStatus = 'idle';
   /** The ride with grandma, when the workout was ridden in the game. */
   @Input() gameRecap: RideOutcome | null = null;
+  @Input() gameHighlights: RideHighlights | null = null;
   @Output() closed = new EventEmitter<void>();
   @Output() retrySave = new EventEmitter<void>();
   private fitExport = inject(FitExportService);

@@ -33,9 +33,11 @@
       [paused]="state.isPaused"
       [blockIndex]="state.currentBlockIndex"
       [workoutStage]="stage(state)"
+      [freeRide]="isFree(state)"
       (gradeChange)="onGrade($event)"
       (readyChange)="onGameReady($event)"
       (recapChange)="gameRecap.set($event)"
+      (highlightsChange)="gameHighlights.set($event)"
     >
       <ng-container gameDock>
         @if (gameShown && started) {
@@ -114,6 +116,7 @@
       [summary]="state.finalSummary"
       [saveStatus]="state.saveStatus"
       [gameRecap]="shownRecap()"
+      [gameHighlights]="gameHighlights()"
       (retrySave)="retrySave()"
       (closed)="closeSummary()"
     />

@@ -31,6 +31,7 @@ import { GrandmaGameComponent } from './grandma-game/grandma-game.component';
 import { rideStage, RideStage } from './grandma-game/engine/workout-stage';
 import { GameI18nService } from './grandma-game/game-i18n.service';
 import type { RideOutcome } from './grandma-game/ride-progress';
+import type { RideHighlights } from './grandma-game/ride-highlights';
 import { loadPreferences, savePreferences } from './grandma-game/game-preferences';
 import type { RouteStart } from './grandma-game/maps/world/world-starts';
 import { RidePip, startDemoRide } from './ride-pip';
@@ -101,6 +102,8 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   readonly gameReady = signal(false);
   /** The ride with grandma so far (refreshed by the game), for the end summary. */
   readonly gameRecap = signal<RideOutcome | null>(null);
+  /** The ride's line, moments and pictures (refreshed by the game), for the end summary. */
+  readonly gameHighlights = signal<RideHighlights | null>(null);
   /** Shown once there is something to tell: half a minute of riding at least. */
   readonly shownRecap = computed(() => {
     const recap = this.gameRecap();
@@ -247,6 +250,7 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
 
   closeSummary(): void {
     this.gameRecap.set(null);
+    this.gameHighlights.set(null);
     this.execution.closeSummary();
   }
 

@@ -3,6 +3,7 @@ import {
   bannerAhead,
   BANNER_WITHIN_S,
   FINISH_BEAT_S,
+  isHardEffort,
   rideStage,
   StageClock,
   stageKind,
@@ -45,10 +46,38 @@ describe('workout stage', () => {
       kind: 'climb',
       next: 'home',
       remainingS: 42,
+      target: { seconds: 300, percent: 100, from: null },
+      nextTarget: { seconds: 300, percent: null, from: null },
     });
     expect(rideStage(blocks, 2, 10)?.next).toBeNull();
     expect(rideStage([], 0, 0)).toBeNull();
     expect(rideStage([{ type: 'FREE' }], 0, 0)).toBeNull();
+  });
+
+  it('tells what the next block asks for, and when a block is a hard effort', () => {
+    const blocks = [
+      { type: 'WARMUP', durationSeconds: 600, intensityTarget: 55.4 },
+      { type: 'RAMP', durationSeconds: 120, intensityStart: 80, intensityEnd: 110 },
+      { type: 'INTERVAL', durationSeconds: 180, intensityTarget: 112 },
+      { type: 'FREE' },
+    ];
+    const warmup = rideStage(blocks, 0, 30)!;
+    expect(warmup.target).toEqual({ seconds: 600, percent: 55, from: null });
+    expect(warmup.nextTarget).toEqual({ seconds: 120, percent: 110, from: 80 });
+    expect(isHardEffort(warmup)).toBe(false);
+    expect(isHardEffort(rideStage(blocks, 2, 30))).toBe(true);
+    expect(rideStage(blocks, 2, 30)!.nextTarget).toEqual({
+      seconds: null,
+      percent: null,
+      from: null,
+    });
+    expect(isHardEffort(null)).toBe(false);
+    // A ramp by its mean: 80→110% is no hard effort, 100→130% is.
+    expect(isHardEffort(rideStage(blocks, 1, 30))).toBe(false);
+    const hardRamp = [
+      { type: 'RAMP', durationSeconds: 60, intensityStart: 100, intensityEnd: 130 },
+    ];
+    expect(isHardEffort(rideStage([...hardRamp, ...hardRamp], 0, 30))).toBe(true);
   });
 
   it('puts the banner where the block will end, once it is near', () => {
