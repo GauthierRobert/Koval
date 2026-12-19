@@ -9,6 +9,9 @@
  *   node scripts/sketch-bench/run.mjs --shots=out     # a PNG per region, to compare by eye
  *   node scripts/sketch-bench/run.mjs --regions=polder,alpine --throttle=4 --frames=900
  *   node scripts/sketch-bench/run.mjs --shots=out --speed=40      # farther along the road
+ *   node scripts/sketch-bench/run.mjs --ambiance=golden --season=autumn --rain --minutes=120
+ *   node scripts/sketch-bench/run.mjs --riders --out=riders.png  # every pose in every light
+ *   node scripts/sketch-bench/run.mjs --art=house,oak --ambiance=dusk --season=autumn
  *
  * It bundles bench-entry.ts with esbuild, opens it in headless Chromium and rides real roads
  * of the world. Headless Chromium paints canvases on the CPU: "paint" times are a pessimistic
@@ -89,7 +92,10 @@ const cdp = await page.context().newCDPSession(page);
 if (THROTTLE > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
 
 const base = {
-  ambiance: 'day',
+  ambiance: String(args.ambiance ?? 'day'),
+  season: args.season ? String(args.season) : undefined,
+  rain: !!args.rain,
+  minutes: Number(args.minutes ?? 0),
   frames: FRAMES,
   warmup: 120,
   speed: Number(args.speed ?? 9),
@@ -117,12 +123,19 @@ if (args.art) {
       .map((k) => readFile(path.join(dir, `${k}.svg`), 'utf8')),
   );
   const png = await page.evaluate(
-    ([s, px]) => globalThis.sketchArt(s, px),
-    [svgs, Number(args.px ?? 300)],
+    ([s, px, kinds, ambiance, season]) => globalThis.sketchArt(s, px, kinds, ambiance, season),
+    [svgs, Number(args.px ?? 300), String(args.art).split(','), base.ambiance, base.season],
   );
   const out = path.resolve(String(args.out ?? 'art.png'));
   await writeFile(out, Buffer.from(png.split(',')[1], 'base64'));
   console.log(`drawings in ${out}`);
+} else if (args.riders) {
+  // The riders in every pose and light: --riders [--px=200] [--out=riders.png]
+  const { writeFile } = await import('node:fs/promises');
+  const png = await page.evaluate((px) => globalThis.sketchRiders(px), Number(args.px ?? 200));
+  const out = path.resolve(String(args.out ?? 'riders.png'));
+  await writeFile(out, Buffer.from(png.split(',')[1], 'base64'));
+  console.log(`riders in ${out}`);
 } else if (args.profile) {
   const screen = SCREENS[SCREEN_NAMES[0]];
   await cdp.send('Profiler.enable');

@@ -6,6 +6,7 @@
  */
 import type { OutfitId } from '../engine/outfits';
 import type { Ambiance } from '../maps/ambiance';
+import type { Season } from './sketch-seasons';
 import { Course } from './sketch-course';
 import { FrameClock, PerfReport, SketchReply, SketchSettings } from './sketch-engine';
 import { SketchHost, startSketch } from './sketch-host';
@@ -32,6 +33,8 @@ export interface SceneOptions {
   /** Pace the screen handed frames out at then, ms, when that was what held them back. */
   autoPace?: number;
   ambiance: Ambiance;
+  /** The season's colours: see `sketch-seasons`. */
+  season?: Season;
   maxFps: number;
   outfits: readonly OutfitId[];
   /** Show how the picture is drawn (frames a second, time per frame): see `SketchScene.perf`. */
@@ -73,6 +76,7 @@ export class SketchScene {
       options.quality === 'auto' ? lowestOf(detectQuality(), options.autoCeiling) : options.quality;
     this.settings = {
       ambiance: options.ambiance,
+      season: options.season,
       maxFps: options.maxFps,
       quality,
       autoQuality: options.quality === 'auto',

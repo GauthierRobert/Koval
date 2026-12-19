@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { GameSession } from '../engine/game-session';
 import { buildCourse } from './sketch-route';
 import { elevationAt } from './sketch-course';
-import { RELIEF, RideState, SketchWorld, cameraHeight, tiltFor, backOff } from './sketch-world';
+import {
+  RELIEF,
+  RideState,
+  SketchWorld,
+  backOff,
+  cameraHeight,
+  gradeAt,
+  nextPose,
+  tiltFor,
+} from './sketch-world';
 
 const session = new GameSession({ node: 'A1' }, 75, undefined, 1);
 const course = buildCourse('ride', session.track, 0, { start: '' });
@@ -190,5 +199,34 @@ describe('SketchWorld', () => {
     // ...and the camera never goes under the road it stands on.
     const steep = -0.3;
     expect(drop(steep)).toBeCloseTo(RIDERS * 0.3 * RELIEF + 0.6, 5);
+  });
+});
+
+describe('nextPose', () => {
+  it('stands up a steep climb ridden slowly, and sits again near the top', () => {
+    expect(nextPose('seated', 0.09, 5, 70)).toBe('standing');
+    expect(nextPose('standing', 0.065, 5, 70)).toBe('standing');
+    expect(nextPose('standing', 0.04, 5, 70)).toBe('seated');
+  });
+
+  it('stays seated on a climb ridden fast, or stopped', () => {
+    expect(nextPose('seated', 0.09, 9, 90)).toBe('seated');
+    expect(nextPose('seated', 0.09, 0, 0)).toBe('seated');
+  });
+
+  it('tucks down a fast descent', () => {
+    expect(nextPose('seated', -0.05, 14, 0)).toBe('tuck');
+    expect(nextPose('tuck', -0.02, 12, 0)).toBe('tuck');
+    expect(nextPose('tuck', -0.005, 12, 0)).toBe('seated');
+    expect(nextPose('seated', -0.05, 8, 80)).toBe('seated');
+  });
+});
+
+describe('gradeAt', () => {
+  it('reads the slope of the road as rise over run', () => {
+    for (const d of [200, 900, 2000]) {
+      const expected = (elevationAt(course, d + 15) - elevationAt(course, d - 15)) / 30;
+      expect(gradeAt(course, d)).toBeCloseTo(expected);
+    }
   });
 });

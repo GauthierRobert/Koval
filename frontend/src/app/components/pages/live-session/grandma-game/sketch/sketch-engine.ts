@@ -10,7 +10,8 @@ import { ClockLink } from './clock-link';
 import { FramePacer } from './frame-pacer';
 import { Course, EMPTY_COURSE } from './sketch-course';
 import { Surface } from './sketch-ink';
-import { LIGHTS } from './sketch-looks';
+import { daylightAt } from './sketch-daylight';
+import type { Season } from './sketch-seasons';
 import {
   ClimbBack,
   FrameWatch,
@@ -36,7 +37,10 @@ export interface FontSource {
 }
 
 export interface SketchSettings {
+  /** The light the ride starts under: it moves on as the ride goes (see `daylightAt`). */
   ambiance: Ambiance;
+  /** The season's colours (see `sketch-seasons`); summer when not given. */
+  season?: Season;
   /** Frames per second at most. */
   maxFps: number;
   quality: QualityLevel;
@@ -198,6 +202,8 @@ export class SketchEngine {
   /** The readout's current second (see `measure`). */
   private perf = { since: 0, frames: 0, worst: 0, draws: 0, draw: 0, worstDraw: 0 };
   private readonly scope = globalThis as unknown as FrameScope;
+  /** The light last handed to the renderer, by name (see `daylightAt`). */
+  private lightKey = '';
 
   constructor(private readonly reply: (msg: SketchReply, transfer?: Transferable[]) => void) {}
 
@@ -270,7 +276,13 @@ export class SketchEngine {
   private apply(settings: SketchSettings): void {
     const before = this.settings;
     this.settings = settings;
-    if (settings.ambiance !== before?.ambiance) this.renderer?.setLight(LIGHTS[settings.ambiance]);
+    if (settings.ambiance !== before?.ambiance) {
+      // Another light picked: at once, where the ride has got to under it.
+      const day = daylightAt(settings.ambiance, this.world.rideTime);
+      this.lightKey = day.key;
+      this.renderer?.setLight(day.light, day.key);
+    }
+    this.renderer?.setSeason(settings.season ?? 'summer');
     if (settings.quality !== before?.quality) {
       // A tier picked by hand starts at its full size again.
       if (before && !settings.autoQuality) this.shrink = 1;
@@ -335,6 +347,12 @@ export class SketchEngine {
     const view = this.world.view(performance.timeOrigin + now);
     if (!view) return;
     if (this.unfitted) this.fit();
+    // The hour moves on with the ride, a small step now and then, taken softly.
+    const day = daylightAt(settings.ambiance, view.time);
+    if (day.key !== this.lightKey) {
+      this.lightKey = day.key;
+      renderer.setLight(day.light, day.key, true);
+    }
     const boil = this.reducedMotion ? 0 : Math.floor((now / 1000) * BOIL_FPS) % BOIL_VARIANTS;
     const began = performance.now();
     renderer.draw({

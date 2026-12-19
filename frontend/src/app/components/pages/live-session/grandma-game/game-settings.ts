@@ -11,6 +11,7 @@ import {
 } from './sketch/sketch-quality';
 import type { OutfitId } from './engine/outfits';
 import type { SceneOptions, SketchScene } from './sketch/sketch-scene';
+import { SEASONS, Season, seasonOf } from './sketch/sketch-seasons';
 
 /** Frames a second while the workout is paused: the world stands still, spare the battery. */
 const PAUSED_FPS = 10;
@@ -27,6 +28,11 @@ export class GameSettings {
   private readonly mobile = isMobile();
   /** `?perf=1` in the address shows how the picture is drawn (see `PerfReport`). */
   private readonly perf = new URLSearchParams(location.search).get('perf') === '1';
+  /**
+   * The season's colours follow the calendar; `?season=autumn` (or spring, summer) in the
+   * address shows another, to see it without waiting.
+   */
+  readonly season: Season = seasonFrom(new URLSearchParams(location.search).get('season'));
 
   /** `rebuild` redraws the scene from scratch (another quality tier needs it). */
   constructor(
@@ -53,6 +59,7 @@ export class GameSettings {
       autoCeiling: this.prefs.autoLevel,
       autoPace: this.prefs.autoPaceMs,
       ambiance: this.ambiance,
+      season: this.season,
       maxFps: this.maxFps(false),
       outfits,
       perf: this.perf,
@@ -115,4 +122,8 @@ export class GameSettings {
   private save(): void {
     savePreferences(this.prefs);
   }
+}
+
+function seasonFrom(asked: string | null): Season {
+  return SEASONS.includes(asked as Season) ? (asked as Season) : seasonOf(new Date());
 }

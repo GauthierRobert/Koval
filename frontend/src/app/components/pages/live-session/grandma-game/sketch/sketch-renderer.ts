@@ -20,6 +20,7 @@ import {
   Placed,
   ROAD_HALF_M,
   Terrain,
+  cobbledAt,
   firstAfter,
   lookAt,
   onSideRoad,
@@ -69,6 +70,7 @@ import { FAR_FROM_M, FAR_TO_M } from './sketch-far-scenery';
 import { Ctx, INK, Surface, context2d, hash, mix } from './sketch-ink';
 import { landAt } from './sketch-land';
 import { LIGHTS, Light, Look, Roadside, WHITE_DASHES, lit } from './sketch-looks';
+import { Season, seasonColour } from './sketch-seasons';
 import { drawAmbient } from './sketch-particles';
 import { Camera, Slice, focalPx, leanAt, placeOnRoad, projectRoad } from './sketch-projection';
 import { RaisedLand, landGrown } from './sketch-raised';
@@ -172,6 +174,31 @@ const FAR_SEEN_M = [380, 620] as const;
 const FIELD_FROM_M = 30;
 /** How much paler the farthest of them from the road are drawn. */
 const FAR_PALE = 0.3;
+/** What a shower darkens the land toward, and how far, fully wet: road, verge, fields. */
+const WET_SHADE = '#3b4552';
+const WET_ROAD = 0.36;
+const WET_VERGE = 0.16;
+const WET_LAND = 0.1;
+/** The riders mirrored in a wet road: how much shows, and how squashed. */
+const WET_MIRROR = 0.2;
+const WET_MIRROR_SQUASH = 0.45;
+/** The sea mirrors the hills when the land runs flat to the horizon this far ahead, metres. */
+const SEA_SEEN_M = 300;
+const SEA_SQUASH = 0.45;
+/** The panorama's height, a share of the screen's (as in sketch-backcloth). */
+const PANORAMA_DEEP = 0.2;
+const SEA_REFLECTION = 0.45;
+/** Shafts of light from a low sun. */
+const SUN_RAYS = 5;
+/** What the wheels throw up: dust off a track, grit off the cobbles, snow, spray off a wet road. */
+const KICK_COLOURS: Record<Kick, string> = {
+  dust: '#efe3c8',
+  grit: '#cfc6b6',
+  snow: '#f4f7fa',
+  spray: '#d3dbe4',
+};
+/** Specks thrown up at most, per rider: a few dozen dots in three fills. */
+const KICK_SPECKS = 18;
 const ARCH_COLOR = '#d8452f';
 const BANNER_COLOR = '#2f7fb8';
 
@@ -199,6 +226,15 @@ export class SketchRenderer {
   /** The haze laid along the horizon, for one horizon height and one look. */
   private hazeBand: { y: number; key: string; fill: CanvasGradient } | null = null;
   private light: Light = LIGHTS.day;
+  /** Names the light (see `daylightAt`): drawings and backdrops baked in it carry it. */
+  private lightKey = '';
+  private season: Season = 'summer';
+  /** How wet the land is from a shower, in quarters (0: dry): see `wetLook`. */
+  private wet = 0;
+  /** How far the panorama is scrolled, CSS px (for its reflection in the sea). */
+  private drift = 0;
+  /** The glow of the sun's rays, for one place and size of the sun. */
+  private rays: { key: string; fill: CanvasGradient } | null = null;
   private detail: Detail = { drawM: 1500, extras: true, rich: false };
   private atlas = new Atlas(1024);
   private sprites = new SpriteCache(this.atlas, 1);
@@ -260,17 +296,44 @@ export class SketchRenderer {
     this.coverSky = Math.max(0, sky);
   }
 
-  setLight(light: Light): void {
-    if (light === this.light) return;
+  /**
+   * The light of the hour, named by `key`. At once (another ambiance picked, the first
+   * frame): everything is painted and baked again for the next frame. `soft` (the hour
+   * moving on during the ride, a small step: see `daylightAt`): the land takes the new
+   * colours at once, the sky and hills fade into theirs once painted a step at a time, and
+   * each drawing is inked again as it is needed, the one in the light before standing in.
+   */
+  setLight(light: Light, key = '', soft = false): void {
+    if (light === this.light && key === this.lightKey) return;
     this.light = light;
-    this.backcloth.drop();
+    this.lightKey = key;
+    this.relit(!soft);
+  }
+
+  /** The season of the ride (its colours: see `sketch-seasons`). */
+  setSeason(season: Season): void {
+    if (season === this.season) return;
+    this.season = season;
+    this.relit(true);
+  }
+
+  /** The light or the season changed; `all`: drop what was painted and baked in the old one. */
+  private relit(all: boolean): void {
     this.hazeBand = null;
+    this.rays = null;
     this.paints.clear();
     this.roadsideColours = undefined;
     this.landShade = this.landGlow = undefined;
     this.lits.clear();
+    if (!all) return;
+    this.backcloth.drop();
     // Every drawing is baked in the light: bake them again in the new one.
     this.atlas.wipe();
+  }
+
+  /** The light and the season, as drawings and backdrops are named by them. */
+  private get paintTag(): string {
+    return `${this.lightKey}/${this.season}`;
   }
 
   /**
@@ -346,6 +409,7 @@ export class SketchRenderer {
     const { ctx, width: W, height: H, dpr } = this;
     const now = performance.now();
     if (this.unsettled && (cold || now - this.fittedAt >= SETTLE_MS)) this.settle();
+    this.wet = wetness(f);
     // The country under the wheels sets the sky, the hills and the air.
     const here = lookAt(f.course, f.riderD);
     const look = this.lit(here);
@@ -360,6 +424,7 @@ export class SketchRenderer {
         height: H,
         dpr,
         light: this.light,
+        lightKey: this.paintTag,
         sunX: this.sunX() / W,
         land: this.lit(land),
         next: next && this.lit(next),
@@ -368,8 +433,8 @@ export class SketchRenderer {
       },
       now,
     );
-    this.sprites.setLight(this.light);
-    this.riders.setLight(this.light);
+    this.sprites.setLight(this.light, this.paintTag, this.season);
+    this.riders.setLight(this.light, this.paintTag);
     this.sprites.beginFrame();
     this.plates.length = 0;
     this.riders.beginFrame();
@@ -389,7 +454,8 @@ export class SketchRenderer {
     this.drawRoad(f, slices, cam, look);
     if (!f.calm) drawSpeedStreaks(ctx, W, H, W / 2, horizon, f.time, streakIntensity(f));
     this.drawActors(f, cam, slices, now);
-    drawAmbient(ctx, W, H, horizon, f.time, here, this.detail.extras);
+    if (this.detail.extras) this.drawSunRays(f, horizon, here);
+    drawAmbient(ctx, W, H, horizon, f.time, look, this.detail.extras);
     drawWeather(ctx, f, W, H, horizon, f.calm);
     if (this.detail.extras) this.backcloth.drawPaper(W, H);
     this.watchSheet(f.paused);
@@ -408,25 +474,30 @@ export class SketchRenderer {
 
   /** A look's colours as the current light shows them. */
   private lit(base: Look): Look {
-    const cached = this.lits.get(base.key);
+    const name = this.wet ? `${base.key}|wet${this.wet}` : base.key;
+    const cached = this.lits.get(name);
     if (cached) return cached;
-    const l = (c: string) => lit(c, this.light);
+    const { light, season, wet } = this;
+    // The season first (it changes the greens), then the hour's light, then the rain.
+    const l = (c: string, salt = 0) => lit(seasonColour(c, season, salt), light);
+    const soak = (c: string, k: number) => (wet ? mix(c, WET_SHADE, k * wet) : c);
+    const land = (c: string, i: number) => soak(l(c, i), WET_LAND);
     const look: Look = {
       ...base,
-      open: base.open.map(l),
-      slopes: base.slopes.map(l),
-      rock: base.rock.map(l),
+      open: base.open.map(land),
+      slopes: base.slopes.map(land),
+      rock: base.rock.map(land),
       snow: base.snow.map(l),
-      verge: l(base.verge),
-      road: l(base.road),
-      cobble: l(base.cobble),
+      verge: soak(l(base.verge, 2), WET_VERGE),
+      road: soak(l(base.road), WET_ROAD),
+      cobble: soak(l(base.cobble), WET_ROAD * 0.85),
       haze: l(base.haze),
-      hedge: base.hedge && l(base.hedge),
+      hedge: base.hedge && soak(l(base.hedge, 1), WET_LAND),
       hills: {
         ...base.hills,
         far: l(base.hills.far),
-        mid: l(base.hills.mid),
-        near: l(base.hills.near),
+        mid: l(base.hills.mid, 2),
+        near: l(base.hills.near, 2),
       },
       water: base.water && {
         ...base.water,
@@ -434,10 +505,93 @@ export class SketchRenderer {
         shore: l(base.water.shore),
       },
       rows: base.rows && { ...base.rows, colors: base.rows.colors.map(l) },
+      particles: seasonParticles(base, season),
     };
     if (this.lits.size > 64) this.lits.clear();
-    this.lits.set(base.key, look);
+    this.lits.set(name, look);
     return look;
+  }
+
+  /**
+   * The hills mirrored in a sea that runs to the horizon beside the road: on the water's
+   * side of the road's vanishing point, under the horizon, as long as the land runs flat to
+   * it (a crest ahead hides the sea). Over the ground just painted, under all that stands.
+   */
+  private drawSeaReflection(slices: readonly Slice[], cam: Camera, look: Look): void {
+    const water = look.water;
+    if (!water || water.to !== null) return;
+    let top = slices[0];
+    for (const sl of slices) if (sl.y < top.y) top = sl;
+    const horizon = this.height * cam.pose.horizon;
+    if (!top || top.z < SEA_SEEN_M || top.y - horizon > 3) return;
+    // The panorama's foot is hidden under the farthest land: the hills meet the water there.
+    const axis = Math.max(horizon, top.y);
+    const deep = this.height * PANORAMA_DEEP * SEA_SQUASH;
+    // The water's near edge, from the horizon down: where the shore ends, `from` metres out.
+    let low = top;
+    for (const sl of slices) if (sl.y <= axis + deep && sl.y > low.y) low = sl;
+    const side = water.side;
+    const edge = (sl: Slice) => sl.x + side * water.from * sl.s;
+    const y1 = axis + deep;
+    // Carried on in a straight line to the bottom of the reflection.
+    const k = low.y > top.y ? (edge(low) - edge(top)) / (low.y - top.y) : 0;
+    const x1 = edge(top) + k * (y1 - top.y);
+    const far = side > 0 ? this.width : 0;
+    const fade = fadeOut(top.z, SEA_SEEN_M, SEA_SEEN_M * 2);
+    this.backcloth.drawReflection(
+      this.drift,
+      horizon,
+      axis,
+      [edge(top), axis, x1, y1, far, y1, far, axis],
+      SEA_SQUASH,
+      SEA_REFLECTION * (1 - fade) * (1 - this.wet * 0.6),
+    );
+  }
+
+  /**
+   * A low sun's rays: a few long, pale shafts fanning down from it over the land, slowly
+   * turning. One fill of a cached gradient through a handful of thin wedges: never a layer
+   * over the whole picture.
+   */
+  private drawSunRays(f: SketchFrame, horizon: number, here: Look): void {
+    const { ctx, width: W, height: H, light } = this;
+    if (!light.sun || light.sun.y < 0.26 || here.airless || here.particles?.bubbles) return;
+    const veil = Math.max(here.sunVeil ?? 0, this.wet * 1.5);
+    if (veil >= 0.9) return;
+    const lift = horizon - H * 0.4;
+    const x = this.sunX();
+    const { y, size } = sunPlace(
+      H * light.sun.y + lift,
+      Math.min(W, H) * SUN_SIZE,
+      this.coverSky,
+      horizon,
+    );
+    // Long enough to cross the far land, fading out before the road near the riders.
+    const reach = Math.max(horizon - y, 0) + H * 0.32;
+    const key = `${Math.round(x)}|${Math.round(y)}|${Math.round(reach)}|${light.sunColor}`;
+    if (this.rays?.key !== key) {
+      const g = ctx.createRadialGradient(x, y, size * 0.3, x, y, reach);
+      g.addColorStop(0, rgba(light.sunColor, 0.3));
+      g.addColorStop(0.4, rgba(light.sunColor, 0.1));
+      g.addColorStop(1, rgba(light.sunColor, 0));
+      this.rays = { key, fill: g };
+    }
+    const time = f.calm ? 0 : f.time;
+    ctx.beginPath();
+    for (let i = 0; i < SUN_RAYS; i++) {
+      // Fanning down and away from the sun, toward the middle of the picture.
+      const toward = x > W / 2 ? -1 : 1;
+      const a = Math.PI / 2 + toward * (0.25 + i * 0.32) + Math.sin(time * 0.05 + i * 1.7) * 0.05;
+      const half = 0.018 + hash(i * 7 + 3) * 0.02;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(a - half) * reach, y + Math.sin(a - half) * reach);
+      ctx.lineTo(x + Math.cos(a + half) * reach, y + Math.sin(a + half) * reach);
+      ctx.closePath();
+    }
+    ctx.globalAlpha = (1 - veil) * (0.75 + Math.sin(time * 0.13) * 0.25);
+    ctx.fillStyle = this.rays.fill;
+    ctx.fill();
+    ctx.globalAlpha = 1;
   }
 
   /**
@@ -504,6 +658,7 @@ export class SketchRenderer {
     // A full turn of the road scrolls the whole panorama once: a loop closes on itself.
     const turn = -(f.heading / (Math.PI * 2)) * PANORAMA_W;
     const drift = ((turn % PANORAMA_W) + PANORAMA_W) % PANORAMA_W;
+    this.drift = drift;
     const lift = horizon - H * 0.4;
     const veil = here.sunVeil ?? 0;
     // A shower hides the sun for as long as it lasts.
@@ -578,6 +733,11 @@ export class SketchRenderer {
       drawM: detail.drawM,
       time: f.time,
       rich: detail.rich,
+      // Clouds' shadows cross the land in the sun; not under a grey sky or in a shower.
+      cloudShadows:
+        this.light.sun && !look.airless && !look.particles?.bubbles
+          ? (1 - (look.sunVeil ?? 0)) * (1 - Math.min(1, this.wet * 2))
+          : 0,
     };
     // 1. The ground, far to near: each strip is opaque and hides what is beyond a crest.
     // Strips side by side on screen are painted together, a fill per colour; a strip partly
@@ -598,6 +758,8 @@ export class SketchRenderer {
     }
     ground.flush(ctx);
     this.drawHaze(slices, look);
+    // Over the haze: under it the mirrored hills were lost in the mist at the horizon.
+    if (detail.extras) this.drawSeaReflection(slices, cam, look);
     // 2. The lines on it, each in one piece from the horizon down.
     const runs = visibleRuns(slices);
     if (detail.extras && look.furrows && !look.rows) drawFurrows(ctx, runs, look);
@@ -975,19 +1137,39 @@ export class SketchRenderer {
     const rider = (ahead: number, lateral: number, look: 'me' | 'grandma' | 'ghost') => () => {
       const p = place(ahead);
       const grandma = look === 'grandma';
-      if (look !== 'me')
-        ctx.globalAlpha = 1 - fadeOut(ahead + f.pose.back, RIDER_FADE_M[0], RIDER_FADE_M[1]);
-      this.riders.draw(ctx, p.x + lateral * p.s, p.y, p.s, {
+      const ghost = look === 'ghost';
+      const x = p.x + lateral * p.s;
+      const d = f.riderD + ahead;
+      const alpha =
+        look === 'me' ? 1 : 1 - fadeOut(ahead + f.pose.back, RIDER_FADE_M[0], RIDER_FADE_M[1]);
+      const riderLook = {
         grandma,
         crank: grandma ? f.grandmaCrank : f.crank,
         time: f.time,
         boosting: grandma && f.boosting,
-        lean: leanAt(f.course, f.riderD + ahead, f.speed),
+        lean: leanAt(f.course, d, f.speed),
         boil,
         outfits: f.outfits,
-        ghost: look === 'ghost',
-      });
-      if (grandma) drawGrandmaMarks(ctx, f, p.x + lateral * p.s, p.y, p.s);
+        ghost,
+        pose: look === 'me' ? f.riderPose : undefined,
+      };
+      // On a wet road the rider is mirrored in it, faintly, squashed under the wheels.
+      if (this.wet && !ghost && this.detail.extras) {
+        ctx.save();
+        ctx.globalAlpha = alpha * WET_MIRROR * this.wet;
+        ctx.translate(x, p.y);
+        ctx.scale(1, -WET_MIRROR_SQUASH);
+        ctx.translate(-x, -p.y);
+        this.riders.draw(ctx, x, p.y, p.s, riderLook);
+        ctx.restore();
+      }
+      ctx.globalAlpha = alpha;
+      this.riders.draw(ctx, x, p.y, p.s, riderLook);
+      if (!ghost && !f.calm) {
+        const kick = kickedUp(f, d, this.wet);
+        if (kick) drawKick(ctx, x, p.y, p.s, f.time + (grandma ? 3.7 : 0), f.speed, kick, alpha);
+      }
+      if (grandma) drawGrandmaMarks(ctx, f, x, p.y, p.s);
       ctx.globalAlpha = 1;
     };
     const sprite = (a: Actor) => () => {
@@ -1270,4 +1452,80 @@ function drawFlyingBike(ctx: Ctx, W: number, y: number, r: number, time: number)
   ctx.lineTo(0.6 * k, -8 * k);
   ctx.fill();
   ctx.restore();
+}
+
+/** How wet the land is, 0 to 1 in quarters: the strongest shower on now. */
+function wetness(f: SketchFrame): number {
+  const most = f.events.reduce(
+    (m, e) => (e.kind === 'rain' ? Math.max(m, presence(e.progress)) : m),
+    0,
+  );
+  return Math.round(most * 4) / 4;
+}
+
+/**
+ * The air of the season over green country: a few leaves falling in autumn, petals in
+ * spring. A region with its own (snow, bubbles, embers…) keeps it.
+ */
+function seasonParticles(base: Look, season: Season): Look['particles'] {
+  const own = base.particles;
+  if (season === 'summer' || base.airless) return own;
+  if (own && Object.values(own).some((v) => (v ?? 0) > 0)) return own;
+  const green = !!base.hedge || base.furrows || !!base.blooms;
+  if (!green) return own;
+  return season === 'autumn' ? { leaves: 0.3 } : { petals: 0.22 };
+}
+
+type Kick = 'dust' | 'grit' | 'snow' | 'spray';
+
+/** What the wheels throw up where the road is `d`: null on dry tarmac or standing still. */
+function kickedUp(f: SketchFrame, d: number, wet: number): Kick | null {
+  if (f.speed < 2 || f.paused) return null;
+  if (wet >= 0.5) return 'spray';
+  if (cobbledAt(f.course, d)) return 'grit';
+  const surface = lookAt(f.course, d).surface;
+  if (surface === 'snow') return 'snow';
+  if (surface === 'track') return 'dust';
+  return null;
+}
+
+/**
+ * Specks thrown up behind the rear wheel at (x, y), `s` px per metre: each rises and spreads
+ * toward the camera and fades, placed from a hash of its number and the time (no state). In
+ * three fills, nearest to farthest by how faded they are.
+ */
+function drawKick(
+  ctx: Ctx,
+  x: number,
+  y: number,
+  s: number,
+  time: number,
+  speed: number,
+  kick: Kick,
+  alpha: number,
+): void {
+  const n = Math.min(KICK_SPECKS, Math.round(speed * 1.6));
+  if (n <= 0 || s < 8) return;
+  ctx.fillStyle = KICK_COLOURS[kick];
+  const heavy = kick === 'spray' || kick === 'snow';
+  for (let band = 0; band < 3; band++) {
+    ctx.beginPath();
+    let any = false;
+    for (let i = band; i < n; i += 3) {
+      const rate = 1.4 + hash(i * 13 + 1) * 1.2;
+      const t = (time * rate + hash(i * 7 + 5)) % 1;
+      const side = hash(i * 3 + 2) - 0.5;
+      const px = x + (side * 0.18 + side * t * (heavy ? 0.8 : 0.55)) * s;
+      const py = y + t * 0.32 * s - Math.sin(t * Math.PI) * (heavy ? 0.28 : 0.18) * s;
+      // Spray and snow are a fine mist, dust and grit a few coarser puffs.
+      const r = (heavy ? 0.012 + t * 0.03 : 0.025 + t * 0.07) * s;
+      ctx.moveTo(px + r, py);
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      any = true;
+    }
+    if (!any) continue;
+    ctx.globalAlpha = alpha * (heavy ? 0.45 : 0.42) * (1 - band * 0.28);
+    ctx.fill();
+  }
+  ctx.globalAlpha = alpha;
 }

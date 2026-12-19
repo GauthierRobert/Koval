@@ -16,7 +16,16 @@ import {
   PAPER,
   Pen,
 } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-ink';
+import { daylightAt } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-daylight';
 import { LIGHTS } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-looks';
+import {
+  RiderPose,
+  paintRider,
+  shadowFor,
+} from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-rider-art';
+import { bakeColour } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-seasons';
+import type { SpriteKind } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-sprites';
+import type { Season } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-seasons';
 import {
   QUALITY,
   QualityLevel,
@@ -59,6 +68,12 @@ export interface BenchSpec {
   shot?: boolean;
   /** Draw the scenery this many times (see `load`): how much more the picture could hold. */
   load?: number;
+  /** The season's colours (default summer). */
+  season?: Season;
+  /** A shower on all the way (the road wet, rain falling). */
+  rain?: boolean;
+  /** Minutes into the ride, for the light moving on (see `daylightAt`). */
+  minutes?: number;
 }
 
 export interface BenchResult {
@@ -173,7 +188,9 @@ export function run(spec: BenchSpec): BenchResult {
   const world = new SketchWorld();
   const tier = QUALITY[spec.quality];
   const ratio = pixelRatioFor(tier, spec.width, spec.height, spec.dpr);
-  renderer.setLight(LIGHTS[spec.ambiance]);
+  const day = daylightAt(spec.ambiance, (spec.minutes ?? 0) * 60);
+  renderer.setLight(day.light, day.key);
+  renderer.setSeason(spec.season ?? 'summer');
   renderer.resize(spec.width, spec.height, ratio);
   renderer.setDetail({ drawM: tier.drawM, extras: tier.extras, rich: tier.rich });
 
@@ -229,7 +246,7 @@ export function run(spec: BenchSpec): BenchResult {
       paused: false,
       speech: null,
       banner: null,
-      events: [],
+      events: spec.rain ? [{ id: 1, kind: 'rain', progress: 0.5 }] : [],
       surface: 1,
     });
     const view = world.view(at);
@@ -267,7 +284,13 @@ export function run(spec: BenchSpec): BenchResult {
  * Drawings on their own, side by side on paper, `px` tall: to look at a new or changed
  * SVG file without riding to where it stands. Returns a PNG data URL.
  */
-function art(svgs: string[], px: number): string {
+function art(
+  svgs: string[],
+  px: number,
+  kinds: string[] = [],
+  ambiance: Ambiance = 'day',
+  season: Season = 'summer',
+): string {
   const arts = svgs.map(parseArt);
   const pad = 24;
   const k = px / 100;
@@ -284,7 +307,8 @@ function art(svgs: string[], px: number): string {
     const [l, , , b] = a.box;
     ctx.save();
     ctx.transform(k, 0, 0, k, x - l * k, pad + tall - b * k);
-    paintArt(new Pen(ctx, i * 7919 + 17), a, Math.min(3, Math.max(0.8, px / 50)) / k, INK);
+    const recolor = bakeColour(kinds[i] as SpriteKind, LIGHTS[ambiance], season);
+    paintArt(new Pen(ctx, i * 7919 + 17), a, Math.min(3, Math.max(0.8, px / 50)) / k, INK, recolor);
     ctx.restore();
     x += widths[i] + pad;
   });
@@ -292,3 +316,39 @@ function art(svgs: string[], px: number): string {
 }
 
 (globalThis as unknown as { sketchArt: typeof art }).sketchArt = art;
+
+/**
+ * The two riders in every pose, in the shadow of each light: to see the poses and the
+ * shadows without riding to a climb. Returns a PNG data URL.
+ */
+function riders(px: number): string {
+  const poses: RiderPose[] = ['seated', 'standing', 'tuck'];
+  const lights: Ambiance[] = ['day', 'morning', 'golden', 'dusk', 'overcast'];
+  const cell = px * 1.3;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.ceil(cell * (poses.length * 2 + 2));
+  canvas.height = Math.ceil(cell * 1.15 * lights.length);
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = PAPER;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const k = px / 200;
+  lights.forEach((light, row) => {
+    const shadow = shadowFor(LIGHTS[light]);
+    const cells: [boolean, RiderPose, number][] = [
+      ...poses.map((p) => [false, p, 0.6] as [boolean, RiderPose, number]),
+      ...poses.map((p) => [false, p, 2.2] as [boolean, RiderPose, number]),
+      [true, 'seated', 0.6],
+      [true, 'seated', 2.2],
+    ];
+    cells.forEach(([grandma, pose, crank], col) => {
+      ctx.save();
+      ctx.translate(cell * (col + 0.5), cell * 1.15 * (row + 0.9));
+      ctx.scale(k, k);
+      paintRider(ctx, k, grandma, crank, 0, 0, pose, shadow);
+      ctx.restore();
+    });
+  });
+  return canvas.toDataURL('image/png');
+}
+
+(globalThis as unknown as { sketchRiders: typeof riders }).sketchRiders = riders;
