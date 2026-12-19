@@ -36,6 +36,14 @@
         'GRANDMA_GAME.STAGE_KIND_' + stage.kind.toUpperCase() | translate
       }}</span>
     </div>
+    @let next = nextLine;
+    @if (next) {
+      <div class="stage-next" [class.soon]="nextSoon">
+        <svg appIcon="chevron-right" width="12" height="12" aria-hidden="true"></svg>
+        <span class="stage-next-what">{{ next.what }}</span>
+        <b class="stage-next-when">{{ next.when }}</b>
+      </div>
+    }
   }
 </section>
 

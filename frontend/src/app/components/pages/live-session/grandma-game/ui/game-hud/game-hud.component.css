@@ -27,6 +27,30 @@
   display: none;
 }
 
+/* The essentials: what grandma's card adds beyond where she rides, and the climbed metres. */
+:host(.standard) .together,
+:host(.standard) .ghost,
+:host(.standard) .stat.optional {
+  display: none;
+}
+
+/*
+ * A hard block (focus): the power panel alone (the host is minimal too), its figures larger,
+ * to be read at a glance with the head down.
+ */
+:host(.focus) .power-panel {
+  width: calc(280px * var(--s));
+}
+
+:host(.focus) .power-value {
+  font-size: calc(3.4rem * var(--s));
+}
+
+:host(.focus) .power-target {
+  font-size: var(--text-sm);
+  color: var(--text-color);
+}
+
 small {
   font-size: var(--text-xs);
   color: var(--text-muted);
@@ -537,6 +561,45 @@ small {
   color: var(--text-color);
 }
 
+/* What comes next and in how long: "Next: 95% · 3:00   in 0:12". */
+.stage-next {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  margin-top: 2px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.stage-next-what {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage-next-when {
+  flex: none;
+  margin-left: 4px;
+  color: inherit;
+}
+
+.stage-next.soon {
+  color: var(--accent-text, var(--accent-color));
+  animation: next-soon 1s ease-in-out infinite alternate;
+}
+
+@keyframes next-soon {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+
 /* ---- Paused ------------------------------------------------------------- */
 
 /*
@@ -682,6 +745,15 @@ small {
   .stage-row {
     flex-wrap: wrap;
   }
+
+  /* A hard block: grandma's card is away, the power panel takes its room. */
+  :host(.focus) .power-panel {
+    width: min(220px, calc(100% - 2 * var(--space-sm)));
+  }
+
+  :host(.focus) .power-target {
+    display: inline;
+  }
 }
 
 /* Short viewports (phones on their side, small laptops): compact cards keep the road in sight. */
@@ -701,6 +773,11 @@ small {
   }
 
   .stage-row {
+    display: none;
+  }
+
+  /* Only a hard block keeps the line of what comes next: the cards are kept low. */
+  :host(:not(.focus)) .stage-next {
     display: none;
   }
 
@@ -854,6 +931,7 @@ small {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .stage-next.soon,
   .toast,
   .attack,
   .attack[data-phase='sprint'] .attack-icon {

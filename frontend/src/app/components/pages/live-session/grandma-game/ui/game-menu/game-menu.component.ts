@@ -45,6 +45,8 @@ export class GameMenuComponent {
   @Input() frameRate: FrameRatePreference = 'auto';
   @Input() ambiance: AmbiancePreference = 'auto';
   @Input() hud: HudMode = 'full';
+  /** The overlay steps aside during the hard blocks of a workout. */
+  @Input() focus = true;
   @Input() showScene = true;
   /**
    * False while the game is hidden or not started: its keys must not act behind the scenes,
@@ -60,6 +62,7 @@ export class GameMenuComponent {
   @Output() frameRateChange = new EventEmitter<FrameRatePreference>();
   @Output() ambianceChange = new EventEmitter<AmbiancePreference>();
   @Output() hudChange = new EventEmitter<HudMode>();
+  @Output() focusChange = new EventEmitter<boolean>();
   @Output() photo = new EventEmitter<void>();
 
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
@@ -135,6 +138,10 @@ export class GameMenuComponent {
     this.hudChange.emit((event.target as HTMLSelectElement).value as HudMode);
   }
 
+  onFocus(event: Event): void {
+    this.focusChange.emit((event.target as HTMLSelectElement).value === 'focus');
+  }
+
   @HostListener('document:pointerdown', ['$event'])
   onOutsidePointer(event: Event): void {
     if (this.settingsOpen() && !this.host.nativeElement.contains(event.target as Node))
@@ -162,7 +169,7 @@ export class GameMenuComponent {
         this.toggleFullscreen();
         break;
       case 'h':
-        this.hudChange.emit(this.hud === 'full' ? 'minimal' : 'full');
+        this.hudChange.emit(HUD_MODES[(HUD_MODES.indexOf(this.hud) + 1) % HUD_MODES.length]);
         break;
       case 'p':
         if (this.showScene) this.takePhoto();

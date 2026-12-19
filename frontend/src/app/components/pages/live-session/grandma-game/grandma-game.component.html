@@ -54,7 +54,9 @@
         [ghostShown]="view.shown"
         [paused]="paused && started"
         [stage]="workoutStage"
-        [minimal]="prefs.hud === 'minimal'"
+        [minimal]="prefs.hud === 'minimal' || focused"
+        [standard]="prefs.hud === 'standard' && !focused"
+        [focus]="focused"
       />
       @let junction = markers.junction();
       <app-junction-card
@@ -87,6 +89,7 @@
         [frameRate]="prefs.frameRate"
         [ambiance]="prefs.ambiance"
         [hud]="prefs.hud"
+        [focus]="prefs.focus"
         [shortcuts]="active && started"
         [showScene]="view.shown"
         (toggleSound)="settings.toggleSound()"
@@ -94,6 +97,7 @@
         (frameRateChange)="settings.setFrameRate($event)"
         (ambianceChange)="settings.setAmbiance($event)"
         (hudChange)="settings.setHud($event)"
+        (focusChange)="settings.setFocus($event)"
         (photo)="takePhoto()"
       >
         <ng-content select="[gameActions]" />

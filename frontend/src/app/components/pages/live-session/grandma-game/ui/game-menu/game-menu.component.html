@@ -156,6 +156,20 @@
         }
       </select>
     </label>
+    <label class="setting">
+      <span class="setting-label">
+        <svg appIcon="bolt" width="14" height="14" aria-hidden="true"></svg>
+        {{ 'GRANDMA_GAME.FOCUS_LABEL' | translate }}
+      </span>
+      <select (change)="onFocus($event)">
+        <option value="focus" [selected]="focus">
+          {{ 'GRANDMA_GAME.FOCUS_ON' | translate }}
+        </option>
+        <option value="keep" [selected]="!focus">
+          {{ 'GRANDMA_GAME.FOCUS_OFF' | translate }}
+        </option>
+      </select>
+    </label>
     <p class="setting-hint">{{ 'GRANDMA_GAME.SETTINGS_HINT' | translate }}</p>
   </div>
 }

@@ -220,6 +220,15 @@ describe('nextPose', () => {
     expect(nextPose('tuck', -0.005, 12, 0)).toBe('seated');
     expect(nextPose('seated', -0.05, 8, 80)).toBe('seated');
   });
+
+  it('stands to sprint on any road, and sits again once the effort eases', () => {
+    expect(nextPose('seated', 0, 12, 110, 1.6)).toBe('standing');
+    expect(nextPose('tuck', -0.05, 14, 100, 1.6)).toBe('standing');
+    expect(nextPose('standing', 0, 12, 110, 1.4)).toBe('standing');
+    expect(nextPose('standing', 0, 12, 110, 1.1)).toBe('seated');
+    expect(nextPose('seated', 0, 12, 110, 1.4)).toBe('seated');
+    expect(nextPose('seated', 0, 0, 0, 2)).toBe('seated');
+  });
 });
 
 describe('gradeAt', () => {

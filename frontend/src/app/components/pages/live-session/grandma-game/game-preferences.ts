@@ -8,7 +8,7 @@ import {
 import type { FrameRatePreference, QualityLevel, QualityPreference } from './sketch/sketch-quality';
 import { readGameItem, writeGameItem } from './game-storage';
 
-export const HUD_MODES = ['full', 'minimal'] as const;
+export const HUD_MODES = ['full', 'standard', 'minimal'] as const;
 export type HudMode = (typeof HUD_MODES)[number];
 
 /** Game settings remembered between sessions (localStorage, failures ignored). */
@@ -21,8 +21,10 @@ export interface GamePreferences {
   frameRate: FrameRatePreference;
   /** Time of day and weather (auto: a different one ride after ride). */
   ambiance: AmbiancePreference;
-  /** Overlay: everything, or only the power panel and the toasts (the road to yourself). */
+  /** Overlay: everything, the essentials, or only the power panel and the toasts. */
   hud: HudMode;
+  /** During a hard block of a workout the overlay steps aside: the power panel alone, larger. */
+  focus: boolean;
   /** Rides started on this device: `auto` ambiance takes its turn from it. */
   rides: number;
   /** Set once a ride has been ridden: the game then starts without the picker. */
@@ -53,6 +55,7 @@ const DEFAULTS: GamePreferences = {
   frameRate: 'auto',
   ambiance: 'auto',
   hud: 'full',
+  focus: true,
   rides: 0,
   rodeBefore: false,
 };
@@ -71,6 +74,7 @@ export function loadPreferences(): GamePreferences {
     if (!['auto', 30, 60].includes(prefs.frameRate)) prefs.frameRate = DEFAULTS.frameRate;
     if (!AMBIANCE_PREFERENCES.includes(prefs.ambiance)) prefs.ambiance = DEFAULTS.ambiance;
     if (!HUD_MODES.includes(prefs.hud)) prefs.hud = DEFAULTS.hud;
+    if (typeof prefs.focus !== 'boolean') prefs.focus = DEFAULTS.focus;
     if (!Number.isInteger(prefs.rides) || prefs.rides < 0) prefs.rides = 0;
     const fresh =
       typeof prefs.autoLevelAt === 'number' && Date.now() - prefs.autoLevelAt < AUTO_LEVEL_TTL_MS;

@@ -10,6 +10,7 @@
  *   node scripts/sketch-bench/run.mjs --regions=polder,alpine --throttle=4 --frames=900
  *   node scripts/sketch-bench/run.mjs --shots=out --speed=40      # farther along the road
  *   node scripts/sketch-bench/run.mjs --ambiance=golden --season=autumn --rain --minutes=120
+ *   node scripts/sketch-bench/run.mjs --effort   # painted target, sprint, sweat, wind
  *   node scripts/sketch-bench/run.mjs --riders --out=riders.png  # every pose in every light
  *   node scripts/sketch-bench/run.mjs --art=house,oak --ambiance=dusk --season=autumn
  *
@@ -95,6 +96,7 @@ const base = {
   ambiance: String(args.ambiance ?? 'day'),
   season: args.season ? String(args.season) : undefined,
   rain: !!args.rain,
+  effort: !!args.effort,
   minutes: Number(args.minutes ?? 0),
   frames: FRAMES,
   warmup: 120,

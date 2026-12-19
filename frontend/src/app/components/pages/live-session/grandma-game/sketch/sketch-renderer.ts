@@ -72,6 +72,7 @@ import { landAt } from './sketch-land';
 import { LIGHTS, Light, Look, Roadside, WHITE_DASHES, lit } from './sketch-looks';
 import { Season, seasonColour } from './sketch-seasons';
 import { drawAmbient } from './sketch-particles';
+import { bladeLean, drawBreath, drawRoadPaint, drawSweat, windNow } from './sketch-effort';
 import { Camera, Slice, focalPx, leanAt, placeOnRoad, projectRoad } from './sketch-projection';
 import { RaisedLand, landGrown } from './sketch-raised';
 import { RiderStamps } from './sketch-riders';
@@ -188,6 +189,11 @@ const SEA_SQUASH = 0.45;
 /** The panorama's height, a share of the screen's (as in sketch-backcloth). */
 const PANORAMA_DEEP = 0.2;
 const SEA_REFLECTION = 0.45;
+/** The next block's target is painted this far past the banner, metres. */
+const PAINT_PAST_BANNER_M = 6;
+/** Sweat shows from this effort up (power over target, or over threshold). */
+const SWEAT_FROM = 1.05;
+
 /** Shafts of light from a low sun. */
 const SUN_RAYS = 5;
 /** What the wheels throw up: dust off a track, grit off the cobbles, snow, spray off a wet road. */
@@ -789,6 +795,9 @@ export class SketchRenderer {
     let prevKind: Roadside | null = null;
     let si = firstAfter(items, endD) - 1;
     const vergeFrom = Math.min(endD, camD + Math.max(GRASS_GONE_M, FENCE_GONE_M));
+    // The verge grass bends with the wind and stirs in the breeze.
+    const wind = windNow(f.events, f.time);
+    const lean = (side: number, k: number) => bladeLean(wind, side, f.time, k, f.calm);
     for (
       let d = Math.floor(vergeFrom / VERGE_STEP_M) * VERGE_STEP_M;
       d > camD + 1;
@@ -808,8 +817,8 @@ export class SketchRenderer {
           ? terrainAt(f.course, d) < Terrain.Snow
           : terrainAt(f.course, d) < Terrain.Rock && !there.airless;
       if (shown && grassy && !mouth(verge) && !mouth(-verge)) {
-        drawGrass(ctx, p, d, there);
-        if (detail.rich) drawGrass(ctx, p, d, there, true);
+        drawGrass(ctx, p, d, there, false, lean);
+        if (detail.rich) drawGrass(ctx, p, d, there, true, lean);
       }
       const kind = there.roadside ?? (there.fence ? 'fence' : null);
       // Far away a wall or a barrier skips every other post: the stretch spans two steps.
@@ -832,6 +841,28 @@ export class SketchRenderer {
     }
     for (; si >= 0 && items[si].d > camD + 1; si--) this.drawItem(f, items[si], cam, slices);
     ctx.globalAlpha = 1;
+  }
+
+  /** The paint of the words on the road, in the light of the hour. */
+  private paintColour(): string {
+    return this.markingPaint('#f4f1e8');
+  }
+
+  /**
+   * Breath in the cold, sweat on a hard effort in the summer heat, by the rider standing at
+   * (x, y). Not on the plainest picture: the few specks are trimmings.
+   */
+  private drawEffort(f: SketchFrame, d: number, x: number, y: number, s: number): void {
+    if (!this.detail.extras || f.calm) return;
+    const look = lookAt(f.course, d);
+    const cold =
+      look.surface === 'snow' ||
+      (look.particles?.snow ?? 0) > 0 ||
+      terrainAt(f.course, d) >= Terrain.Snow;
+    const hard = Math.max(f.effort, f.intensity);
+    if (cold) drawBreath(this.ctx, x, y, s, f.time, hard, -1);
+    else if (this.season === 'summer' && !look.airless && hard > SWEAT_FROM)
+      drawSweat(this.ctx, x, y, s, f.time, (hard - SWEAT_FROM) / 0.3);
   }
 
   /** A road marking's colour in the light of the hour. */
@@ -1170,6 +1201,7 @@ export class SketchRenderer {
         if (kick) drawKick(ctx, x, p.y, p.s, f.time + (grandma ? 3.7 : 0), f.speed, kick, alpha);
       }
       if (grandma) drawGrandmaMarks(ctx, f, x, p.y, p.s);
+      if (look === 'me' && !f.paused && f.speed > 1) this.drawEffort(f, d, x, p.y, p.s);
       ctx.globalAlpha = 1;
     };
     const sprite = (a: Actor) => () => {
@@ -1198,6 +1230,19 @@ export class SketchRenderer {
       queue.push({ ahead: banner.ahead, draw: () => arch(place(banner.ahead), banner.label) });
     queue.sort((a, b) => b.ahead - a.ahead);
     ctx.globalAlpha = 1;
+    // The next block's target painted on the road past the banner: flat on the tarmac, under
+    // everything that stands on it.
+    if (banner?.paint) {
+      const ahead = banner.ahead + PAINT_PAST_BANNER_M;
+      if (ahead > nearest + 1) {
+        const d = f.riderD + ahead;
+        const p = place(ahead);
+        const paint = () =>
+          drawRoadPaint(ctx, p.x, p.y, p.s, banner.paint!, this.paintColour(), ROAD_HALF_M);
+        if (ahead < CREST_FREE_M) paint();
+        else this.behindCrest(p.y, clipFor(slices, d), paint);
+      }
+    }
     for (const item of queue) {
       if (item.ahead <= nearest) continue;
       // Whoever is ahead, over a crest, shows what the crest leaves of them.

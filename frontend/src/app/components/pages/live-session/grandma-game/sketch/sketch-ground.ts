@@ -394,7 +394,15 @@ export interface RoadPoint {
  * Grass ticks on one verge at road distance `d`: one side then the other along the road.
  * `other`: the tuft of the opposite verge there (the full landscape has both).
  */
-export function drawGrass(ctx: Ctx, p: RoadPoint, d: number, look: Look, other = false): void {
+export function drawGrass(
+  ctx: Ctx,
+  p: RoadPoint,
+  d: number,
+  look: Look,
+  other = false,
+  /** The wind's bend of the blades, a share of their height (see `bladeLean`), by verge. */
+  wind?: (side: number, k: number) => number,
+): void {
   const tufts = look.tufts ?? 'grass';
   if (tufts === 'none') return;
   const alpha = 0.7 * fadeOut(p.z, GRASS_GONE_M - 70, GRASS_GONE_M);
@@ -423,15 +431,23 @@ export function drawGrass(ctx: Ctx, p: RoadPoint, d: number, look: Look, other =
   }
   // Tall grass stands twice as high and leans more.
   const h = tufts === 'tall' ? 2.2 : 1;
+  // The wind bends every tip of the tuft the same way, by a share of its height.
+  const bend = wind ? wind(side, k) * p.s : 0;
+  const tall = 0.2 + r * 0.15;
   ctx.moveTo(gx, p.y);
-  ctx.lineTo(gx + side * (0.03 + r * 0.08) * h * p.s, p.y - (0.2 + r * 0.15) * h * p.s);
+  ctx.lineTo(gx + side * (0.03 + r * 0.08) * h * p.s + bend * tall * h, p.y - tall * h * p.s);
   ctx.moveTo(gx + 0.12 * p.s, p.y);
-  ctx.lineTo(gx + 0.16 * h * p.s, p.y - 0.18 * h * p.s);
+  ctx.lineTo(gx + 0.16 * h * p.s + bend * 0.18 * h, p.y - 0.18 * h * p.s);
   ctx.moveTo(gx - 0.1 * p.s, p.y);
-  ctx.lineTo(gx - 0.16 * h * p.s, p.y - (0.12 + r * 0.1) * h * p.s);
+  ctx.lineTo(gx - 0.16 * h * p.s + bend * 0.15 * h, p.y - (0.12 + r * 0.1) * h * p.s);
   if (h > 1) {
     ctx.moveTo(gx + 0.02 * p.s, p.y);
-    ctx.quadraticCurveTo(gx - 0.05 * p.s, p.y - 0.4 * p.s, gx - 0.2 * p.s, p.y - 0.62 * p.s);
+    ctx.quadraticCurveTo(
+      gx - 0.05 * p.s + bend * 0.2,
+      p.y - 0.4 * p.s,
+      gx - 0.2 * p.s + bend * 0.62,
+      p.y - 0.62 * p.s,
+    );
   }
   ctx.stroke();
 }

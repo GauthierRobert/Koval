@@ -92,6 +92,29 @@ describe('GameSession', () => {
     expect(attacks).toBe(0);
   });
 
+  it('never attacks during a structured workout, and calls off a chase when one starts', () => {
+    const quiet = new GameSession(flat, 70, undefined, 5);
+    let started = 0;
+    for (let t = 0; t < 1500; t += 0.25)
+      started += quiet.step(0.25, { powerW: 220, targetW: 220, paused: false, attacks: false }).play
+        .attackStarted
+        ? 1
+        : 0;
+    expect(started).toBe(0);
+
+    const session = new GameSession(flat, 70, undefined, 5);
+    let t = 0;
+    while (t < 1500 && session.snapshot().attack.phase === 'idle') {
+      session.step(0.25, { powerW: 180, targetW: 0, paused: false });
+      t += 0.25;
+    }
+    expect(session.snapshot().attack.phase).not.toBe('idle');
+    session.step(0.25, { powerW: 220, targetW: 220, paused: false, attacks: false });
+    expect(session.snapshot().attack.phase).toBe('idle');
+    // A chase called off is not counted as one of her attacks.
+    expect(session.recap().attacks).toBe(0);
+  });
+
   it('rides as far at 4 frames a second as at 60 (physics is substepped)', () => {
     // Same event seed for both rides (the director mixes the clock into it).
     vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);

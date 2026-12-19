@@ -107,6 +107,11 @@ export class GameSettings {
     this.save();
   }
 
+  setFocus(on: boolean): void {
+    this.prefs.focus = on;
+    this.save();
+  }
+
   setFrameRate(rate: FrameRatePreference): void {
     this.prefs.frameRate = rate;
     this.save();
