@@ -77,7 +77,7 @@ export interface GlDetail {
 }
 
 /** Ink strength, wobble (CSS px), wash pooling, hatching. */
-const STYLE = [1, 1.25, 1, 0.75];
+const STYLE = [1.1, 1.4, 1.3, 0.95];
 const NEAR = 0.3;
 const FAR = 4000;
 const PARAMS_W = 4;
@@ -429,11 +429,51 @@ export class GlSketchRenderer {
     const gl = this.gl;
     this.scenerySheet = await bakeScenery();
     this.riderSheet = bakeRiders(shadowFor(LIGHTS[ambiance]));
-    const upload = (sheet: Sheet) => {
+    // The drawings: one texture array, a layer per page of their sheet.
+    const uploadPages = (sheet: Sheet) => {
+      const [first] = sheet.pages;
+      const t = gl.createTexture()!;
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage3D(
+        gl.TEXTURE_2D_ARRAY,
+        0,
+        gl.RGBA8,
+        first.width,
+        first.height,
+        sheet.pages.length,
+        0,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        null,
+      );
+      sheet.pages.forEach((page, layer) =>
+        gl.texSubImage3D(
+          gl.TEXTURE_2D_ARRAY,
+          0,
+          0,
+          0,
+          layer,
+          page.width,
+          page.height,
+          1,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          page,
+        ),
+      );
+      gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return t;
+    };
+    const upload = (canvas: HTMLCanvasElement) => {
       const t = gl.createTexture()!;
       gl.bindTexture(gl.TEXTURE_2D, t);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, sheet.canvas);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -441,11 +481,11 @@ export class GlSketchRenderer {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       return t;
     };
-    this.sceneryTex = upload(this.scenerySheet);
-    this.riderTex = upload(this.riderSheet);
+    this.sceneryTex = uploadPages(this.scenerySheet);
+    this.riderTex = uploadPages(this.riderSheet);
     const tufts = bakeTufts();
     this.tuftCells = tufts;
-    this.tuftTex = upload({ canvas: tufts.canvas, cells: new Map() });
+    this.tuftTex = upload(tufts.canvas);
   }
 
   setLight(light: Light, key: string): void {
@@ -640,13 +680,13 @@ export class GlSketchRenderer {
     const cardPass = (p: Program) => {
       cardUniforms(p);
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, this.sceneryTex);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.sceneryTex);
       if (c1 > c0) {
         gl.bindVertexArray(this.cardVao);
         this.pointCards(this.cardVbo, c0);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, c1 - c0);
       }
-      gl.bindTexture(gl.TEXTURE_2D, this.riderTex);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.riderTex);
       gl.bindVertexArray(this.riderVao);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, riders);
     };
@@ -793,6 +833,7 @@ export class GlSketchRenderer {
       this.detail.rich,
       this.places,
       scenery,
+      (this.sunDir?.[0] ?? 0) > 0.15,
     );
     gl.bindBuffer(gl.ARRAY_BUFFER, this.cardVbo);
     gl.bufferData(

@@ -175,7 +175,6 @@ export function bakePanorama(
   ctx.restore();
 
   // The skyline, standing on the near crest.
-  const sheet = scenery.canvas;
   const horizon = layerPx * 2;
   for (const p of plantings(look)) {
     spots(p.count, p.seed).forEach((u, i) => {
@@ -184,6 +183,7 @@ export function bakePanorama(
         const kind = p.kinds[(i + g) % p.kinds.length];
         const cell = scenery.cells.get(kind);
         if (!cell) continue;
+        const sheet = scenery.pages[cell.page];
         const a = at * Math.PI * 2;
         const crest = horizon - nearTop(a, st) * panPx + 0.02 * panPx;
         const tall = p.size * panPx * (0.75 + 0.5 * spots(1, p.seed * 3 + i + g * 11)[0]);

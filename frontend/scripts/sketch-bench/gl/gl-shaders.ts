@@ -512,7 +512,11 @@ void main() {
   float z = vView.z;
   // Nothing built stands between the lens and the riders; wires only from a little way off.
   // Hedges stop eight metres off (a slab of leaves would fill the screen's edge).
-  if (z < 4.0 || (abs(vId - 9006.0) < 0.5 && z < 40.0) || (vId < 9001.5 && z < 8.0)) discard;
+  // Thin things are not drawn right at the lens, where they would be bars across the screen:
+  // wires, hedges, lamp posts, bunting.
+  if (z < 4.0 || (abs(vId - 9006.0) < 0.5 && z < 40.0) || (vId < 9001.5 && z < 8.0)
+      || (vId > 9006.5 && vId < 9008.5 && z < 6.0) || (vId > 9029.5 && vId < 9031.5 && z < 7.0))
+    discard;
   vec3 col = pal(vColour);
   vec2 sh = shadeOf(vView);
   // A face turned to the light is lit, the other in a soft shade.
@@ -647,11 +651,12 @@ layout(location = 0) in vec2 aCorner; // 0..1, the card's corner
 layout(location = 1) in vec4 aPlace;  // d, road drift, road elevation, lateral
 layout(location = 2) in vec4 aRect;   // x0, y0, x1, y1 around the foot, metres (y up)
 layout(location = 3) in vec4 aUV;     // u0, v0 (top), u1, v1 (bottom)
-layout(location = 4) in vec4 aMisc;   // height over the road, id, lean, never fades (1)
+layout(location = 4) in vec4 aMisc;   // height over the road, id, lean, never fades (1) + 2 × page
 out vec2 vUV;
 out float vZ;
 out float vFade;
 flat out float vId;
+flat out float vPage;
 void main() {
   float ox = mix(aRect.x, aRect.z, aCorner.x);
   float oy = mix(aRect.y, aRect.w, aCorner.y);
@@ -665,12 +670,14 @@ void main() {
   vId = aMisc.y;
   // As it comes up to the lens, and as it grows past the screen's height, it dissolves.
   float tall = (aRect.w - aRect.y) * uFocal.y * 0.5 / max(view.z, 0.3);
-  vFade = aMisc.w > 0.5 ? 1.0 : smoothstep(2.0, 4.0, view.z) * (1.0 - smoothstep(1.6, 2.4, tall));
+  vPage = floor(aMisc.w * 0.5);
+  vFade = mod(aMisc.w, 2.0) > 0.5 ? 1.0 : smoothstep(2.0, 4.0, view.z) * (1.0 - smoothstep(1.6, 2.4, tall));
 }
 `;
 
 const CARD_COMMON = /* glsl */ `
-uniform sampler2D uTex;
+precision highp sampler2DArray;
+uniform sampler2DArray uTex;
 uniform vec3 uHaze;
 uniform float uDrawM;
 uniform vec3 uTint;
@@ -679,6 +686,8 @@ in vec2 vUV;
 in float vZ;
 in float vFade;
 flat in float vId;
+flat in float vPage;
+vec4 art() { return texture(uTex, vec3(vUV, vPage)); }
 vec3 lit(vec3 c) {
   // As sketch-looks lit(): half a multiply by the light, half a mix toward it.
   return clamp(c + (c * uTint - c) * uTintAmount + (uTint - c) * uTintAmount * 0.5, 0.0, 1.0);
@@ -699,7 +708,7 @@ layout(location = 0) out vec4 oAlbedo;
 layout(location = 1) out vec4 oAux;
 layout(location = 2) out vec4 oInk;
 void main() {
-  vec4 t = texture(uTex, vUV);
+  vec4 t = art();
   if (t.a < 0.5 || vFade < 0.999 || vZ > uDrawM) discard;
   vec3 col = mix(lit(t.rgb), uHaze, hazeAt(vZ));
   oAlbedo = vec4(col, 1.0);
@@ -718,7 +727,7 @@ precision highp float;
 ${CARD_COMMON}
 layout(location = 0) out vec4 oAlbedo;
 void main() {
-  vec4 t = texture(uTex, vUV);
+  vec4 t = art();
   bool fading = vFade < 0.999;
   if ((!fading && t.a >= 0.5) || t.a < 0.03 || vFade <= 0.01 || vZ > uDrawM) discard;
   vec3 col = mix(lit(t.rgb), uHaze, hazeAt(vZ));
@@ -1008,13 +1017,16 @@ void main() {
   vec2 wob = (wander.ba - 0.5) * 2.0 * uStyle.y;           // CSS px
   vec2 toUv = uDpr / uOutRes;
   vec2 uvL = vUv + wob * toUv;
-  vec2 uvC = vUv + wob * 0.45 * toUv;
+  // The wash, shifted a little off the line, read at the centre of a scene pixel: between two
+  // pixels the colour target would be blended, and the whole picture softened.
+  vec2 pxC = (vUv + wob * 0.45 * toUv) * uSceneRes;
+  vec2 uvC = (floor(pxC) + 0.5) / uSceneRes;
   vec2 tx = 1.0 / uSceneRes;
   float k = uSceneRes.x / uOutRes.x;
 
   // Line weight: heavier on what is near (decided by the depth under the pen).
   float zHere = invZ(texture(uAux, uvL));
-  float weight = mix(0.55, 1.05, smoothstep(0.001, 0.03, zHere));
+  float weight = mix(0.7, 1.4, smoothstep(0.001, 0.03, zHere));
   float r = max(0.8, weight * uDpr * k);
   vec2 dx = vec2(r, 0.0) * tx;
   vec2 dy = vec2(0.0, r) * tx;
@@ -1033,10 +1045,12 @@ void main() {
   if (id0 == 7.0 || id0 == 8.0) cEdge = 0.0;
   // The ground draws its own lines (road edges, shores, fields): its colour edges stay faint.
   if (id0 == 6.0) cEdge *= 0.3;
+  // Inside a drawing (a crown's leaf and light) the colour lines are a lighter touch.
+  else if (id0 >= 10.0 && id0 < 9000.0) cEdge *= 0.6;
 
   // Near lines are full ink, far ones fade into the air; the ranges keep a light line and
   // the clouds a lighter one.
-  float strength = mix(0.3, 1.0, smoothstep(0.0006, 0.012, nearest));
+  float strength = mix(0.4, 1.0, smoothstep(0.0006, 0.012, nearest));
   if ((id0 >= 1.0 && id0 <= 3.0) || id0 == 9.0) strength = 0.55;
   else if (id0 == 4.0 || (id0 == 0.0 && nb == 4.0)) strength = 0.22;
   else if (id0 == 0.0 && o.x > 0.0) strength = max(strength, 0.55);
@@ -1049,12 +1063,14 @@ void main() {
   vec2 wob2 = (wander.ab - 0.5) * 2.6 * uStyle.y + vec2(0.7, -0.5);
   float i2, z2, n2, near2;
   vec2 o2 = outline(vUv + wob2 * toUv, dx * 0.8, dy * 0.8, i2, z2, n2, near2);
-  line = max(line, max(o2.x, o2.y) * 0.42 * strength * step(4.5, max(id0, i2)));
+  line = max(line, max(o2.x, o2.y) * 0.6 * strength * step(4.5, max(id0, i2)));
 
   // The scene's own pencil marks (tufts, furrows, ripples, birds…), in the same hand.
   vec4 drawn = texture(uInkTex, uvL);
-  line = max(line, drawn.r * 0.9);
-  line *= (0.72 + 0.28 * paper.g) * uStyle.x;
+  line = max(line, drawn.r);
+  // Graphite on grain: the tooth of the paper breaks the line, finer than the wash's.
+  float tooth = texture(uPaper, css / 150.0 + vec2(0.41, 0.17)).g;
+  line = clamp(line * 1.2, 0.0, 1.0) * (0.6 + 0.4 * smoothstep(0.25, 0.7, tooth)) * (0.8 + 0.2 * paper.g) * uStyle.x;
 
   // The wash, a little off the line, pooled darker where it meets another colour.
   vec4 base = texture(uAlbedo, uvC);
@@ -1063,6 +1079,9 @@ void main() {
   vec3 avg = (texture(uAlbedo, uvC + vec2(w.x, 0.0)).rgb + texture(uAlbedo, uvC - vec2(w.x, 0.0)).rgb
             + texture(uAlbedo, uvC + vec2(0.0, w.y)).rgb + texture(uAlbedo, uvC - vec2(0.0, w.y)).rgb) * 0.25;
   col *= 1.0 - clamp(length(avg - col) * 1.6, 0.0, 0.22) * uStyle.z;
+  // The wash laid by hand: a little more pigment here, a little less there.
+  float blot = texture(uPaper, css / 330.0 + vec2(0.7, 0.2)).r;
+  if (id0 >= 6.0) col *= 0.93 + 0.12 * blot;
   // Granulation: pigment settles in the paper's hollows, more in dark washes.
   col *= 1.0 - 0.09 * (1.0 - lum(col)) * (paper.g - 0.5) * 2.0;
 
@@ -1072,6 +1091,9 @@ void main() {
   float shadow = texture(uInkTex, uvC).b;
   col *= mix(vec3(1.0), vec3(0.72, 0.74, 0.86), shadow);
   tone = min(tone, 1.0 - 0.5 * shadow);
+  // Dark washes are shaded with the pencil too: a dark crown, a roof, deep water.
+  if (id0 >= 6.0 && id0 != 7.0 && id0 != 8.0)
+    tone = min(tone, 0.42 + 0.58 * smoothstep(0.14, 0.44, lum(base.rgb)));
   if (tone < 0.97 && uStyle.w > 0.0) {
     float ang = texture(uInkTex, uvC).g * 3.14159;
     vec2 hp = css + wob * 0.6;
@@ -1080,11 +1102,11 @@ void main() {
     float deep = 1.0 - smoothstep(0.3, 0.5, tone);
     float q2 = dot(hp, vec2(cos(ang + 1.45), sin(ang + 1.45))) / 5.5;
     float h2 = (1.0 - smoothstep(0.08, 0.24, abs(fract(q2) - 0.5))) * deep;
-    col = mix(col, col * 0.62, max(h, h2) * (1.0 - tone) * uStyle.w);
+    col = mix(col, col * 0.55, max(h, h2) * (1.0 - tone) * uStyle.w);
   }
 
   col = mix(col, uInk, clamp(line, 0.0, 1.0));
-  col *= mix(1.0, paper.r, 0.3);
+  col *= mix(1.0, paper.r, 0.38);
   oColor = vec4(col, 1.0);
 }
 `;

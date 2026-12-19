@@ -70,6 +70,7 @@ const SCREENS = {
   ultra: { width: 1440, height: 800, dpr: 2, quality: 'ultra' },
   flagship: { width: 844, height: 390, dpr: 3, quality: 'ultra' },
   review: { width: 960, height: 540, dpr: 1, quality: 'ultra' },
+  hd: { width: 1920, height: 1080, dpr: 1, quality: 'ultra' },
   landscape: { width: 844, height: 390, dpr: 3, quality: 'medium' },
   portrait: { width: 390, height: 760, dpr: 3, quality: 'medium' },
   low: { width: 1280, height: 720, dpr: 1, quality: 'low' },

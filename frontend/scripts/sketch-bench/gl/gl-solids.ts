@@ -150,6 +150,7 @@ export interface Paint {
 }
 
 const WIRE_ID = 9006;
+const BUNTING_ID = 9030;
 /** Shadows lie this far over the land (the ground mesh is its height sampled every few metres). */
 const SHADOW_LIFT_M = 0.12;
 
@@ -277,7 +278,8 @@ export class SolidBuilder {
    */
   private cast(corners: Corner[], p: Paint): void {
     const shadow = this.shadow;
-    if (!shadow || p.id === WIRE_ID) return;
+    // Wires and bunting are too thin to cast a shadow worth drawing: theirs read as tears.
+    if (!shadow || p.id === WIRE_ID || p.id === BUNTING_ID || p.id === BUNTING_ID + 1) return;
     const [lx, ly, lz] = this.sun;
     const out = corners.map((c): Corner => {
       const k = Math.max(0, c.up - (c.g ?? this.landPart)) / ly;

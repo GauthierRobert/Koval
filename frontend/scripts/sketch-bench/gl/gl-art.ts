@@ -12,19 +12,31 @@ import {
   ART_FILES,
   SpriteKind,
 } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-sprites';
+import { treeArt } from './gl-trees';
 import {
   CastShadow,
   paintRider,
 } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-rider-art';
 
 const INK = '#2a2622';
-/** Pixels per drawing unit on the sheet (100 units = the drawing's height). */
-const PX_PER_UNIT = 2.6;
-const SHEET_W = 4096;
+/** One page of the scenery sheet (a layer of a texture array). */
+const PAGE = 4096;
 const PAD = 4;
 
+/**
+ * Pixels per drawing unit (100 units = the drawing's height), by how big the drawing gets on
+ * screen: a cow or a stone never more than a third of the screen, a tree by the road up to
+ * its whole height, so trees are baked finest; mountains and far landmarks only stand far.
+ */
+function pxPerUnit(heightM: number): number {
+  if (heightM > 40) return 2.6;
+  return Math.max(2.2, Math.min(5, 1.2 + 0.32 * heightM));
+}
+
 export interface ArtCell {
-  /** Where it sits on the sheet, 0..1 (v from the top). */
+  /** The page of the sheet it is on. */
+  page: number;
+  /** Where it sits on its page, 0..1 (v from the top). */
   u0: number;
   v0: number;
   u1: number;
@@ -35,7 +47,8 @@ export interface ArtCell {
 }
 
 export interface Sheet {
-  canvas: HTMLCanvasElement;
+  /** The pages, all of one size: the layers of one texture array. */
+  pages: HTMLCanvasElement[];
   cells: Map<string, ArtCell>;
 }
 
@@ -60,7 +73,7 @@ function inherited(el: Element, attr: string): string | null {
  * The drawing as flat shapes: a filled shape loses the pen line it inherited from the root
  * (the style pass outlines it), a bare line keeps its ink, and nothing is hatched.
  */
-function flatten(source: string, color: string): string {
+function flatten(source: string, color: string, ppu: number): string {
   const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
   const root = doc.documentElement;
   root.setAttribute('color', color);
@@ -73,8 +86,8 @@ function flatten(source: string, color: string): string {
     if (!filled && el.tagName !== 'text') el.setAttribute('stroke', INK);
   }
   const [x, y, w, h] = viewBox(doc);
-  root.setAttribute('width', String(Math.ceil(w * PX_PER_UNIT)));
-  root.setAttribute('height', String(Math.ceil(h * PX_PER_UNIT)));
+  root.setAttribute('width', String(Math.ceil(w * ppu)));
+  root.setAttribute('height', String(Math.ceil(h * ppu)));
   root.setAttribute('viewBox', `${x} ${y} ${w} ${h}`);
   return new XMLSerializer().serializeToString(doc);
 }
@@ -86,68 +99,87 @@ async function decode(svg: string): Promise<HTMLImageElement> {
   return img;
 }
 
-/** Shelf packing, tallest first. */
+/** Shelf packing, tallest first, onto as many pages as it takes. */
 function pack(sizes: { key: string; w: number; h: number }[]): {
-  at: Map<string, { x: number; y: number }>;
-  height: number;
+  at: Map<string, { page: number; x: number; y: number }>;
+  pages: number;
 } {
   const order = [...sizes].sort((a, b) => b.h - a.h);
-  const at = new Map<string, { x: number; y: number }>();
+  const at = new Map<string, { page: number; x: number; y: number }>();
+  let page = 0;
   let x = PAD;
   let y = PAD;
   let shelf = 0;
   for (const s of order) {
-    if (x + s.w + PAD > SHEET_W) {
+    if (x + s.w + PAD > PAGE) {
       x = PAD;
       y += shelf + PAD;
       shelf = 0;
     }
-    at.set(s.key, { x, y });
+    if (y + s.h + PAD > PAGE) {
+      page++;
+      x = PAD;
+      y = PAD;
+      shelf = 0;
+    }
+    at.set(s.key, { page, x, y });
     x += s.w + PAD;
     shelf = Math.max(shelf, s.h);
   }
-  return { at, height: y + shelf + PAD };
+  return { at, pages: page + 1 };
 }
 
 /** Every scenery drawing, flat, on one sheet. */
 export async function bakeScenery(color = '#c0504d'): Promise<Sheet> {
   const kinds = Object.keys(ART_FILES) as SpriteKind[];
-  const parsed = kinds.map((kind) => {
-    const source = ART_FILES[kind];
+  // The hand-drawn files, then the trees drawn from seeds (gl-trees).
+  const sources = [
+    ...kinds.map((kind) => ({ kind: kind as string, source: ART_FILES[kind] })),
+    ...treeArt().map((t) => ({ kind: t.key, source: t.svg })),
+  ];
+  const parsed = sources.map(({ kind, source }) => {
     const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
     const heightM = Number(doc.documentElement.getAttribute('data-height-m') ?? 10);
     const box = viewBox(doc);
     return { kind, source, heightM, box };
   });
-  const images = await Promise.all(parsed.map((p) => decode(flatten(p.source, color))));
+  const images = await Promise.all(
+    parsed.map((p) => decode(flatten(p.source, color, pxPerUnit(p.heightM)))),
+  );
   const sizes = parsed.map((p, i) => ({ key: p.kind, w: images[i].width, h: images[i].height }));
-  const { at, height } = pack(sizes);
-  const canvas = document.createElement('canvas');
-  canvas.width = SHEET_W;
-  canvas.height = Math.min(SHEET_W, 2 ** Math.ceil(Math.log2(height)));
-  const ctx = canvas.getContext('2d')!;
+  const { at, pages: count } = pack(sizes);
+  console.log(`scenery sheet: ${count} pages of ${PAGE} px`);
+  const pages = Array.from({ length: count }, () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = PAGE;
+    canvas.height = PAGE;
+    return canvas;
+  });
   const cells = new Map<string, ArtCell>();
   parsed.forEach((p, i) => {
     const pos = at.get(p.kind)!;
     const img = images[i];
-    ctx.drawImage(img, pos.x, pos.y);
+    pages[pos.page].getContext('2d')!.drawImage(img, pos.x, pos.y);
     const [x, y, w, h] = p.box;
     cells.set(p.kind, {
-      u0: pos.x / canvas.width,
-      v0: pos.y / canvas.height,
-      u1: (pos.x + img.width) / canvas.width,
-      v1: (pos.y + img.height) / canvas.height,
+      page: pos.page,
+      u0: pos.x / PAGE,
+      v0: pos.y / PAGE,
+      u1: (pos.x + img.width) / PAGE,
+      v1: (pos.y + img.height) / PAGE,
       box: [x, y, x + w, y + h],
       heightM: p.heightM,
     });
   });
-  return { canvas, cells };
+  return { pages, cells };
 }
 
 /** What a baked rider covers, centimetres (as sketch-riders' BOX). */
 const RIDER_BOX: [number, number, number, number] = [-48, -186, 62, 14];
 export const RIDER_PHASES = 16;
-const RIDER_PX_PER_CM = 1.6;
+const RIDER_PX_PER_CM = 2.4;
+/** Pedal positions per row of the riders' sheet. */
+const RIDER_ROW = 8;
 
 /** Every pedal position of both riders, as the game draws them, `riderKey(grandma, phase)`. */
 export function bakeRiders(shadow: CastShadow): Sheet {
@@ -155,14 +187,15 @@ export function bakeRiders(shadow: CastShadow): Sheet {
   const cw = Math.ceil((r - l) * RIDER_PX_PER_CM) + PAD * 2;
   const ch = Math.ceil((b - t) * RIDER_PX_PER_CM) + PAD * 2;
   const canvas = document.createElement('canvas');
-  canvas.width = cw * RIDER_PHASES;
-  canvas.height = ch * 2;
+  const rows = RIDER_PHASES / RIDER_ROW;
+  canvas.width = cw * RIDER_ROW;
+  canvas.height = ch * 2 * rows;
   const ctx = canvas.getContext('2d')!;
   const cells = new Map<string, ArtCell>();
   for (const grandma of [false, true])
     for (let phase = 0; phase < RIDER_PHASES; phase++) {
-      const ox = phase * cw;
-      const oy = grandma ? ch : 0;
+      const ox = (phase % RIDER_ROW) * cw;
+      const oy = ((grandma ? rows : 0) + Math.floor(phase / RIDER_ROW)) * ch;
       ctx.save();
       ctx.beginPath();
       ctx.rect(ox, oy, cw, ch);
@@ -181,6 +214,7 @@ export function bakeRiders(shadow: CastShadow): Sheet {
       );
       ctx.restore();
       cells.set(riderKey(grandma, phase), {
+        page: 0,
         u0: (ox + PAD) / canvas.width,
         v0: (oy + PAD) / canvas.height,
         u1: (ox + cw - PAD) / canvas.width,
@@ -190,7 +224,7 @@ export function bakeRiders(shadow: CastShadow): Sheet {
         heightM: 1,
       });
     }
-  return { canvas, cells };
+  return { pages: [canvas], cells };
 }
 
 export function riderKey(grandma: boolean, phase: number): string {
@@ -262,6 +296,7 @@ export function bakeTufts(): {
     }
     ctx.stroke();
     const cell: ArtCell = {
+      page: 0,
       u0: (n * px) / canvas.width,
       v0: 0,
       u1: ((n + 1) * px) / canvas.width,

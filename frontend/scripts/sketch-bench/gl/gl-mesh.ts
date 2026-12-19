@@ -15,11 +15,14 @@ import {
   ROAD_HALF_M,
   elevationAt,
   lateralAt,
+  lookAt,
   terrainAt,
 } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-course';
+import type { Look } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-looks';
 import type { ArtCell } from './gl-art';
-import { NO_PLACES, Places, groundAt } from './gl-places';
-import { lookIndexAt } from './gl-solids';
+import { NO_PLACES, Places, groundAt, townStyle } from './gl-places';
+import { hash2, lookIndexAt } from './gl-solids';
+import { Climate, MIRRORED, treeFor } from './gl-trees';
 
 export { lookIndexAt };
 
@@ -138,6 +141,16 @@ export function groundRange(mesh: GroundMesh, from: number, to: number): [number
 /** Floats per card: place (4), rect (4), uv (4), misc (4). */
 export const CARD_FLOATS = 16;
 
+/** Which trees a country grows, from its way of building. */
+function climateOf(look: Look): Climate {
+  const style = townStyle(look);
+  return style === 'south' || style === 'adobe' || style === 'hut'
+    ? 'south'
+    : style === 'nordic' || style === 'chalet'
+      ? 'north'
+      : 'mid';
+}
+
 export interface Cards {
   data: Float32Array;
   /** Ride distance of each card, from the origin, in drawing order (sorted). */
@@ -156,13 +169,22 @@ export function buildScenery(
   rich: boolean,
   places: Places = NO_PLACES,
   scenery: Placed[] = course.scenery,
+  /** The sun is on the right: plants are turned to be lit from there. */
+  mirror = false,
 ): Cards {
   const items = scenery.filter((p) => cells.has(p.kind) && (rich || !p.rich));
   const data = new Float32Array(items.length * CARD_FLOATS);
   const ds = new Float32Array(items.length);
+  const has = (k: string) => cells.has(k);
   items.forEach((p, i) => {
-    const cell = cells.get(p.kind)!;
-    const mpu = (cell.heightM * p.size) / 100;
+    const key = treeFor(p.kind, p.d, p.lateral, has, climateOf(lookAt(course, p.d)));
+    const cell = cells.get(key)!;
+    // Plants vary a little in size, one from the next.
+    const grow = MIRRORED.has(p.kind)
+      ? 0.86 + 0.28 * hash2(Math.round(p.d * 3.1), Math.round(p.lateral * 5.3) + 77)
+      : 1;
+    const mpu = (cell.heightM * p.size * grow) / 100;
+    const flip = mirror && MIRRORED.has(p.kind);
     const o = i * CARD_FLOATS;
     const local = p.d - course.origin;
     ds[i] = local;
@@ -172,18 +194,19 @@ export function buildScenery(
         lateralAt(course, p.d) - driftOrigin,
         elevationAt(course, p.d),
         p.lateral,
-        cell.box[0] * mpu,
+        (flip ? -cell.box[2] : cell.box[0]) * mpu,
         -cell.box[3] * mpu,
-        cell.box[2] * mpu,
+        (flip ? -cell.box[0] : cell.box[2]) * mpu,
         -cell.box[1] * mpu,
-        cell.u0,
+        flip ? cell.u1 : cell.u0,
         cell.v0,
-        cell.u1,
+        flip ? cell.u0 : cell.u1,
         cell.v1,
         groundAt(course, places, p.d, p.lateral) + (p.lift ?? 0),
         10 + (i % 8000),
         0,
-        0,
+        // Never fades (1) + 2 × the sheet's page.
+        2 * cell.page,
       ],
       o,
     );
