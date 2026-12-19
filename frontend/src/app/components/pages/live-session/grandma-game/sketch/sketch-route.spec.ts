@@ -13,8 +13,8 @@ import {
   lookAt,
   onSideRoad,
 } from './sketch-course';
-import { LOOKS } from './sketch-looks';
-import { FOOT_M, blendLine, buildCourse } from './sketch-route';
+import { HANDOVER, LOOKS, blendLook } from './sketch-looks';
+import { FOOT_M, blendLine, blendSteps, buildCourse } from './sketch-route';
 import { ART_FILES } from './sketch-sprites';
 
 function courseOf(region: RegionId, seed = 1) {
@@ -194,5 +194,51 @@ describe('blendLine', () => {
     expect(blendLine(300, Infinity, 0)).toBe(300);
     expect(blendLine(300, Infinity, 0.5)).toBe(600);
     expect(blendLine(300, Infinity, 1)).toBe(Infinity);
+  });
+});
+
+describe('the road from one region to the next', () => {
+  const roads = WORLD_INDEX.world.roads
+    .map((r) => [WORLD_INDEX.node(r.from)!.region, WORLD_INDEX.node(r.to)!.region] as const)
+    .filter(([a, b]) => a !== b);
+  const channels = (c: string) => {
+    const n = Number.parseInt(c.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  const gap = (x: string, y: string) =>
+    Math.max(...channels(x).map((v, i) => Math.abs(v - channels(y)[i])));
+
+  it('changes colour in steps too small to see', () => {
+    for (const [a, b] of roads) {
+      const steps = blendSteps(LOOKS[a], LOOKS[b]);
+      const looks = Array.from({ length: steps + 2 }, (_, k) =>
+        blendLook(LOOKS[a], LOOKS[b], k / (steps + 1)),
+      );
+      for (let k = 1; k < looks.length; k++) {
+        // The one region pair far apart enough to hit the cap may take a slightly bigger step.
+        expect(gap(looks[k - 1].verge, looks[k].verge), `${a}>${b}`).toBeLessThanOrEqual(8);
+        expect(gap(looks[k - 1].open[0], looks[k].open[0]), `${a}>${b}`).toBeLessThanOrEqual(8);
+      }
+    }
+  });
+
+  it('hands over what cannot blend one thing at a time, far to near', () => {
+    const shares = Object.values(HANDOVER);
+    expect([...shares].sort()).toEqual(shares);
+    for (const [a, b] of roads) {
+      const steps = blendSteps(LOOKS[a], LOOKS[b]);
+      // The first step at or past each share: a different one for each.
+      const at = shares.map((s) => Math.ceil(s * (steps + 1)));
+      expect(new Set(at).size, `${a}>${b}`).toBe(shares.length);
+    }
+    const a = LOOKS.polder;
+    const b = LOOKS.icefield;
+    const before = blendLook(a, b, HANDOVER.road - 0.01);
+    const after = blendLook(a, b, HANDOVER.road + 0.01);
+    expect(before.surface).toBe(a.surface);
+    expect(after.surface).toBe(b.surface);
+    expect(blendLook(a, b, HANDOVER.birds + 0.01).birds).toBe(b.birds);
+    expect(blendLook(a, b, HANDOVER.land - 0.01).land).toBe(a);
+    expect(blendLook(a, b, HANDOVER.land + 0.01).land).toBe(b);
   });
 });

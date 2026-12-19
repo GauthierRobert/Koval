@@ -781,15 +781,38 @@ export function mixColor(a: string, b: string, t: number): string {
 }
 
 /**
- * The country between two looks, `t` of the way from `a` to `b`: every colour blends, and
- * what cannot blend (is there water, which skyline) is the one of the nearer country. The
- * road from one region to the next is coloured with a few of these, so a country never
- * starts at a line.
+ * Where what cannot blend passes from one country to the next, as a share of the way between
+ * them (see `blendLook`). All taken at the middle, a road changed its surface, its paint, its
+ * fence, its canal, its crops and its birds on one line, seen coming from a kilometre away.
+ * Spread out, the new country shows from far to near, as it does to a traveller: birds in
+ * the sky first, then the crops, the hedges and the water out in the fields, the sky and the
+ * hills halfway, the roadside, and last the road under the wheels. The shares are a tenth
+ * apart, more than a colour step (`sketch-route`), so each change has a stretch of its own.
+ */
+export const HANDOVER = {
+  birds: 0.2,
+  fields: 0.3,
+  hedges: 0.4,
+  land: 0.5,
+  roadside: 0.6,
+  road: 0.7,
+} as const;
+
+/**
+ * The country between two looks, `t` of the way from `a` to `b`: every colour and amount
+ * blends, and what cannot blend (is there water, which surface, which skyline) is taken
+ * from `b` once `t` passes its share in `HANDOVER`. The road from one region to the next is
+ * coloured with a string of these, so a country never starts at a line.
  */
 export function blendLook(a: Look, b: Look, t: number): Look {
   if (t <= 0) return a;
   if (t >= 1) return b;
-  const near = t < 0.5 ? a : b;
+  const by = (share: number) => (t < share ? a : b);
+  const near = by(HANDOVER.land);
+  const fields = by(HANDOVER.fields);
+  const hedges = by(HANDOVER.hedges);
+  const roadside = by(HANDOVER.roadside);
+  const road = by(HANDOVER.road);
   const m = (x: string, y: string) => mixColor(x, y, t);
   const list = (x: string[], y: string[]) =>
     Array.from({ length: Math.max(x.length, y.length) }, (_, i) =>
@@ -802,12 +825,12 @@ export function blendLook(a: Look, b: Look, t: number): Look {
           from: a.water.from + (b.water.from - a.water.from) * t,
           to:
             a.water.to === null || b.water.to === null
-              ? near.water!.to
+              ? hedges.water!.to
               : a.water.to + (b.water.to - a.water.to) * t,
           color: m(a.water.color, b.water.color),
           shore: m(a.water.shore, b.water.shore),
         }
-      : near.water;
+      : hedges.water;
   const skyOf = (l: Look) => l.sky ?? { colors: b.sky?.colors ?? a.sky!.colors, amount: 0 };
   const sky =
     a.sky || b.sky
@@ -849,9 +872,19 @@ export function blendLook(a: Look, b: Look, t: number): Look {
     water,
     rows:
       a.rows && b.rows
-        ? { share: num(a.rows.share, b.rows.share), colors: near.rows!.colors }
-        : near.rows,
-    hedge: a.hedge && b.hedge ? m(a.hedge, b.hedge) : near.hedge,
+        ? { share: num(a.rows.share, b.rows.share), colors: fields.rows!.colors }
+        : fields.rows,
+    blooms: fields.blooms,
+    hedge: a.hedge && b.hedge ? m(a.hedge, b.hedge) : hedges.hedge,
+    ditches: hedges.ditches,
+    furrows: hedges.furrows,
+    poles: hedges.poles,
+    fence: roadside.fence,
+    roadside: roadside.roadside,
+    tufts: roadside.tufts,
+    surface: road.surface,
+    markings: road.markings,
+    birds: by(HANDOVER.birds).birds,
     rolling: num(a.rolling, b.rolling),
     sky,
     sunVeil: num(a.sunVeil, b.sunVeil),
