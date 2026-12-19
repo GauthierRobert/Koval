@@ -112,6 +112,7 @@ import { Art, paintArt, parseArt } from './sketch-art';
 import { Atlas, Slot } from './sketch-atlas';
 import { Ctx, INK, Pen } from './sketch-ink';
 import type { Light } from './sketch-looks';
+import { Season, bakeColour } from './sketch-seasons';
 
 /** Every drawing of the sketch, by name: one SVG file each (see art/README.md). */
 export const ART_FILES = {
@@ -323,6 +324,10 @@ export class SpriteCache {
    */
   private before: { res: string; shift: number } | null = null;
 
+  /** Names the light and the season the drawings are baked in (part of their names). */
+  private tag = '';
+  private season: Season = 'summer';
+
   constructor(
     private readonly atlas: Atlas,
     private dpr: number,
@@ -335,7 +340,7 @@ export class SpriteCache {
    * on the sheet stand in meanwhile. True when it changed.
    */
   setResolution(dpr: number): boolean {
-    const res = resolutionTag(dpr);
+    const res = resolutionTag(dpr) + this.tag;
     if (res === this.res) return false;
     this.before = { res: this.res, shift: Math.round(Math.log(dpr / this.dpr) / Math.log(STEP)) };
     this.dpr = dpr;
@@ -345,9 +350,20 @@ export class SpriteCache {
     return true;
   }
 
-  /** The light drawings are baked in (the renderer wipes the sheet when it changes). */
-  setLight(light: Light): void {
+  /**
+   * The light (and the season) drawings are baked in, named by `tag`. A new tag is taken as
+   * a new sharpness of the same size: drawings are inked in it as they are asked for, those
+   * of the light before standing in meanwhile (the renderer wipes the sheet instead when the
+   * light changes all at once).
+   */
+  setLight(light: Light, tag = '', season: Season = 'summer'): void {
     this.light = light;
+    this.season = season;
+    const suffix = tag ? `~${tag}` : '';
+    if (suffix === this.tag) return;
+    this.tag = suffix;
+    this.before = { res: this.res, shift: 0 };
+    this.res = resolutionTag(this.dpr) + suffix;
   }
 
   /** Call once per frame: the drawings asked for during the last one are inked. */
@@ -523,7 +539,7 @@ export class SpriteCache {
       const lwPx = Math.min(3, Math.max(0.8, px / MEAN_SHRINK / 42)) * MEAN_SHRINK;
       const pen = new Pen(ctx, KIND_INDEX[kind] * 7919 + variant * 104729 + 17);
       ctx.save();
-      paintArt(pen, art, lwPx / (px / 100), color);
+      paintArt(pen, art, lwPx / (px / 100), color, bakeColour(kind, this.light, this.season));
       ctx.restore();
       tintBaked(ctx, this.light, kind, [l, t, r - l, b - t]);
     });

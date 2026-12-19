@@ -173,7 +173,7 @@ export function drawWeather(
   for (const e of view.events) {
     if (!SKY.has(e.kind)) continue;
     const alpha = presence(e.progress);
-    if (e.kind === 'rain') rain(ctx, W, H, calm ? 0 : view.time, alpha);
+    if (e.kind === 'rain') rain(ctx, W, H, horizon, calm ? 0 : view.time, alpha);
     else if (e.kind === 'tailwind' || e.kind === 'headwind') {
       if (!calm) wind(ctx, W, H, horizon, view.time, alpha, e.kind === 'tailwind' ? 1 : -1);
     } else if (e.kind === 'geese') flock(ctx, W, horizon, e.progress, alpha);
@@ -181,11 +181,16 @@ export function drawWeather(
   }
 }
 
-function rain(ctx: Ctx, W: number, H: number, time: number, alpha: number): void {
+/**
+ * A shower: grey over the sky and streaks of rain. The land is not veiled: it is painted
+ * wet instead (darker road and fields, the riders mirrored in the road: see the renderer's
+ * `wetness`), which costs no layer over the whole picture.
+ */
+function rain(ctx: Ctx, W: number, H: number, horizon: number, time: number, alpha: number): void {
   ctx.save();
-  ctx.globalAlpha = alpha * 0.16;
+  ctx.globalAlpha = alpha * 0.2;
   ctx.fillStyle = '#5f6f85';
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillRect(0, 0, W, Math.max(0, Math.min(H, horizon + 2)));
   ctx.globalAlpha = alpha * 0.55;
   ctx.strokeStyle = '#5f7088';
   ctx.lineWidth = 1.1;

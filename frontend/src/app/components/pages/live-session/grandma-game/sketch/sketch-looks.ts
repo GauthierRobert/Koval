@@ -692,6 +692,8 @@ export interface Light {
   cloudTint: string;
   /** The hour's colour laid over the whole picture like tinted paper (multiplied); none by day. */
   paper?: string;
+  /** The lamps are lit: windows glow warm in the houses (see `sketch-seasons`' `bakeColour`). */
+  lamps?: boolean;
 }
 
 export const LIGHTS: Record<Ambiance, Light> = {
@@ -748,6 +750,7 @@ export const LIGHTS: Record<Ambiance, Light> = {
     tintAmount: 0.26,
     cloudTint: '#f2c1b4',
     paper: 'rgba(214,150,190,0.3)',
+    lamps: true,
   },
 };
 

@@ -61,20 +61,38 @@ export function parseArt(svg: string): Art {
  * Inks a drawing in a context already scaled to its units. `lw` is the width of a normal
  * line in units; `color` replaces `currentColor`.
  */
-export function paintArt(pen: Pen, art: Art, lw: number, color: string): void {
+/**
+ * `recolor`, when given, changes the drawing's own colours as it is painted (the season's
+ * leaves, lit windows: see `sketch-seasons`).
+ */
+export function paintArt(
+  pen: Pen,
+  art: Art,
+  lw: number,
+  color: string,
+  recolor?: ((color: string) => string) | null,
+): void {
   const part = { n: 0 };
-  for (const node of art.nodes) paintNode(pen, node, lw, color, part);
+  for (const node of art.nodes) paintNode(pen, node, lw, color, part, recolor ?? undefined);
 }
 
 /** Hatch lines sit on a grid of this many units per unit of `data-hatch-gap`. */
 const HATCH_GRID = 1.1;
 
-function paintNode(pen: Pen, node: ArtNode, lw: number, color: string, part: { n: number }): void {
+function paintNode(
+  pen: Pen,
+  node: ArtNode,
+  lw: number,
+  color: string,
+  part: { n: number },
+  recolor?: (color: string) => string,
+): void {
   const a = node.attrs;
   // Each part is traced on its own: see `Pen.restart`.
   pen.restart(part.n++);
   const ctx = pen.ctx;
-  const paint = (value: string | undefined) => (value === 'currentColor' ? color : value);
+  const paint = (value: string | undefined) =>
+    value === 'currentColor' ? color : value && recolor ? recolor(value) : value;
   const weight = lw * (num(a['stroke-width'], NORMAL_STROKE) / NORMAL_STROKE);
   const style: StrokeStyle = { width: weight };
   if (a['stroke'] && a['stroke'] !== 'none') style.color = paint(a['stroke']);
@@ -92,7 +110,7 @@ function paintNode(pen: Pen, node: ArtNode, lw: number, color: string, part: { n
 
   if (node.tag === 'g') {
     if (a['data-role'] === 'blob') blob(pen, node, weight, lw, fill ?? PAPER, washed, style.color);
-    else for (const child of node.children) paintNode(pen, child, lw, color, part);
+    else for (const child of node.children) paintNode(pen, child, lw, color, part, recolor);
     return;
   }
   if (a['data-role'] === 'shadow') return shadow(pen, num(a['cx'], 0), num(a['rx'], 10), lw);
@@ -108,7 +126,7 @@ function paintNode(pen: Pen, node: ArtNode, lw: number, color: string, part: { n
     colour(shape, bounds(pts));
     if (inked && smooth) pen.curve(pts, closed, style);
     else if (inked) pen.poly(pts, closed, style);
-    hatchInside(pen, a, lw, shape, bounds(pts));
+    hatchInside(pen, a, lw, shape, bounds(pts), paint);
   } else if (node.tag === 'ellipse' || node.tag === 'circle') {
     const cx = num(a['cx'], 0);
     const cy = num(a['cy'], 0);
@@ -127,7 +145,7 @@ function paintNode(pen: Pen, node: ArtNode, lw: number, color: string, part: { n
       pen.ellipse(0, 0, rx, ry, style);
       ctx.restore();
     } else if (inked) pen.ellipse(cx, cy, rx, ry, style);
-    hatchInside(pen, a, lw, path, box);
+    hatchInside(pen, a, lw, path, box, paint);
   } else if (node.tag === 'path') {
     // Curves are filled as they are; the ink line goes on a polyline or polygon beside them.
     if (fill && a['d']) fillPath(pen, new Path2D(a['d']), fill);
@@ -155,6 +173,7 @@ function hatchInside(
   lw: number,
   shape: Path2D,
   [left, top, right, bottom]: number[],
+  paint: (value: string | undefined) => string | undefined = (v) => v,
 ): void {
   if (!a['data-hatch-gap']) return;
   const from = num(a['data-hatch-from'], left);
@@ -169,7 +188,7 @@ function hatchInside(
     bottom - top,
     num(a['data-hatch-gap'], 4) * lw,
     num(a['data-hatch-angle'], 1.1),
-    { width: lw * num(a['data-hatch-weight'], 0.55), color: a['data-hatch-color'] },
+    { width: lw * num(a['data-hatch-weight'], 0.55), color: paint(a['data-hatch-color']) },
     band,
     num(a['data-hatch-gap'], 4) * HATCH_GRID,
   );

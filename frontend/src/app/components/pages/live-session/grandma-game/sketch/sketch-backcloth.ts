@@ -51,6 +51,11 @@ export interface BackclothSpec {
   height: number;
   dpr: number;
   light: Light;
+  /**
+   * Names the light (and the season): a new one is painted a step at a time and faded in
+   * like the next country's, while the one on screen stays (see `daylightAt`).
+   */
+  lightKey?: string;
   /** Where the sun is drawn, as a share of the width (the sky glows around it). */
   sunX: number;
   /** The country whose sky and hills show, and the one coming next on this road, if any. */
@@ -103,8 +108,9 @@ export class Backcloth {
     const { width: W, height: H, dpr } = spec;
     this.dpr = dpr;
     const fit = (this.fit = `${W}x${H}@${dpr}`);
-    const skyKey = skyKeyOf(spec.land);
-    const panKey = spec.land.key;
+    const lk = spec.lightKey ?? '';
+    const skyKey = skyKeyOf(spec.land, lk);
+    const panKey = `${lk}|${spec.land.key}`;
     if (!this.sky || !this.panorama) {
       this.sky = finish(this.start('sky', spec, spec.land));
       this.panorama = finish(this.start('panorama', spec, spec.land));
@@ -126,20 +132,21 @@ export class Backcloth {
     if (!panOk && !newPan) wanted.push(['panorama', spec.land]);
     if (!wanted.length && (newSky || newPan)) this.swap(newSky, newPan, now);
     const paperFit = fit;
-    if (spec.paper && this.paper?.fit !== paperFit) {
-      const made = this.ready.get(`paper||${paperFit}`);
+    const paperKey = paperKeyOf(spec.light);
+    if (spec.paper && (this.paper?.fit !== paperFit || this.paper.key !== paperKey)) {
+      const made = this.ready.get(`paper|${paperKey}|${paperFit}`);
       if (made) {
         release(this.paper);
         this.paper = made;
-        this.ready.delete(`paper||${paperFit}`);
+        this.ready.delete(`paper|${paperKey}|${paperFit}`);
       } else wanted.push(['paper', spec.land]);
     }
     // Nothing owed to this frame: the next country's, while there is time.
     const next = spec.next;
     if (next && !wanted.length) {
-      if (skyKeyOf(next) !== skyKey && !this.ready.has(`sky|${skyKeyOf(next)}|${fit}`))
+      if (skyKeyOf(next, lk) !== skyKey && !this.ready.has(`sky|${skyKeyOf(next, lk)}|${fit}`))
         wanted.push(['sky', next]);
-      if (!this.ready.has(`panorama|${next.key}|${fit}`)) wanted.push(['panorama', next]);
+      if (!this.ready.has(`panorama|${lk}|${next.key}|${fit}`)) wanted.push(['panorama', next]);
     }
     this.forget(spec, fit, paperFit);
     this.work(wanted, spec, now);
@@ -167,6 +174,44 @@ export class Backcloth {
     ctx.globalAlpha = old ? fade : 1;
     this.blitPanorama(this.panorama, drift, horizon);
     ctx.globalAlpha = 1;
+  }
+
+  /**
+   * The hills mirrored in a sea that runs to the horizon: upside down about `axis` (CSS
+   * px, where the water meets the land on the horizon), squashed to `squash` of their
+   * height, `alpha` of them showing, only inside `water` (a polygon, CSS px: x, y pairs).
+   * A copy of the panorama already painted: no painting of its own.
+   */
+  drawReflection(
+    drift: number,
+    horizon: number,
+    axis: number,
+    water: readonly number[],
+    squash: number,
+    alpha: number,
+  ): void {
+    const { ctx, dpr } = this;
+    const cloth = this.panorama;
+    if (!cloth || water.length < 6 || alpha <= 0) return;
+    const pan = cloth.surface;
+    const tw = Math.round(PANORAMA_W * dpr);
+    const th = Math.round(cloth.h * dpr);
+    const foot = Math.round(horizon * dpr);
+    const a = axis * dpr;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.beginPath();
+    ctx.moveTo(water[0] * dpr, water[1] * dpr);
+    for (let i = 2; i < water.length; i += 2) ctx.lineTo(water[i] * dpr, water[i + 1] * dpr);
+    ctx.closePath();
+    ctx.clip();
+    ctx.globalAlpha = alpha;
+    // Mirrored about the axis: a row above it is drawn below it, `squash` as far.
+    ctx.setTransform(1, 0, 0, -squash, 0, a * (1 + squash));
+    for (let x = (Math.round(drift * dpr) % tw) - tw; x < this.canvas.width; x += tw)
+      ctx.drawImage(pan, 0, 0, pan.width, pan.height, x, foot - th, tw, th);
+    ctx.restore();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   /**
@@ -214,14 +259,15 @@ export class Backcloth {
 
   /** Lets go of what was painted ahead for a country or a size that is no longer coming. */
   private forget(spec: BackclothSpec, fit: string, paperFit: string): void {
+    const lk = spec.lightKey ?? '';
     const keep = new Set([
-      `sky|${skyKeyOf(spec.land)}|${fit}`,
-      `panorama|${spec.land.key}|${fit}`,
-      `paper||${paperFit}`,
+      `sky|${skyKeyOf(spec.land, lk)}|${fit}`,
+      `panorama|${lk}|${spec.land.key}|${fit}`,
+      `paper|${paperKeyOf(spec.light)}|${paperFit}`,
     ]);
     if (spec.next) {
-      keep.add(`sky|${skyKeyOf(spec.next)}|${fit}`);
-      keep.add(`panorama|${spec.next.key}|${fit}`);
+      keep.add(`sky|${skyKeyOf(spec.next, lk)}|${fit}`);
+      keep.add(`panorama|${lk}|${spec.next.key}|${fit}`);
     }
     for (const [name, cloth] of this.ready) {
       if (keep.has(name)) continue;
@@ -265,9 +311,16 @@ export class Backcloth {
       steps: bake.steps,
       next: 0,
     });
-    if (kind === 'paper') return this.paperJob(made(paperSteps(W, H, light.paper), '', W, H));
+    const lk = spec.lightKey ?? '';
+    if (kind === 'paper')
+      return this.paperJob(made(paperSteps(W, H, light.paper), paperKeyOf(light), W, H));
     if (kind === 'panorama')
-      return made(panoramaSteps(H * PANORAMA_H, dpr, look), look.key, PANORAMA_W, H * PANORAMA_H);
+      return made(
+        panoramaSteps(H * PANORAMA_H, dpr, look),
+        `${lk}|${look.key}`,
+        PANORAMA_W,
+        H * PANORAMA_H,
+      );
     // The sky of the hour, washed toward the region's own sky where it has one.
     const own = look.sky;
     const sky = own
@@ -280,7 +333,7 @@ export class Backcloth {
     const sun = light.sun && { ...light.sun, x: spec.sunX };
     const above = H * SKY_ABOVE;
     const bake = skySteps(W, H * SKY_H, dpr, { ...light, sky, sun }, !!look.airless, above);
-    return made(bake, skyKeyOf(look), W, H * SKY_H + above);
+    return made(bake, skyKeyOf(look, lk), W, H * SKY_H + above);
   }
 
   /**
@@ -366,8 +419,13 @@ export class Backcloth {
   }
 }
 
-function skyKeyOf(look: Look): string {
-  return look.sky || look.airless ? look.key : '';
+function skyKeyOf(look: Look, lightKey = ''): string {
+  return `${lightKey}|${look.sky || look.airless ? look.key : ''}`;
+}
+
+/** The paper only changes with the hour's colour. */
+function paperKeyOf(light: Light): string {
+  return light.paper ?? '';
 }
 
 function nameOf(cloth: { kind: Kind; key: string; fit: string }): string {
