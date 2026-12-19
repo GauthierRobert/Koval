@@ -19,6 +19,8 @@
  *   node scripts/sketch-bench/run.mjs --compare --headed   # in a real window: the real GPU
  *   node scripts/sketch-bench/run.mjs --page=bench.html    # one file to open on a phone or laptop
  *   node scripts/sketch-bench/run.mjs --gl --shots=out --goto=city --lead=150  # a city, a bridge
+ *   node scripts/sketch-bench/run.mjs --gl --prepare   # loading: cold, then from the browser cache
+ *   node scripts/sketch-bench/run.mjs --gl --prepare --loading-shot=loading.png
  *
  * It bundles bench-entry.ts with esbuild, opens it in headless Chromium and rides real roads
  * of the world. Headless Chromium paints canvases on the CPU: "paint" times are a pessimistic
@@ -87,7 +89,19 @@ const bundle = await build({
   keepNames: true,
   logLevel: 'error',
 });
-const script = bundle.outputFiles[0].text;
+const workerBundle = await build({
+  entryPoints: [path.join(here, 'gl', 'gl-stage-worker.ts')],
+  bundle: true,
+  write: false,
+  format: 'iife',
+  loader: { '.svg': 'text' },
+  target: 'es2022',
+  logLevel: 'error',
+});
+// The stage worker's code, for the page to start it from (gl/gl-stage-worker.ts).
+const script =
+  `globalThis.__glStageWorker = ${JSON.stringify(workerBundle.outputFiles[0].text)};\n` +
+  bundle.outputFiles[0].text;
 
 if (args.page) {
   // A page to open on a real device: both renderers on its own GPU (see device-page.mjs).
@@ -109,8 +123,17 @@ const browser = await chromium.launch({
 const page = await browser.newPage();
 page.on('pageerror', (e) => console.error('page error:', e.message));
 if (process.env.GL_DEBUG) page.on('console', (m) => console.log('page:', m.text()));
-await page.setContent('<!doctype html><body style="margin:0"></body>');
-await page.addScriptTag({ content: script });
+// A real origin (served here, nothing listens on it), so the page has the browser's storage.
+const ORIGIN = 'http://localhost:4790/';
+await page.route(`${ORIGIN}**`, (r) =>
+  r.fulfill({ contentType: 'text/html', body: '<!doctype html><body style="margin:0"></body>' }),
+);
+/** A fresh page (a new JavaScript world; the browser's storage stays). */
+const openPage = async () => {
+  await page.goto(ORIGIN);
+  await page.addScriptTag({ content: script });
+};
+await openPage();
 const cdp = await page.context().newCDPSession(page);
 if (THROTTLE > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
 
@@ -127,6 +150,7 @@ const base = {
   count: false,
   goto: args.goto ? String(args.goto) : undefined,
   lead: args.lead ? Number(args.lead) : undefined,
+  prepare: !!args.prepare,
 };
 const run = (spec) => page.evaluate((s) => globalThis.sketchBench(s), { ...base, ...spec });
 const sceneScale = args.scene ? Number(args.scene) : undefined;
@@ -188,6 +212,47 @@ if (args.art) {
   console.log(`self time by function, ${SCREEN_NAMES[0]}, ${REGIONS.length} regions`);
   for (const [name, t] of [...self].sort((a, b) => b[1] - a[1]).slice(0, Number(args.top ?? 40)))
     console.log(`${((t / total) * 100).toFixed(1).padStart(5)} %  ${name}`);
+} else if (args.prepare && !args.shots) {
+  // Loading as a ride starts: the first time (nothing in the browser's cache), then again on
+  // a fresh page (the drawings read back from the cache); then the ride's frames.
+  const { writeFile } = await import('node:fs/promises');
+  const screen = SCREENS[SCREEN_NAMES[0]];
+  const show = (what, r) => {
+    const p = r.prepare;
+    const steps = Object.entries(p.steps)
+      .map(([k, v]) => `${k} ${Math.round(v)}`)
+      .join(', ');
+    const waited = Object.entries(r.waited ?? {})
+      .filter(([k]) => k.includes('waited'))
+      .map(([k, v]) => `${k} x${v.length} (max ${Math.round(Math.max(...v))} ms)`);
+    const s = stats(r.ms);
+    console.log(
+      `  ${what.padEnd(5)} ${String(Math.round(p.ms)).padStart(6)} ms  ${p.cached ? 'cache' : 'baked'}  [${steps}]` +
+        `${p.deferred ? `, ${p.deferred} horizons left` : ''}\n` +
+        `        ride: p50 ${f(s.p50)}  p99 ${f(s.p99)}  max ${f(s.max)} ms; waited: ${waited.join(', ') || 'never'}`,
+    );
+  };
+  console.log(
+    `prepare, ${SCREEN_NAMES[0]} ${screen.width}x${screen.height}, ${base.frames} frames at ${base.speed} m/s`,
+  );
+  for (const region of REGIONS) {
+    console.log(region);
+    await page.evaluate(() => globalThis.sketchClearCache());
+    await openPage();
+    const spec = { ...screen, region, raster: true };
+    const cold = runGl(spec);
+    if (args['loading-shot']) {
+      await page.waitForSelector('[role=status]:not(:empty)');
+      await page.waitForTimeout(400);
+      const out = path.resolve(String(args['loading-shot']));
+      await page.screenshot({ path: out });
+      console.log(`  loading screen in ${out}`);
+    }
+    show('cold', await cold);
+    await openPage();
+    show('warm', await runGl(spec));
+  }
+  void writeFile;
 } else if (args.shots) {
   // The picture after a few hundred metres, a PNG per region and screen: to compare by eye.
   const { mkdir, writeFile } = await import('node:fs/promises');

@@ -38,7 +38,9 @@ import { SketchRenderer } from '../../src/app/components/pages/live-session/gran
 import { buildCourse } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-route';
 import { SketchWorld } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-world';
 import { findPlaces, townStyle } from './gl/gl-places';
-import { GlSketchRenderer } from './gl/gl-renderer';
+import { BakeCache } from './gl/gl-cache';
+import { GlFrame, GlSketchRenderer, PrepareReport } from './gl/gl-renderer';
+import { showLoading } from './loading-screen';
 
 export interface BenchSpec {
   region: keyof typeof REGION_STARTS;
@@ -102,6 +104,10 @@ export interface BenchResult {
   sheet: { side: number; drawings: number; tidies: number; levels: number };
   /** The last frame as a PNG data URL (when `shot`). */
   png?: string;
+  /** The WebGL prototype's loading (`prepare`), when asked. */
+  prepare?: PrepareReport;
+  /** What frames had to wait for, ms (stages or horizons built on the frame), by kind. */
+  waited?: Record<string, number[]>;
 }
 
 const SLIDE_M = 2500;
@@ -301,6 +307,15 @@ export interface GlBenchSpec extends BenchSpec {
   /** Ride first to the next village, city or bridge (gl-places), `lead` metres before it. */
   goto?: 'town' | 'city' | 'bridge';
   lead?: number;
+  /** Load as a ride would (`prepare`: loading screen, browser cache) instead of `load`. */
+  prepare?: boolean;
+}
+
+/** The stage worker's code, put on the page by run.mjs; none: stages are built on the page. */
+function stageWorker(): (() => Worker) | undefined {
+  const src = (globalThis as { __glStageWorker?: string }).__glStageWorker;
+  if (!src) return undefined;
+  return () => new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
 }
 
 /**
@@ -311,8 +326,7 @@ export interface GlBenchSpec extends BenchSpec {
 export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
   const canvas = document.createElement('canvas');
   document.body.replaceChildren(canvas);
-  const renderer = new GlSketchRenderer(canvas);
-  await renderer.load(spec.ambiance);
+  const renderer = new GlSketchRenderer(canvas, { worker: stageWorker() });
   const world = new SketchWorld();
   const tier = QUALITY[spec.quality];
   const ratio = pixelRatioFor(tier, spec.width, spec.height, spec.dpr);
@@ -326,6 +340,47 @@ export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
   let riderD = 0;
   let version = -1;
   let course: Course | null = null;
+  const stateAt = (at: number, i: number) =>
+    world.setState({
+      at,
+      riderD,
+      speed: spec.speed,
+      grandmaLead: 6 + Math.sin(i / 90) * 4,
+      leadRate: 0,
+      ghostGap: 14,
+      cadence: 88,
+      effort: 1,
+      intensity: 0,
+      boosting: false,
+      paused: false,
+      speech: null,
+      banner: null,
+      events: [],
+      surface: 1,
+    });
+  let prepared: PrepareReport | undefined;
+  if (spec.prepare) {
+    // As a ride starts: the first course, then everything made behind the loading screen.
+    route.update(0);
+    course = load(buildCourse(id, route, 0, { start: 'START' }, null), spec.load ?? 1);
+    version = route.version;
+    world.setCourse(course);
+    const screen = showLoading(document.body);
+    const cache = await BakeCache.open();
+    prepared = await renderer.prepare({
+      ambiance: spec.ambiance,
+      season: spec.season ?? 'summer',
+      course,
+      cache,
+      onProgress: screen.progress,
+      warm: () => {
+        stateAt(1_000_000, 0);
+        const view = world.view(1_000_000);
+        return view ? ({ ...view, boil: 0 } as GlFrame) : null;
+      },
+    });
+    screen.close();
+  } else await renderer.load(spec.ambiance, spec.season ?? 'summer');
   const ms: number[] = [];
   const total = spec.warmup + spec.frames;
   const clock = performance.now.bind(performance);
@@ -374,25 +429,11 @@ export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
         }
         arrived = true;
       }
-      world.setState({
-        at,
-        riderD,
-        speed: spec.speed,
-        grandmaLead: 6 + Math.sin(i / 90) * 4,
-        leadRate: 0,
-        ghostGap: 14,
-        cadence: 88,
-        effort: 1,
-        intensity: 0,
-        boosting: false,
-        paused: false,
-        speech: null,
-        banner: null,
-        events: [],
-        surface: 1,
-      });
+      stateAt(at, i);
       const view = world.view(at);
       if (!view) continue;
+      // The page's turn between frames (the stage worker's answers arrive then).
+      await new Promise((r) => setTimeout(r, 0));
       const t0 = clock();
       renderer.draw({ ...view, boil: Math.floor((i / spec.fps) * 5) % 3 });
       if (spec.raster && !spec.hollow) renderer.sync();
@@ -403,7 +444,11 @@ export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
   } finally {
     performance.now = clock;
   }
+  const waited: Record<string, number[]> = {};
+  for (const w of renderer.work) (waited[w.what] ??= []).push(w.ms);
   return {
+    prepare: prepared,
+    waited,
     ms,
     calls: {},
     pixels: canvas.width * canvas.height,
@@ -494,3 +539,6 @@ function benchBanner(riderD: number): { ahead: number; label: string; paint: str
   const ahead = 300 - (riderD % 300);
   return ahead <= 120 ? { ahead, label: 'HARD EFFORT', paint: '110%' } : null;
 }
+
+(globalThis as unknown as { sketchClearCache: () => Promise<void> }).sketchClearCache = () =>
+  BakeCache.clear();

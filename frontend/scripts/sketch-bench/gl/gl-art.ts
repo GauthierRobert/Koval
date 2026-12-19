@@ -12,7 +12,12 @@ import {
   ART_FILES,
   SpriteKind,
 } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-sprites';
+import {
+  Season,
+  bakeColour,
+} from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-seasons';
 import { treeArt } from './gl-trees';
+import { BakeCache, fromPng, hashOf, toPng } from './gl-cache';
 import {
   CastShadow,
   paintRider,
@@ -46,10 +51,17 @@ export interface ArtCell {
   heightM: number;
 }
 
+/** A page of a sheet: drawn on a canvas, or read back from the cache. */
+export type Page = HTMLCanvasElement | ImageBitmap;
+
 export interface Sheet {
   /** The pages, all of one size: the layers of one texture array. */
-  pages: HTMLCanvasElement[];
+  pages: Page[];
   cells: Map<string, ArtCell>;
+  /** True when the pages came from the cache, not baked now. */
+  cached?: boolean;
+  /** Stores the pages once they are encoded (a bake not cached yet): runs after the ride starts. */
+  store?: () => Promise<boolean>;
 }
 
 function viewBox(svg: Document): [number, number, number, number] {
@@ -129,14 +141,51 @@ function pack(sizes: { key: string; w: number; h: number }[]): {
   return { at, pages: page + 1 };
 }
 
-/** Every scenery drawing, flat, on one sheet. */
-export async function bakeScenery(color = '#c0504d'): Promise<Sheet> {
+/** Bumped by hand when the baking changes in a way the hashed code does not show. */
+const BAKE_VERSION = 1;
+
+/**
+ * Every scenery drawing, flat, on one sheet: read from `cache` when it holds the sheet of the
+ * same drawings made by the same code, else baked (and `store` puts it in the cache).
+ */
+export async function bakeScenery(
+  color = '#c0504d',
+  season: Season = 'summer',
+  cache: BakeCache | null = null,
+): Promise<Sheet> {
   const kinds = Object.keys(ART_FILES) as SpriteKind[];
   // The hand-drawn files, then the trees drawn from seeds (gl-trees).
   const sources = [
-    ...kinds.map((kind) => ({ kind: kind as string, source: ART_FILES[kind] })),
-    ...treeArt().map((t) => ({ kind: t.key, source: t.svg })),
+    ...kinds.map((kind) => {
+      // The season turns the leaves of the hand-drawn plants as the game does.
+      const turn = bakeColour(kind, null, season);
+      const source = turn ? ART_FILES[kind].replace(/#[0-9a-f]{6}\b/gi, turn) : ART_FILES[kind];
+      return { kind: kind as string, source };
+    }),
+    ...treeArt(season).map((t) => ({ kind: t.key, source: t.svg })),
   ];
+  // What the sheet is made of: the drawings, the colour, and the code that lays them out.
+  const hash = hashOf(
+    String(BAKE_VERSION),
+    String(PAGE),
+    color,
+    flatten.toString(),
+    pxPerUnit.toString(),
+    pack.toString(),
+    ...sources.map((s) => `${s.kind}\n${s.source}`),
+  );
+  const name = `scenery:${season}`;
+  const found = await cache?.get(name, hash);
+  if (found) {
+    try {
+      const pages = await Promise.all(found.blobs.map(fromPng));
+      const cells = new Map(found.meta as [string, ArtCell][]);
+      console.log(`scenery sheet: ${pages.length} pages from the cache`);
+      return { pages, cells, cached: true };
+    } catch {
+      // A damaged entry: bake again (and replace it).
+    }
+  }
   const parsed = sources.map(({ kind, source }) => {
     const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
     const heightM = Number(doc.documentElement.getAttribute('data-height-m') ?? 10);
@@ -171,7 +220,12 @@ export async function bakeScenery(color = '#c0504d'): Promise<Sheet> {
       heightM: p.heightM,
     });
   });
-  return { pages, cells };
+  const store = async () => {
+    if (!cache) return false;
+    const blobs = await Promise.all(pages.map(toPng));
+    return cache.put(name, { hash, meta: [...cells], blobs });
+  };
+  return { pages, cells, cached: false, store };
 }
 
 /** What a baked rider covers, centimetres (as sketch-riders' BOX). */

@@ -156,6 +156,25 @@ export function bakePanorama(
   maxWidth: number,
   key: string,
 ): PanoramaLayers {
+  const steps = panoramaSteps(look, scenery, focalPx, panH, maxWidth, key);
+  for (;;) {
+    const next = steps.next();
+    if (next.done) return next.value;
+  }
+}
+
+/**
+ * The same bake in small steps (the landmark, then each planting of the skyline, then the
+ * wash), so the renderer can bake the horizon of the next region between frames.
+ */
+export function* panoramaSteps(
+  look: Look,
+  scenery: Sheet,
+  focalPx: number,
+  panH: number,
+  maxWidth: number,
+  key: string,
+): Generator<void, PanoramaLayers> {
   const width = Math.min(8192, maxWidth);
   const perPx = width / (Math.PI * 2) / focalPx; // canvas px per screen px
   const panPx = panH * perPx;
@@ -173,6 +192,7 @@ export function bakePanorama(
   ctx.clip();
   paintLandmarks(ctx, look, width, layerPx, () => layerPx - 0.08 * panPx);
   ctx.restore();
+  yield;
 
   // The skyline, standing on the near crest.
   const horizon = layerPx * 2;
@@ -209,6 +229,7 @@ export function bakePanorama(
           );
       }
     });
+    yield;
   }
   // Far away: washed toward the near range's colour, as the air does.
   ctx.save();

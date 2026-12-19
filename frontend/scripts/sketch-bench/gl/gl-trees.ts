@@ -10,6 +10,10 @@
  * road from its kind and where it stands, the hand-drawn file staying among the choices (the
  * oak with its owl and swing only now and then).
  */
+import {
+  Season,
+  seasonColour,
+} from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-seasons';
 import { hash2 } from './gl-solids';
 
 type Rng = () => number;
@@ -183,13 +187,36 @@ function clumpsIn(
   const out: Clump[] = [];
   // A core first, so the mass is never holed.
   out.push({ x: cx, y: cy, rx: w * 0.75, ry: h * 0.75 });
+  // A row of clumps all along the top, so its rim is one bumpy line, never a lone knob.
+  const ring = Math.max(5, Math.round(n / 3));
+  for (let k = 0; k < ring; k++) {
+    const a = Math.PI * (1.1 + (0.8 * (k + 0.3 + 0.4 * r())) / ring);
+    const R = Math.hypot(w * Math.cos(a), h * Math.sin(a));
+    const rad = Math.min(size * (0.75 + 0.25 * r()), R * 0.3);
+    const k2 = (R - rad * Math.hypot(Math.cos(a), Math.sin(a) * flat)) / R;
+    out.push({
+      x: cx + Math.cos(a) * w * k2 * 0.96,
+      y: cy + Math.sin(a) * h * k2 * 0.96,
+      rx: rad,
+      ry: rad * flat,
+    });
+  }
   for (let i = 0; i < n; i++) {
     const a = r() * Math.PI * 2;
-    const d = Math.sqrt(0.25 + 0.75 * r());
-    const rad = size * (0.65 + 0.5 * r()) * (1.15 - 0.4 * d);
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    // The crown's radius that way, and the clump's size along it.
+    const R = Math.hypot(w * ca, h * sa);
+    const along = Math.hypot(ca, sa * flat);
+    let d = Math.sqrt(0.25 + 0.75 * r());
+    const rad = Math.min(size * (0.65 + 0.5 * r()) * (1.15 - 0.4 * d), R * 0.32);
+    // Inside the crown's outline, and touching the core: no clump stands off as a knob.
+    const reach = Math.max(0, R - rad * along);
+    d = Math.min(d, (0.72 * R + rad * along * 0.9) / Math.max(1, reach));
+    d = Math.min(d, 1);
     out.push({
-      x: cx + Math.cos(a) * (w - rad * 0.6) * d,
-      y: cy + Math.sin(a) * (h - rad * 0.6 * flat) * d,
+      x: cx + ca * (reach / R) * w * d,
+      y: cy + sa * (reach / R) * h * d,
       rx: rad,
       ry: rad * flat,
     });
@@ -459,14 +486,35 @@ function birch(seed: number, g: Greens): string {
   return s.text(Math.round(11 + 5 * r()));
 }
 
+/** A Lombardy poplar: a spindle of clumps, widest low, drawn to a point at the top. */
 function poplar(seed: number, g: Greens): string {
   const r = rng(seed);
   const s = new Svg();
   const w = 10 + 4 * r();
+  const bottom = -20;
+  const tip = -100;
   footShadow(s, w);
   trunk(s, r, [0, -30], 2.6, BARKS[1], false);
-  const clumps = clumpsIn(r, 0, -58, w, 40, 22, 6.5);
-  crown(s, r, clumps, g, 0, -58, w, 40, [], BARKS[1][2]);
+  // The half-width at a share t of the way up: rounded at the foot of the crown, widest a
+  // quarter of the way up, then narrowing steadily to the tip.
+  const half = (t: number) => w * Math.pow(1 - t * 0.97, 0.75) * Math.min(1, 0.55 + t * 2.2);
+  // One spindle of clumps up the middle, overlapping (each a little taller than wide), with
+  // a few on the flanks: the outline narrows clump by clump, never to a lone knob.
+  const clumps: Clump[] = [{ x: 0, y: bottom - 22, rx: w * 0.7, ry: 22 }];
+  const steps = 13;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const y = bottom + (tip - bottom) * t * 0.96;
+    const hw = half(t);
+    if (hw < 2.2) break;
+    clumps.push({ x: (r() - 0.5) * hw * 0.15, y, rx: hw * 0.9, ry: hw * 1.25 });
+    for (const side of [-1, 1]) {
+      if (hw < 4 || r() < 0.4) continue;
+      const rad = hw * (0.4 + 0.15 * r());
+      clumps.push({ x: side * (hw - rad), y: y + (r() - 0.5) * 4, rx: rad, ry: rad * 1.15 });
+    }
+  }
+  crown(s, r, clumps, g, 0, (bottom + tip) / 2, w, (bottom - tip) / 2, [], BARKS[1][2]);
   return s.text(Math.round(17 + 6 * r()));
 }
 
@@ -498,36 +546,77 @@ function fruitTree(seed: number, g: Greens, blossom: boolean): string {
   return s.text(Math.round(5 + 2 * r()));
 }
 
+/**
+ * A weeping willow: a dome of clumps over one curtain of hanging leaves, its hem cut in
+ * points, the light and the strands in it soft (washes, not lines for the pencil to ring).
+ */
 function willow(seed: number, g: Greens): string {
   const r = rng(seed);
   const s = new Svg();
   const w = 36 + 8 * r();
   footShadow(s, w);
   const top: [number, number] = [(r() - 0.5) * 10, -52];
+  const cx = top[0];
   trunk(s, r, top, 5, BARKS[1]);
-  const clumps = clumpsIn(r, top[0], -72, w * 0.8, 20, 12, 11);
-  // The curtain: long hanging clumps down to the grass.
-  for (let i = 0; i < 18; i++) {
-    const x = top[0] + (i / 17 - 0.5) * 2 * w * (0.85 + 0.1 * r());
-    const edge = Math.abs(x - top[0]) / w;
-    const bottom = -8 - 14 * r() - 10 * (1 - edge);
-    const yTop = -70 + 20 * edge * edge;
-    clumps.push({ x, y: (bottom + yTop) / 2, rx: 4 + 2 * r(), ry: (bottom - yTop) / 2 });
+  // The curtain: hanging strands that leave the dome under its rim and fall outward
+  // like a fountain, longer in the middle and shorter at the sides, so the outline is a
+  // frayed bell, not a box. Behind them a shade core, kept inside, fills the gaps.
+  const bell = (t: number, y: number): number => {
+    // Half-width of the curtain at height y, for the side t (-1 left, 1 right).
+    const f = Math.min(1, Math.max(0, (y + 66) / 50));
+    return cx + t * w * (0.74 + 0.22 * Math.sqrt(f));
+  };
+  const core: [number, number][] = [];
+  for (let k = 0; k <= 8; k++) core.push([bell(-0.66, -60 + 4 * k), -60 + 4 * k]);
+  for (let k = 8; k >= 0; k--) {
+    const t = k / 8;
+    const edge = Math.abs(t - 0.5) * 2;
+    core.push([cx - w * 0.74 + w * 1.48 * t, -26 - 8 * edge * edge - 4 * r()]);
   }
-  crown(s, r, clumps, g, top[0], -60, w, 34, [], BARKS[1][2]);
-  // Strands down the curtain.
-  for (let i = 0; i < 7; i++) {
-    const x = top[0] + (r() - 0.5) * 2 * w * 0.9;
-    const y = -60 + 15 * r();
-    s.line(
-      [
-        [x, y],
-        [x + 1, y + 18 + 12 * r()],
-      ],
-      g[0],
-      0.7,
-    );
+  for (let k = 8; k >= 0; k--) core.push([bell(0.66, -60 + 4 * k), -60 + 4 * k]);
+  s.poly(core, g[0]);
+  const count = 24 + Math.floor(r() * 6);
+  for (let layer = 0; layer < 2; layer++) {
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.2 + 0.6 * r()) / count;
+      const side = 2 * t - 1;
+      const edge = Math.abs(side);
+      // Its root under the dome, higher in the middle.
+      const top = -70 + 10 * edge * edge + 4 * r();
+      const bottom = -12 - 16 * edge * edge - 10 * r() - (layer ? 3 : 0);
+      const x0 = cx + side * w * (0.7 - 0.12 * edge * edge);
+      const x1 = cx + side * w * (0.94 + 0.08 * r()) + (r() - 0.5) * 3;
+      const xm = (x0 + x1) / 2 + side * w * 0.06;
+      const ym = (top + bottom) / 2;
+      const half = (layer ? 2.2 : 3) + 1.6 * r();
+      // Light from the left: lit strands more often there, but mixed all across.
+      const litChance = layer ? 0.8 - 0.6 * t : 0.35 - 0.3 * t;
+      const fill = r() < litChance ? (layer && r() < 0.3 ? g[2] : g[1]) : g[0];
+      s.poly(
+        [
+          [x0 - half, top],
+          [x0 + half, top],
+          [xm + half * 0.8, ym],
+          [x1 + 0.6, bottom - 3],
+          [x1, bottom],
+          [x1 - 0.6, bottom - 3],
+          [xm - half * 0.8, ym],
+        ],
+        fill,
+      );
+    }
   }
+  const clumps = clumpsIn(r, cx, -74, w * 0.78, 18, 12, 11, 0.85);
+  crown(s, r, clumps, g, cx, -70, w, 26, [], BARKS[1][2]);
+  // A few thin soft streaks of light down the lit strands.
+  s.parts.push('<g filter="url(#soft)">');
+  for (let i = 0; i < 8; i++) {
+    const x = cx - w * 0.8 + w * 1.1 * ((i + r()) / 8);
+    const y0 = -56 + 8 * r();
+    const len = Math.min(14 + 16 * r(), -24 - y0);
+    s.ellipse(x, y0 + len / 2, 0.8 + 0.4 * r(), len / 2, g[2]);
+  }
+  s.parts.push('</g>');
   return s.text(Math.round(9 + 3 * r()));
 }
 
@@ -543,8 +632,72 @@ function add(family: string, key: string, svg: string, out: TreeArt[]): void {
   out.push({ key, svg });
 }
 
-/** Every variant, once (the same each time: the seeds are fixed). */
-export function treeArt(): TreeArt[] {
+function toHsl(hex: string): [number, number, number] {
+  const n = Number.parseInt(hex.slice(1), 16);
+  const r = ((n >> 16) & 255) / 255;
+  const g = ((n >> 8) & 255) / 255;
+  const b = (n & 255) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h =
+    max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+
+function toHex(h: number, s: number, l: number): string {
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  const x = (v: number) =>
+    Math.round(Math.max(0, Math.min(1, v)) * 255)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${x(f(0))}${x(f(8))}${x(f(4))}`;
+}
+
+/** The hues a broadleaf turns to in autumn, degrees: gold, orange, red-brown. */
+const AUTUMN_HUES = [46, 30, 14];
+
+/**
+ * A tree's colours in `season`: in spring the greens freshen (as the land's), in autumn each
+ * broadleaf turns as a whole, by `turn`, to gold, orange or rust, or stays a warmed green;
+ * an evergreen keeps its needles. Bark, fruit and blossom keep their colours.
+ */
+function seasonal(svg: string, season: Season, turn: number, evergreen: boolean): string {
+  if (season === 'summer' || evergreen) return svg;
+  return svg.replace(/#[0-9a-f]{6}\b/gi, (c) => {
+    if (season === 'spring') return seasonColour(c.toLowerCase(), 'spring');
+    const [h, sat, l] = toHsl(c);
+    if (h < 55 || h > 175 || sat < 0.1) return c;
+    if (turn % 6 === 5) return seasonColour(c.toLowerCase(), 'autumn', 2);
+    // A grey-green would turn a muddy pink toward red: it goes gold.
+    const hue = sat < 0.3 ? 40 : AUTUMN_HUES[(turn % 6) % 3];
+    const vivid = Math.min(1, Math.max(sat * 1.2 + 0.12, 0.42));
+    return toHex(h + (hue - h) * 0.85, vivid, Math.min(0.85, l + 0.04));
+  });
+}
+
+/** Every variant, once per season (the same each time: the seeds are fixed). */
+export function treeArt(season: Season = 'summer'): TreeArt[] {
+  const all = summerArt(season);
+  return all.map((t, i) => ({
+    key: t.key,
+    svg: seasonal(
+      t.svg,
+      season,
+      i * 7 + (i >> 2),
+      EVERGREEN.some((f) => FAMILIES[f]?.includes(t.key)),
+    ),
+  }));
+}
+
+const EVERGREEN = ['conifer', 'umbrella'];
+
+function summerArt(season: Season): TreeArt[] {
   const out: TreeArt[] = [];
   for (const k in FAMILIES) delete FAMILIES[k];
   const leafGreens: (keyof typeof GREENS)[] = [
@@ -571,7 +724,12 @@ export function treeArt(): TreeArt[] {
     }
   // A few with the colour of their own: a copper beech, one turning early.
   add('leaf', 't-copper', broadleaf(909, 'round', GREENS['copper']), out);
-  add('spread', 't-turning', broadleaf(913, 'spread', GREENS['turning']), out);
+  add(
+    'spread',
+    't-turning',
+    broadleaf(913, 'spread', GREENS[season === 'spring' ? 'fresh' : 'turning']),
+    out,
+  );
   for (let i = 0; i < 4; i++)
     add('conifer', `t-spruce${i}`, spruce(300 + i * 7, GREENS['spruce']), out);
   for (let i = 0; i < 3; i++) {
@@ -586,7 +744,16 @@ export function treeArt(): TreeArt[] {
   for (let i = 0; i < 3; i++)
     add('poplar', `t-poplar${i}`, poplar(600 + i * 9, GREENS[i % 2 ? 'deep' : 'fresh']), out);
   for (let i = 0; i < 4; i++)
-    add('fruit', `t-fruit${i}`, fruitTree(700 + i * 3, GREENS['fresh'], i >= 2), out);
+    add(
+      'fruit',
+      `t-fruit${i}`,
+      fruitTree(
+        700 + i * 3,
+        GREENS['fresh'],
+        season === 'spring' || (season === 'summer' && i >= 2),
+      ),
+      out,
+    );
   for (let i = 0; i < 3; i++)
     add('willow', `t-willow${i}`, willow(800 + i * 7, GREENS['willow']), out);
   return out;

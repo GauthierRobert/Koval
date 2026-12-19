@@ -3,15 +3,21 @@
  * colours as `SketchRenderer`, drawn on the GPU and inked by one style pass (gl-shaders.ts).
  *
  * Per frame the CPU sets a dozen uniforms, picks two ranges (ground rows, scenery cards) by
- * binary search and writes two rider cards: no geometry is built, nothing is baked. Per course
- * (every couple of kilometres) it builds the ground grid and the scenery table (gl-mesh.ts).
+ * binary search and writes two rider cards: no geometry is built, nothing is baked.
  *
- * The built landscape (hedgerows on the field edges, the roadside, wires, pencil tufts) is
- * made with the course too (gl-landscape.ts); the landmark and the skyline on the horizon are
- * baked once per region, light and screen size (gl-panorama.ts).
+ * Before a ride, `prepare` (behind a loading screen, a few seconds) makes everything the
+ * start needs: the drawings' sheets (from the browser's cache after the first ride,
+ * gl-cache.ts), on the GPU; the first course's stage; the horizon of every region along it;
+ * a couple of frames drawn unseen to warm the shaders and textures.
+ *
+ * During the ride nothing is made on a frame. Each new course (every couple of kilometres) or
+ * new sun gets its stage (ground grid, drawings, hedges, towns, shadows, tufts: gl-stage.ts)
+ * built in a worker while the old stage is still drawn; it is uploaded into its own buffers a
+ * few at a time and swapped in. The horizons of the regions ahead (gl-panorama.ts) are baked a
+ * step at a time between frames; the last one stands in until the next is ready.
  *
  * Left out for now: the start arch and signs (lettering), junction side roads, weather,
- * particles, the ghost and event actors, seasons.
+ * particles, the ghost and event actors.
  */
 import type { Ambiance } from '../../../src/app/components/pages/live-session/grandma-game/maps/ambiance';
 import {
@@ -34,21 +40,18 @@ import {
   leanAt,
 } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-projection';
 import { shadowFor } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-rider-art';
+import {
+  Season,
+  seasonColour,
+} from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-seasons';
 import type { WorldView } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-world';
 import { RIDER_PHASES, Sheet, bakeRiders, bakeScenery, bakeTufts, riderKey } from './gl-art';
-import { PAL, SOLID_FLOATS, SolidMesh, TuftCells, buildSolids, plantTufts } from './gl-landscape';
-import { NO_PLACES, Places, STYLE_COLOURS, findPlaces, placeScenery, townStyle } from './gl-places';
-import { LAYER_H, PANORAMA_H, bakePanorama, ridgeStyle } from './gl-panorama';
-import {
-  CARD_FLOATS,
-  Cards,
-  GroundMesh,
-  buildGround,
-  buildScenery,
-  firstPast,
-  groundRange,
-  lookIndexAt,
-} from './gl-mesh';
+import { BakeCache } from './gl-cache';
+import { StageData, StageInput, StageReply, StageRequest, buildStage, stageKey } from './gl-stage';
+import { PAL, SOLID_FLOATS, TuftCells } from './gl-landscape';
+import { NO_PLACES, Places, STYLE_COLOURS, townStyle } from './gl-places';
+import { LAYER_H, PANORAMA_H, PanoramaLayers, panoramaSteps, ridgeStyle } from './gl-panorama';
+import { CARD_FLOATS, GroundMesh, firstPast, groundRange, lookIndexAt } from './gl-mesh';
 import {
   CARD_FS,
   CARD_SOFT_FS,
@@ -81,6 +84,21 @@ const STYLE = [1.1, 1.4, 1.3, 0.95];
 const NEAR = 0.3;
 const FAR = 4000;
 const PARAMS_W = 4;
+/** Horizons kept on the GPU (the regions just ridden through and those ahead). */
+const MAX_PANORAMAS = 5;
+/** A stage still draws while this much of its road is left ahead of the rider, metres. */
+const STAGE_AHEAD_M = 300;
+
+/** Waits for the next frame (the loading screen gets painted between the steps). */
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => resolve();
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(done);
+      setTimeout(done, 50);
+    } else setTimeout(done, 0);
+  });
+}
 /** The flags strung over the towns' streets on a race day. */
 const BUNTING = ['#d9473b', '#f1c64a', '#3d74b8', '#f5f1e6'];
 /** With no sun (dusk, a veiled sky), the faces are shaded by a light from the upper left. */
@@ -110,6 +128,53 @@ export function sunLight(sun: { x: number; y: number } | null): {
   };
 }
 
+/**
+ * A stage on the GPU (gl-stage.ts): its own buffers, so the next one is uploaded while this
+ * one is still drawn, and no buffer the GPU may still be reading is ever written.
+ */
+interface Stage {
+  key: string;
+  course: Course;
+  data: StageData;
+  groundVao: WebGLVertexArrayObject;
+  groundVbo: WebGLBuffer;
+  groundIbo: WebGLBuffer;
+  cardVao: WebGLVertexArrayObject;
+  cardVbo: WebGLBuffer;
+  tuftVao: WebGLVertexArrayObject;
+  tuftVbo: WebGLBuffer;
+  solid: SolidLayer;
+  shadow: SolidLayer;
+}
+
+export interface GlRendererOptions {
+  /** Makes the worker that builds stages; without one they are built on the page. */
+  worker?: () => Worker;
+}
+
+export interface PrepareOptions {
+  ambiance: Ambiance;
+  season?: Season;
+  /** The ride's first course: its stage and its horizons are made before the start. */
+  course: Course;
+  /** A frame to draw behind the loading screen (the shaders' and textures' first use). */
+  warm?: () => GlFrame | null;
+  cache?: BakeCache | null;
+  /** 0..1 and what is being done, for the loading screen. */
+  onProgress?: (done: number, label: string) => void;
+  /** Past this, what is left (more horizons) is done during the ride, between frames. */
+  budgetMs?: number;
+}
+
+export interface PrepareReport {
+  ms: number;
+  steps: Record<string, number>;
+  /** The drawings came from the browser's cache. */
+  cached: boolean;
+  /** Horizons left to bake between frames, the budget being spent. */
+  deferred: number;
+}
+
 /** A solid mesh on the GPU: its triangles sorted by the nearest distance each reaches. */
 interface SolidLayer {
   vao: WebGLVertexArrayObject;
@@ -136,35 +201,6 @@ function solidLayer(gl: WebGL2RenderingContext): SolidLayer {
   return layer;
 }
 
-function uploadSolids(gl: WebGL2RenderingContext, layer: SolidLayer, mesh: SolidMesh): void {
-  const { vertices: v, indices } = mesh;
-  const tris = indices.length / 3;
-  const near = new Float32Array(tris);
-  for (let t = 0; t < tris; t++)
-    near[t] = Math.min(
-      v[indices[t * 3] * SOLID_FLOATS],
-      v[indices[t * 3 + 1] * SOLID_FLOATS],
-      v[indices[t * 3 + 2] * SOLID_FLOATS],
-    );
-  const order = Array.from({ length: tris }, (_, t) => t).sort((a, b) => near[a] - near[b]);
-  const sorted = new Uint32Array(indices.length);
-  layer.ds = new Float32Array(tris);
-  order.forEach((from, to) => {
-    sorted.set(indices.subarray(from * 3, from * 3 + 3), to * 3);
-    layer.ds[to] = near[from];
-  });
-  gl.bindVertexArray(layer.vao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, layer.vbo);
-  gl.bufferData(gl.ARRAY_BUFFER, v.length ? v : new Float32Array(SOLID_FLOATS), gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, layer.ibo);
-  gl.bufferData(
-    gl.ELEMENT_ARRAY_BUFFER,
-    sorted.length ? sorted : new Uint32Array(3),
-    gl.STATIC_DRAW,
-  );
-  gl.bindVertexArray(null);
-}
-
 function rgb(hex: string): [number, number, number] {
   const n = Number.parseInt(hex.slice(1, 7), 16);
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
@@ -178,6 +214,9 @@ function rgba(css: string): [number, number, number, number] {
 }
 
 type GL = WebGL2RenderingContext;
+
+/** The real clock (the bench replaces performance.now with a fake one while it rides). */
+const realNow = performance.now.bind(performance);
 
 function compile(gl: GL, vs: string, fs: string): WebGLProgram {
   const shader = (type: number, src: string) => {
@@ -298,6 +337,9 @@ export class GlSketchRenderer {
   private sceneH = 1;
   private detail: GlDetail = { drawM: 1500, rich: false, sceneScale: 1 };
   private light: Light = LIGHTS.day;
+  /** The season the drawings were baked in (`load`); the land's greens follow it. */
+  private season: Season = 'summer';
+  private readonly seasonLooks = new Map<string, Look>();
   private lightKey = 'day';
 
   private readonly ground: Program;
@@ -309,18 +351,17 @@ export class GlSketchRenderer {
   private readonly shadow: Program;
   private readonly tuft: Program;
 
-  private readonly groundVao: WebGLVertexArrayObject;
-  private readonly groundVbo: WebGLBuffer;
-  private readonly groundIbo: WebGLBuffer;
-  private readonly cardVao: WebGLVertexArrayObject;
-  private readonly cardVbo: WebGLBuffer;
+  private readonly quad: WebGLBuffer;
   private readonly riderVao: WebGLVertexArrayObject;
   private readonly riderVbo: WebGLBuffer;
   private readonly emptyVao: WebGLVertexArrayObject;
-  private readonly solidLayer: SolidLayer;
-  private readonly shadowLayer: SolidLayer;
-  private readonly tuftVao: WebGLVertexArrayObject;
-  private readonly tuftVbo: WebGLBuffer;
+
+  /** The stage drawn; the one being uploaded (a buffer at a time); the one asked of the worker. */
+  private stage: Stage | null = null;
+  private incoming: { stage: Stage; steps: (() => void)[] } | null = null;
+  private job: { id: number; key: string; course: Course } | null = null;
+  private jobs = 0;
+  private worker: Worker | null = null;
 
   private fbo: WebGLFramebuffer | null = null;
   private albedo: WebGLTexture | null = null;
@@ -336,22 +377,40 @@ export class GlSketchRenderer {
   private riderSheet: Sheet | null = null;
   private tuftTex: WebGLTexture | null = null;
   private tuftCells: TuftCells | null = null;
-  private panoramaTex: WebGLTexture | null = null;
-  private panoramaFor = '';
+  /** Horizons baked for this screen, by look; the one drawn; those still to bake. */
+  private readonly panoramas = new Map<string, WebGLTexture>();
+  private panoramaShown: WebGLTexture | null = null;
+  private panoramaQueue: Look[] = [];
+  private panoramaJob: {
+    key: string;
+    steps: Generator<void, PanoramaLayers>;
+    done?: PanoramaLayers;
+  } | null = null;
+  private maxTexture = 4096;
 
-  private course: Course | null = null;
-  private mesh: GroundMesh | null = null;
-  private cards: Cards | null = null;
   /** Toward the sun (lateral, up, forward), as the shadows were cast; null: none. */
   private sunDir: readonly [number, number, number] | null = null;
   private shadeDir: readonly [number, number, number] = [0, 1, 0];
-  private tufts: Cards | null = null;
-  /** The towns and rivers of the course (gl-places). */
-  places: Places = NO_PLACES;
   private paletteFor = '';
   private readonly riders = new Float32Array(2 * CARD_FLOATS);
+  /** Work done outside the plain frame, ms: what a frame waited for (the bench reports it). */
+  readonly work: { what: string; ms: number }[] = [];
+  private timed<T>(what: string, run: () => T): T {
+    const t0 = realNow();
+    const out = run();
+    this.work.push({ what, ms: realNow() - t0 });
+    return out;
+  }
 
-  constructor(readonly canvas: HTMLCanvasElement) {
+  /** The towns and rivers of the course drawn (gl-places). */
+  get places(): Places {
+    return this.stage?.data.places ?? NO_PLACES;
+  }
+
+  constructor(
+    readonly canvas: HTMLCanvasElement,
+    options: GlRendererOptions = {},
+  ) {
     const gl = canvas.getContext('webgl2', {
       antialias: false,
       depth: false,
@@ -371,43 +430,30 @@ export class GlSketchRenderer {
     this.shadow = new Program(gl, compile(gl, SOLID_VS, SHADOW_FS));
     this.tuft = new Program(gl, compile(gl, CARD_VS, TUFT_FS));
 
-    this.groundVao = gl.createVertexArray()!;
-    this.groundVbo = gl.createBuffer()!;
-    this.groundIbo = gl.createBuffer()!;
-    gl.bindVertexArray(this.groundVao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.groundVbo);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.groundIbo);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0);
-    gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16);
-
-    const quad = gl.createBuffer()!;
-    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+    this.quad = gl.createBuffer()!;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
-    const cardVao = (vbo: WebGLBuffer) => {
-      const vao = gl.createVertexArray()!;
-      gl.bindVertexArray(vao);
-      gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-      gl.enableVertexAttribArray(0);
-      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-      for (let a = 1; a <= 4; a++) {
-        gl.enableVertexAttribArray(a);
-        gl.vertexAttribDivisor(a, 1);
-      }
-      return vao;
-    };
-    this.cardVbo = gl.createBuffer()!;
-    this.cardVao = cardVao(this.cardVbo);
     this.riderVbo = gl.createBuffer()!;
-    this.riderVao = cardVao(this.riderVbo);
+    this.riderVao = this.cardVao(this.riderVbo);
+    gl.bindVertexArray(this.riderVao);
     this.pointCards(this.riderVbo, 0);
-    this.tuftVbo = gl.createBuffer()!;
-    this.tuftVao = cardVao(this.tuftVbo);
+    gl.bindVertexArray(null);
     this.emptyVao = gl.createVertexArray()!;
-    this.solidLayer = solidLayer(gl);
-    this.shadowLayer = solidLayer(gl);
+    this.maxTexture = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
+    if (options.worker) {
+      try {
+        this.worker = options.worker();
+        this.worker.onmessage = (e: MessageEvent<StageReply>) => this.onStage(e.data);
+        this.worker.onerror = () => {
+          // A worker that cannot start: stages are built on the page instead.
+          this.worker?.terminate();
+          this.worker = null;
+          if (this.job) this.startJob(this.job.course, this.job.key);
+        };
+      } catch {
+        this.worker = null;
+      }
+    }
 
     const size = 512;
     this.paper = this.texture(
@@ -424,11 +470,22 @@ export class GlSketchRenderer {
     this.params = gl.createTexture()!;
   }
 
-  /** Draws the drawings' sheets: before the ride, not timed. */
-  async load(ambiance: Ambiance): Promise<void> {
-    const gl = this.gl;
-    this.scenerySheet = await bakeScenery();
+  /** Draws the drawings' sheets and puts them on the GPU: before the ride, not timed. */
+  async load(ambiance: Ambiance, season: Season = 'summer', cache: BakeCache | null = null) {
+    await this.bakeSheets(ambiance, season, cache);
+    this.uploadSheets();
+  }
+
+  /** The drawings' sheets: from the browser's cache when it has them, else drawn now. */
+  private async bakeSheets(ambiance: Ambiance, season: Season, cache: BakeCache | null) {
+    this.season = season;
+    this.seasonLooks.clear();
+    this.scenerySheet = await bakeScenery(undefined, season, cache);
     this.riderSheet = bakeRiders(shadowFor(LIGHTS[ambiance]));
+  }
+
+  private uploadSheets(): void {
+    const gl = this.gl;
     // The drawings: one texture array, a layer per page of their sheet.
     const uploadPages = (sheet: Sheet) => {
       const [first] = sheet.pages;
@@ -481,33 +538,85 @@ export class GlSketchRenderer {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       return t;
     };
-    this.sceneryTex = uploadPages(this.scenerySheet);
-    this.riderTex = uploadPages(this.riderSheet);
+    this.sceneryTex = uploadPages(this.scenerySheet!);
+    this.riderTex = uploadPages(this.riderSheet!);
     const tufts = bakeTufts();
-    this.tuftCells = tufts;
+    this.tuftCells = { grass: tufts.grass, tall: tufts.tall, stones: tufts.stones };
     this.tuftTex = upload(tufts.canvas);
+  }
+
+  /**
+   * Everything a ride needs before it starts, behind a loading screen: the drawings (from the
+   * browser's cache after the first ride), on the GPU; the first course's stage; the horizon of
+   * every region along it; a few frames drawn unseen, so the shaders and textures are warm.
+   * After it, nothing is baked or built on a frame: the next courses and horizons are made
+   * in the worker or between frames while the current ones are still drawn.
+   */
+  async prepare(o: PrepareOptions): Promise<PrepareReport> {
+    const t0 = realNow();
+    const budget = o.budgetMs ?? 10_000;
+    const steps: Record<string, number> = {};
+    const step = async (what: string, label: string, done: number, run: () => unknown) => {
+      o.onProgress?.(done, label);
+      await nextFrame();
+      const s0 = realNow();
+      await run();
+      steps[what] = realNow() - s0;
+    };
+    await step('drawings', 'Sharpening the pencils', 0.05, () =>
+      this.bakeSheets(o.ambiance, o.season ?? 'summer', o.cache ?? null),
+    );
+    const cached = !!this.scenerySheet?.cached;
+    await step('upload', 'Laying out the paper', 0.4, () => this.uploadSheets());
+    // Asked of the worker and awaited: the page stays free to paint the loading screen.
+    await step('road', 'Drawing the road', 0.55, () => this.stageNowAsync(o.course));
+    await step('horizon', 'Drawing the hills', 0.75, () => {
+      this.queuePanoramas(o.course);
+      // Each horizon whole, while the budget lasts (keeping a second for what follows).
+      while ((this.panoramaQueue.length || this.panoramaJob) && realNow() - t0 < budget - 1000)
+        this.stepPanorama(realNow(), Infinity);
+    });
+    await step('warm', 'Ready', 0.9, () => {
+      for (let i = 0; i < 2; i++) {
+        const f = o.warm?.();
+        if (!f) break;
+        this.draw(f);
+        this.sync();
+      }
+    });
+    // A sheet drawn now is stored for the next rides, while the budget allows; else later.
+    const store = this.scenerySheet?.store;
+    if (store && realNow() - t0 < budget - 2500)
+      await step('store', 'Keeping the drawings', 0.95, () => store());
+    else if (store) setTimeout(() => void store(), 30_000);
+    o.onProgress?.(1, 'Ready');
+    return {
+      ms: realNow() - t0,
+      steps,
+      cached,
+      deferred: this.panoramaQueue.length + (this.panoramaJob ? 1 : 0),
+    };
   }
 
   setLight(light: Light, key: string): void {
     this.light = light;
     this.lightKey = key;
     // The shadows are built with the solids: a sun that moved builds them again.
+    // A sun that moved casts new shadows: the stage is built again (in the worker), the old
+    // one drawn meanwhile. The horizons do not depend on the light.
     const { cast, shade } = sunLight(light.sun);
-    if (String(cast) !== String(this.sunDir)) this.course = null;
     this.sunDir = cast;
     this.shadeDir = shade;
     this.paletteFor = '';
-    this.panoramaFor = '';
   }
 
   setDetail(detail: GlDetail): void {
-    const rebuild = detail.rich !== this.detail.rich;
     this.detail = detail;
-    if (rebuild) this.course = null;
     this.resize(this.width, this.height, this.dpr);
   }
 
   resize(width: number, height: number, dpr: number): void {
+    if (width !== this.width || height !== this.height) this.dropPanoramas();
     this.width = width;
     this.height = height;
     this.dpr = dpr;
@@ -530,9 +639,13 @@ export class GlSketchRenderer {
   draw(f: GlFrame): void {
     const { gl, width: W, height: H } = this;
     if (!W || !H || !f.course.length || !this.sceneryTex) return;
-    if (f.course !== this.course) this.setCourse(f.course);
-    const course = this.course!;
-    const mesh = this.mesh!;
+    this.want(f.course);
+    this.pump();
+    // Only when no stage drawn holds the rider (the first frame, a jump): built on this frame.
+    if (!this.holds(this.stage, f)) this.timed('stage (waited)', () => this.stageNow(f.course));
+    const stage = this.stage!;
+    const course = stage.course;
+    const mesh = stage.data.mesh;
     const looks = course.looks.length ? course.looks : [course.look];
     const here = looks[lookIndexAt(course, f.riderD)] ?? course.look;
     const paletteKey = `${course.id}|${course.looks.length}|${this.lightKey}`;
@@ -571,7 +684,7 @@ export class GlSketchRenderer {
     gl.clearDepth(1);
     gl.clear(gl.DEPTH_BUFFER_BIT);
 
-    this.drawSky(f, here, horizon, F);
+    this.drawSky(f, course, here, horizon);
 
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
@@ -618,12 +731,12 @@ export class GlSketchRenderer {
     gl.bindTexture(gl.TEXTURE_2D, this.palette);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.params);
-    gl.bindVertexArray(this.groundVao);
+    gl.bindVertexArray(stage.groundVao);
     const [first, count] = groundRange(mesh, camL - 2, camL + drawM);
     if (count > 0) gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4);
 
     // Hedges, roadside and wires: triangles sorted by distance, drawn over a range.
-    const solids = this.solidLayer;
+    const solids = stage.solid;
     const t0 = firstPast(solids.ds, camL - 8);
     const t1 = firstPast(solids.ds, camL + drawM);
     if (t1 > t0) {
@@ -638,7 +751,7 @@ export class GlSketchRenderer {
 
     // Their shadows, into the ink layer's third channel (the darkest wins: overlaps darken
     // once); the style pass washes and hatches them. Drawings and riders cover them after.
-    const shadows = this.shadowLayer;
+    const shadows = stage.shadow;
     const s0 = firstPast(shadows.ds, camL - 30);
     const s1 = firstPast(shadows.ds, camL + drawM * 0.5);
     if (s1 > s0 && sunny > 0) {
@@ -664,7 +777,7 @@ export class GlSketchRenderer {
     }
 
     // Scenery and riders: solid parts first (depth-tested, any order), then the see-through.
-    const cards = this.cards!;
+    const cards = stage.data.cards;
     const c0 = firstPast(cards.ds, camL + 1);
     const c1 = firstPast(cards.ds, camL + drawM);
     const riders = this.placeRiders(f, course, mesh);
@@ -682,8 +795,8 @@ export class GlSketchRenderer {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.sceneryTex);
       if (c1 > c0) {
-        gl.bindVertexArray(this.cardVao);
-        this.pointCards(this.cardVbo, c0);
+        gl.bindVertexArray(stage.cardVao);
+        this.pointCards(stage.cardVbo, c0);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, c1 - c0);
       }
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.riderTex);
@@ -693,7 +806,7 @@ export class GlSketchRenderer {
     cardPass(this.card);
 
     // Pencil tufts: into the ink layer only, hidden by whatever stands in front of them.
-    const tufts = this.tufts!;
+    const tufts = stage.data.tufts;
     const u0 = firstPast(tufts.ds, camL + 1.5);
     const u1 = firstPast(tufts.ds, camL + 80);
     gl.depthMask(false);
@@ -705,8 +818,8 @@ export class GlSketchRenderer {
       cardUniforms(this.tuft);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.tuftTex);
-      gl.bindVertexArray(this.tuftVao);
-      this.pointCards(this.tuftVbo, u0);
+      gl.bindVertexArray(stage.tuftVao);
+      this.pointCards(stage.tuftVbo, u0);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, u1 - u0);
       gl.blendEquation(gl.FUNC_ADD);
       gl.colorMask(true, true, true, true);
@@ -750,18 +863,23 @@ export class GlSketchRenderer {
     gl.activeTexture(gl.TEXTURE0);
   }
 
-  private drawSky(f: GlFrame, here: Look, horizon: number, F: number): void {
+  private drawSky(f: GlFrame, course: Course, here: Look, horizon: number): void {
     const gl = this.gl;
     const light = this.light;
-    const land = here.land ?? here;
+    const land = this.seasonal(here.land ?? here);
     const skyCols = light.sky.map((c, i) =>
       land.sky ? mixHex(c, land.sky.colors[i], land.sky.amount) : c,
     );
     const L = (c: string) => rgb(lit(c, light));
     const glow = rgba(light.glow);
-    const panH = this.height * PANORAMA_H * (0.4 + 0.8 * land.hills.height);
-    const panoramaKey = `${land.key}|${this.lightKey}|${this.width}x${this.height}`;
-    if (panoramaKey !== this.panoramaFor) this.bakePanorama(land, F, panH, panoramaKey);
+    const F = focalPx(this.width, this.height);
+    // The horizon of this region, baked ahead; the last one stands in until it is ready.
+    const pano = this.panoramaSpec(land);
+    const ready = this.panoramas.get(pano.key);
+    if (ready) this.panoramaShown = ready;
+    else if (!this.panoramaShown)
+      this.panoramaShown = this.timed('panorama (waited)', () => this.bakePanoramaNow(land));
+    else this.queuePanorama(land, true);
     const st = ridgeStyle(land);
     const birds = land.airless ? 0 : land.birds === 'soaring' ? 2 : land.birds === 'flock' ? 1 : 0;
     this.sky
@@ -769,7 +887,7 @@ export class GlSketchRenderer {
       .f('uRes', this.width, this.height)
       .f('uHorizon', horizon)
       .f('uFocalPx', F)
-      .f('uHeading', headingAt(f.course, f.riderD))
+      .f('uHeading', headingAt(course, f.riderD))
       .f('uTime', f.time)
       .f('uSky0', ...rgb(skyCols[0]))
       .f('uSky1', ...rgb(skyCols[1]))
@@ -786,75 +904,301 @@ export class GlSketchRenderer {
       .f('uSnow', land.hills.snow ? 1 : 0)
       .f('uRidge', st.rough, st.plateau, st.sharp)
       .f('uLayerH', LAYER_H)
-      .f('uLayers_on', this.panoramaTex ? 1 : 0)
+      .f('uLayers_on', this.panoramaShown ? 1 : 0)
       .f('uBirds', birds)
       .f('uFarGround', ...L(farGround(land)))
       .f('uHaze', ...L(land.haze))
       .i('uLayers', 0);
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.panoramaTex ?? this.paper);
+    gl.bindTexture(gl.TEXTURE_2D, this.panoramaShown ?? this.paper);
     gl.bindVertexArray(this.emptyVao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
-  /** The landmark and skyline of `look` for this screen, baked once (not per frame). */
-  private bakePanorama(look: Look, F: number, panH: number, key: string): void {
+  // --- Horizons ------------------------------------------------------------------------------
+
+  /** Where the horizon of `land` is kept, and its size on this screen. */
+  private panoramaSpec(land: Look): { key: string; F: number; panH: number } {
+    const F = focalPx(this.width, this.height);
+    const panH = this.height * PANORAMA_H * (0.4 + 0.8 * land.hills.height);
+    return { key: `${land.key}|${this.season}|${this.width}x${this.height}`, F, panH };
+  }
+
+  /** Queues the horizons of every region along `course` not baked yet. */
+  private queuePanoramas(course: Course): void {
+    for (const look of course.looks.length ? course.looks : [course.look])
+      this.queuePanorama(this.seasonal(look.land ?? look), false);
+  }
+
+  private queuePanorama(land: Look, first: boolean): void {
+    const key = this.panoramaSpec(land).key;
+    if (this.panoramas.has(key) || this.panoramaJob?.key === key) return;
+    if (this.panoramaQueue.some((l) => this.panoramaSpec(l).key === key)) {
+      if (!first) return;
+      this.panoramaQueue = this.panoramaQueue.filter((l) => this.panoramaSpec(l).key !== key);
+    }
+    if (first) this.panoramaQueue.unshift(land);
+    else this.panoramaQueue.push(land);
+  }
+
+  /** Bakes queued horizons for up to `budgetMs` from `t0`, a step at a time. */
+  private stepPanorama(t0: number, budgetMs: number): void {
+    while (realNow() - t0 < budgetMs) {
+      if (!this.panoramaJob) {
+        const land = this.panoramaQueue.shift();
+        if (!land) return;
+        const { key, F, panH } = this.panoramaSpec(land);
+        if (this.panoramas.has(key)) continue;
+        const steps = panoramaSteps(land, this.scenerySheet!, F, panH, this.maxTexture, key);
+        this.panoramaJob = { key, steps };
+      }
+      const job = this.panoramaJob;
+      if (!job.done) {
+        const next = job.steps.next();
+        if (next.done) job.done = next.value;
+        continue;
+      }
+      // Its upload: a step of its own.
+      this.keepPanorama(job.key, this.uploadPanorama(job.done.canvas));
+      this.panoramaJob = null;
+    }
+  }
+
+  private bakePanoramaNow(land: Look): WebGLTexture {
+    const { key } = this.panoramaSpec(land);
+    this.queuePanorama(land, true);
+    if (this.panoramaJob && this.panoramaJob.key !== key) {
+      // Another one half done: finished first (it was wanted too).
+      while (this.panoramaJob) this.stepPanorama(realNow(), Infinity);
+    }
+    while (!this.panoramas.has(key)) this.stepPanorama(realNow(), Infinity);
+    return this.panoramas.get(key)!;
+  }
+
+  private uploadPanorama(canvas: HTMLCanvasElement): WebGLTexture {
     const gl = this.gl;
-    const maxW = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
-    const layers = bakePanorama(look, this.scenerySheet!, F, panH, maxW, key);
-    if (!this.panoramaTex) this.panoramaTex = gl.createTexture()!;
-    gl.bindTexture(gl.TEXTURE_2D, this.panoramaTex);
+    const tex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, layers.canvas);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    this.panoramaFor = key;
+    return tex;
   }
 
-  private setCourse(course: Course): void {
-    const gl = this.gl;
-    this.course = course;
-    this.places = findPlaces(course, this.places);
-    this.mesh = buildGround(course, this.places);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.groundVbo);
-    gl.bufferData(gl.ARRAY_BUFFER, this.mesh.vertices, gl.STATIC_DRAW);
-    gl.bindVertexArray(this.groundVao);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.groundIbo);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, this.mesh.indices, gl.STATIC_DRAW);
-    gl.bindVertexArray(null);
-    const cells = this.scenerySheet!.cells;
-    const scenery = placeScenery(course, this.places, (k) => cells.has(k));
-    this.cards = buildScenery(
+  /** Keeps a horizon, forgetting the oldest past a few (each is several MB of GPU memory). */
+  private keepPanorama(key: string, tex: WebGLTexture): void {
+    this.panoramas.set(key, tex);
+    for (const [old, t] of this.panoramas) {
+      if (this.panoramas.size <= MAX_PANORAMAS) break;
+      if (t === this.panoramaShown) continue;
+      this.gl.deleteTexture(t);
+      this.panoramas.delete(old);
+    }
+  }
+
+  private dropPanoramas(): void {
+    for (const t of this.panoramas.values()) this.gl.deleteTexture(t);
+    this.panoramas.clear();
+    this.panoramaShown = null;
+    this.panoramaJob = null;
+  }
+
+  // --- Stages ----------------------------------------------------------------------------------
+
+  /** True when `stage` can draw the frame: the same ride, the rider on its stretch of road. */
+  private holds(stage: Stage | null, f: GlFrame): stage is Stage {
+    if (!stage || stage.course.id !== f.course.id) return false;
+    return f.riderD >= stage.course.origin && f.riderD + STAGE_AHEAD_M <= stage.course.length;
+  }
+
+  private stageInput(course: Course): StageInput {
+    return {
       course,
-      cells,
-      this.mesh.driftOrigin,
-      this.detail.rich,
-      this.places,
-      scenery,
-      (this.sunDir?.[0] ?? 0) > 0.15,
-    );
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.cardVbo);
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      this.cards.data.length ? this.cards.data : new Float32Array(CARD_FLOATS),
-      gl.STATIC_DRAW,
-    );
+      cells: this.scenerySheet!.cells,
+      tuftCells: this.tuftCells!,
+      prev: this.incoming?.stage.data.places ?? this.stage?.data.places ?? NO_PLACES,
+      rich: this.detail.rich,
+      sun: this.sunDir,
+    };
+  }
 
-    // The solids and their shadows, their triangles sorted by the nearest distance they reach.
-    const built = buildSolids(course, this.mesh.driftOrigin, cells, this.places, this.sunDir);
-    uploadSolids(gl, this.solidLayer, built.solids);
-    uploadSolids(gl, this.shadowLayer, built.shadows);
+  /** Asks the worker for the stage of `course` (with this sun and detail), unless it is here. */
+  private want(course: Course): void {
+    const key = stageKey(course, this.sunDir, this.detail.rich);
+    if (this.stage?.key === key || this.incoming?.stage.key === key || this.job) return;
+    this.startJob(course, key);
+  }
 
-    this.tufts = plantTufts(course, this.mesh.driftOrigin, this.tuftCells!, this.places);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.tuftVbo);
-    gl.bufferData(
-      gl.ARRAY_BUFFER,
-      this.tufts.data.length ? this.tufts.data : new Float32Array(CARD_FLOATS),
-      gl.STATIC_DRAW,
-    );
+  private startJob(course: Course, key: string): void {
+    const id = ++this.jobs;
+    this.job = { id, key, course };
+    const input = this.stageInput(course);
+    if (this.worker) this.worker.postMessage({ id, input } satisfies StageRequest);
+    else
+      setTimeout(() => {
+        if (this.job?.id === id) this.onStage({ id, data: buildStage(input) });
+      }, 0);
+  }
+
+  private onStage(reply: StageReply): void {
+    const job = this.job;
+    if (!job || job.id !== reply.id) return;
+    this.job = null;
+    if (!reply.data) {
+      console.error(`stage: ${reply.error}`);
+      return;
+    }
+    for (const [what, ms] of Object.entries(reply.data.ms))
+      this.work.push({ what: `worker ${what}`, ms });
+    if (this.stage?.key === job.key) return;
+    if (this.incoming) this.dropStage(this.incoming.stage);
+    this.incoming = this.newStage(job.key, job.course, reply.data);
+  }
+
+  /** Uploads part of the incoming stage (a buffer at a time) and a step of a horizon. */
+  private pump(budgetMs = 4): void {
+    const t0 = realNow();
+    const incoming = this.incoming;
+    if (incoming) {
+      // At least one buffer a frame, more while the budget lasts.
+      do incoming.steps.shift()!();
+      while (incoming.steps.length && realNow() - t0 < budgetMs);
+      if (!incoming.steps.length) this.swapIn();
+    }
+    this.stepPanorama(t0, budgetMs);
+  }
+
+  private swapIn(): void {
+    const next = this.incoming!.stage;
+    this.incoming = null;
+    if (this.stage) this.dropStage(this.stage);
+    this.stage = next;
     this.paletteFor = '';
+    this.queuePanoramas(next.course);
+  }
+
+  /** The stage of `course`, built and uploaded now (before the ride, or when nothing holds). */
+  private async stageNowAsync(course: Course): Promise<void> {
+    const key = stageKey(course, this.sunDir, this.detail.rich);
+    this.want(course);
+    // The worker's answer, or the page's own build when there is no worker.
+    while (this.job?.key === key) await new Promise((r) => setTimeout(r, 5));
+    if (this.incoming?.stage.key !== key && this.stage?.key !== key) {
+      this.stageNow(course);
+      return;
+    }
+    const incoming = this.incoming;
+    if (incoming?.stage.key === key) {
+      while (incoming.steps.length) incoming.steps.shift()!();
+      this.swapIn();
+    }
+  }
+
+  private stageNow(course: Course): void {
+    const key = stageKey(course, this.sunDir, this.detail.rich);
+    if (this.stage?.key === key) return;
+    if (this.incoming?.stage.key !== key) {
+      if (this.incoming) this.dropStage(this.incoming.stage);
+      const data = buildStage(this.stageInput(course));
+      this.incoming = this.newStage(key, course, data);
+    }
+    const incoming = this.incoming!;
+    while (incoming.steps.length) incoming.steps.shift()!();
+    this.swapIn();
+  }
+
+  /** A stage's GL objects, with the steps that fill them (a buffer or two each). */
+  private newStage(
+    key: string,
+    course: Course,
+    data: StageData,
+  ): { stage: Stage; steps: (() => void)[] } {
+    const gl = this.gl;
+    const groundVao = gl.createVertexArray()!;
+    const groundVbo = gl.createBuffer()!;
+    const groundIbo = gl.createBuffer()!;
+    gl.bindVertexArray(groundVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, groundVbo);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, groundIbo);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16);
+    gl.bindVertexArray(null);
+    const cardVbo = gl.createBuffer()!;
+    const cardVao = this.cardVao(cardVbo);
+    const tuftVbo = gl.createBuffer()!;
+    const tuftVao = this.cardVao(tuftVbo);
+    const solid = solidLayer(gl);
+    solid.ds = data.solids.ds;
+    const shadow = solidLayer(gl);
+    shadow.ds = data.shadows.ds;
+    const stage: Stage = {
+      key,
+      course,
+      data,
+      groundVao,
+      groundVbo,
+      groundIbo,
+      cardVao,
+      cardVbo,
+      tuftVao,
+      tuftVbo,
+      solid,
+      shadow,
+    };
+    const vertices = (vbo: WebGLBuffer, v: Float32Array, empty: number) => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, v.length ? v : new Float32Array(empty), gl.STATIC_DRAW);
+    };
+    // Index buffers belong to their VAO: bound through it.
+    const indices = (vao: WebGLVertexArrayObject, ibo: WebGLBuffer, i: Uint32Array) => {
+      gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, i.length ? i : new Uint32Array(3), gl.STATIC_DRAW);
+      gl.bindVertexArray(null);
+    };
+    const steps = [
+      () => vertices(groundVbo, data.mesh.vertices, 8),
+      () => indices(groundVao, groundIbo, data.mesh.indices),
+      () => vertices(cardVbo, data.cards.data, CARD_FLOATS),
+      () => vertices(solid.vbo, data.solids.vertices, SOLID_FLOATS),
+      () => indices(solid.vao, solid.ibo, data.solids.indices),
+      () => vertices(shadow.vbo, data.shadows.vertices, SOLID_FLOATS),
+      () => indices(shadow.vao, shadow.ibo, data.shadows.indices),
+      () => vertices(tuftVbo, data.tufts.data, CARD_FLOATS),
+    ];
+    return { stage, steps };
+  }
+
+  private dropStage(s: Stage): void {
+    const gl = this.gl;
+    for (const b of [s.groundVbo, s.groundIbo, s.cardVbo, s.tuftVbo, s.solid.vbo, s.solid.ibo])
+      gl.deleteBuffer(b);
+    gl.deleteBuffer(s.shadow.vbo);
+    gl.deleteBuffer(s.shadow.ibo);
+    for (const v of [s.groundVao, s.cardVao, s.tuftVao, s.solid.vao, s.shadow.vao])
+      gl.deleteVertexArray(v);
+  }
+
+  /** A VAO for instanced cards: the shared quad, and per-card attributes from `vbo`. */
+  private cardVao(vbo: WebGLBuffer): WebGLVertexArrayObject {
+    const gl = this.gl;
+    const vao = gl.createVertexArray()!;
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    for (let a = 1; a <= 4; a++) {
+      gl.enableVertexAttribArray(a);
+      gl.vertexAttribDivisor(a, 1);
+    }
+    gl.bindVertexArray(null);
+    return vao;
   }
 
   /** Points the instance attributes of a card buffer at its `first` card (no baseInstance in WebGL2). */
@@ -906,6 +1250,32 @@ export class GlSketchRenderer {
     return 2;
   }
 
+  /** A look's greens in the season, as the game's renderer turns them (before the light). */
+  private seasonal(base: Look): Look {
+    const season = this.season;
+    if (season === 'summer') return base;
+    const cached = this.seasonLooks.get(base.key);
+    if (cached) return cached;
+    const l = (c: string, salt = 0) => seasonColour(c, season, salt);
+    const look: Look = {
+      ...base,
+      open: base.open.map(l),
+      slopes: base.slopes.map(l),
+      rock: base.rock.map(l),
+      verge: l(base.verge, 2),
+      hedge: base.hedge && l(base.hedge, 1),
+      hills: {
+        ...base.hills,
+        far: l(base.hills.far),
+        mid: l(base.hills.mid, 2),
+        near: l(base.hills.near, 2),
+      },
+      rows: base.rows && { ...base.rows, colors: base.rows.colors.map((c) => l(c)) },
+    };
+    this.seasonLooks.set(base.key, look);
+    return look;
+  }
+
   private uploadPalette(looks: Look[]): void {
     const gl = this.gl;
     const light = this.light;
@@ -913,7 +1283,8 @@ export class GlSketchRenderer {
     const W = PAL.width;
     const px = new Uint8Array(W * n * 4);
     const params = new Float32Array(PARAMS_W * n * 4);
-    looks.forEach((look, row) => {
+    looks.forEach((raw, row) => {
+      const look = this.seasonal(raw);
       const cols: string[] = new Array(W).fill(look.road);
       const fill = (at: number, list: string[], most: number) => {
         for (let i = 0; i < most; i++) cols[at + i] = list[i % list.length];
@@ -997,7 +1368,8 @@ export class GlSketchRenderer {
     gl.bindTexture(gl.TEXTURE_2D, this.params);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, PARAMS_W, n, 0, gl.RGBA, gl.FLOAT, params);
     this.nearest();
-    this.paletteFor = `${this.course!.id}|${this.course!.looks.length}|${this.lightKey}`;
+    const course = this.stage!.course;
+    this.paletteFor = `${course.id}|${course.looks.length}|${this.lightKey}`;
   }
 
   private nearest(): void {
