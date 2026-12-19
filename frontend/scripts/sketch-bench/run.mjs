@@ -18,6 +18,7 @@
  *   node scripts/sketch-bench/run.mjs --gl --scene=0.7  # prototype scene at 70 % of the pixels
  *   node scripts/sketch-bench/run.mjs --compare --headed   # in a real window: the real GPU
  *   node scripts/sketch-bench/run.mjs --page=bench.html    # one file to open on a phone or laptop
+ *   node scripts/sketch-bench/run.mjs --gl --shots=out --goto=city --lead=150  # a city, a bridge
  *
  * It bundles bench-entry.ts with esbuild, opens it in headless Chromium and rides real roads
  * of the world. Headless Chromium paints canvases on the CPU: "paint" times are a pessimistic
@@ -106,6 +107,7 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage();
 page.on('pageerror', (e) => console.error('page error:', e.message));
+if (process.env.GL_DEBUG) page.on('console', (m) => console.log('page:', m.text()));
 await page.setContent('<!doctype html><body style="margin:0"></body>');
 await page.addScriptTag({ content: script });
 const cdp = await page.context().newCDPSession(page);
@@ -122,6 +124,8 @@ const base = {
   speed: Number(args.speed ?? 9),
   fps: 60,
   count: false,
+  goto: args.goto ? String(args.goto) : undefined,
+  lead: args.lead ? Number(args.lead) : undefined,
 };
 const run = (spec) => page.evaluate((s) => globalThis.sketchBench(s), { ...base, ...spec });
 const sceneScale = args.scene ? Number(args.scene) : undefined;

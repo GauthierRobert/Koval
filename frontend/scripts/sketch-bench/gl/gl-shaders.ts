@@ -16,6 +16,7 @@
  */
 import { BANDS_GLSL, HASH_GLSL, PALETTE_GLSL } from './gl-landscape';
 import { RIDGE_GLSL } from './gl-panorama';
+import { PLACES_GLSL } from './gl-places';
 
 /** Where a point of the road-relative world lands, the exact maths of `placeOnRoad`. */
 const PROJECT = /* glsl */ `
@@ -88,6 +89,10 @@ float everyLine(float t, float w) {
 float pxLine(float x, float px) {
   return 1.0 - smoothstep(px * 0.5, px, abs(x) / max(fwidth(x), 1e-5));
 }
+/** Pencil lines px wide every period of x (joints, courses, planks). */
+float pxEvery(float x, float period, float px) {
+  return pxLine((fract(x / period + 0.5) - 0.5) * period, px);
+}
 /** Alternating stripes of period p along x (0 or 1), fading to 0.5 when finer than a pixel. */
 float stripes(float x, float p) {
   float t = x / p;
@@ -103,7 +108,8 @@ uniform vec3 uLight;
 /** x: how lit (1 = flat ground in the sun), y: hatching direction (share of half a turn). */
 vec2 shadeOf(vec3 view) {
   vec3 n = normalize(cross(dFdx(view), dFdy(view)));
-  if (n.y < 0.0) n = -n;
+  // The face's side turned to the lens (a wall's normal is level: its up-sign is only noise).
+  if (dot(n, view) > 0.0) n = -n;
   float lit = dot(n, uLight) / uLight.y;
   // Hatching runs down the slope: leaning one way on faces turned left, the other way right.
   float dir = 0.5 + clamp(-n.x * 0.7, -0.32, 0.32);
@@ -148,6 +154,7 @@ ${PALETTE_GLSL}
 ${NOISE}
 ${LINES}
 ${SHADE}
+${PLACES_GLSL}
 uniform sampler2D uPalette;      // RGBA8, one row per look (PAL in gl-landscape)
 uniform highp sampler2D uParams; // RGBA32F, one row per look
 uniform float uOrigin;
@@ -155,6 +162,10 @@ uniform float uDrawM;
 uniform float uTime;
 uniform float uSunny;            // 0 under a grey sky: no cloud shadows
 uniform vec4 uCobbles[4];        // cobbled stretches, ride distance from the origin: (a, b, a, b)
+uniform vec4 uRiverA[4];         // rivers (gl-places): middle, half-width, amplitude, wavenumber
+uniform vec4 uRiverB[4];         // phase, depth, canal, - (half-width < 0: none)
+uniform vec4 uTownA[4];          // towns: from, to (from the origin), house fronts, depth
+uniform vec4 uTownB[4];          // the square: middle, side, half-length, depth
 in vec3 vView;
 in float vD;
 in float vLat;
@@ -308,6 +319,81 @@ void main() {
     col *= 1.0 + 0.04 * (noise(vec2(al * 2.2, dAbs / 7.0)) - 0.5) * near;
   }
 
+  // The towns: pavements, front gardens, the square, yards between the houses.
+  for (int i = 0; i < 4; i++) {
+    vec4 ta = uTownA[i];
+    vec4 tb = uTownB[i];
+    if (vD < ta.x || vD > ta.y || al < ROAD_HALF || al > ta.w) continue;
+    float front = ta.z;
+    bool square = sgn == tb.y && abs(vD - tb.x) < tb.z && al < front + tb.w;
+    if (square) {
+      // Setts laid in fans, pencilled near the lens.
+      col = pal(PAL_PAVEMENT) * 0.97;
+      vec2 q = vec2(vD - tb.x, al) / 0.45;
+      q.y += 0.3 * sin(q.x * 0.35);
+      ink = max(pxEvery(q.y, 1.0, 1.0), pxEvery(q.x + 0.5 * mod(floor(q.y), 2.0), 1.0, 1.0)) * 0.35 * near;
+      col *= 0.95 + 0.1 * fhash(floor(q));
+    } else if (al < front - (front > 6.6 ? 2.4 : 0.0)) {
+      // The pavement, in slabs; its kerb is the road's edge.
+      col = pal(PAL_PAVEMENT);
+      ink = max(pxEvery(dAbs, 1.4, 1.0), pxEvery(al - ROAD_HALF, 1.4, 1.0)) * 0.25 * near;
+    } else {
+      // Gardens and yards, and flowers by the doors.
+      col = pal(PAL_GARDEN) * (0.92 + 0.16 * noise(vec2(dAbs, vLat) / 3.0));
+      vec2 c = vec2(dAbs, vLat) / 0.35;
+      vec2 cell = floor(c);
+      float h = fhash(cell + 31.0);
+      if (h < 0.1 && al < front + 1.0) {
+        float r = length(fract(c) - 0.5) * 0.35;
+        col = mix(col, pal(PAL_BLOOMS + int(h * 40.0) % 4), (1.0 - smoothstep(0.04, 0.06, r)) * near);
+      }
+      ink = 0.0;
+    }
+    detail = 0.5;
+    break;
+  }
+
+  // Rivers across the land, under their bridges: a bank of earth, then the water.
+  bool river = false;
+  if (al > ROAD_HALF) {
+    for (int i = 0; i < 4; i++) {
+      vec4 ra = uRiverA[i];
+      vec4 rb = uRiverB[i];
+      // Beyond its widest bends (3.2 times the amplitude), no need to trace its line.
+      if (ra.y <= 0.0 || abs(vD - ra.x) > 3.2 * ra.z + ra.y + 4.5) continue;
+      float gap = abs(vD - riverCentre(ra, rb, vLat)) - ra.y;
+      if (gap > 4.5) continue;
+      if (al < 3.4) {
+        // The bridge's deck between the kerb and the parapet.
+        col = pal(PAL_PAVEMENT) * 0.95;
+        ink = 0.0;
+        detail = 0.4;
+        break;
+      }
+      if (gap < 0.0) {
+        river = true;
+        float fresnel = 0.2 + 0.55 * smoothstep(5.0, 300.0, z);
+        col = mix(pal(PAL_RIVER), pal(PAL_SKY), fresnel);
+        // The current: pencil dashes across the flow, and a pale glint along the banks.
+        vec2 cell = floor(vec2(vLat / 3.0, (vD - riverCentre(ra, rb, vLat)) / 0.9));
+        float there = step(0.7, fhash(cell + 7.0));
+        float along = abs(fract(vLat / 3.0) - 0.5) * 2.0;
+        ink = there * pxLine(fract((vD - riverCentre(ra, rb, vLat)) / 0.9) - 0.5, 1.0)
+          * (1.0 - smoothstep(0.5, 0.9, along)) * 0.45 * (1.0 - smoothstep(30.0, 220.0, z));
+        col = mix(col, vec3(1.0), 0.25 * (1.0 - smoothstep(0.0, 0.5, -gap)));
+        // The bridge's shade on the water, beside its arches.
+        col *= mix(0.72, 1.0, smoothstep(3.6, 7.0, al));
+        ink = max(ink, pxLine(gap, 1.3) * 0.6 * (1.0 - smoothstep(60.0, 600.0, z)));
+        detail = 0.0;
+      } else {
+        // The banks: earth and stones, reeds drawn in near the lens.
+        col = mix(pal(PAL_SHORE), pal(PAL_VERGE), smoothstep(1.0, 4.5, gap));
+        ink = rb.z > 0.5 ? pxEvery(gap, 0.5, 1.0) * 0.3 * near : 0.0;
+      }
+      break;
+    }
+  }
+
   // The road's edges in pencil (the colour edges of the ground are only a faint line).
   float fade = 1.0 - smoothstep(60.0, 700.0, z);
   ink = max(ink, pxLine(al - ROAD_HALF, 1.6) * 0.75 * fade);
@@ -329,7 +415,7 @@ void main() {
   ink *= 1.0 - haze;
 
   oAlbedo = vec4(col, tone);
-  oAux = aux(6.0, z);
+  oAux = aux(river ? 9020.0 : 6.0, z);
   oInk = vec4(ink, sh.y, 0.0, 1.0);
 }
 `;
@@ -339,23 +425,33 @@ precision highp float;
 ${PROJECT}
 layout(location = 0) in vec4 aA; // d, road drift, road elevation, lateral
 layout(location = 1) in vec4 aB; // height, look, palette column, id
+layout(location = 2) in vec4 aC; // u, v (metres on the surface), material, surface width
+layout(location = 3) in vec4 aD; // the land's part of the height (it settles far off)
 out vec3 vView;
 out vec2 vLocal;
+out vec2 vUV;
 flat out int vLook;
 flat out int vColour;
 flat out float vId;
+flat out int vMat;
+flat out float vWidth;
 void main() {
-  gl_Position = project(aA.x, aA.y, aA.z, aA.w, aB.x * landShare(aA.x), vView);
+  float up = aB.x - aD.x + aD.x * landShare(aA.x);
+  gl_Position = project(aA.x, aA.y, aA.z, aA.w, up, vView);
   vLocal = vec2(aA.x + aA.w, aB.x);
+  vUV = aC.xy;
   vLook = int(aB.y + 0.5);
   vColour = int(aB.z + 0.5);
   vId = aB.w;
+  vMat = int(aC.z + 0.5);
+  vWidth = aC.w;
 }
 `;
 
 /**
- * Hedges, roadside, wires: one colour each from the palette, shaded by their faces. A hedge
- * is leafy: its wash mottled, a few pencil scallops in it near the lens.
+ * What is built, in flat washes from the palette, shaded by its faces, with the details a
+ * pen gives it: leafy hedges; house fronts with their windows (lit at dusk), shutters, sills
+ * and doors; tiled roofs in courses; coursed stone; planks.
  */
 export const SOLID_FS = /* glsl */ `#version 300 es
 precision highp float;
@@ -363,28 +459,47 @@ precision highp int;
 ${AUX}
 ${SHADE}
 ${NOISE}
+${LINES}
+${PALETTE_GLSL}
 uniform sampler2D uPalette;
 uniform float uDrawM;
+uniform float uLamps;
 in vec3 vView;
 in vec2 vLocal;
+in vec2 vUV;
 flat in int vLook;
 flat in int vColour;
 flat in float vId;
+flat in int vMat;
+flat in float vWidth;
 layout(location = 0) out vec4 oAlbedo;
 layout(location = 1) out vec4 oAux;
 layout(location = 2) out vec4 oInk;
-const int PAL_HAZE = 17;
+
+vec3 pal(int i) { return texelFetch(uPalette, ivec2(i, vLook), 0).rgb; }
+
+/** A box's outline, px wide: distance to the edge of a rectangle of half-sizes h. */
+float boxEdge(vec2 p, vec2 h) {
+  vec2 q = abs(p) - h;
+  return max(q.x, q.y);
+}
+
 void main() {
   float z = vView.z;
   // Nothing built stands between the lens and the riders; wires only from a little way off.
-  if (z < 4.0 || (vId > 9005.5 && z < 14.0)) discard;
-  vec3 col = texelFetch(uPalette, ivec2(vColour, vLook), 0).rgb;
+  // Hedges stop eight metres off (a slab of leaves would fill the screen's edge).
+  if (z < 4.0 || (abs(vId - 9006.0) < 0.5 && z < 40.0) || (vId < 9001.5 && z < 8.0)) discard;
+  vec3 col = pal(vColour);
   vec2 sh = shadeOf(vView);
   // A face turned to the light is lit, the other in a soft shade.
   float lit = smoothstep(-0.3, 0.8, sh.x);
   col *= mix(0.8, 1.03, lit);
   float tone = mix(0.62, 1.0, lit);
   float ink = 0.0;
+  float near = 1.0 - smoothstep(40.0, 160.0, z);
+  float u = vUV.x;
+  float v = vUV.y;
+  float seed = fhash(vec2(vId, 3.1));
   if (vId < 9001.5) {
     // Leaves: a mottled wash, lighter toward the top, and pencil scallops near the lens.
     float n = noise(vLocal * vec2(1.1, 1.6));
@@ -392,9 +507,108 @@ void main() {
     float m = noise(vLocal * vec2(2.6, 3.4) + 7.0);
     ink = smoothstep(0.66, 0.72, m) * (1.0 - smoothstep(0.74, 0.8, m)) * 0.55 * (1.0 - smoothstep(20.0, 90.0, z));
     tone = min(tone, 0.75 + 0.3 * n);
+  } else if ((vMat == 1 || vMat >= 4) && z < 600.0) {
+    // A house front: bays of windows, floor by floor; a door or two on the ground floor
+    // (past 600 m only its wash: the windows have faded into it).
+    bool shop = vMat >= 6;
+    int mat = vMat == 6 ? 1 : vMat == 7 ? 5 : vMat;
+    col *= 0.96 + 0.08 * seed;
+    if (mat == 4) ink = pxEvery(v, 0.24, 1.0) * 0.28 * near;
+    float bays = max(1.0, floor(vWidth / 2.7));
+    float bw = vWidth / bays;
+    float bi = floor(u / bw);
+    float bx = u - (bi + 0.5) * bw;
+    float fl = floor(v / 2.9);
+    float fv = v - fl * 2.9;
+    bool door = fl < 0.5 && fhash(vec2(bi, vId)) < 0.3 + 0.7 * step(bays - 0.5, 0.5);
+    vec2 half_ = door ? vec2(0.52, 1.08) : vec2(0.42, 0.7);
+    vec2 centre = door ? vec2(0.0, 1.08) : vec2(0.0, 1.6);
+    vec2 p = vec2(bx, fv) - centre;
+    float e = boxEdge(p, half_);
+    bool inside_ = v > 0.0 && u > 0.25 && u < vWidth - 0.25 && fl < 7.0;
+    float far_ = smoothstep(350.0, 800.0, z);
+    if (shop && fl < 0.5 && inside_) {
+      // A shop: a window across the bay (a glass door in one), a striped awning over it,
+      // its sign board in the trim colour.
+      bool entry = fhash(vec2(bi, vId + 3.0)) < 0.35;
+      vec2 q = vec2(bx, fv - 1.25);
+      vec2 sh = vec2(bw * 0.5 - 0.3, 1.0);
+      float se = boxEdge(q, sh);
+      if (se < 0.0) {
+        bool glow = uLamps > 0.5 && fhash(vec2(bi, vId + 5.0)) < 0.8;
+        col = glow ? vec3(0.99, 0.82, 0.5) : pal(PAL_GLASS) * (1.05 + 0.3 * smoothstep(-0.6, 0.9, q.y));
+        // Mullions; a door with its handle bar in one bay; goods along the sill.
+        float m = entry ? pxLine(abs(q.x) - 0.55, 1.0) : pxEvery(bx + bw * 0.5, bw / 3.0, 1.0);
+        ink = max(ink, m * 0.5 * near);
+        if (!entry && q.y < -0.62) col = mix(col, pal(PAL_BLOOMS + int(fhash(vec2(floor(bx / 0.3), bi + vId)) * 4.0)), 0.65);
+        if (entry && abs(q.x) < 0.55) col = pal(PAL_DOOR) * 1.15;
+        tone = 1.0;
+      } else if (fv > 2.28 && fv < 2.72 && abs(bx) < bw * 0.5 - 0.1) {
+        // The awning, in stripes of the shutters' colour and white, scalloped along its edge.
+        float stripe = step(0.5, fract(u / 0.7));
+        col = mix(pal(PAL_SHUTTERS + int(fhash(vec2(vId, 2.0)) * 2.0)) * 1.05, vec3(0.97, 0.95, 0.9), stripe);
+        float scallop = fv - 2.28 - 0.06 * abs(sin(u * 4.49));
+        if (scallop < 0.0) col = pal(vColour);
+        ink = max(ink, max(pxLine(fv - 2.72, 1.2), pxLine(scallop, 1.2)) * 0.7 * near);
+        tone = min(tone, 0.85);
+      } else if (fv >= 2.72 && fv < 2.9) {
+        col = pal(PAL_TRIM) * 0.95;
+      }
+      ink = max(ink, pxLine(se, 1.3) * 0.8 * (1.0 - far_));
+      col = mix(col, pal(vColour), far_ * 0.6);
+    } else if (inside_ && e < 0.0) {
+      if (door) {
+        col = pal(PAL_DOOR);
+        ink = max(ink, pxLine(p.x, 1.0) * 0.4 * near);
+      } else {
+        bool glow = uLamps > 0.5 && fhash(vec2(bi * 7.0 + fl, vId)) < 0.55;
+        col = glow ? vec3(0.98, 0.8, 0.45) : pal(PAL_GLASS) * (1.0 + 0.25 * smoothstep(0.2, 0.7, p.y));
+        // Its glazing bars.
+        ink = max(ink, max(pxLine(p.x, 1.0), pxLine(p.y + 0.15, 1.0)) * 0.55 * near);
+        tone = 1.0;
+      }
+      col = mix(col, pal(vColour), far_ * 0.6);
+    } else if (inside_ && mat == 5 && !door && abs(p.y) < half_.y && abs(p.x) < half_.x + 0.4) {
+      // Shutters, folded back each side.
+      col = pal(PAL_SHUTTERS + int(seed * 2.0));
+      ink = max(ink, pxEvery(p.y, 0.16, 1.0) * 0.3 * near);
+    } else if (inside_ && !door && abs(p.x) < half_.x + 0.12 && p.y < -half_.y && p.y > -half_.y - 0.14) {
+      col = pal(PAL_TRIM); // the sill
+    } else if (inside_ && !door && fl > 0.5 && mat != 1 && abs(p.x) < half_.x
+        && p.y < -half_.y - 0.14 && p.y > -half_.y - 0.44 && fhash(vec2(bi * 3.0 + fl, vId + 9.0)) < 0.45) {
+      // A window box: a plank, flowers spilling over it.
+      float r = p.y + half_.y + 0.14;
+      vec2 fc = vec2(p.x / 0.16, r / 0.13);
+      float blossom = fhash(floor(fc) + vId);
+      col = r > -0.15 && blossom < 0.7
+        ? pal(PAL_BLOOMS + int(blossom * 5.7) % 4)
+        : (r > -0.15 ? pal(PAL_GARDEN) * 0.8 : pal(PAL_TIMBER) * 1.2);
+      ink = max(ink, pxLine(r + 0.15, 1.0) * 0.5 * near);
+    }
+    if (inside_ && !(shop && fl < 0.5)) ink = max(ink, pxLine(e, 1.3) * 0.8 * (1.0 - far_));
+    // A string course between the floors.
+    if (mat != 4 && fl > 0.5 && fv < 0.1) col *= 0.9;
+  } else if (vMat == 2) {
+    // Tiles (or slates) in courses, each roof its own shade.
+    col *= 0.92 + 0.12 * seed + 0.08 * (noise(vec2(u * 0.6, v * 1.1) + seed * 9.0) - 0.5);
+    ink = pxEvery(v, 0.42, 1.0) * 0.32 * near;
+    float row = floor(v / 0.42);
+    ink = max(ink, pxEvery(u + 0.3 * mod(row, 2.0), 0.6, 0.9) * 0.18 * (1.0 - smoothstep(15.0, 45.0, z)));
+    tone = min(tone, 0.9);
+  } else if (vMat == 3) {
+    // Coursed stone: each block its own tint, the joints in pencil near the lens.
+    float row = floor(v / 0.5);
+    float blk = floor((u + 0.45 * mod(row, 2.0)) / 0.9);
+    col *= 0.9 + 0.16 * fhash(vec2(row, blk) + seed);
+    ink = max(pxEvery(v, 0.5, 1.0), pxEvery(u + 0.45 * mod(row, 2.0), 0.9, 1.0)) * 0.3 * (1.0 - smoothstep(25.0, 90.0, z));
+  }
+  if (abs(vId - 9008.0) < 0.5) {
+    // A street lamp's lantern: pale glass by day, lit at dusk.
+    col = uLamps > 0.5 ? vec3(1.0, 0.86, 0.52) : mix(pal(PAL_GLASS), vec3(0.95), 0.5);
+    tone = 1.0;
   }
   float haze = smoothstep(uDrawM * 0.06, uDrawM * 0.95, z);
-  col = mix(col, texelFetch(uPalette, ivec2(PAL_HAZE, vLook), 0).rgb, haze * 0.88);
+  col = mix(col, pal(PAL_HAZE), haze * 0.88);
   tone = mix(tone, 1.0, haze);
   oAlbedo = vec4(col, tone);
   oAux = aux(vId, z);
@@ -427,7 +641,7 @@ void main() {
   vId = aMisc.y;
   // As it comes up to the lens, and as it grows past the screen's height, it dissolves.
   float tall = (aRect.w - aRect.y) * uFocal.y * 0.5 / max(view.z, 0.3);
-  vFade = aMisc.w > 0.5 ? 1.0 : smoothstep(2.5, 9.0, view.z) * (1.0 - smoothstep(0.6, 0.95, tall));
+  vFade = aMisc.w > 0.5 ? 1.0 : smoothstep(2.0, 4.0, view.z) * (1.0 - smoothstep(1.6, 2.4, tall));
 }
 `;
 
@@ -450,7 +664,8 @@ float hazeAt(float z) { return smoothstep(uDrawM * 0.06, uDrawM * 0.95, z) * 0.8
 
 /**
  * Opaque pass: the solid part of each drawing, depth-tested, no sorting. A drawing that is
- * dissolving (at the lens, or taller than the screen) is left to the soft pass.
+ * dissolving (in the last metres before the lens, or far taller than the screen) is left to
+ * the soft pass.
  */
 export const CARD_FS = /* glsl */ `#version 300 es
 precision highp float;
@@ -472,7 +687,7 @@ void main() {
 /**
  * Soft pass: the see-through parts (cast shadows, anti-aliased rims) blended over what is
  * already there, colour only: they add no ink of their own. A dissolving drawing is all
- * drawn here, as a wash fading away without its outline.
+ * drawn here, as a wash fading away without its outline (briefly: over two metres).
  */
 export const CARD_SOFT_FS = /* glsl */ `#version 300 es
 precision highp float;
@@ -483,7 +698,8 @@ void main() {
   bool fading = vFade < 0.999;
   if ((!fading && t.a >= 0.5) || t.a < 0.03 || vFade <= 0.01 || vZ > uDrawM) discard;
   vec3 col = mix(lit(t.rgb), uHaze, hazeAt(vZ));
-  oAlbedo = vec4(col, t.a * vFade);
+  // A dissolving drawing goes quickly: a long faint wash would read as a ghost.
+  oAlbedo = vec4(col, t.a * (fading ? vFade * vFade * vFade : 1.0));
 }
 `;
 
@@ -555,6 +771,46 @@ float segDist(vec2 p, vec2 a, vec2 b) {
   return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
 }
 
+/**
+ * A cumulus at p (x: px around the horizon, y: px from the top): 1 inside. Rows at three
+ * heights, a cloud in some cells of each (as many as the sky holds), each a few round puffs,
+ * the biggest in the middle, cut flat at the base. shade: 0 on top, 1 at the base.
+ */
+float cumulus(vec2 p, float hy, out float shade) {
+  shade = 0.0;
+  float unit = uRes.y / 540.0;
+  float cover = clamp(0.2 + 0.22 * uClouds, 0.0, 0.85);
+  for (int row = 0; row < 3; row++) {
+    float fr = float(row);
+    float sc = (1.0 - 0.3 * fr) * unit;
+    float baseY = hy * (0.3 + 0.2 * fr);
+    float cw = 260.0 * sc;
+    float x = p.x + fr * 97.0;
+    float k0 = floor(x / cw);
+    for (int j = -1; j <= 1; j++) {
+      float k = k0 + float(j);
+      float h = fhash(vec2(k, fr + 11.0));
+      if (h > cover) continue;
+      // One hash per cloud: its other numbers are drawn from it.
+      float w = cw * (0.32 + 0.28 * fract(h * 37.17));
+      float cx = (k + 0.25 + 0.5 * fract(h * 91.31)) * cw;
+      float by = baseY + 18.0 * sc * (fract(h * 53.77) - 0.5);
+      // Outside its box (puffs reach 0.93 w across and 0.44 w up), nothing to test.
+      if (p.y > by || p.y < by - 0.5 * w || abs(x - cx) > 0.95 * w) continue;
+      for (int i = 0; i < 5; i++) {
+        float fi = float(i) / 4.0 - 0.5;
+        float r = w * (0.2 + 0.1 * fract(h * (17.3 + 11.9 * float(i)))) * (1.0 - abs(fi) * 0.9);
+        vec2 c = vec2(cx + fi * w * 1.25, by - r * 0.45);
+        if (length(vec2(x, p.y) - c) < r) {
+          shade = smoothstep(by - w * 0.5, by, p.y);
+          return 1.0;
+        }
+      }
+    }
+  }
+  return 0.0;
+}
+
 /** Pencil birds: a flock of small flapping ticks crossing, or a few gliding high. */
 float birds(vec2 px) {
   if (uBirds < 0.5) return 0.0;
@@ -605,17 +861,22 @@ void main() {
     if (r < 0.045) { col = uSunColor; id = 5.0; }
   }
 
-  // Cumulus: heaps with flat greyer bases, smaller and flatter toward the horizon.
-  float persp = mix(1.0, 2.6, t);
-  vec2 cp = vec2(a * 2.4 * persp + uTime * 0.004, t * 5.5 * persp);
-  float thresh = 0.74 - 0.05 * uClouds;
-  float c = fbm(cp + vec2(0.0, 3.0)) - thresh + 0.2 * (1.0 - t);
-  float base = fbm(cp + vec2(0.0, 3.0 + 0.08 * persp)) - thresh + 0.2 * (1.0 - t);
-  if (t < 0.86 && c > 0.0 && id == 0.0) {
-    float body = smoothstep(0.0, 0.1, c);
-    vec3 cloud = mix(uCloud * 0.82, uCloud, smoothstep(-0.03, 0.05, c - base + 0.02));
-    col = mix(col, cloud, body);
-    id = 4.0;
+  // High wisps, a faint wash without outline.
+  if (t < 0.5 && uClouds > -1.0) {
+    float wisp = fbm(vec2(a * 3.0 + uTime * 0.002, t * 14.0) + 5.0);
+    col = mix(col, uCloud, 0.35 * smoothstep(0.62, 0.8, wisp) * (1.0 - smoothstep(0.2, 0.5, t)));
+  }
+
+  // Cumulus: heaps of round puffs on a flat greyer base, in rows smaller toward the horizon.
+  if (id == 0.0 && uClouds > -1.0) {
+    float shade;
+    float c = cumulus(vec2(a * uFocalPx + uTime * 3.0, px.y), hy, shade);
+    if (c > 0.5) {
+      col = mix(uCloud, uCloud * vec3(0.8, 0.82, 0.88), shade);
+      tone = mix(1.0, 0.78, smoothstep(0.55, 1.0, shade));
+      dir = 0.12;
+      id = 4.0;
+    }
   }
 
   // Three ranges, far to near; the landmark behind the middle one, the skyline on the near.
@@ -651,7 +912,18 @@ void main() {
   if (id >= 1.0 && id <= 3.0 || id == 9.0) col = mix(col, uHaze, air * (0.5 + 0.5 * smoothstep(0.9, 0.0, e)));
   oAlbedo = vec4(col, tone);
   oAux = aux(id, 1e5);
-  oInk = vec4(id < 1.0 || id == 4.0 || id == 5.0 ? birds(px) : 0.0, dir, 0.0, 1.0);
+  float pencil = id < 1.0 || id == 4.0 || id == 5.0 ? birds(px) : 0.0;
+  if (uSun.z >= 0.0 && id == 0.0) {
+    // The sun's rays, short strokes around it as a hand draws them.
+    vec2 dp = px - uSun.xy * uRes;
+    float r = length(dp) / uRes.y;
+    float k = atan(dp.y, dp.x) / 6.2831853 * 14.0 + 0.25 + uTime * 0.01;
+    float wid = abs(fract(k) - 0.5) / max(fwidth(k), 1e-4);
+    float len = 0.058 + 0.018 * step(0.5, fract(floor(k) * 0.5));
+    float ray = (1.0 - smoothstep(0.7, 1.5, wid)) * step(0.056, r) * (1.0 - smoothstep(len, len + 0.004, r));
+    pencil = max(pencil, ray * 0.75);
+  }
+  oInk = vec4(pencil, dir, 0.0, 1.0);
 }
 `;
 

@@ -11,13 +11,17 @@
  */
 import {
   Course,
+  Placed,
   ROAD_HALF_M,
   elevationAt,
   lateralAt,
   terrainAt,
 } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-course';
-import { landAt } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-land';
 import type { ArtCell } from './gl-art';
+import { NO_PLACES, Places, groundAt } from './gl-places';
+import { lookIndexAt } from './gl-solids';
+
+export { lookIndexAt };
 
 /** Metres between two rows of the ground grid. */
 export const ROW_M = 3;
@@ -32,6 +36,7 @@ const HALF = [
   0,
   1.3,
   ROAD_HALF_M,
+  3.4,
   3.6,
   5,
   5.6,
@@ -77,21 +82,7 @@ export interface GroundMesh {
   driftOrigin: number;
 }
 
-/** Index into `course.looks` at ride distance `d`. */
-export function lookIndexAt(course: Course, d: number): number {
-  const zones = course.zones;
-  if (!zones.length) return 0;
-  let lo = 0;
-  let hi = zones.length - 1;
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (zones[mid].from <= d) lo = mid;
-    else hi = mid - 1;
-  }
-  return zones[lo].look;
-}
-
-export function buildGround(course: Course): GroundMesh {
+export function buildGround(course: Course, places: Places = NO_PLACES): GroundMesh {
   const cols = LATERALS.length;
   const firstD = -BEHIND_M;
   const span = course.length - course.origin + BEHIND_M;
@@ -112,7 +103,7 @@ export function buildGround(course: Course): GroundMesh {
       vertices[o++] = drift;
       vertices[o++] = elev;
       vertices[o++] = lat;
-      vertices[o++] = landAt(course, d, lat);
+      vertices[o++] = groundAt(course, places, d, lat);
       vertices[o++] = look;
       vertices[o++] = terrain;
       vertices[o++] = 0;
@@ -163,8 +154,10 @@ export function buildScenery(
   cells: ReadonlyMap<string, ArtCell>,
   driftOrigin: number,
   rich: boolean,
+  places: Places = NO_PLACES,
+  scenery: Placed[] = course.scenery,
 ): Cards {
-  const items = course.scenery.filter((p) => cells.has(p.kind) && (rich || !p.rich));
+  const items = scenery.filter((p) => cells.has(p.kind) && (rich || !p.rich));
   const data = new Float32Array(items.length * CARD_FLOATS);
   const ds = new Float32Array(items.length);
   items.forEach((p, i) => {
@@ -187,7 +180,7 @@ export function buildScenery(
         cell.v0,
         cell.u1,
         cell.v1,
-        landAt(course, p.d, p.lateral) + (p.lift ?? 0),
+        groundAt(course, places, p.d, p.lateral) + (p.lift ?? 0),
         10 + (i % 8000),
         0,
         0,

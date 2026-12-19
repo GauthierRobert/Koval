@@ -37,6 +37,7 @@ import { shadowFor } from '../../../src/app/components/pages/live-session/grandm
 import type { WorldView } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-world';
 import { RIDER_PHASES, Sheet, bakeRiders, bakeScenery, bakeTufts, riderKey } from './gl-art';
 import { PAL, SOLID_FLOATS, SolidMesh, TuftCells, buildSolids, plantTufts } from './gl-landscape';
+import { NO_PLACES, Places, STYLE_COLOURS, findPlaces, placeScenery, townStyle } from './gl-places';
 import { LAYER_H, PANORAMA_H, bakePanorama, ridgeStyle } from './gl-panorama';
 import {
   CARD_FLOATS,
@@ -267,6 +268,8 @@ export class GlSketchRenderer {
   private solids: SolidMesh | null = null;
   private solidDs: Float32Array = new Float32Array(0);
   private tufts: Cards | null = null;
+  /** The towns and rivers of the course (gl-places). */
+  places: Places = NO_PLACES;
   private paletteFor = '';
   private readonly riders = new Float32Array(2 * CARD_FLOATS);
 
@@ -334,6 +337,10 @@ export class GlSketchRenderer {
     gl.vertexAttribPointer(0, 4, gl.FLOAT, false, SOLID_FLOATS * 4, 0);
     gl.enableVertexAttribArray(1);
     gl.vertexAttribPointer(1, 4, gl.FLOAT, false, SOLID_FLOATS * 4, 16);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 4, gl.FLOAT, false, SOLID_FLOATS * 4, 32);
+    gl.enableVertexAttribArray(3);
+    gl.vertexAttribPointer(3, 4, gl.FLOAT, false, SOLID_FLOATS * 4, 48);
     gl.bindVertexArray(null);
 
     const size = 512;
@@ -458,9 +465,29 @@ export class GlSketchRenderer {
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     const sunny = this.light.sun ? 1 - (here.sunVeil ?? 0) : 0;
+    // The towns and rivers in sight (four of each at most), and the cobbles (cities' centres too).
+    const places = this.places;
+    const seen = (a: number, b: number) => b >= camD - 10 && a <= camD + drawM;
+    const towns = places.towns.filter((t) => seen(t.d - t.half, t.d + t.half)).slice(0, 4);
+    const rivers = places.rivers.filter((r) => seen(r.d - 600, r.d + 600)).slice(0, 4);
+    const townA = new Float32Array(16).fill(-1e9);
+    const townB = new Float32Array(16);
+    towns.forEach((t, i) => {
+      townA.set([t.d - t.half - origin, t.d + t.half - origin, t.front, t.depth], i * 4);
+      townB.set([t.d - origin, t.plazaSide, t.plazaHalf, t.plazaDepth], i * 4);
+    });
+    const riverA = new Float32Array(16);
+    const riverB = new Float32Array(16);
+    rivers.forEach((r, i) => {
+      riverA.set([r.d - origin, r.half, r.amp, r.wave], i * 4);
+      riverB.set([r.phase, r.depth, r.canal ? 1 : 0, 0], i * 4);
+    });
     const cobbles = new Float32Array(16).fill(-1e9);
-    course.cobbles
-      .filter(([a, b]) => b >= camD - 5 && a <= camD + drawM)
+    [
+      ...course.cobbles,
+      ...towns.filter((t) => t.city).map((t): [number, number] => [t.d - 70, t.d + 70]),
+    ]
+      .filter(([a, b]) => seen(a, b))
       .slice(0, 8)
       .forEach(([a, b], i) => cobbles.set([a - origin, b - origin], i * 2));
     project(this.ground.use())
@@ -471,7 +498,11 @@ export class GlSketchRenderer {
       .f('uLight', LIGHT_DIR[0], LIGHT_DIR[1], LIGHT_DIR[2])
       .i('uPalette', 0)
       .i('uParams', 1)
-      .v4('uCobbles', cobbles);
+      .v4('uCobbles', cobbles)
+      .v4('uTownA', townA)
+      .v4('uTownB', townB)
+      .v4('uRiverA', riverA)
+      .v4('uRiverB', riverB);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.palette);
     gl.activeTexture(gl.TEXTURE1);
@@ -487,6 +518,7 @@ export class GlSketchRenderer {
       project(this.solid.use())
         .f('uDrawM', drawM)
         .f('uLight', LIGHT_DIR[0], LIGHT_DIR[1], LIGHT_DIR[2])
+        .f('uLamps', this.light.lamps ? 1 : 0)
         .i('uPalette', 0);
       gl.bindVertexArray(this.solidVao);
       gl.drawElements(gl.TRIANGLES, (t1 - t0) * 3, gl.UNSIGNED_INT, t0 * 12);
@@ -645,7 +677,8 @@ export class GlSketchRenderer {
   private setCourse(course: Course): void {
     const gl = this.gl;
     this.course = course;
-    this.mesh = buildGround(course);
+    this.places = findPlaces(course, this.places);
+    this.mesh = buildGround(course, this.places);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.groundVbo);
     gl.bufferData(gl.ARRAY_BUFFER, this.mesh.vertices, gl.STATIC_DRAW);
     gl.bindVertexArray(this.groundVao);
@@ -653,7 +686,15 @@ export class GlSketchRenderer {
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, this.mesh.indices, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
     const cells = this.scenerySheet!.cells;
-    this.cards = buildScenery(course, cells, this.mesh.driftOrigin, this.detail.rich);
+    const scenery = placeScenery(course, this.places, (k) => cells.has(k));
+    this.cards = buildScenery(
+      course,
+      cells,
+      this.mesh.driftOrigin,
+      this.detail.rich,
+      this.places,
+      scenery,
+    );
     gl.bindBuffer(gl.ARRAY_BUFFER, this.cardVbo);
     gl.bufferData(
       gl.ARRAY_BUFFER,
@@ -662,7 +703,7 @@ export class GlSketchRenderer {
     );
 
     // The solids, their triangles sorted by the nearest distance they reach.
-    this.solids = buildSolids(course, this.mesh.driftOrigin, cells);
+    this.solids = buildSolids(course, this.mesh.driftOrigin, cells, this.places);
     const { vertices: v, indices } = this.solids;
     const tris = indices.length / 3;
     const near = new Float32Array(tris);
@@ -690,7 +731,7 @@ export class GlSketchRenderer {
     );
     gl.bindVertexArray(null);
 
-    this.tufts = plantTufts(course, this.mesh.driftOrigin, this.tuftCells!);
+    this.tufts = plantTufts(course, this.mesh.driftOrigin, this.tuftCells!, this.places);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.tuftVbo);
     gl.bufferData(
       gl.ARRAY_BUFFER,
@@ -787,6 +828,19 @@ export class GlSketchRenderer {
       cols[PAL.cobble] = look.cobble;
       cols[PAL.sky] = mixHex(light.sky[1], light.sky[2], 0.4);
       cols[PAL.rut] = surface === 'snow' ? '#b4c4d6' : mixHex(look.road, '#4a3c30', 0.3);
+      // The country's towns: walls, roofs and their details; its rivers.
+      const town = STYLE_COLOURS[townStyle(look) ?? 'stone'];
+      cols[PAL.river] = mixHex(look.water?.color ?? '#7fb2c9', look.haze, 0.15);
+      fill(PAL.walls, town.walls, 6);
+      fill(PAL.roofs, town.roofs, 3);
+      fill(PAL.shutters, town.shutters, 2);
+      cols[PAL.glass] = town.glass;
+      cols[PAL.door] = town.door;
+      cols[PAL.trim] = town.trim;
+      cols[PAL.masonry] = town.masonry;
+      cols[PAL.pavement] = town.pavement;
+      cols[PAL.timber] = town.timber;
+      cols[PAL.garden] = mixHex(town.garden, look.verge, 0.5);
       cols.forEach((c, i) => {
         // The sky in the water is already the hour's colour: not lit twice.
         const [r, g, b] = i === PAL.sky ? rgb(c) : rgb(lit(c, light));

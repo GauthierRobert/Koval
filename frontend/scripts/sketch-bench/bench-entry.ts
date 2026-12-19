@@ -10,7 +10,10 @@ import {
   paintArt,
   parseArt,
 } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-art';
-import type { Course } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-course';
+import {
+  type Course,
+  lookAt,
+} from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-course';
 import {
   INK,
   PAPER,
@@ -34,6 +37,7 @@ import {
 import { SketchRenderer } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-renderer';
 import { buildCourse } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-route';
 import { SketchWorld } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-world';
+import { findPlaces, townStyle } from './gl/gl-places';
 import { GlSketchRenderer } from './gl/gl-renderer';
 
 export interface BenchSpec {
@@ -294,6 +298,9 @@ export function run(spec: BenchSpec): BenchResult {
 /** The scene's share of the canvas's pixels in the WebGL prototype (see `GlDetail`). */
 export interface GlBenchSpec extends BenchSpec {
   sceneScale?: number;
+  /** Ride first to the next village, city or bridge (gl-places), `lead` metres before it. */
+  goto?: 'town' | 'city' | 'bridge';
+  lead?: number;
 }
 
 /**
@@ -325,6 +332,9 @@ export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
   let at = 0;
   performance.now = () => at;
   let png: string | undefined;
+  let arrived = !spec.goto;
+  let tries = 0;
+  let want: string | undefined;
   try {
     for (let i = 0; i < total; i++) {
       at = 1_000_000 + (i * 1000) / spec.fps;
@@ -334,6 +344,35 @@ export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
         course = load(buildCourse(id, route, riderD, { start: 'START' }, course), spec.load ?? 1);
         version = route.version;
         world.setCourse(course);
+      }
+      if (!arrived) {
+        // Ride ahead (without drawing) until the place asked for is in sight.
+        // Only to a place on this stretch of road, so the renderer sees the same one.
+        const places = findPlaces(course);
+        want ??= townStyle(lookAt(course, riderD)) ?? '';
+        const targets =
+          spec.goto === 'bridge'
+            ? places.rivers.map((r) => r.d)
+            : places.towns
+                .filter((t) => t.city === (spec.goto === 'city'))
+                // A town of the region's own style first, any after a while.
+                .filter((t) => tries > 60 || !want || t.style === want)
+                .map((t) => t.d);
+        const lead = spec.lead ?? 140;
+        const next = targets.find(
+          (d) => d - lead > riderD + 20 && d - lead - course!.origin < SLIDE_M * 0.8,
+        );
+        if (next !== undefined) {
+          riderD = next - lead;
+          arrived = true;
+          const t = places.towns.find((x) => x.d === next);
+          console.log(`goto ${spec.goto} at ${Math.round(next)}${t ? ` ${t.style}` : ''}`);
+        } else riderD += 700;
+        if (tries++ < 400) {
+          i--;
+          continue;
+        }
+        arrived = true;
       }
       world.setState({
         at,

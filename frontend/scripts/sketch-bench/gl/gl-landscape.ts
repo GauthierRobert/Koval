@@ -24,70 +24,15 @@ import {
   onSideRoad,
   terrainAt,
 } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-course';
-import { landAt } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-land';
 import type { Look } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-looks';
 import { POLE_ARM } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-sprites';
 import type { ArtCell } from './gl-art';
-import { CARD_FLOATS, Cards, lookIndexAt } from './gl-mesh';
+import { CARD_FLOATS, Cards } from './gl-mesh';
+import { Places, buildBridges, buildTowns, builtOver, groundAt, onBridge } from './gl-places';
+import { PAL, SolidBuilder, SolidMesh, hash2 } from './gl-solids';
 
-/** The palette's columns (one row per look), shared with the shaders (`PALETTE_GLSL`). */
-export const PAL = {
-  open: 0,
-  slopes: 6,
-  rock: 10,
-  snow: 13,
-  verge: 15,
-  road: 16,
-  haze: 17,
-  water: 18,
-  shore: 19,
-  redTip: 20,
-  wire: 21,
-  paint: 22,
-  hedge: 23,
-  rows: 24,
-  wood: 29,
-  stone: 30,
-  steel: 31,
-  blooms: 32,
-  cobble: 36,
-  sky: 37,
-  rut: 38,
-  hedgeDark: 39,
-  width: 40,
-} as const;
-
-export const PALETTE_GLSL = Object.entries(PAL)
-  .map(([k, v]) => `const int PAL_${k.toUpperCase()} = ${v};`)
-  .join('\n');
-
-// --- The shared hash and field layout -------------------------------------------------------
-
-function mixu(x: number): number {
-  x ^= x >>> 16;
-  x = Math.imul(x, 0x7feb352d);
-  x ^= x >>> 15;
-  x = Math.imul(x, 0x846ca68b);
-  x ^= x >>> 16;
-  return x >>> 0;
-}
-
-/** 0..1 from two integers, bit for bit as `hash2` in GLSL. */
-export function hash2(a: number, b: number): number {
-  return (
-    (mixu((Math.imul(a | 0, 0x9e3779b1) ^ Math.imul(b | 0, 0x85ebca77)) >>> 0) >>> 8) / 16777216
-  );
-}
-
-export const HASH_GLSL = /* glsl */ `
-uint mixu(uint x) {
-  x ^= x >> 16u; x *= 0x7feb352du; x ^= x >> 15u; x *= 0x846ca68bu; x ^= x >> 16u;
-  return x;
-}
-float hash2(int a, int b) {
-  return float(mixu(uint(a) * 0x9e3779b1u ^ uint(b) * 0x85ebca77u) >> 8u) / 16777216.0;
-}
-`;
+export { HASH_GLSL, PAL, PALETTE_GLSL, SOLID_FLOATS, hash2 } from './gl-solids';
+export type { SolidMesh } from './gl-solids';
 
 /** The fields start this far from the road's middle (the verge's end). */
 export const FIELDS_FROM_M = 5;
@@ -165,83 +110,8 @@ vec2 cellOf(int k, int side) {
 
 // --- Solids -----------------------------------------------------------------------------------
 
-/** Floats per solid vertex: d, drift, elevation, lateral | height, look, colour, id. */
-export const SOLID_FLOATS = 8;
-
-export interface SolidMesh {
-  vertices: Float32Array;
-  indices: Uint32Array;
-}
-
 /** Ids of the solids in the aux target: one per kind, so a hedge is outlined against a wall. */
 const ID = { hedge: 9001, fence: 9002, wall: 9003, barrier: 9004, poles: 9005, wire: 9006 };
-
-class SolidBuilder {
-  private v: number[] = [];
-  private i: number[] = [];
-  constructor(
-    private readonly course: Course,
-    private readonly driftOrigin: number,
-  ) {}
-
-  private vertex(d: number, lateral: number, up: number, colour: number, id: number): number {
-    const c = this.course;
-    this.v.push(
-      d - c.origin,
-      lateralAt(c, d) - this.driftOrigin,
-      elevationAt(c, d),
-      lateral,
-      up,
-      lookIndexAt(c, d),
-      colour,
-      id,
-    );
-    return this.v.length / SOLID_FLOATS - 1;
-  }
-
-  /**
-   * A standing strip through points (d, lateral), each with a bottom and a top height over
-   * the land: a hedge, a rail, a wall's face.
-   */
-  strip(
-    pts: { d: number; lat: number; lo: number; hi: number }[],
-    colour: number,
-    id: number,
-  ): void {
-    if (pts.length < 2) return;
-    const first = this.v.length / SOLID_FLOATS;
-    for (const p of pts) {
-      const ground = landAt(this.course, p.d, p.lat);
-      this.vertex(p.d, p.lat, ground + p.lo, colour, id);
-      this.vertex(p.d, p.lat, ground + p.hi, colour, id);
-    }
-    for (let n = 0; n < pts.length - 1; n++) {
-      const a = first + n * 2;
-      this.i.push(a, a + 1, a + 2, a + 2, a + 1, a + 3);
-    }
-  }
-
-  /** A flat band lying at height `up` between two laterals: a wall's top. */
-  top(
-    d0: number,
-    d1: number,
-    lat0: number,
-    lat1: number,
-    up: number,
-    colour: number,
-    id: number,
-  ): void {
-    const a = this.vertex(d0, lat0, up, colour, id);
-    this.vertex(d0, lat1, up, colour, id);
-    this.vertex(d1, lat0, up, colour, id);
-    this.vertex(d1, lat1, up, colour, id);
-    this.i.push(a, a + 1, a + 2, a + 2, a + 1, a + 3);
-  }
-
-  build(): SolidMesh {
-    return { vertices: new Float32Array(this.v), indices: new Uint32Array(this.i) };
-  }
-}
 
 /** True when lateral `lat` at `d` lies on the region's water (or its shore). */
 function wet(look: Look, lat: number): boolean {
@@ -259,8 +129,17 @@ const HEDGE_BANDS = 8;
  * Hedgerows on the field boundaries: along the road on a band's edge (in 60 m stretches),
  * and across a band at the start of a field, with a lumpy top.
  */
-function plantHedges(b: SolidBuilder, course: Course): void {
+function plantHedges(b: SolidBuilder, course: Course, places: Places): void {
   const from = course.origin - 20;
+  // A hedge ends in a bush or two of falling height, never in a squared-off slab.
+  const hedge = (pts: { d: number; lat: number; lo: number; hi: number }[], colour: number) => {
+    const n = pts.length;
+    const ends = pts.map((p, i) => {
+      const k = Math.min(i, n - 1 - i);
+      return k > 1 ? p : { ...p, hi: p.lo + (p.hi - p.lo) * (k === 0 ? 0.35 : 0.75) };
+    });
+    b.strip(ends, colour, ID.hedge);
+  };
   const to = course.length;
   const usable = (d: number, lat: number) => {
     const look = lookAt(course, d);
@@ -269,7 +148,8 @@ function plantHedges(b: SolidBuilder, course: Course): void {
       !look.ditches &&
       terrainAt(course, d) === Terrain.Open &&
       !wet(look, lat) &&
-      !onSideRoad(course, d, lat, 3)
+      !onSideRoad(course, d, lat, 3) &&
+      !builtOver(places, d, lat, 6)
     );
   };
   const height = (d: number, lat: number, seed: number) => {
@@ -290,13 +170,13 @@ function plantHedges(b: SolidBuilder, course: Course): void {
         const pts = [];
         for (let d = seg * 60; d <= seg * 60 + 60; d += HEDGE_STEP_M) {
           if (d < from || d > to || !usable(d, lat)) {
-            b.strip(pts, PAL.hedge, ID.hedge);
+            hedge(pts, PAL.hedge);
             pts.length = 0;
             continue;
           }
           pts.push({ d, lat, lo: -0.2, hi: height(d, lat, 11 + k) });
         }
-        b.strip(pts, PAL.hedge, ID.hedge);
+        hedge(pts, PAL.hedge);
       }
     }
     // Across band k, at the start of each of its fields.
@@ -312,13 +192,13 @@ function plantHedges(b: SolidBuilder, course: Course): void {
         for (let u = lat0; u <= lat1 + 0.01; u += HEDGE_STEP_M) {
           const lat = sign * Math.min(u, lat1);
           if (!usable(d, lat)) {
-            b.strip(pts, PAL.hedgeDark, ID.hedge);
+            hedge(pts, PAL.hedgeDark);
             pts.length = 0;
             continue;
           }
           pts.push({ d, lat, lo: -0.2, hi: height(d + u, lat, 41 + k) });
         }
-        b.strip(pts, PAL.hedgeDark, ID.hedge);
+        hedge(pts, PAL.hedgeDark);
       }
     }
   }
@@ -328,7 +208,7 @@ const ROADSIDE_M = ROAD_HALF_M + 1.8;
 const POST_M = 3;
 
 /** The region's roadside along the right verge (snow poles on both). */
-function buildRoadside(b: SolidBuilder, course: Course): void {
+function buildRoadside(b: SolidBuilder, course: Course, places: Places): void {
   const kindAt = (d: number) => {
     const look = lookAt(course, d);
     return look.roadside ?? (look.fence ? 'fence' : null);
@@ -345,7 +225,12 @@ function buildRoadside(b: SolidBuilder, course: Course): void {
     const here = kindAt(d);
     const look = lookAt(course, d);
     const right = ROADSIDE_M;
-    const blocked = wet(look, right) || onSideRoad(course, d, right, 1.5);
+    // Not in the towns (lamps and pavements there) nor on a bridge (its parapets).
+    const blocked =
+      wet(look, right) ||
+      onSideRoad(course, d, right, 1.5) ||
+      onBridge(places, d) ||
+      builtOver(places, d, right, -1);
     if (here !== kind || blocked) flush();
     kind = here;
     if (!here || blocked) continue;
@@ -381,7 +266,7 @@ function buildRoadside(b: SolidBuilder, course: Course): void {
         d + POST_M,
         right,
         right + 0.5,
-        landAt(course, d, right) + 0.75 + wobble,
+        b.ground(d, right) + 0.75 + wobble,
         PAL.stone,
         ID.wall,
       );
@@ -429,9 +314,9 @@ function stringWires(b: SolidBuilder, course: Course, cells: ReadonlyMap<string,
         const lat =
           a.lateral + (z.lateral - a.lateral) * t + arm * POLE_ARM.x * (mpuA + (mpuZ - mpuA) * t);
         const h = -POLE_ARM.y * (mpuA + (mpuZ - mpuA) * t) - 0.9 * Math.sin(Math.PI * t);
-        const ground = landAt(course, d, lat);
+        const ground = b.ground(d, lat);
         // Heights are given over the land at each point: take it back out (wires hang from the poles).
-        const groundA = landAt(course, a.d, a.lateral);
+        const groundA = b.ground(a.d, a.lateral);
         pts.push({ d, lat, lo: h + groundA - ground, hi: h + groundA - ground + 0.05 });
       }
       b.strip(pts, PAL.wire, ID.wire);
@@ -443,11 +328,14 @@ export function buildSolids(
   course: Course,
   driftOrigin: number,
   cells: ReadonlyMap<string, ArtCell>,
+  places: Places,
 ): SolidMesh {
-  const b = new SolidBuilder(course, driftOrigin);
-  plantHedges(b, course);
-  buildRoadside(b, course);
+  const b = new SolidBuilder(course, driftOrigin, (d, lat) => groundAt(course, places, d, lat));
+  plantHedges(b, course, places);
+  buildRoadside(b, course, places);
   stringWires(b, course, cells);
+  buildTowns(b, places);
+  buildBridges(b, places);
   return b.build();
 }
 
@@ -467,7 +355,12 @@ const TUFTS_OUT_M = 16;
  * Pencil tufts along both verges and in the near fields, as cards the ink pass draws: grass
  * ticks, tall grass, or pebbles, as the region's verge has them.
  */
-export function plantTufts(course: Course, driftOrigin: number, tufts: TuftCells): Cards {
+export function plantTufts(
+  course: Course,
+  driftOrigin: number,
+  tufts: TuftCells,
+  places: Places,
+): Cards {
   const out: number[] = [];
   const ds: number[] = [];
   let id = 0;
@@ -488,7 +381,8 @@ export function plantTufts(course: Course, driftOrigin: number, tufts: TuftCells
         ? 5.2 + (TUFTS_OUT_M - 5.2) * hash2(step, side + 901)
         : 2.9 + 2 * hash2(step, side + 902);
       const lat = side * out0;
-      if (wet(look, lat) || onSideRoad(course, d, lat, 0.5)) continue;
+      if (wet(look, lat) || onSideRoad(course, d, lat, 0.5) || builtOver(places, d, lat, 1))
+        continue;
       const cell = list[Math.floor(hash2(step, side + 903) * list.length)];
       const size =
         (kind === 'tall' ? 0.7 : kind === 'stones' ? 0.18 : 0.38) *
@@ -509,7 +403,7 @@ export function plantTufts(course: Course, driftOrigin: number, tufts: TuftCells
         cell.v0,
         cell.u1,
         cell.v1,
-        landAt(course, dd, lat),
+        groundAt(course, places, dd, lat),
         id++,
         0,
         0,
