@@ -15,7 +15,24 @@
   @if (loading$ | async) {
     <app-skeleton [rows]="5" />
   } @else if (vm$ | async; as vm) {
-    @if (vm.total === 0) {
+    @if (vm.total === 0 && (error$ | async)) {
+      <app-empty-state
+        [title]="'GOALS.LOAD_ERROR_TITLE' | translate"
+        [caption]="'COMMON.LOAD_ERROR_CAPTION' | translate"
+      >
+        <svg
+          appIcon="alert-circle"
+          width="28"
+          height="28"
+          stroke-width="1.5"
+          icon
+          aria-hidden="true"
+        ></svg>
+        <button type="button" class="btn-primary" (click)="retry()">
+          {{ 'COMMON.RETRY' | translate }}
+        </button>
+      </app-empty-state>
+    } @else if (vm.total === 0) {
       <app-empty-state
         [title]="'GOALS.EMPTY_TITLE' | translate"
         [caption]="'GOALS.EMPTY_CAPTION' | translate"

@@ -7,18 +7,31 @@
     </div>
     <div class="session-header__actions">
       <div class="session-header__nav">
-        <button class="nav-btn" (click)="prevWeek()" data-testid="open-sessions-nav-prev">
-          &lsaquo;
+        <button
+          type="button"
+          class="nav-btn"
+          (click)="prevWeek()"
+          [attr.aria-label]="'CLUB_SESSIONS.NAV_PREV_WEEK' | translate"
+          data-testid="open-sessions-nav-prev"
+        >
+          <span aria-hidden="true">&lsaquo;</span>
         </button>
         <button
+          type="button"
           class="nav-btn nav-btn--today"
           (click)="goToday()"
           data-testid="open-sessions-nav-today"
         >
           {{ 'CLUB_SESSIONS.NAV_TODAY' | translate }}
         </button>
-        <button class="nav-btn" (click)="nextWeek()" data-testid="open-sessions-nav-next">
-          &rsaquo;
+        <button
+          type="button"
+          class="nav-btn"
+          (click)="nextWeek()"
+          [attr.aria-label]="'CLUB_SESSIONS.NAV_NEXT_WEEK' | translate"
+          data-testid="open-sessions-nav-next"
+        >
+          <span aria-hidden="true">&rsaquo;</span>
         </button>
       </div>
       @if (canCreate) {

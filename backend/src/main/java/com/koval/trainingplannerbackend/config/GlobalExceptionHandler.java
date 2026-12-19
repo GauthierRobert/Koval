@@ -5,14 +5,18 @@ import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationExce
 import com.koval.trainingplannerbackend.config.exceptions.RateLimitException;
 import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
+import com.koval.trainingplannerbackend.race.RaceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.apache.catalina.connector.ClientAbortException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -31,6 +35,12 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException ex, HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(ErrorResponse.of(404, "Not Found", ex.getCode(), ex.getMessage(), request.getRequestURI()));
+    }
+
+    @ExceptionHandler(RaceNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleRaceNotFound(RaceNotFoundException ex, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ErrorResponse.of(404, "Not Found", "RESOURCE_NOT_FOUND", ex.getMessage(), request.getRequestURI()));
     }
 
     @ExceptionHandler(ForbiddenOperationException.class)
@@ -139,11 +149,45 @@ public class GlobalExceptionHandler {
                         "An unexpected error occurred. Please try again later.", request.getRequestURI()));
     }
 
+    /**
+     * Unreadable body (malformed JSON, wrong field type) or a parameter that does not convert
+     * ({@code ?from=bad-date}): the client's fault, not a server error.
+     */
+    @ExceptionHandler({HttpMessageNotReadableException.class, TypeMismatchException.class})
+    public ResponseEntity<ErrorResponse> handleUnreadableRequest(Exception ex, HttpServletRequest request) {
+        log.debug("Rejected unreadable request on {}: {}", request.getRequestURI(), ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ErrorResponse.of(400, "Bad Request", "MALFORMED_REQUEST",
+                        "The request body or parameters are malformed.", request.getRequestURI()));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneral(Exception ex, HttpServletRequest request) {
+        // Spring MVC's own exceptions (unknown URL, wrong method or media type, missing parameter,
+        // upload too large...) carry their status: keep it instead of reporting a 500.
+        if (ex instanceof org.springframework.web.ErrorResponse framework) {
+            return frameworkError(framework, request);
+        }
         log.error("Unhandled exception", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ErrorResponse.of(500, "Internal Server Error", "INTERNAL_ERROR",
                         "An unexpected error occurred. Please try again later.", request.getRequestURI()));
+    }
+
+    private static ResponseEntity<ErrorResponse> frameworkError(org.springframework.web.ErrorResponse ex,
+                                                                HttpServletRequest request) {
+        HttpStatusCode status = ex.getStatusCode();
+        if (status.is5xxServerError()) {
+            log.error("Framework error on {}", request.getRequestURI(), (Throwable) ex);
+        } else {
+            log.debug("Rejected request on {}: {}", request.getRequestURI(), ((Throwable) ex).getMessage());
+        }
+        HttpStatus known = HttpStatus.resolve(status.value());
+        String reason = known != null ? known.getReasonPhrase() : "Error";
+        String code = known != null ? known.name() : "HTTP_" + status.value();
+        String message = ex.getBody().getDetail() != null ? ex.getBody().getDetail() : reason;
+        return ResponseEntity.status(status)
+                .headers(ex.getHeaders())
+                .body(ErrorResponse.of(status.value(), reason, code, message, request.getRequestURI()));
     }
 }

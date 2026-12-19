@@ -61,4 +61,16 @@ class ChatSseBroadcasterTest {
         assertThat(localSends).hasValue(2);
         assertThat(broadcaster.openStreamCount("alice")).isEqualTo(1);
     }
+
+    @Test
+    void register_overThePerUserCap_closesTheOldestStream() {
+        ChatSseBroadcaster broadcaster = new ChatSseBroadcaster(new ObjectMapper(), Optional.empty(), Runnable::run);
+        for (int i = 0; i < ChatSseBroadcaster.MAX_STREAMS_PER_USER + 3; i++) {
+            broadcaster.register("alice");
+        }
+        broadcaster.register("bob");
+
+        assertThat(broadcaster.openStreamCount("alice")).isEqualTo(ChatSseBroadcaster.MAX_STREAMS_PER_USER);
+        assertThat(broadcaster.openStreamCount("bob")).isEqualTo(1);
+    }
 }

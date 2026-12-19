@@ -11,6 +11,13 @@
   background: var(--bg-color);
 }
 
+.cgu-error {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--danger-text);
+  font-size: var(--text-sm);
+}
+
 .cgu-accept-btn {
   flex: 1 1 auto;
 }

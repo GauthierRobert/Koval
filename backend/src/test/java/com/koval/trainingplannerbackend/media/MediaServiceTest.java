@@ -2,6 +2,7 @@ package com.koval.trainingplannerbackend.media;
 
 import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
 import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
+import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.media.dto.RequestUploadUrlRequest;
 import org.junit.jupiter.api.Test;
 
@@ -83,7 +84,7 @@ class MediaServiceTest {
         MediaPurpose purpose = MediaPurpose.values()[0];
         when(repo.findAllById(List.of("x", "a"))).thenReturn(List.of(media("a", "other", true, purpose)));
 
-        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+        ResourceNotFoundException e = assertThrows(ResourceNotFoundException.class,
                 () -> serviceWith(repo).requireOwnedAndConfirmed("u", List.of("x", "a"), purpose));
         assertEquals("Media not found: x", e.getMessage());
     }
@@ -94,7 +95,7 @@ class MediaServiceTest {
         MediaPurpose purpose = MediaPurpose.values()[0];
         when(repo.findAllById(List.of("a"))).thenReturn(List.of(media("a", "other", true, purpose)));
 
-        IllegalStateException e = assertThrows(IllegalStateException.class,
+        ForbiddenOperationException e = assertThrows(ForbiddenOperationException.class,
                 () -> serviceWith(repo).requireOwnedAndConfirmed("u", List.of("a"), purpose));
         assertEquals("Media a not owned by user", e.getMessage());
     }

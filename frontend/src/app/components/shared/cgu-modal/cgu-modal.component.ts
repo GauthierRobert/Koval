@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../../services/auth.service';
@@ -22,11 +23,22 @@ export class CguModalComponent {
   private acceptingSubject = new BehaviorSubject(false);
   accepting$ = this.acceptingSubject.asObservable();
 
+  /** The last accept request failed: shown above the button until the next try. */
+  readonly acceptFailed = signal(false);
+  private readonly destroyRef = inject(DestroyRef);
+
   accept(): void {
+    this.acceptFailed.set(false);
     this.acceptingSubject.next(true);
-    this.authService.acceptCgu().subscribe({
-      next: () => this.acceptingSubject.next(false),
-      error: () => this.acceptingSubject.next(false),
-    });
+    this.authService
+      .acceptCgu()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.acceptingSubject.next(false),
+        error: () => {
+          this.acceptFailed.set(true);
+          this.acceptingSubject.next(false);
+        },
+      });
   }
 }

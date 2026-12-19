@@ -54,6 +54,18 @@ describe('PlanService', () => {
     expect(await firstValueFrom(service.loading$)).toBe(false);
   });
 
+  it('flags a failed plan list load and clears the flag on reload', async () => {
+    service.loadPlans();
+    http.expectOne(base).flush(null, { status: 500, statusText: 'x' });
+    expect(await firstValueFrom(service.error$)).toBe(true);
+    expect(await firstValueFrom(service.loading$)).toBe(false);
+
+    service.loadPlans();
+    expect(await firstValueFrom(service.error$)).toBe(false);
+    http.expectOne(base).flush([plan('p1')]);
+    expect(await firstValueFrom(service.error$)).toBe(false);
+  });
+
   it('treats 204 and errors from /active as no active plan', async () => {
     service.loadActivePlan();
     http.expectOne(`${base}/active`).flush(null, { status: 204, statusText: 'No Content' });

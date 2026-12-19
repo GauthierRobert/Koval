@@ -2,6 +2,7 @@ package com.koval.trainingplannerbackend.notification;
 
 import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserRepository;
+import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
 import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -296,7 +297,7 @@ public class NotificationService {
     public void markRead(String userId, String notificationId) {
         notificationRepository.findById(notificationId).ifPresent(n -> {
             if (!n.getUserId().equals(userId)) {
-                throw new IllegalStateException("Notification does not belong to user");
+                throw new ForbiddenOperationException("Notification does not belong to user");
             }
             if (!n.isRead()) {
                 n.setRead(Boolean.TRUE);
@@ -328,7 +329,7 @@ public class NotificationService {
     public void deleteNotification(String userId, String notificationId) {
         notificationRepository.findById(notificationId).ifPresent(n -> {
             if (!n.getUserId().equals(userId)) {
-                throw new IllegalStateException("Notification does not belong to user");
+                throw new ForbiddenOperationException("Notification does not belong to user");
             }
             notificationRepository.deleteById(notificationId);
         });

@@ -80,7 +80,9 @@
     "COMPASS_SW": "south-west",
     "COMPASS_W": "west",
     "COMPASS_NW": "north-west",
-    "WIND_FROM": "Wind from the {{from}}"
+    "WIND_FROM": "Wind from the {{from}}",
+    "RETRY": "Try again",
+    "LOAD_ERROR_CAPTION": "Check your connection, then try again."
   },
   "NAV": {
     "MAIN_LABEL": "Main navigation",
@@ -452,7 +454,8 @@
     "BTN_CONTINUE": "Continue",
     "BTN_BACK": "Back",
     "BTN_SKIP": "Skip",
-    "BTN_BACK_TO_SUMMARY": "Back to summary"
+    "BTN_BACK_TO_SUMMARY": "Back to summary",
+    "CGU_ACCEPT_ERROR": "We couldn't save your acceptance. Please try again."
   },
   "DASHBOARD": {
     "REMINDER_NO_TRAINING_LINKED": "No training linked",
@@ -2380,7 +2383,8 @@
     "CHOOSE_MANUAL_TITLE": "Create manually",
     "CHOOSE_MANUAL_DESC": "Start from empty weeks and add your own workouts day by day.",
     "CHOOSE_TEXT_TITLE": "Create from text",
-    "CHOOSE_TEXT_DESC": "Paste or write a plan in Koval notation, for example one written by your own AI assistant."
+    "CHOOSE_TEXT_DESC": "Paste or write a plan in Koval notation, for example one written by your own AI assistant.",
+    "LOAD_ERROR_TITLE": "Couldn't load your plans"
   },
   "GOALS": {
     "SECTION_UPCOMING": "Upcoming",
@@ -2454,7 +2458,8 @@
     "SEARCH_HINT": "Type at least 2 letters to search the race catalog.",
     "VIEW_SEASON": "Season",
     "NOW": "Now",
-    "SEASON_LATER": "+ {{count}} later, beyond these 12 months"
+    "SEASON_LATER": "+ {{count}} later, beyond these 12 months",
+    "LOAD_ERROR_TITLE": "Couldn't load your goals"
   },
   "RACES": {
     "PAGE_TITLE": "Races",
@@ -2469,11 +2474,9 @@
     "VERIFIED_TITLE": "Verified",
     "BTN_SIMULATE": "Simulate",
     "BTN_BRIEFING": "Briefing",
-    "BTN_ADDED": "Added",
     "BTN_ADD_TO_GOALS": "+ Add to my goals",
     "BTN_EDIT_RACE_TITLE": "Edit race",
     "GPX_UPLOADING": "GPX ...",
-    "GPX_DONE": "GPX done",
     "GPX_UPLOAD": "GPX upload",
     "LOOPS_LABEL": "loops",
     "EDIT_FIELD_TITLE": "Title",
@@ -2526,7 +2529,6 @@
     "CREATED_BY_YOU": "you",
     "SECTION_EDIT": "Edit race",
     "DETAIL_EMPTY": "Select a race to see its details",
-    "GPX_UPLOADED_TITLE": "GPX uploaded",
     "NO_GPX_TITLE": "No GPX",
     "DISTANCE_TRI_PROMO": "Promo",
     "DISTANCE_TRI_SUPER_SPRINT": "Super sprint",
@@ -2635,7 +2637,10 @@
     "UNIT_MIN_PER_100M": "min/100m",
     "REF_THRESHOLD_HR_LABEL": "Threshold heart rate (% of LTHR)",
     "REF_MAX_HR_LABEL": "Max heart rate (% of max HR)",
-    "UNIT_BPM": "bpm"
+    "UNIT_BPM": "bpm",
+    "ARIA_ZONE_FIELD": "Zone {{n}}: {{field}}",
+    "ARIA_RANGE_LOW": "Lower bound (%)",
+    "ARIA_RANGE_HIGH": "Upper bound (%)"
   },
   "BLOCK_EDITOR": {
     "HEADING_ADD": "ADD",
@@ -2936,23 +2941,6 @@
     "ERROR_UNEXPECTED": "An unexpected error occurred.",
     "ERROR_FAILED_LINK": "Failed to link training.",
     "SUCCESS_TRAINING_LINKED": "Training linked to session successfully."
-  },
-  "SESSION_DETAIL": {
-    "STAT_TOTAL_TIME": "Total time",
-    "STAT_AVG_POWER": "Avg power",
-    "STAT_AVG_HR": "Avg HR",
-    "STAT_AVG_CADENCE": "Avg cadence",
-    "TOGGLE_POWER": "Power",
-    "TOGGLE_HEART_RATE": "Heart rate",
-    "TOGGLE_CADENCE": "Cadence",
-    "NO_CHART_DATA": "No time-series data available for this session",
-    "TABLE_COL_INTERVAL": "Interval",
-    "TABLE_COL_DURATION": "Duration",
-    "TABLE_COL_TARGET": "Target",
-    "TABLE_COL_ACTUAL": "Actual",
-    "TABLE_COL_DELTA": "Delta",
-    "TABLE_COL_HR": "HR",
-    "TABLE_COL_CADENCE": "Cadence"
   },
   "NOTIFICATIONS": {
     "TITLE": "Notification preferences",

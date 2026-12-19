@@ -55,7 +55,7 @@ public class StravaKudosService {
                 .orElseThrow(() -> new ResourceNotFoundException("Feed event not found"));
 
         User requestingUser = userService.findById(requestingUserId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         if (requestingUser.getStravaRefreshToken() == null || requestingUser.getStravaRefreshToken().isBlank()) {
             throw new IllegalStateException("Strava is not connected for this user");

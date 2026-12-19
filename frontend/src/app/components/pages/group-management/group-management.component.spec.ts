@@ -12,6 +12,7 @@ import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog
 describe('GroupManagementComponent', () => {
   let ask: ReturnType<typeof vi.fn>;
   let deleteGroup: ReturnType<typeof vi.fn>;
+  let renameGroup: ReturnType<typeof vi.fn>;
   let component: GroupManagementComponent;
   const group = { id: 'g1', name: 'Juniors' } as Group;
 
@@ -19,12 +20,13 @@ describe('GroupManagementComponent', () => {
     TestBed.resetTestingModule();
     ask = vi.fn();
     deleteGroup = vi.fn(() => of(undefined));
+    renameGroup = vi.fn(() => of(group));
     TestBed.configureTestingModule({
       imports: [GroupManagementComponent],
       providers: [
         provideRouter([]),
         provideTranslateService(),
-        { provide: GroupService, useValue: { deleteGroup, getGroups: () => of([]) } },
+        { provide: GroupService, useValue: { deleteGroup, renameGroup, getGroups: () => of([]) } },
         {
           provide: CoachService,
           useValue: { getAthletes: () => of([]), getInviteCodes: () => of([]) },
@@ -47,5 +49,24 @@ describe('GroupManagementComponent', () => {
     ask.mockResolvedValue(false);
     await component.deleteGroup(group);
     expect(deleteGroup).not.toHaveBeenCalled();
+  });
+
+  it('renames once when Enter is followed by the blur', () => {
+    component.startEdit(group);
+    component.editingName = 'Seniors';
+    component.saveEdit(group);
+    component.saveEdit(group);
+    expect(renameGroup).toHaveBeenCalledTimes(1);
+    expect(renameGroup).toHaveBeenCalledWith('g1', 'Seniors');
+    expect(component.editingGroupId()).toBeNull();
+  });
+
+  it('does not save a rename cancelled with Escape when the input then blurs', () => {
+    component.startEdit(group);
+    component.editingName = 'Seniors';
+    component.cancelEdit();
+    component.saveEdit(group);
+    expect(renameGroup).not.toHaveBeenCalled();
+    expect(component.editingName).toBe('');
   });
 });

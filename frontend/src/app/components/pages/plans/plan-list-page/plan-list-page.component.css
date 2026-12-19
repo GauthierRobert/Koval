@@ -251,6 +251,10 @@
 }
 
 /* ── Empty & loading states ──────────────────────────── */
+.plans-error {
+  grid-column: 1 / -1;
+}
+
 .plans-empty {
   grid-column: 1 / -1;
   display: flex;

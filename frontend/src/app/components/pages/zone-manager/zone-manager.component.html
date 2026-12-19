@@ -118,6 +118,7 @@
             <input
               [(ngModel)]="editingSystem.name"
               class="name-input"
+              [attr.aria-label]="'ZONE_MANAGER.ZONE_PLACEHOLDER_SYSTEM_NAME' | translate"
               [placeholder]="'ZONE_MANAGER.ZONE_PLACEHOLDER_SYSTEM_NAME' | translate"
             />
             <div class="editor-config">
@@ -248,18 +249,45 @@
                 <span class="color-dot" [style.background]="getZoneColor(i)"></span>
               </span>
               <span class="col-label">
-                <input [(ngModel)]="zone.label" class="zone-input label-input" />
+                <input
+                  [(ngModel)]="zone.label"
+                  class="zone-input label-input"
+                  [attr.aria-label]="
+                    'ZONE_MANAGER.ARIA_ZONE_FIELD'
+                      | translate: { n: i + 1, field: ('ZONE_MANAGER.COL_LABEL' | translate) }
+                  "
+                />
               </span>
               <span class="col-range">
-                <input type="number" [(ngModel)]="zone.low" class="zone-input num-input" />
+                <input
+                  type="number"
+                  [(ngModel)]="zone.low"
+                  class="zone-input num-input"
+                  [attr.aria-label]="
+                    'ZONE_MANAGER.ARIA_ZONE_FIELD'
+                      | translate: { n: i + 1, field: ('ZONE_MANAGER.ARIA_RANGE_LOW' | translate) }
+                  "
+                />
                 <span class="range-dash">&ndash;</span>
-                <input type="number" [(ngModel)]="zone.high" class="zone-input num-input" />
+                <input
+                  type="number"
+                  [(ngModel)]="zone.high"
+                  class="zone-input num-input"
+                  [attr.aria-label]="
+                    'ZONE_MANAGER.ARIA_ZONE_FIELD'
+                      | translate: { n: i + 1, field: ('ZONE_MANAGER.ARIA_RANGE_HIGH' | translate) }
+                  "
+                />
                 <span class="range-pct">%</span>
               </span>
               <span class="col-desc">
                 <input
                   [(ngModel)]="zone.description"
                   class="zone-input desc-input"
+                  [attr.aria-label]="
+                    'ZONE_MANAGER.ARIA_ZONE_FIELD'
+                      | translate: { n: i + 1, field: ('ZONE_MANAGER.COL_DESCRIPTION' | translate) }
+                  "
                   [placeholder]="'ZONE_MANAGER.ZONE_PLACEHOLDER_DESCRIPTION' | translate"
                 />
               </span>
@@ -269,8 +297,9 @@
                   class="btn-icon row-action danger"
                   (click)="removeZone(i)"
                   [title]="'ZONE_MANAGER.BTN_REMOVE_ZONE_TITLE' | translate"
+                  [attr.aria-label]="'ZONE_MANAGER.BTN_REMOVE_ZONE_TITLE' | translate"
                 >
-                  &times;
+                  <span aria-hidden="true">&times;</span>
                 </button>
               </span>
             </div>
