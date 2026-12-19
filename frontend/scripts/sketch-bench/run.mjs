@@ -3,6 +3,7 @@
  * Benchmark of the ride game's picture (the Canvas 2D "pencil sketch" renderer).
  *
  *   node scripts/sketch-bench/run.mjs                 # the table: every region, three screens
+ *                                                     (tidies: times the sprite sheet filled up)
  *   node scripts/sketch-bench/run.mjs --profile       # where the time goes, by function
  *   node scripts/sketch-bench/run.mjs --headroom      # how much more scenery fits in a frame
  *   node scripts/sketch-bench/run.mjs --layers        # what each layer of the picture costs
@@ -226,18 +227,19 @@ if (args.art) {
       `\n${name} ${screen.width}x${screen.height} @${screen.dpr} (${screen.quality}), CPU /${THROTTLE}`,
     );
     console.log(
-      'region           js p50    p95    p99 |  +paint p50    p95    p99    max | calls: image fill stroke rect clip',
+      'region           js p50    p95    p99 |  +paint p50    p95    p99    max | calls: image fill stroke rect clip | tidies',
     );
     const worst = { record: 0, paint: 0 };
     for (const region of REGIONS) {
-      const rec = stats((await run({ ...screen, region, raster: false, hollow: true })).ms);
+      const recorded = await run({ ...screen, region, raster: false, hollow: true });
+      const rec = stats(recorded.ms);
       const full = stats((await run({ ...screen, region, raster: true })).ms);
       const { calls } = await run({ ...screen, region, raster: false, count: true, frames: 240 });
       worst.record = Math.max(worst.record, rec.p99);
       worst.paint = Math.max(worst.paint, full.p99);
       console.log(
         `${region.padEnd(12)}     ${f(rec.p50)} ${f(rec.p95)} ${f(rec.p99)} |      ${f(full.p50)} ${f(full.p95)} ${f(full.p99)} ${f(full.max)} | ` +
-          `${calls.drawImage ?? 0} ${calls.fill ?? 0} ${calls.stroke ?? 0} ${calls.fillRect ?? 0} ${calls.clip ?? 0}`,
+          `${calls.drawImage ?? 0} ${calls.fill ?? 0} ${calls.stroke ?? 0} ${calls.fillRect ?? 0} ${calls.clip ?? 0} | ${recorded.sheet.tidies}`,
       );
     }
     console.log(`worst p99: js ${f(worst.record)} ms, js + paint ${f(worst.paint)} ms`);

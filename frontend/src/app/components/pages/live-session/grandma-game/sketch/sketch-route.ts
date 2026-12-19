@@ -136,6 +136,8 @@ const SPAN_CLEAR_M: Partial<Record<CourseFeature['kind'], number>> = {
 };
 /** The crowd in a village street: over this far from the middle of the village, metres. */
 const CROWD_OVER_M = 160;
+/** Fans lining a village street (fewer stand there: some fall in the side roads). */
+const VILLAGE_FANS = 50;
 /** Trees of an avenue: this far apart, metres, and this far from the road's edge. */
 const AVENUE_EVERY_M = 12;
 const AVENUE_OUT_M = 1.9;
@@ -672,9 +674,11 @@ function build(leg: Leg, items: Placed[]): Placed[] {
         for (const side of [-1, 1])
           out.push({ d: d + side * 0.8, kind, size: 1 + rng.next() * 0.12, lateral: side * clear });
     } else if (f.kind === 'town' && rng.next() < 0.7) {
-      // The village turns out for the race: thickest at its middle, the junction.
+      // The village turns out for the race: thickest at its middle, the junction. In its
+      // club's two colours: each colour of fan is one more drawing at every size on the sheet.
       const middle = f.from < 1 ? 0 : leg.length;
-      for (let k = 0; k < 80; k++) {
+      const shirts = [rng.pick(SHIRTS), rng.pick(SHIRTS)];
+      for (let k = 0; k < VILLAGE_FANS; k++) {
         const away = CROWD_OVER_M * rng.next() ** 1.6;
         const d = middle === 0 ? away : leg.length - away;
         if (d < f.from || d > f.to || d < 8 || d > leg.length - 8) continue;
@@ -685,7 +689,7 @@ function build(leg: Leg, items: Placed[]): Placed[] {
           kind: 'fan',
           size: 0.9 + rng.next() * 0.2,
           lateral,
-          color: rng.pick(SHIRTS),
+          color: rng.pick(shirts),
         });
       }
     }

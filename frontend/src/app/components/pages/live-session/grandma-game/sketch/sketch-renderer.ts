@@ -29,7 +29,15 @@ import {
 } from './sketch-course';
 import { Actor, drawGrandmaMarks, drawWeather, eventActors, presence } from './sketch-events';
 import { FillBatch } from './sketch-batch';
-import { BuiltScene, Piece, builtOver, builtPieces, groundLook, inTunnel } from './sketch-built';
+import {
+  BuiltScene,
+  Piece,
+  builtOver,
+  builtPieces,
+  groundLook,
+  inTunnel,
+  tunnelView,
+} from './sketch-built';
 import { GROUND_LAYERS, Screen, drawGround, farGround } from './sketch-fields';
 import {
   drawArch,
@@ -266,6 +274,8 @@ export class SketchRenderer {
   /** Colours of the structures in the light and the haze (see `builtScene`). */
   private readonly builtPaints = new Map<string, string>();
   private builtHaze = '';
+  /** This frame's vault around the lens is drawn after the rest (see `tunnelView`). */
+  private vaultLater = false;
 
   constructor(readonly canvas: Surface) {
     const ctx = context2d(canvas, true);
@@ -452,6 +462,19 @@ export class SketchRenderer {
     const horizon = H * cam.pose.horizon;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 1;
+    // Deep in a tunnel, the world is painted only where it shows: its floor, its far end.
+    const sheltered = inTunnel(f.course, f.riderD - f.pose.back);
+    const camD = f.riderD - f.pose.back;
+    const tunnel = sheltered
+      ? tunnelView(
+          this.builtScene(f, cam, slices, camD, slices[slices.length - 1]?.d ?? camD, look),
+        )
+      : null;
+    this.vaultLater = !!tunnel;
+    if (tunnel) {
+      ctx.save();
+      tunnel.clip();
+    }
     // The land between the horizon and the farthest strip; the strips cover all below it.
     const farthest = slices.reduce((top, sl) => Math.min(top, sl.y), H);
     ctx.fillStyle = farGround(look);
@@ -459,10 +482,13 @@ export class SketchRenderer {
     this.backcloth.drawSky(horizon, now);
     this.drawSky(f, horizon, here);
     this.drawRoad(f, slices, cam, look);
+    if (tunnel) {
+      ctx.restore();
+      tunnel.draw();
+    }
     if (!f.calm) drawSpeedStreaks(ctx, W, H, W / 2, horizon, f.time, streakIntensity(f));
     this.drawActors(f, cam, slices, now);
     // In a tunnel, no sun, no rain, nothing drifting in the air.
-    const sheltered = inTunnel(f.course, f.riderD - f.pose.back);
     if (!sheltered) {
       if (this.detail.extras) this.drawSunRays(f, horizon, here);
       drawAmbient(ctx, W, H, horizon, f.time, look, this.detail.extras);
@@ -902,6 +928,7 @@ export class SketchRenderer {
         else this.behindCrest(footY, clip, draw);
       },
       extras: this.detail.extras,
+      vaultLater: this.vaultLater,
     };
   }
 

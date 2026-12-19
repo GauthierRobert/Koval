@@ -60,6 +60,8 @@ export interface BuiltScene {
   crest: (d: number, footY: number, draw: () => void) => void;
   /** Draws the windows and the lamps (the full picture: `Detail.extras`). */
   extras: boolean;
+  /** The vault around the lens is drawn on its own, after the rest (see `tunnelView`). */
+  vaultLater?: boolean;
 }
 
 export interface Piece {
@@ -192,6 +194,7 @@ function tunnelPieces(sc: BuiltScene, f: CourseFeature, out: Piece[]): void {
   const rocky = look.rock[0];
   const lining = mix(TUNNEL_LINING, rocky, 0.35);
   if (camD + 1 >= f.from) {
+    if (sc.vaultLater) return;
     // In the tunnel: the vault from here to its end (or as far as it is drawn).
     out.push({
       d: camD + 1,
@@ -233,7 +236,8 @@ function tunnelPieces(sc: BuiltScene, f: CourseFeature, out: Piece[]): void {
           at(p, w + 4, TUNNEL_CROWN_M + 3 + hash(f.seed + 6) * 3),
           at(p, w + 8, 0),
         ]);
-        ctx.fill();
+        trace(ctx, ring);
+        ctx.fill('evenodd');
         if (sc.extras) {
           ctx.strokeStyle = INK;
           ctx.globalAlpha = 0.28 * sc.haze(z);
@@ -269,6 +273,50 @@ function tunnelPieces(sc: BuiltScene, f: CourseFeature, out: Piece[]): void {
       });
     },
   });
+}
+
+/** What the lens sees from inside a tunnel (see `tunnelView`). */
+export interface TunnelView {
+  /** Limits what is painted next to the floor of the tunnel and its far opening. */
+  clip: () => void;
+  /** The vault, from the lens to the far end. */
+  draw: () => void;
+}
+
+/**
+ * From deep in a tunnel only its floor and its far opening show anything but the vault: the
+ * fields, the hills and the sky are painted there only (`clip`), the vault after (`draw`).
+ */
+export function tunnelView(sc: BuiltScene): TunnelView | null {
+  const { course, camD, endD, cam, ctx } = sc;
+  const f = featureAt(course, camD, ['tunnel']);
+  if (!f || camD + 1 < f.from || f.to <= camD + 2) return null;
+  const far = Math.min(f.to, endD);
+  const capped = f.to > endD;
+  const lining = mix(TUNNEL_LINING, sc.lookAt(f.from).rock[0], 0.35);
+  return {
+    clip: () => {
+      const half = TUNNEL_HALF_M + 0.5;
+      const ps = rings(camD + 1, far, camD).map((d) => placeOnRoad(cam, d));
+      const floor = [...ps.map((p) => at(p, -half, 0)), ...ps.map((p) => at(p, half, 0)).reverse()];
+      ctx.beginPath();
+      addLoop(ctx, floor);
+      if (!capped) addLoop(ctx, shape(placeOnRoad(cam, far), TUNNEL_ARCH, 0));
+      ctx.clip();
+    },
+    draw: () => drawVault(sc, TUNNEL_ARCH, camD + 1, far, lining, true, capped),
+  };
+}
+
+/** A closed loop wound one way whatever its order (so that loops add up in a clip). */
+function addLoop(ctx: Ctx, pts: [number, number][]): void {
+  let area = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, y0] = pts[i];
+    const [x1, y1] = pts[(i + 1) % pts.length];
+    area += x0 * y1 - x1 * y0;
+  }
+  trace(ctx, area < 0 ? [...pts].reverse() : pts);
 }
 
 /** A road or a railway on its deck across the road, on pillars. */
