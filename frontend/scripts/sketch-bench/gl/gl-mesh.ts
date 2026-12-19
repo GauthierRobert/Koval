@@ -188,7 +188,7 @@ export function buildScenery(
         cell.u1,
         cell.v1,
         landAt(course, p.d, p.lateral) + (p.lift ?? 0),
-        10 + (i % 60000),
+        10 + (i % 8000),
         0,
         0,
       ],

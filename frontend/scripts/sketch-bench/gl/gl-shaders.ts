@@ -1,15 +1,21 @@
 /**
  * GLSL of the WebGL2 prototype (see gl-renderer.ts). Two stages:
  *
- * 1. The scene, drawn flat into two targets at once: the colour of everything (rgb) and how
- *    much it is in shade (a), and an "aux" target holding which object each pixel belongs to
- *    (two bytes) and its inverse depth (two bytes). No ink, no paper: plain washes of colour.
- * 2. One style pass over the whole picture: ink where objects, depth or colour break; the wash
- *    pooled at the edges of each colour, granulated by the paper; hatching in shade; paper.
+ * 1. The scene, drawn flat into three targets at once:
+ *    - albedo: the colour of everything (rgb) and how much it is in shade (a);
+ *    - aux: which object each pixel belongs to (two bytes) and its inverse depth (two bytes);
+ *    - ink: pencil marks the scene draws itself (grass tufts, furrows, ripples, joints,
+ *      cobbles, birds) in r, and the direction hatching should take there in g.
+ *    No outlines, no paper: plain washes of colour and a few pencil marks.
+ * 2. One style pass over the whole picture: ink where objects, depth or colour break, and
+ *    the scene's own pencil marks, all in the same wandering hand; the wash pooled at the
+ *    edges of each colour and granulated by the paper; hatching in shade; paper.
  *
  * Every pixel of every drawing goes through the same pass, so the line weight, the wobble and
- * the paper are the same on the road, the trees, the hills and the riders.
+ * the paper are the same on the road, the hedges, the hills and the riders.
  */
+import { BANDS_GLSL, HASH_GLSL, PALETTE_GLSL } from './gl-landscape';
+import { RIDGE_GLSL } from './gl-panorama';
 
 /** Where a point of the road-relative world lands, the exact maths of `placeOnRoad`. */
 const PROJECT = /* glsl */ `
@@ -21,7 +27,14 @@ uniform float uHeadCam;     // the road's heading under the camera
 uniform float uCamD;        // ride distance of the camera, from the course origin
 uniform float uCamY;        // camera height over the datum, drawn metres
 uniform vec2 uDepth;        // clip-space depth: a * z + b
+uniform vec2 uFlatten;      // the land sinks to the datum between these distances
 const float RELIEF = 1.5;
+
+/**
+ * Share of its height the land keeps at distance z: far off it settles to the datum, so the
+ * ranges of the panorama (and their landmark) stand over it, as in the canvas renderer.
+ */
+float landShare(float d) { return 1.0 - smoothstep(uFlatten.x, uFlatten.y, d - uCamD); }
 
 vec4 project(float d, float roadLat, float elev, float lateral, float up, out vec3 view) {
   float X = roadLat - uRiderLat - uHeadCam * (d - uRiderD) + lateral;
@@ -42,6 +55,62 @@ vec4 aux(float id, float z) {
 }
 `;
 
+const NOISE = /* glsl */ `
+float fhash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(fhash(i), fhash(i + vec2(1, 0)), f.x), mix(fhash(i + vec2(0, 1)), fhash(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; }
+  return v;
+}
+`;
+
+/** Lines and stripes from a continuous coordinate, anti-aliased, faded below a pixel. */
+const LINES = /* glsl */ `
+/** 1 on a line of half-width w around x = 0. */
+float lineAt(float x, float w) {
+  float aa = fwidth(x);
+  return (1.0 - smoothstep(w - aa, w + aa, abs(x))) * clamp(w / max(aa, 1e-4), 0.0, 1.0);
+}
+/** Lines of half-width w (in periods) every period of t: t continuous, never a fract. */
+float everyLine(float t, float w) {
+  float aa = fwidth(t);
+  float x = abs(fract(t + 0.5) - 0.5);
+  return (1.0 - smoothstep(w - aa, w + aa, x)) * clamp(w / max(aa, 1e-4), 0.0, 1.0);
+}
+/** A pencil line about px scene pixels wide along x = 0, whatever the distance. */
+float pxLine(float x, float px) {
+  return 1.0 - smoothstep(px * 0.5, px, abs(x) / max(fwidth(x), 1e-5));
+}
+/** Alternating stripes of period p along x (0 or 1), fading to 0.5 when finer than a pixel. */
+float stripes(float x, float p) {
+  float t = x / p;
+  float aa = fwidth(t);
+  float s = smoothstep(0.5 - aa, 0.5 + aa, fract(t)) - smoothstep(1.0 - aa, 1.0, fract(t));
+  return mix(s, 0.5, clamp(aa * 2.0, 0.0, 1.0));
+}
+`;
+
+/** Light, shade and hatching direction from the slope of what is drawn. */
+const SHADE = /* glsl */ `
+uniform vec3 uLight;
+/** x: how lit (1 = flat ground in the sun), y: hatching direction (share of half a turn). */
+vec2 shadeOf(vec3 view) {
+  vec3 n = normalize(cross(dFdx(view), dFdy(view)));
+  if (n.y < 0.0) n = -n;
+  float lit = dot(n, uLight) / uLight.y;
+  // Hatching runs down the slope: leaning one way on faces turned left, the other way right.
+  float dir = 0.5 + clamp(-n.x * 0.7, -0.32, 0.32);
+  return vec2(lit, dir);
+}
+`;
+
 export const GROUND_VS = /* glsl */ `#version 300 es
 precision highp float;
 ${PROJECT}
@@ -54,7 +123,7 @@ out float vH;
 flat out int vLook;
 flat out int vTerrain;
 void main() {
-  gl_Position = project(aA.x, aA.y, aA.z, aA.w, aB.x, vView);
+  gl_Position = project(aA.x, aA.y, aA.z, aA.w, aB.x * landShare(aA.x), vView);
   vD = aA.x;
   vLat = aA.w;
   vH = aB.x;
@@ -64,19 +133,28 @@ void main() {
 `;
 
 /**
- * The ground: road, markings, verges, fields, rows, hedges, water, slopes and rock, all from
- * the place (ride distance, lateral) and the look's palette. Anti-aliased with fwidth: a
- * pattern finer than a pixel fades to its mean colour instead of shimmering.
+ * The ground: the road and its surface, markings, shoulders, verges and their flowers, the
+ * fields (laid out as gl-landscape's bands, so the hedges stand on their edges), rows,
+ * furrows, water, slopes, rock and snow, cloud shadows, all from the place (ride distance,
+ * lateral) and the look's palette.
  */
 export const GROUND_FS = /* glsl */ `#version 300 es
 precision highp float;
 precision highp int;
 ${AUX}
-uniform sampler2D uPalette;      // RGBA8, one row per look (see PALETTE in gl-renderer)
+${HASH_GLSL}
+${BANDS_GLSL}
+${PALETTE_GLSL}
+${NOISE}
+${LINES}
+${SHADE}
+uniform sampler2D uPalette;      // RGBA8, one row per look (PAL in gl-landscape)
 uniform highp sampler2D uParams; // RGBA32F, one row per look
 uniform float uOrigin;
 uniform float uDrawM;
-uniform vec3 uLight;
+uniform float uTime;
+uniform float uSunny;            // 0 under a grey sky: no cloud shadows
+uniform vec4 uCobbles[4];        // cobbled stretches, ride distance from the origin: (a, b, a, b)
 in vec3 vView;
 in float vD;
 in float vLat;
@@ -85,109 +163,242 @@ flat in int vLook;
 flat in int vTerrain;
 layout(location = 0) out vec4 oAlbedo;
 layout(location = 1) out vec4 oAux;
+layout(location = 2) out vec4 oInk;
 
 const float ROAD_HALF = 2.6;
 const float VERGE_END = 5.0;
-const float BAND_M = 38.0;
 
 vec3 pal(int i) { return texelFetch(uPalette, ivec2(i, vLook), 0).rgb; }
 vec4 par(int i) { return texelFetch(uParams, ivec2(i, vLook), 0); }
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
-/** 1 on a line of half-width w around 0, anti-aliased, faded once it is thinner than a pixel. */
-float lineAt(float x, float w) {
-  float aa = fwidth(x);
-  return (1.0 - smoothstep(w - aa, w + aa, abs(x))) * clamp(w / max(aa, 1e-4), 0.0, 1.0);
-}
-
-/** Alternating stripes of period p along x (0 or 1), fading to 0.5 when finer than a pixel. */
-float stripes(float x, float p) {
-  float t = x / p;
-  float aa = fwidth(t);
-  float s = smoothstep(0.5 - aa, 0.5 + aa, fract(t)) - smoothstep(1.0 - aa, 1.0, fract(t));
-  return mix(s, 0.5, clamp(aa * 2.0, 0.0, 1.0));
+bool cobbled(float d) {
+  for (int i = 0; i < 4; i++) {
+    vec4 c = uCobbles[i];
+    if ((d >= c.x && d <= c.y) || (d >= c.z && d <= c.w)) return true;
+  }
+  return false;
 }
 
 void main() {
   float dAbs = vD + uOrigin;
   float al = abs(vLat);
-  float side = vLat < 0.0 ? -1.0 : 1.0;
+  int side = vLat < 0.0 ? 0 : 1;
+  float sgn = vLat < 0.0 ? -1.0 : 1.0;
+  float z = vView.z;
   vec4 p0 = par(0); // water side, from, to (-1: to the horizon), rows share
   vec4 p1 = par(1); // centre line (0 none, 1 dashes, 2 double), edge lines, open count, slope count
-  vec4 p2 = par(2); // rock count, row colour count, hedge (0/1), -
+  vec4 p2 = par(2); // rock count, row colour count, hedges (0/1), furrows (0/1)
+  vec4 p3 = par(3); // surface (0 paved, 1 track, 2 snow, 3 slabs), ditches (0/1), bloom count, -
   vec3 col;
-  float detail = 1.0; // the shading below only applies away from paint and water
+  float ink = 0.0;
+  float detail = 1.0; // shading and cloud shadows: not on water
+  float near = 1.0 - smoothstep(25.0, 90.0, z);
 
-  bool water = p0.x != 0.0 && side == p0.x && al >= p0.y && (p0.z < 0.0 || al <= p0.z);
+  bool water = p0.x != 0.0 && sgn == p0.x && al >= p0.y && (p0.z < 0.0 || al <= p0.z);
   if (al < ROAD_HALF) {
-    col = pal(16);
-    // Worn lanes: the tarmac a little darker where the wheels go.
-    col *= 1.0 - 0.04 * lineAt(al - 1.3, 0.45);
-    vec3 paint = pal(22);
-    float m = 0.0;
-    if (p1.x > 0.5 && p1.x < 1.5) m = lineAt(vLat, 0.07) * step(fract(dAbs / 12.0), 0.42);
-    if (p1.x > 1.5) m = max(lineAt(vLat - 0.13, 0.05), lineAt(vLat + 0.13, 0.05));
-    if (p1.y > 0.5) m = max(m, lineAt(al - 2.35, 0.06));
-    col = mix(col, paint, m);
+    int surface = int(p3.x + 0.5);
+    col = pal(PAL_ROAD);
+    if (cobbled(vD)) {
+      // Setts in staggered rows, each outlined in pencil near the lens.
+      col = pal(PAL_COBBLE);
+      float row = dAbs / 0.3;
+      float across = al / 0.24 + 0.5 * mod(floor(row), 2.0);
+      ink = max(everyLine(row, 0.09), everyLine(across, 0.09)) * 0.55 * near;
+      col *= 0.94 + 0.12 * fhash(floor(vec2(row, across)));
+    } else if (surface == 1) {
+      // A track: two ruts and a crown of grass, soft ragged edges.
+      col *= 0.97 + 0.06 * noise(vec2(dAbs * 0.7, al * 3.0));
+      col = mix(col, pal(PAL_RUT), 0.55 * lineAt(al - 1.05, 0.32));
+      float crown = 1.0 - smoothstep(0.25, 0.45, al + 0.12 * noise(vec2(dAbs * 1.3, 0.0)));
+      col = mix(col, pal(PAL_VERGE), crown);
+      float edge = smoothstep(ROAD_HALF - 0.5, ROAD_HALF, al + 0.25 * noise(vec2(dAbs * 0.9, 3.0)));
+      col = mix(col, pal(PAL_VERGE), edge);
+    } else if (surface == 2) {
+      // Packed snow: blue ruts.
+      col = mix(col, pal(PAL_RUT), 0.6 * lineAt(al - 1.05, 0.3));
+    } else {
+      // Tarmac (or slabs): worn lanes, paint.
+      col *= 1.0 - 0.04 * lineAt(al - 1.3, 0.45);
+      if (surface == 3) {
+        ink = pxLine(abs(fract(dAbs / 5.0 + 0.5) - 0.5) * 5.0, 1.3) * 0.5 * (1.0 - smoothstep(30.0, 140.0, z));
+        col *= 0.96 + 0.08 * fhash(vec2(floor(dAbs / 5.0), sgn));
+      }
+      vec3 paint = pal(PAL_PAINT);
+      float m = 0.0;
+      if (p1.x > 0.5 && p1.x < 1.5) m = lineAt(vLat, 0.07) * step(fract(dAbs / 12.0), 0.42);
+      if (p1.x > 1.5) m = max(lineAt(vLat - 0.13, 0.05), lineAt(vLat + 0.13, 0.05));
+      if (p1.y > 0.5) m = max(m, lineAt(al - 2.35, 0.06));
+      col = mix(col, paint, m);
+    }
+    detail = 0.6;
   } else if (water) {
-    col = pal(18);
+    // The sky in the water, more of it farther off; ripples drawn as short pencil dashes.
+    float fresnel = 0.25 + 0.5 * smoothstep(5.0, 260.0, z);
+    col = mix(pal(PAL_WATER), pal(PAL_SKY), fresnel);
+    vec2 cell = floor(vec2(dAbs / 4.0, al / 1.1));
+    float there = step(0.72, fhash(cell));
+    float along = abs(fract(dAbs / 4.0) - 0.5) * 4.0;
+    ink = there * lineAt(fract(al / 1.1) - 0.5, 0.05) * (1.0 - smoothstep(0.7, 1.0, along))
+      * 0.5 * (1.0 - smoothstep(40.0, 200.0, z));
     float shore = 1.0 - smoothstep(0.0, 1.4, al - p0.y);
-    // A few light streaks on the water, along the road.
-    float streak = lineAt(fract(al / 6.0 + hash(vec2(floor(dAbs / 40.0), floor(al / 6.0)))) - 0.5, 0.03)
-      * step(0.6, hash(vec2(floor(dAbs / 9.0), floor(al / 6.0))));
-    col = mix(col, vec3(1.0), 0.35 * streak);
-    col = mix(col, pal(19), shore);
+    col = mix(col, pal(PAL_SHORE), shore);
     detail = 0.0;
   } else if (al < VERGE_END) {
-    col = pal(15);
+    col = pal(PAL_VERGE);
+    // The grass is worn and darker along the road's edge.
+    col *= 1.0 - 0.07 * (1.0 - smoothstep(ROAD_HALF, ROAD_HALF + 0.5, al + 0.2 * noise(vec2(dAbs * 0.8, 1.0))));
+    // Flowers in the verge, near enough to see.
+    int blooms = int(p3.z + 0.5);
+    if (blooms > 0) {
+      vec2 c = vec2(dAbs, vLat) / 0.3;
+      vec2 cell = floor(c);
+      float h = fhash(cell + 17.0) * (0.6 + 0.8 * noise(vec2(dAbs, vLat) / 6.0));
+      if (h < 0.09) {
+        vec2 at = vec2(fhash(cell + 3.0), fhash(cell + 5.0)) * 0.6 + 0.2;
+        float r = length((fract(c) - at) * 0.3);
+        float dot_ = (1.0 - smoothstep(0.022, 0.034, r)) * near;
+        col = mix(col, pal(PAL_BLOOMS + int(h / 0.09 * float(blooms)) % blooms), dot_);
+      }
+    }
   } else {
-    float u = al - VERGE_END;
-    float band = floor(u / BAND_M);
-    float bandSeed = hash(vec2(band, side * 7.0));
-    float cellLen = 45.0 + 60.0 * bandSeed;
-    float cell = floor((dAbs + bandSeed * 97.0) / cellLen);
-    float h = hash(vec2(cell, band * 3.1 + side));
+    vec3 band = bandAt(al, side);
+    int k = int(band.x);
+    vec2 cf = cellOf(k, side);
+    float cell = floor((dAbs + cf.y) / cf.x);
+    int ci = int(cell);
+    float h = hash2(ci, 100 + k * 2 + side);
     int terr = vTerrain;
     if (terr == 0 && vH > 9.0) terr = 1;
     if (terr == 0) {
-      col = pal(int(h * p1.z));
-      // Rows planted away from the road (tulips, vines, lavender) in some fields.
-      if (hash(vec2(cell + 0.5, band - side)) < p0.w) {
-        vec3 row = pal(24 + int(hash(vec2(cell, band + 9.0)) * p2.y));
+      col = pal(PAL_OPEN + int(h * p1.z));
+      bool rowed = hash2(ci, 700 + k * 2 + side) < p0.w;
+      if (rowed) {
+        // Rows planted away from the road (tulips, vines, lavender).
+        vec3 row = pal(PAL_ROWS + int(hash2(ci, 701 + k) * p2.y));
         col = mix(col, row, stripes(dAbs, 2.6) * 0.85);
+      } else if (p2.w > 0.5 && hash2(ci, 800 + k * 2 + side) < 0.4) {
+        // A ploughed field: furrows in pencil, running to the horizon.
+        float f = everyLine((al - band.y) / 1.3, 0.05);
+        ink = f * 0.34 * (1.0 - smoothstep(30.0, 260.0, z));
+        col *= 0.93;
       }
     } else if (terr == 1) {
-      col = pal(6 + int(h * p1.w));
+      col = pal(PAL_SLOPES + int(h * p1.w));
     } else if (terr == 2) {
-      col = pal(10 + int(h * p2.x));
+      col = pal(PAL_ROCK + int(h * p2.x));
+      // Strata on the rock, drawn faintly.
+      ink = everyLine((vH + 0.3 * noise(vec2(dAbs * 0.05, al * 0.05)) * 8.0) / 3.5, 0.04) * 0.25
+        * (1.0 - smoothstep(60.0, 400.0, z));
     } else {
-      col = pal(13 + int(h * 2.0));
+      col = pal(PAL_SNOW + int(h * 2.0));
     }
-    // Hedges along the field boundaries.
-    if (p2.z > 0.5) {
-      float edgeAcross = lineAt(fract(u / BAND_M) * BAND_M - 0.5, 0.7);
-      float edgeAlong = lineAt(fract((dAbs + bandSeed * 97.0) / cellLen) * cellLen - 0.5, 0.9)
-        * step(0.45, hash(vec2(cell, band + 3.0)));
-      col = mix(col, pal(23), max(edgeAcross, edgeAlong) * 0.9);
+    // The field's edges, in pencil near the lens: a ditch of water in the polder.
+    float along = (dAbs + cf.y) / cf.x;
+    float edgeM = min(al - band.y, abs(fract(along + 0.5) - 0.5) * cf.x);
+    if (p3.y > 0.5 && k < 8) {
+      float ditch = 1.0 - smoothstep(0.55, 0.75, edgeM);
+      col = mix(col, mix(pal(PAL_HEDGE), pal(PAL_SKY), 0.35 * smoothstep(5.0, 200.0, z)), ditch);
+      ink = max(ink, pxLine(edgeM - 0.75, 1.4) * 0.45 * (1.0 - smoothstep(30.0, 260.0, z)));
+    } else {
+      ink = max(ink, pxLine(edgeM, 1.4) * 0.32 * (1.0 - smoothstep(25.0, 220.0, z)));
     }
+    // The wash is never flat: pigment pools in a field here and there.
+    col *= 0.95 + 0.1 * noise(vec2(dAbs / 23.0 + float(k) * 7.0, al / 17.0));
+    // And near the lens, the brush's strokes along the field.
+    col *= 1.0 + 0.04 * (noise(vec2(al * 2.2, dAbs / 7.0)) - 0.5) * near;
   }
 
-  // Light from the upper left, as in the drawings: slopes turned away go into shade.
-  vec3 n = normalize(cross(dFdx(vView), dFdy(vView)));
-  if (n.y < 0.0) n = -n;
-  float shade = dot(n, uLight) / uLight.y;
-  float lit = mix(1.0, mix(0.8, 1.04, smoothstep(0.55, 1.0, shade)), detail);
-  col *= lit;
-  float tone = mix(1.0, smoothstep(0.35, 0.85, shade), detail);
+  // The road's edges in pencil (the colour edges of the ground are only a faint line).
+  float fade = 1.0 - smoothstep(60.0, 700.0, z);
+  ink = max(ink, pxLine(al - ROAD_HALF, 1.6) * 0.75 * fade);
+  if (p0.x != 0.0 && sgn == p0.x) ink = max(ink, pxLine(al - p0.y, 1.5) * 0.6 * fade);
 
-  // Distance fades every colour into the look's haze.
-  float z = vView.z;
+  // Shade from the slope; cloud shadows drifting over the land in the sun.
+  vec2 sh = shadeOf(vView);
+  float lit = mix(1.0, mix(0.8, 1.04, smoothstep(0.55, 1.0, sh.x)), detail);
+  float tone = mix(1.0, smoothstep(0.35, 0.85, sh.x), detail);
+  float cloud = smoothstep(0.56, 0.7, fbm(vec2(dAbs - uTime * 5.0, vLat * 1.4) / 230.0)) * uSunny * detail;
+  lit *= 1.0 - 0.14 * cloud;
+  tone = min(tone, 1.0 - 0.22 * cloud);
+  col *= lit;
+
+  // Distance fades every colour into the look's haze, and the pencil with it.
   float haze = smoothstep(uDrawM * 0.06, uDrawM * 0.95, z);
-  col = mix(col, pal(17), haze * 0.88);
+  col = mix(col, pal(PAL_HAZE), haze * 0.88);
   tone = mix(tone, 1.0, haze);
+  ink *= 1.0 - haze;
 
   oAlbedo = vec4(col, tone);
   oAux = aux(6.0, z);
+  oInk = vec4(ink, sh.y, 0.0, 1.0);
+}
+`;
+
+export const SOLID_VS = /* glsl */ `#version 300 es
+precision highp float;
+${PROJECT}
+layout(location = 0) in vec4 aA; // d, road drift, road elevation, lateral
+layout(location = 1) in vec4 aB; // height, look, palette column, id
+out vec3 vView;
+out vec2 vLocal;
+flat out int vLook;
+flat out int vColour;
+flat out float vId;
+void main() {
+  gl_Position = project(aA.x, aA.y, aA.z, aA.w, aB.x * landShare(aA.x), vView);
+  vLocal = vec2(aA.x + aA.w, aB.x);
+  vLook = int(aB.y + 0.5);
+  vColour = int(aB.z + 0.5);
+  vId = aB.w;
+}
+`;
+
+/**
+ * Hedges, roadside, wires: one colour each from the palette, shaded by their faces. A hedge
+ * is leafy: its wash mottled, a few pencil scallops in it near the lens.
+ */
+export const SOLID_FS = /* glsl */ `#version 300 es
+precision highp float;
+precision highp int;
+${AUX}
+${SHADE}
+${NOISE}
+uniform sampler2D uPalette;
+uniform float uDrawM;
+in vec3 vView;
+in vec2 vLocal;
+flat in int vLook;
+flat in int vColour;
+flat in float vId;
+layout(location = 0) out vec4 oAlbedo;
+layout(location = 1) out vec4 oAux;
+layout(location = 2) out vec4 oInk;
+const int PAL_HAZE = 17;
+void main() {
+  float z = vView.z;
+  // Nothing built stands between the lens and the riders; wires only from a little way off.
+  if (z < 4.0 || (vId > 9005.5 && z < 14.0)) discard;
+  vec3 col = texelFetch(uPalette, ivec2(vColour, vLook), 0).rgb;
+  vec2 sh = shadeOf(vView);
+  // A face turned to the light is lit, the other in a soft shade.
+  float lit = smoothstep(-0.3, 0.8, sh.x);
+  col *= mix(0.8, 1.03, lit);
+  float tone = mix(0.62, 1.0, lit);
+  float ink = 0.0;
+  if (vId < 9001.5) {
+    // Leaves: a mottled wash, lighter toward the top, and pencil scallops near the lens.
+    float n = noise(vLocal * vec2(1.1, 1.6));
+    col *= 0.86 + 0.22 * n;
+    float m = noise(vLocal * vec2(2.6, 3.4) + 7.0);
+    ink = smoothstep(0.66, 0.72, m) * (1.0 - smoothstep(0.74, 0.8, m)) * 0.55 * (1.0 - smoothstep(20.0, 90.0, z));
+    tone = min(tone, 0.75 + 0.3 * n);
+  }
+  float haze = smoothstep(uDrawM * 0.06, uDrawM * 0.95, z);
+  col = mix(col, texelFetch(uPalette, ivec2(PAL_HAZE, vLook), 0).rgb, haze * 0.88);
+  tone = mix(tone, 1.0, haze);
+  oAlbedo = vec4(col, tone);
+  oAux = aux(vId, z);
+  oInk = vec4(ink * (1.0 - haze), sh.y, 0.0, 1.0);
 }
 `;
 
@@ -199,7 +410,6 @@ layout(location = 1) in vec4 aPlace;  // d, road drift, road elevation, lateral
 layout(location = 2) in vec4 aRect;   // x0, y0, x1, y1 around the foot, metres (y up)
 layout(location = 3) in vec4 aUV;     // u0, v0 (top), u1, v1 (bottom)
 layout(location = 4) in vec4 aMisc;   // height over the road, id, lean, never fades (1)
-uniform float uScreenH; // px
 out vec2 vUV;
 out float vZ;
 out float vFade;
@@ -211,12 +421,12 @@ void main() {
   float s = sin(aMisc.z);
   vec2 o = vec2(c * ox + s * oy, -s * ox + c * oy);
   vec3 view;
-  gl_Position = project(aPlace.x, aPlace.y, aPlace.z, aPlace.w + o.x, aMisc.x + o.y, view);
+  gl_Position = project(aPlace.x, aPlace.y, aPlace.z, aPlace.w + o.x, aMisc.x * landShare(aPlace.x) + o.y, view);
   vUV = vec2(mix(aUV.x, aUV.z, aCorner.x), mix(aUV.w, aUV.y, aCorner.y));
   vZ = view.z;
   vId = aMisc.y;
   // As it comes up to the lens, and as it grows past the screen's height, it dissolves.
-  float tall = (aRect.w - aRect.y) * uFocal.y * 0.5 * uScreenH / max(view.z, 0.3) / uScreenH;
+  float tall = (aRect.w - aRect.y) * uFocal.y * 0.5 / max(view.z, 0.3);
   vFade = aMisc.w > 0.5 ? 1.0 : smoothstep(2.5, 9.0, view.z) * (1.0 - smoothstep(0.6, 0.95, tall));
 }
 `;
@@ -248,12 +458,14 @@ ${AUX}
 ${CARD_COMMON}
 layout(location = 0) out vec4 oAlbedo;
 layout(location = 1) out vec4 oAux;
+layout(location = 2) out vec4 oInk;
 void main() {
   vec4 t = texture(uTex, vUV);
   if (t.a < 0.5 || vFade < 0.999 || vZ > uDrawM) discard;
   vec3 col = mix(lit(t.rgb), uHaze, hazeAt(vZ));
   oAlbedo = vec4(col, 1.0);
   oAux = aux(vId, vZ);
+  oInk = vec4(0.0, 0.62, 0.0, 1.0);
 }
 `;
 
@@ -275,6 +487,22 @@ void main() {
 }
 `;
 
+/** Pencil tufts: drawn into the ink layer only, behind whatever stands in front of them. */
+export const TUFT_FS = /* glsl */ `#version 300 es
+precision highp float;
+uniform sampler2D uTex;
+in vec2 vUV;
+in float vZ;
+in float vFade;
+flat in float vId;
+layout(location = 2) out vec4 oInk;
+void main() {
+  float k = texture(uTex, vUV).a * (1.0 - smoothstep(22.0, 75.0, vZ)) * 0.8;
+  if (k < 0.02) discard;
+  oInk = vec4(k, 0.0, 0.0, 1.0);
+}
+`;
+
 export const FULLSCREEN_VS = /* glsl */ `#version 300 es
 precision highp float;
 out vec2 vUv;
@@ -286,12 +514,15 @@ void main() {
 `;
 
 /**
- * Sky, sun, clouds and the panorama of three ranges on the horizon, painted per pixel: no
- * bake, so a change of light or country is a change of a few uniforms.
+ * Sky, sun, cumulus, birds and the panorama, per pixel: three ranges shaped by the region
+ * (`ridge`), the landmark between the far and the middle one, the skyline on the near one
+ * (both baked in gl-panorama). A change of light or country is a change of uniforms.
  */
 export const SKY_FS = /* glsl */ `#version 300 es
 precision highp float;
 ${AUX}
+${NOISE}
+${RIDGE_GLSL}
 uniform vec2 uRes;          // CSS px of the picture
 uniform float uHorizon;     // share of the height above the horizon
 uniform float uFocalPx;
@@ -306,33 +537,46 @@ uniform float uClouds;
 uniform vec3 uHillFar, uHillMid, uHillNear;
 uniform float uHillHeight;
 uniform float uSnow;
+uniform vec3 uRidge;        // rough, plateau, sharpness (see ridgeStyle)
+uniform sampler2D uLayers;  // landmark (top half), skyline (bottom half)
+uniform float uLayerH;
+uniform float uLayers_on;
+uniform float uBirds;       // 0 none, 1 a flock, 2 soaring birds
 uniform vec3 uFarGround;
 uniform vec3 uHaze;
 in vec2 vUv;
 layout(location = 0) out vec4 oAlbedo;
 layout(location = 1) out vec4 oAux;
+layout(location = 2) out vec4 oInk;
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+float segDist(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a;
+  vec2 ba = b - a;
+  return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
 }
-float fbm(vec2 p) {
-  float v = 0.0;
-  float a = 0.5;
-  for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; }
-  return v;
-}
-/** A range's skyline at angle a: sines of whole periods, so it closes around the circle. */
-float ridge(float a, float seed, float sharp) {
-  float r = 0.5 + 0.22 * sin(a * 3.0 + seed) + 0.16 * sin(a * 7.0 + seed * 2.1)
-    + 0.08 * sin(a * 17.0 + seed * 3.7) + 0.04 * sin(a * 41.0 + seed * 1.3);
-  return pow(clamp(r, 0.0, 1.0), sharp);
-}
-float slope(float a, float seed, float sharp) {
-  return (ridge(a + 0.004, seed, sharp) - ridge(a - 0.004, seed, sharp)) / 0.008;
+
+/** Pencil birds: a flock of small flapping ticks crossing, or a few gliding high. */
+float birds(vec2 px) {
+  if (uBirds < 0.5) return 0.0;
+  bool soar = uBirds > 1.5;
+  float s = soar ? 9.0 : 5.5;
+  vec2 c = soar
+    ? vec2(uRes.x * (0.3 + 0.18 * sin(uTime * 0.05)), uRes.y * 0.16)
+    : vec2(uRes.x * fract(0.15 + uTime * 0.011), uRes.y * (0.2 + 0.04 * sin(uTime * 0.2)));
+  float ink = 0.0;
+  int n = soar ? 3 : 7;
+  for (int i = 0; i < 7; i++) {
+    if (i >= n) break;
+    float fi = float(i);
+    vec2 at = c + (soar
+      ? vec2(cos(uTime * 0.3 + fi * 2.1), sin(uTime * 0.3 + fi * 2.1) * 0.35) * 70.0
+      : vec2(-fi * 15.0 + 6.0 * sin(fi * 1.7), (mod(fi, 2.0) - 0.5) * 9.0 + fi * 2.0));
+    vec2 p = (px - at) / s;
+    float flap = soar ? 0.25 : 0.55 * sin(uTime * 9.0 + fi * 1.3);
+    float d = min(segDist(p, vec2(-1.0, -flap), vec2(0.0, 0.15)), segDist(p, vec2(0.0, 0.15), vec2(1.0, -flap)));
+    ink = max(ink, 1.0 - smoothstep(0.1, 0.24, d));
+  }
+  return ink;
 }
 
 void main() {
@@ -341,13 +585,18 @@ void main() {
   if (px.y > hy) {
     oAlbedo = vec4(uFarGround, 1.0);
     oAux = aux(6.0, 1e5);
+    oInk = vec4(0.0, 0.5, 0.0, 1.0);
     return;
   }
   float t = px.y / max(hy, 1.0);
   vec3 col = mix(uSky0, uSky1, smoothstep(0.0, 0.55, t));
   col = mix(col, uSky2, smoothstep(0.55, 1.0, t));
+  float a = atan((px.x - uRes.x * 0.5) / uFocalPx) + uHeading;
+  // A sky wash is never even.
+  col *= 1.0 + 0.05 * (noise(vec2(a * 4.0, t * 3.0) + 11.0) - 0.5);
   float id = 0.0;
   float tone = 1.0;
+  float dir = 0.3;
 
   if (uSun.z >= 0.0) {
     vec2 sp = uSun.xy * uRes;
@@ -356,61 +605,73 @@ void main() {
     if (r < 0.045) { col = uSunColor; id = 5.0; }
   }
 
-  // Clouds: soft heaps of wash drifting along, flatter near the horizon.
-  float a = atan((px.x - uRes.x * 0.5) / uFocalPx) + uHeading;
-  vec2 cp = vec2(a * 2.2 + uTime * 0.004, px.y / uRes.y * 7.0);
-  float c = fbm(cp + vec2(0.0, 3.0)) - (0.78 - 0.05 * uClouds) + 0.25 * (1.0 - t);
-  if (t < 0.85 && c > 0.0 && id == 0.0) {
-    float under = smoothstep(0.0, 0.12, c);
-    col = mix(uCloud, uCloud * 0.86, smoothstep(0.4, 1.0, noise(cp * 3.0 + 7.0)) * 0.5);
-    col = mix(col, uSky1, 1.0 - under);
+  // Cumulus: heaps with flat greyer bases, smaller and flatter toward the horizon.
+  float persp = mix(1.0, 2.6, t);
+  vec2 cp = vec2(a * 2.4 * persp + uTime * 0.004, t * 5.5 * persp);
+  float thresh = 0.74 - 0.05 * uClouds;
+  float c = fbm(cp + vec2(0.0, 3.0)) - thresh + 0.2 * (1.0 - t);
+  float base = fbm(cp + vec2(0.0, 3.0 + 0.08 * persp)) - thresh + 0.2 * (1.0 - t);
+  if (t < 0.86 && c > 0.0 && id == 0.0) {
+    float body = smoothstep(0.0, 0.1, c);
+    vec3 cloud = mix(uCloud * 0.82, uCloud, smoothstep(-0.03, 0.05, c - base + 0.02));
+    col = mix(col, cloud, body);
     id = 4.0;
   }
 
-  // Three ranges, far to near: the far one tallest and palest, snow on its tops.
-  float panH = uRes.y * 0.2 * (0.35 + 0.65 * uHillHeight);
-  float sharp = mix(1.0, 1.8, uHillHeight);
-  float rf = ridge(a * 1.0, 1.7, sharp);
-  float rm = ridge(a * 1.0, 4.2, 1.0);
-  float rn = ridge(a * 1.0, 8.9, 0.9);
-  float yf = hy - panH * (0.25 + 0.75 * rf);
-  float ym = hy - panH * 0.6 * (0.2 + 0.8 * rm);
-  float yn = hy - panH * 0.32 * (0.2 + 0.8 * rn);
-  if (px.y > yf) {
+  // Three ranges, far to near; the landmark behind the middle one, the skyline on the near.
+  float panH = uRes.y * 0.2 * (0.4 + 0.8 * uHillHeight);
+  float e = (hy - px.y) / panH; // panorama heights above the horizon
+  vec3 st = vec3(uRidge.x, uRidge.y, uRidge.z);
+  float ft = farTop(a, st);
+  if (e < ft) {
     col = uHillFar; id = 1.0;
-    if (uSnow > 0.5 && px.y < yf + panH * 0.18 * rf) col = mix(uHillFar, vec3(0.97), 0.75);
-    if (slope(a, 1.7, sharp) > 0.0) tone = 0.55;
+    if (uSnow > 0.5 && e > ft - 0.18 * ridge(a, 1.7, st.z, st.x, st.y) - 0.04) col = mix(uHillFar, vec3(0.97), 0.78);
+    // The face turned from the light is hatched.
+    if (farTop(a + 0.004, st) > farTop(a - 0.004, st)) { tone = 0.55; dir = 0.28; }
   }
-  if (px.y > ym) {
+  float u = fract(a / 6.2831853);
+  if (uLayers_on > 0.5 && e < uLayerH) {
+    vec4 lm = texture(uLayers, vec2(u, (uLayerH - e) / (2.0 * uLayerH)));
+    if (lm.a > 0.5) { col = lm.rgb; id = 9.0; tone = 1.0; }
+  }
+  if (e < midTop(a, st)) {
     col = uHillMid; id = 2.0;
-    tone = slope(a, 4.2, 1.0) > 0.0 ? 0.6 : 1.0;
+    tone = midTop(a + 0.004, st) > midTop(a - 0.004, st) ? 0.62 : 1.0;
   }
-  if (px.y > yn) {
+  if (e < nearTop(a, st)) {
     col = uHillNear; id = 3.0;
-    tone = slope(a, 8.9, 0.9) > 0.0 ? 0.7 : 1.0;
+    tone = nearTop(a + 0.004, st) > nearTop(a - 0.004, st) ? 0.72 : 1.0;
+  }
+  if (uLayers_on > 0.5 && e < uLayerH) {
+    vec4 sk = texture(uLayers, vec2(u, (2.0 * uLayerH - e) / (2.0 * uLayerH)));
+    if (sk.a > 0.5) { col = sk.rgb; id = 3.0; tone = 1.0; }
   }
   // The air: the ranges sink into the haze toward their feet.
-  if (id >= 1.0 && id <= 3.0) col = mix(col, uHaze, 0.25 + 0.45 * smoothstep(hy - panH, hy, px.y));
+  float air = id == 1.0 ? 0.3 : id == 2.0 ? 0.18 : id == 9.0 ? 0.22 : 0.1;
+  if (id >= 1.0 && id <= 3.0 || id == 9.0) col = mix(col, uHaze, air * (0.5 + 0.5 * smoothstep(0.9, 0.0, e)));
   oAlbedo = vec4(col, tone);
   oAux = aux(id, 1e5);
+  oInk = vec4(id < 1.0 || id == 4.0 || id == 5.0 ? birds(px) : 0.0, dir, 0.0, 1.0);
 }
 `;
 
 /**
  * The style pass: the whole picture in pen, wash and paper.
  * - ink: where the object changes (id), where depth folds (a crest, a silhouette: the
- *   Laplacian of inverse depth, zero on any plane), and where the colour changes sharply;
- *   sampled at a position that wanders by a pixel or two (the hand), the wander re-drawn a
- *   few times a second (the boil); lighter with distance;
+ *   Laplacian of inverse depth, zero on any plane), where the colour changes sharply, and the
+ *   scene's own pencil marks; all sampled at a position that wanders (the hand), re-drawn a
+ *   few times a second (the boil); heavier near, lighter far; broken here and there; a
+ *   second, lighter stroke beside the first on outlines, as a sketch is drawn;
  * - wash: the colour sampled a little off the line, darker where it meets another colour
  *   (pigment pooled at the edge), granulated by the paper's tooth;
- * - hatching where the scene said shade;
+ * - hatching where the scene said shade, along the direction it gave, crossed where deep;
  * - paper over everything.
  */
 export const STYLE_FS = /* glsl */ `#version 300 es
 precision highp float;
 uniform sampler2D uAlbedo;
 uniform sampler2D uAux;
+uniform sampler2D uInkTex;
 uniform sampler2D uPaper;
 uniform vec2 uSceneRes;   // px of the scene targets
 uniform vec2 uOutRes;     // px of the canvas
@@ -425,6 +686,25 @@ float idOf(vec4 a) { return floor(a.r * 255.0 + 0.5) + 256.0 * floor(a.g * 255.0
 float invZ(vec4 a) { return a.b + a.a / 255.0; }
 float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 
+/** Outline at uv: object breaks (x) and depth folds (y), r scene px around. */
+vec2 outline(vec2 uv, vec2 dx, vec2 dy, out float id0, out float z0, out float nb, out float nearest) {
+  vec4 a0 = texture(uAux, uv);
+  vec4 aL = texture(uAux, uv - dx);
+  vec4 aR = texture(uAux, uv + dx);
+  vec4 aD = texture(uAux, uv - dy);
+  vec4 aU = texture(uAux, uv + dy);
+  id0 = idOf(a0);
+  float iL = idOf(aL), iR = idOf(aR), iD = idOf(aD), iU = idOf(aU);
+  float idEdge = step(0.5, max(max(abs(iL - id0), abs(iR - id0)), max(abs(iD - id0), abs(iU - id0))));
+  nb = max(max(iL, iR), max(iD, iU));
+  z0 = invZ(a0);
+  float zl = invZ(aL), zr = invZ(aR), zd = invZ(aD), zu = invZ(aU);
+  nearest = max(max(z0, zl), max(max(zr, zd), zu));
+  float lap = abs(zl + zr + zd + zu - 4.0 * z0) / max(max(z0, 0.002), 1e-4);
+  float zEdge = smoothstep(0.2, 0.6, lap) * step(0.0005, nearest);
+  return vec2(idEdge, zEdge);
+}
+
 void main() {
   vec2 css = gl_FragCoord.xy / uDpr;
   vec4 paper = texture(uPaper, css / 512.0);
@@ -434,22 +714,16 @@ void main() {
   vec2 uvL = vUv + wob * toUv;
   vec2 uvC = vUv + wob * 0.45 * toUv;
   vec2 tx = 1.0 / uSceneRes;
-  float r = max(1.0, 0.75 * uDpr * uSceneRes.x / uOutRes.x);
+  float k = uSceneRes.x / uOutRes.x;
+
+  // Line weight: heavier on what is near (decided by the depth under the pen).
+  float zHere = invZ(texture(uAux, uvL));
+  float weight = mix(0.55, 1.05, smoothstep(0.001, 0.03, zHere));
+  float r = max(0.8, weight * uDpr * k);
   vec2 dx = vec2(r, 0.0) * tx;
   vec2 dy = vec2(0.0, r) * tx;
-
-  vec4 a0 = texture(uAux, uvL);
-  vec4 aL = texture(uAux, uvL - dx);
-  vec4 aR = texture(uAux, uvL + dx);
-  vec4 aD = texture(uAux, uvL - dy);
-  vec4 aU = texture(uAux, uvL + dy);
-  float id0 = idOf(a0);
-  float idEdge = step(0.5, max(max(abs(idOf(aL) - id0), abs(idOf(aR) - id0)),
-                               max(abs(idOf(aD) - id0), abs(idOf(aU) - id0))));
-  float z0 = invZ(a0);
-  float zl = invZ(aL), zr = invZ(aR), zd = invZ(aD), zu = invZ(aU);
-  float lap = abs(zl + zr + zd + zu - 4.0 * z0) / max(max(z0, 0.002), 1e-4);
-  float zEdge = smoothstep(0.2, 0.6, lap) * step(0.0005, max(max(zl, zr), max(zd, zu)));
+  float id0, z0, nb, nearest;
+  vec2 o = outline(uvL, dx, dy, id0, z0, nb, nearest);
 
   // Colour edges (Sobel on the wash's lightness).
   float tl = lum(texture(uAlbedo, uvL - dx + dy).rgb), tc = lum(texture(uAlbedo, uvL + dy).rgb);
@@ -461,17 +735,30 @@ void main() {
   float cEdge = smoothstep(0.14, 0.32, length(vec2(gx, gy)));
   // The riders are still drawn by paintRider, ink and hatching included: only outlined here.
   if (id0 == 7.0 || id0 == 8.0) cEdge = 0.0;
+  // The ground draws its own lines (road edges, shores, fields): its colour edges stay faint.
+  if (id0 == 6.0) cEdge *= 0.3;
 
   // Near lines are full ink, far ones fade into the air; the ranges keep a light line and
   // the clouds a lighter one.
-  float nearest = max(max(z0, zl), max(max(zr, zd), zu));
   float strength = mix(0.3, 1.0, smoothstep(0.0006, 0.012, nearest));
-  float nb = max(max(idOf(aL), idOf(aR)), max(idOf(aD), idOf(aU)));
-  if (id0 >= 1.0 && id0 <= 3.0) strength = 0.55;
+  if ((id0 >= 1.0 && id0 <= 3.0) || id0 == 9.0) strength = 0.55;
   else if (id0 == 4.0 || (id0 == 0.0 && nb == 4.0)) strength = 0.22;
-  else if (id0 == 0.0 && idEdge > 0.0) strength = max(strength, 0.55);
-  float line = max(max(idEdge, zEdge), cEdge * 0.75) * strength * uStyle.x;
-  line *= 0.72 + 0.28 * paper.g;
+  else if (id0 == 0.0 && o.x > 0.0) strength = max(strength, 0.55);
+
+  // Lost and found: a long line lightens here and there, as a pencil does.
+  float found = mix(0.5, 1.0, smoothstep(0.25, 0.55, texture(uPaper, css / 700.0 + vec2(0.13, uSeed * 0.29)).b));
+  float line = max(max(o.x, o.y) * found, cEdge * 0.75) * strength;
+
+  // A second, lighter stroke beside the outline, as the hand goes over it again.
+  vec2 wob2 = (wander.ab - 0.5) * 2.6 * uStyle.y + vec2(0.7, -0.5);
+  float i2, z2, n2, near2;
+  vec2 o2 = outline(vUv + wob2 * toUv, dx * 0.8, dy * 0.8, i2, z2, n2, near2);
+  line = max(line, max(o2.x, o2.y) * 0.42 * strength * step(4.5, max(id0, i2)));
+
+  // The scene's own pencil marks (tufts, furrows, ripples, birds…), in the same hand.
+  vec4 drawn = texture(uInkTex, uvL);
+  line = max(line, drawn.r * 0.9);
+  line *= (0.72 + 0.28 * paper.g) * uStyle.x;
 
   // The wash, a little off the line, pooled darker where it meets another colour.
   vec4 base = texture(uAlbedo, uvC);
@@ -483,13 +770,17 @@ void main() {
   // Granulation: pigment settles in the paper's hollows, more in dark washes.
   col *= 1.0 - 0.09 * (1.0 - lum(col)) * (paper.g - 0.5) * 2.0;
 
-  // Hatching where the scene said shade, in the wandering hand too.
+  // Hatching where the scene said shade, along the slope; crossed where the shade is deep.
   float tone = base.a;
   if (tone < 0.97 && uStyle.w > 0.0) {
+    float ang = texture(uInkTex, uvC).g * 3.14159;
     vec2 hp = css + wob * 0.6;
-    float q = dot(hp, vec2(0.454, 0.891)) / 4.5;
+    float q = dot(hp, vec2(cos(ang), sin(ang))) / 4.5;
     float h = 1.0 - smoothstep(0.08, 0.26, abs(fract(q) - 0.5));
-    col = mix(col, col * 0.62, h * (1.0 - tone) * uStyle.w);
+    float deep = 1.0 - smoothstep(0.3, 0.5, tone);
+    float q2 = dot(hp, vec2(cos(ang + 1.45), sin(ang + 1.45))) / 5.5;
+    float h2 = (1.0 - smoothstep(0.08, 0.24, abs(fract(q2) - 0.5))) * deep;
+    col = mix(col, col * 0.62, max(h, h2) * (1.0 - tone) * uStyle.w);
   }
 
   col = mix(col, uInk, clamp(line, 0.0, 1.0));

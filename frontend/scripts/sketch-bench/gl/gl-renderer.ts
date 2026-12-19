@@ -6,8 +6,12 @@
  * binary search and writes two rider cards: no geometry is built, nothing is baked. Per course
  * (every couple of kilometres) it builds the ground grid and the scenery table (gl-mesh.ts).
  *
- * Left out for now: the start arch and signs (lettering), junction side roads, cobbles,
- * weather, particles, landmarks, the ghost and event actors, seasons.
+ * The built landscape (hedgerows on the field edges, the roadside, wires, pencil tufts) is
+ * made with the course too (gl-landscape.ts); the landmark and the skyline on the horizon are
+ * baked once per region, light and screen size (gl-panorama.ts).
+ *
+ * Left out for now: the start arch and signs (lettering), junction side roads, weather,
+ * particles, the ghost and event actors, seasons.
  */
 import type { Ambiance } from '../../../src/app/components/pages/live-session/grandma-game/maps/ambiance';
 import {
@@ -31,7 +35,9 @@ import {
 } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-projection';
 import { shadowFor } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-rider-art';
 import type { WorldView } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-world';
-import { RIDER_PHASES, Sheet, bakeRiders, bakeScenery, riderKey } from './gl-art';
+import { RIDER_PHASES, Sheet, bakeRiders, bakeScenery, bakeTufts, riderKey } from './gl-art';
+import { PAL, SOLID_FLOATS, SolidMesh, TuftCells, buildSolids, plantTufts } from './gl-landscape';
+import { LAYER_H, PANORAMA_H, bakePanorama, ridgeStyle } from './gl-panorama';
 import {
   CARD_FLOATS,
   Cards,
@@ -50,7 +56,10 @@ import {
   GROUND_FS,
   GROUND_VS,
   SKY_FS,
+  SOLID_FS,
+  SOLID_VS,
   STYLE_FS,
+  TUFT_FS,
 } from './gl-shaders';
 
 export interface GlFrame extends WorldView {
@@ -71,7 +80,7 @@ const NEAR = 0.3;
 const FAR = 4000;
 /** Light from the upper left and a little behind the viewer, as in the drawings. */
 const LIGHT_DIR = normalize([-0.55, 0.78, -0.3]);
-const PALETTE_W = 32;
+const PARAMS_W = 4;
 
 function normalize(v: number[]): number[] {
   const l = Math.hypot(...v);
@@ -138,6 +147,11 @@ class Program {
     else if (v.length === 2) gl.uniform2f(l, v[0], v[1]);
     else if (v.length === 3) gl.uniform3f(l, v[0], v[1], v[2]);
     else gl.uniform4f(l, v[0], v[1], v[2], v[3]);
+    return this;
+  }
+  v4(name: string, v: Float32Array): this {
+    const l = this.loc(name);
+    if (l) this.gl.uniform4fv(l, v);
     return this;
   }
   i(name: string, v: number): this {
@@ -213,6 +227,8 @@ export class GlSketchRenderer {
   private readonly soft: Program;
   private readonly sky: Program;
   private readonly style: Program;
+  private readonly solid: Program;
+  private readonly tuft: Program;
 
   private readonly groundVao: WebGLVertexArrayObject;
   private readonly groundVbo: WebGLBuffer;
@@ -222,10 +238,16 @@ export class GlSketchRenderer {
   private readonly riderVao: WebGLVertexArrayObject;
   private readonly riderVbo: WebGLBuffer;
   private readonly emptyVao: WebGLVertexArrayObject;
+  private readonly solidVao: WebGLVertexArrayObject;
+  private readonly solidVbo: WebGLBuffer;
+  private readonly solidIbo: WebGLBuffer;
+  private readonly tuftVao: WebGLVertexArrayObject;
+  private readonly tuftVbo: WebGLBuffer;
 
   private fbo: WebGLFramebuffer | null = null;
   private albedo: WebGLTexture | null = null;
   private aux: WebGLTexture | null = null;
+  private inkTarget: WebGLTexture | null = null;
   private depth: WebGLRenderbuffer | null = null;
   private paper: WebGLTexture;
   private palette: WebGLTexture;
@@ -234,10 +256,17 @@ export class GlSketchRenderer {
   private riderTex: WebGLTexture | null = null;
   private scenerySheet: Sheet | null = null;
   private riderSheet: Sheet | null = null;
+  private tuftTex: WebGLTexture | null = null;
+  private tuftCells: TuftCells | null = null;
+  private panoramaTex: WebGLTexture | null = null;
+  private panoramaFor = '';
 
   private course: Course | null = null;
   private mesh: GroundMesh | null = null;
   private cards: Cards | null = null;
+  private solids: SolidMesh | null = null;
+  private solidDs: Float32Array = new Float32Array(0);
+  private tufts: Cards | null = null;
   private paletteFor = '';
   private readonly riders = new Float32Array(2 * CARD_FLOATS);
 
@@ -257,6 +286,8 @@ export class GlSketchRenderer {
     this.soft = new Program(gl, compile(gl, CARD_VS, CARD_SOFT_FS));
     this.sky = new Program(gl, compile(gl, FULLSCREEN_VS, SKY_FS));
     this.style = new Program(gl, compile(gl, FULLSCREEN_VS, STYLE_FS));
+    this.solid = new Program(gl, compile(gl, SOLID_VS, SOLID_FS));
+    this.tuft = new Program(gl, compile(gl, CARD_VS, TUFT_FS));
 
     this.groundVao = gl.createVertexArray()!;
     this.groundVbo = gl.createBuffer()!;
@@ -290,7 +321,19 @@ export class GlSketchRenderer {
     this.riderVbo = gl.createBuffer()!;
     this.riderVao = cardVao(this.riderVbo);
     this.pointCards(this.riderVbo, 0);
+    this.tuftVbo = gl.createBuffer()!;
+    this.tuftVao = cardVao(this.tuftVbo);
     this.emptyVao = gl.createVertexArray()!;
+    this.solidVao = gl.createVertexArray()!;
+    this.solidVbo = gl.createBuffer()!;
+    this.solidIbo = gl.createBuffer()!;
+    gl.bindVertexArray(this.solidVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.solidVbo);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.solidIbo);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, SOLID_FLOATS * 4, 0);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, SOLID_FLOATS * 4, 16);
     gl.bindVertexArray(null);
 
     const size = 512;
@@ -327,12 +370,16 @@ export class GlSketchRenderer {
     };
     this.sceneryTex = upload(this.scenerySheet);
     this.riderTex = upload(this.riderSheet);
+    const tufts = bakeTufts();
+    this.tuftCells = tufts;
+    this.tuftTex = upload({ canvas: tufts.canvas, cells: new Map() });
   }
 
   setLight(light: Light, key: string): void {
     this.light = light;
     this.lightKey = key;
     this.paletteFor = '';
+    this.panoramaFor = '';
   }
 
   setDetail(detail: GlDetail): void {
@@ -378,6 +425,7 @@ export class GlSketchRenderer {
     const camD = f.riderD - f.pose.back;
     const horizon = f.pose.horizon + (f.tilt * F) / H;
     const origin = course.origin;
+    const camL = camD - origin;
     const drawM = this.detail.drawM;
     const project = (p: Program) =>
       p
@@ -386,14 +434,18 @@ export class GlSketchRenderer {
         .f('uRiderD', f.riderD - origin)
         .f('uRiderLat', lateralAt(course, f.riderD) - mesh.driftOrigin)
         .f('uHeadCam', headingAt(course, camD))
-        .f('uCamD', camD - origin)
+        .f('uCamD', camL)
         .f('uCamY', f.camY)
-        .f('uDepth', (FAR + NEAR) / (FAR - NEAR), (-2 * FAR * NEAR) / (FAR - NEAR));
+        .f('uDepth', (FAR + NEAR) / (FAR - NEAR), (-2 * FAR * NEAR) / (FAR - NEAR))
+        .f('uFlatten', drawM * 0.3, drawM * 0.85);
 
-    // 1. The scene, flat, into colour + aux.
+    // 1. The scene, flat, into colour + aux + ink.
+    const C0 = gl.COLOR_ATTACHMENT0;
+    const C1 = gl.COLOR_ATTACHMENT1;
+    const C2 = gl.COLOR_ATTACHMENT2;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.viewport(0, 0, this.sceneW, this.sceneH);
-    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
+    gl.drawBuffers([C0, C1, C2]);
     gl.disable(gl.BLEND);
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.CULL_FACE);
@@ -405,36 +457,57 @@ export class GlSketchRenderer {
 
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
-    const ground = project(this.ground.use())
+    const sunny = this.light.sun ? 1 - (here.sunVeil ?? 0) : 0;
+    const cobbles = new Float32Array(16).fill(-1e9);
+    course.cobbles
+      .filter(([a, b]) => b >= camD - 5 && a <= camD + drawM)
+      .slice(0, 8)
+      .forEach(([a, b], i) => cobbles.set([a - origin, b - origin], i * 2));
+    project(this.ground.use())
       .f('uOrigin', origin)
       .f('uDrawM', drawM)
+      .f('uTime', f.time)
+      .f('uSunny', sunny)
       .f('uLight', LIGHT_DIR[0], LIGHT_DIR[1], LIGHT_DIR[2])
       .i('uPalette', 0)
-      .i('uParams', 1);
-    void ground;
+      .i('uParams', 1)
+      .v4('uCobbles', cobbles);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.palette);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.params);
     gl.bindVertexArray(this.groundVao);
-    const [first, count] = groundRange(mesh, camD - origin - 2, camD - origin + drawM);
+    const [first, count] = groundRange(mesh, camL - 2, camL + drawM);
     if (count > 0) gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4);
+
+    // Hedges, roadside and wires: triangles sorted by distance, drawn over a range.
+    const t0 = firstPast(this.solidDs, camL - 8);
+    const t1 = firstPast(this.solidDs, camL + drawM);
+    if (t1 > t0) {
+      project(this.solid.use())
+        .f('uDrawM', drawM)
+        .f('uLight', LIGHT_DIR[0], LIGHT_DIR[1], LIGHT_DIR[2])
+        .i('uPalette', 0);
+      gl.bindVertexArray(this.solidVao);
+      gl.drawElements(gl.TRIANGLES, (t1 - t0) * 3, gl.UNSIGNED_INT, t0 * 12);
+    }
 
     // Scenery and riders: solid parts first (depth-tested, any order), then the see-through.
     const cards = this.cards!;
-    const c0 = firstPast(cards.ds, camD - origin + 1);
-    const c1 = firstPast(cards.ds, camD - origin + drawM);
+    const c0 = firstPast(cards.ds, camL + 1);
+    const c1 = firstPast(cards.ds, camL + drawM);
     const riders = this.placeRiders(f, course, mesh);
     const haze = rgb(lit(here.haze, this.light));
     const tint = rgb(this.light.tint);
-    const cardPass = (p: Program) => {
+    const cardUniforms = (p: Program) =>
       project(p.use())
         .f('uHaze', ...haze)
         .f('uDrawM', drawM)
         .f('uTint', ...tint)
         .f('uTintAmount', this.light.tintAmount)
-        .f('uScreenH', H)
         .i('uTex', 0);
+    const cardPass = (p: Program) => {
+      cardUniforms(p);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.sceneryTex);
       if (c1 > c0) {
@@ -447,8 +520,28 @@ export class GlSketchRenderer {
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, riders);
     };
     cardPass(this.card);
-    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
+
+    // Pencil tufts: into the ink layer only, hidden by whatever stands in front of them.
+    const tufts = this.tufts!;
+    const u0 = firstPast(tufts.ds, camL + 1.5);
+    const u1 = firstPast(tufts.ds, camL + 80);
     gl.depthMask(false);
+    if (u1 > u0) {
+      gl.drawBuffers([gl.NONE, gl.NONE, C2]);
+      gl.colorMask(true, false, false, false);
+      gl.enable(gl.BLEND);
+      gl.blendEquation(gl.MAX);
+      cardUniforms(this.tuft);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.tuftTex);
+      gl.bindVertexArray(this.tuftVao);
+      this.pointCards(this.tuftVbo, u0);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, u1 - u0);
+      gl.blendEquation(gl.FUNC_ADD);
+      gl.colorMask(true, true, true, true);
+    }
+
+    gl.drawBuffers([C0, gl.NONE, gl.NONE]);
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
     cardPass(this.soft);
@@ -470,16 +563,20 @@ export class GlSketchRenderer {
       .f('uStyle', STYLE[0], STYLE[1], STYLE[2], STYLE[3])
       .i('uAlbedo', 0)
       .i('uAux', 1)
-      .i('uPaper', 2);
+      .i('uPaper', 2)
+      .i('uInkTex', 3);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.albedo);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.aux);
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, this.paper);
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, this.inkTarget);
     gl.bindVertexArray(this.emptyVao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.bindVertexArray(null);
+    gl.activeTexture(gl.TEXTURE0);
   }
 
   private drawSky(f: GlFrame, here: Look, horizon: number, F: number): void {
@@ -491,6 +588,11 @@ export class GlSketchRenderer {
     );
     const L = (c: string) => rgb(lit(c, light));
     const glow = rgba(light.glow);
+    const panH = this.height * PANORAMA_H * (0.4 + 0.8 * land.hills.height);
+    const panoramaKey = `${land.key}|${this.lightKey}|${this.width}x${this.height}`;
+    if (panoramaKey !== this.panoramaFor) this.bakePanorama(land, F, panH, panoramaKey);
+    const st = ridgeStyle(land);
+    const birds = land.airless ? 0 : land.birds === 'soaring' ? 2 : land.birds === 'flock' ? 1 : 0;
     this.sky
       .use()
       .f('uRes', this.width, this.height)
@@ -511,10 +613,33 @@ export class GlSketchRenderer {
       .f('uHillNear', ...L(land.hills.near))
       .f('uHillHeight', land.hills.height)
       .f('uSnow', land.hills.snow ? 1 : 0)
+      .f('uRidge', st.rough, st.plateau, st.sharp)
+      .f('uLayerH', LAYER_H)
+      .f('uLayers_on', this.panoramaTex ? 1 : 0)
+      .f('uBirds', birds)
       .f('uFarGround', ...L(farGround(land)))
-      .f('uHaze', ...L(land.haze));
+      .f('uHaze', ...L(land.haze))
+      .i('uLayers', 0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.panoramaTex ?? this.paper);
     gl.bindVertexArray(this.emptyVao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  /** The landmark and skyline of `look` for this screen, baked once (not per frame). */
+  private bakePanorama(look: Look, F: number, panH: number, key: string): void {
+    const gl = this.gl;
+    const maxW = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
+    const layers = bakePanorama(look, this.scenerySheet!, F, panH, maxW, key);
+    if (!this.panoramaTex) this.panoramaTex = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, this.panoramaTex);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, layers.canvas);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.panoramaFor = key;
   }
 
   private setCourse(course: Course): void {
@@ -527,16 +652,49 @@ export class GlSketchRenderer {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.groundIbo);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, this.mesh.indices, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
-    this.cards = buildScenery(
-      course,
-      this.scenerySheet!.cells,
-      this.mesh.driftOrigin,
-      this.detail.rich,
-    );
+    const cells = this.scenerySheet!.cells;
+    this.cards = buildScenery(course, cells, this.mesh.driftOrigin, this.detail.rich);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.cardVbo);
     gl.bufferData(
       gl.ARRAY_BUFFER,
       this.cards.data.length ? this.cards.data : new Float32Array(CARD_FLOATS),
+      gl.STATIC_DRAW,
+    );
+
+    // The solids, their triangles sorted by the nearest distance they reach.
+    this.solids = buildSolids(course, this.mesh.driftOrigin, cells);
+    const { vertices: v, indices } = this.solids;
+    const tris = indices.length / 3;
+    const near = new Float32Array(tris);
+    for (let t = 0; t < tris; t++)
+      near[t] = Math.min(
+        v[indices[t * 3] * SOLID_FLOATS],
+        v[indices[t * 3 + 1] * SOLID_FLOATS],
+        v[indices[t * 3 + 2] * SOLID_FLOATS],
+      );
+    const order = Array.from({ length: tris }, (_, t) => t).sort((a, b) => near[a] - near[b]);
+    const sorted = new Uint32Array(indices.length);
+    this.solidDs = new Float32Array(tris);
+    order.forEach((from, to) => {
+      sorted.set(indices.subarray(from * 3, from * 3 + 3), to * 3);
+      this.solidDs[to] = near[from];
+    });
+    gl.bindVertexArray(this.solidVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.solidVbo);
+    gl.bufferData(gl.ARRAY_BUFFER, v.length ? v : new Float32Array(SOLID_FLOATS), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.solidIbo);
+    gl.bufferData(
+      gl.ELEMENT_ARRAY_BUFFER,
+      sorted.length ? sorted : new Uint32Array(3),
+      gl.STATIC_DRAW,
+    );
+    gl.bindVertexArray(null);
+
+    this.tufts = plantTufts(course, this.mesh.driftOrigin, this.tuftCells!);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.tuftVbo);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      this.tufts.data.length ? this.tufts.data : new Float32Array(CARD_FLOATS),
       gl.STATIC_DRAW,
     );
     this.paletteFor = '';
@@ -595,37 +753,51 @@ export class GlSketchRenderer {
     const gl = this.gl;
     const light = this.light;
     const n = looks.length;
-    const px = new Uint8Array(PALETTE_W * n * 4);
-    const params = new Float32Array(3 * n * 4);
+    const W = PAL.width;
+    const px = new Uint8Array(W * n * 4);
+    const params = new Float32Array(PARAMS_W * n * 4);
     looks.forEach((look, row) => {
-      const cols: string[] = new Array(PALETTE_W).fill(look.road);
+      const cols: string[] = new Array(W).fill(look.road);
       const fill = (at: number, list: string[], most: number) => {
         for (let i = 0; i < most; i++) cols[at + i] = list[i % list.length];
       };
-      fill(0, look.open, 6);
-      fill(6, look.slopes, 4);
-      fill(10, look.rock, 3);
-      fill(13, look.snow, 2);
-      cols[15] = look.verge;
-      cols[16] = look.road;
-      cols[17] = look.haze;
-      cols[18] = look.water?.color ?? look.haze;
-      cols[19] = look.water?.shore ?? look.verge;
+      const surface = look.surface ?? 'paved';
+      fill(PAL.open, look.open, 6);
+      fill(PAL.slopes, look.slopes, 4);
+      fill(PAL.rock, look.rock, 3);
+      fill(PAL.snow, look.snow, 2);
+      cols[PAL.verge] = look.verge;
+      cols[PAL.road] = look.road;
+      cols[PAL.haze] = look.haze;
+      cols[PAL.water] = look.water?.color ?? look.haze;
+      cols[PAL.shore] = look.water?.shore ?? look.verge;
+      cols[PAL.redTip] = '#d9483b';
+      cols[PAL.wire] = '#3a3632';
       const marks = look.markings ?? WHITE_DASHES;
-      cols[22] = marks.paint;
-      cols[23] = look.hedge ?? look.verge;
+      cols[PAL.paint] = marks.paint;
+      cols[PAL.hedge] = look.hedge ?? look.verge;
+      cols[PAL.hedgeDark] = mixHex(look.hedge ?? look.verge, '#1f2a1a', 0.18);
       const rows = look.rows?.colors ?? [look.open[0]];
-      fill(24, rows, 5);
+      fill(PAL.rows, rows, 5);
+      cols[PAL.wood] = '#8a6a4c';
+      cols[PAL.stone] = mixHex('#bdb5a6', look.rock[0] ?? '#bdb5a6', 0.35);
+      cols[PAL.steel] = '#c3c7cc';
+      const blooms = look.blooms ?? [];
+      fill(PAL.blooms, blooms.length ? blooms : [look.verge], 4);
+      cols[PAL.cobble] = look.cobble;
+      cols[PAL.sky] = mixHex(light.sky[1], light.sky[2], 0.4);
+      cols[PAL.rut] = surface === 'snow' ? '#b4c4d6' : mixHex(look.road, '#4a3c30', 0.3);
       cols.forEach((c, i) => {
-        const [r, g, b] = rgb(lit(c, light));
-        const o = (row * PALETTE_W + i) * 4;
+        // The sky in the water is already the hour's colour: not lit twice.
+        const [r, g, b] = i === PAL.sky ? rgb(c) : rgb(lit(c, light));
+        const o = (row * W + i) * 4;
         px[o] = Math.round(r * 255);
         px[o + 1] = Math.round(g * 255);
         px[o + 2] = Math.round(b * 255);
         px[o + 3] = 255;
       });
       const water = look.water;
-      const p = row * 3 * 4;
+      const p = row * PARAMS_W * 4;
       params.set(
         [
           water ? water.side : 0,
@@ -639,16 +811,20 @@ export class GlSketchRenderer {
           Math.min(3, look.rock.length),
           Math.min(5, rows.length),
           look.hedge ? 1 : 0,
+          look.furrows ? 1 : 0,
+          ['paved', 'track', 'snow', 'slabs'].indexOf(surface),
+          look.ditches ? 1 : 0,
+          Math.min(4, blooms.length),
           0,
         ],
         p,
       );
     });
     gl.bindTexture(gl.TEXTURE_2D, this.palette);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, PALETTE_W, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
     this.nearest();
     gl.bindTexture(gl.TEXTURE_2D, this.params);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, 3, n, 0, gl.RGBA, gl.FLOAT, params);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, PARAMS_W, n, 0, gl.RGBA, gl.FLOAT, params);
     this.nearest();
     this.paletteFor = `${this.course!.id}|${this.course!.looks.length}|${this.lightKey}`;
   }
@@ -682,12 +858,13 @@ export class GlSketchRenderer {
     return t;
   }
 
-  /** The scene's two colour targets and depth, at the scene's size. */
+  /** The scene's three colour targets (albedo, aux, ink) and depth, at the scene's size. */
   private targets(): void {
     const gl = this.gl;
     if (this.fbo) gl.deleteFramebuffer(this.fbo);
     if (this.albedo) gl.deleteTexture(this.albedo);
     if (this.aux) gl.deleteTexture(this.aux);
+    if (this.inkTarget) gl.deleteTexture(this.inkTarget);
     if (this.depth) gl.deleteRenderbuffer(this.depth);
     const { sceneW: w, sceneH: h } = this;
     this.albedo = this.texture(
@@ -710,6 +887,16 @@ export class GlSketchRenderer {
       gl.CLAMP_TO_EDGE,
       gl.NEAREST,
     );
+    this.inkTarget = this.texture(
+      gl.RGBA8,
+      w,
+      h,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      null,
+      gl.CLAMP_TO_EDGE,
+      gl.LINEAR,
+    );
     this.depth = gl.createRenderbuffer()!;
     gl.bindRenderbuffer(gl.RENDERBUFFER, this.depth);
     gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
@@ -717,6 +904,7 @@ export class GlSketchRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.albedo, 0);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, this.aux, 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT2, gl.TEXTURE_2D, this.inkTarget, 0);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, this.depth);
     const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
     if (status !== gl.FRAMEBUFFER_COMPLETE) throw new Error(`framebuffer incomplete: ${status}`);

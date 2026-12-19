@@ -312,7 +312,7 @@ export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
   const day = daylightAt(spec.ambiance, (spec.minutes ?? 0) * 60);
   renderer.setLight(day.light, day.key);
   renderer.resize(spec.width, spec.height, ratio);
-  renderer.setDetail({ drawM: tier.drawM, rich: tier.rich, sceneScale: spec.sceneScale ?? 1 });
+  renderer.setDetail({ drawM: tier.drawM, rich: true, sceneScale: spec.sceneScale ?? 1 });
 
   const route = new WorldRoute({ node: REGION_STARTS[spec.region] }, 7);
   const id = `bench-${spec.region}`;

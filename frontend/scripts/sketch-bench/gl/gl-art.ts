@@ -196,3 +196,80 @@ export function bakeRiders(shadow: CastShadow): Sheet {
 export function riderKey(grandma: boolean, phase: number): string {
   return `${grandma ? 'g' : 'r'}${phase}`;
 }
+
+/** Seeded 0..1 noise for the tufts' strokes. */
+function rand(seed: number): () => number {
+  let s = seed * 9301 + 49297;
+  return () => {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+}
+
+/**
+ * Pencil tufts on one small sheet, ink on nothing: a few grass ticks, tall grass, pebbles.
+ * The ink pass lays them in the ink layer, so they take the hand's wander like every line.
+ * Each is 100 units square, its foot at the bottom middle, 100 units = 1 m (scaled per card).
+ */
+export function bakeTufts(): {
+  canvas: HTMLCanvasElement;
+  grass: ArtCell[];
+  tall: ArtCell[];
+  stones: ArtCell[];
+} {
+  const px = 96;
+  const kinds: ('grass' | 'tall' | 'stones')[] = [
+    'grass',
+    'grass',
+    'grass',
+    'grass',
+    'tall',
+    'tall',
+    'stones',
+    'stones',
+  ];
+  const canvas = document.createElement('canvas');
+  canvas.width = px * kinds.length;
+  canvas.height = px;
+  const ctx = canvas.getContext('2d')!;
+  ctx.strokeStyle = '#000';
+  ctx.lineCap = 'round';
+  const out = { canvas, grass: [] as ArtCell[], tall: [] as ArtCell[], stones: [] as ArtCell[] };
+  kinds.forEach((kind, n) => {
+    const r = rand(n * 31 + 7);
+    const ox = n * px + px / 2;
+    const base = px - 4;
+    ctx.lineWidth = kind === 'tall' ? 3.4 : 4.2;
+    ctx.beginPath();
+    if (kind === 'stones') {
+      for (let i = 0; i < 3; i++) {
+        const x = ox + (r() - 0.5) * px * 0.6;
+        const w = px * (0.1 + r() * 0.12);
+        const h = w * (0.55 + r() * 0.3);
+        ctx.moveTo(x - w, base);
+        ctx.quadraticCurveTo(x - w * 0.9, base - h, x, base - h);
+        ctx.quadraticCurveTo(x + w * 0.9, base - h, x + w, base);
+      }
+    } else {
+      const blades = kind === 'tall' ? 6 : 3 + Math.floor(r() * 2);
+      for (let i = 0; i < blades; i++) {
+        const x = ox + (r() - 0.5) * px * 0.35;
+        const lean = (r() - 0.5) * px * (kind === 'tall' ? 0.5 : 0.4);
+        const h = px * (kind === 'tall' ? 0.6 + r() * 0.3 : 0.45 + r() * 0.4);
+        ctx.moveTo(x, base);
+        ctx.quadraticCurveTo(x + lean * 0.3, base - h * 0.6, x + lean, base - h);
+      }
+    }
+    ctx.stroke();
+    const cell: ArtCell = {
+      u0: (n * px) / canvas.width,
+      v0: 0,
+      u1: ((n + 1) * px) / canvas.width,
+      v1: 1,
+      box: [-50, -100, 50, 0],
+      heightM: 1,
+    };
+    out[kind].push(cell);
+  });
+  return out;
+}
