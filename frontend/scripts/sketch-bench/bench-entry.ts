@@ -34,6 +34,7 @@ import {
 import { SketchRenderer } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-renderer';
 import { buildCourse } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-route';
 import { SketchWorld } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-world';
+import { GlSketchRenderer } from './gl/gl-renderer';
 
 export interface BenchSpec {
   region: keyof typeof REGION_STARTS;
@@ -289,6 +290,92 @@ export function run(spec: BenchSpec): BenchResult {
 }
 
 (globalThis as unknown as { sketchBench: typeof run }).sketchBench = run;
+
+/** The scene's share of the canvas's pixels in the WebGL prototype (see `GlDetail`). */
+export interface GlBenchSpec extends BenchSpec {
+  sceneScale?: number;
+}
+
+/**
+ * The same ride as `run`, drawn by the WebGL2 prototype (gl/gl-renderer.ts). `raster` waits
+ * for the GPU after each frame (a one-pixel read), as `run` does for the canvas; `hollow`
+ * times the JavaScript of a frame alone (the GL calls are only queued).
+ */
+export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
+  const canvas = document.createElement('canvas');
+  document.body.replaceChildren(canvas);
+  const renderer = new GlSketchRenderer(canvas);
+  await renderer.load(spec.ambiance);
+  const world = new SketchWorld();
+  const tier = QUALITY[spec.quality];
+  const ratio = pixelRatioFor(tier, spec.width, spec.height, spec.dpr);
+  const day = daylightAt(spec.ambiance, (spec.minutes ?? 0) * 60);
+  renderer.setLight(day.light, day.key);
+  renderer.resize(spec.width, spec.height, ratio);
+  renderer.setDetail({ drawM: tier.drawM, rich: tier.rich, sceneScale: spec.sceneScale ?? 1 });
+
+  const route = new WorldRoute({ node: REGION_STARTS[spec.region] }, 7);
+  const id = `bench-${spec.region}`;
+  let riderD = 0;
+  let version = -1;
+  let course: Course | null = null;
+  const ms: number[] = [];
+  const total = spec.warmup + spec.frames;
+  const clock = performance.now.bind(performance);
+  let at = 0;
+  performance.now = () => at;
+  let png: string | undefined;
+  try {
+    for (let i = 0; i < total; i++) {
+      at = 1_000_000 + (i * 1000) / spec.fps;
+      riderD += spec.speed / spec.fps;
+      route.update(riderD);
+      if (!course || route.version !== version || riderD - course.origin > SLIDE_M) {
+        course = load(buildCourse(id, route, riderD, { start: 'START' }, course), spec.load ?? 1);
+        version = route.version;
+        world.setCourse(course);
+      }
+      world.setState({
+        at,
+        riderD,
+        speed: spec.speed,
+        grandmaLead: 6 + Math.sin(i / 90) * 4,
+        leadRate: 0,
+        ghostGap: 14,
+        cadence: 88,
+        effort: 1,
+        intensity: 0,
+        boosting: false,
+        paused: false,
+        speech: null,
+        banner: null,
+        events: [],
+        surface: 1,
+      });
+      const view = world.view(at);
+      if (!view) continue;
+      const t0 = clock();
+      renderer.draw({ ...view, boil: Math.floor((i / spec.fps) * 5) % 3 });
+      if (spec.raster && !spec.hollow) renderer.sync();
+      const t1 = clock();
+      if (i >= spec.warmup) ms.push(t1 - t0);
+      if (spec.shot && i === total - 1) png = canvas.toDataURL('image/png');
+    }
+  } finally {
+    performance.now = clock;
+  }
+  return {
+    ms,
+    calls: {},
+    pixels: canvas.width * canvas.height,
+    ratio,
+    metres: riderD,
+    sheet: { side: 0, drawings: 0, tidies: 0, levels: 0 },
+    png,
+  };
+}
+
+(globalThis as unknown as { sketchGlBench: typeof glRun }).sketchGlBench = glRun;
 
 /**
  * Drawings on their own, side by side on paper, `px` tall: to look at a new or changed

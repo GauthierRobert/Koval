@@ -13,6 +13,11 @@
  *   node scripts/sketch-bench/run.mjs --effort   # painted target, sprint, sweat, wind
  *   node scripts/sketch-bench/run.mjs --riders --out=riders.png  # every pose in every light
  *   node scripts/sketch-bench/run.mjs --art=house,oak --ambiance=dusk --season=autumn
+ *   node scripts/sketch-bench/run.mjs --gl              # the WebGL2 prototype (gl/) instead
+ *   node scripts/sketch-bench/run.mjs --compare         # both, side by side (table or --shots)
+ *   node scripts/sketch-bench/run.mjs --gl --scene=0.7  # prototype scene at 70 % of the pixels
+ *   node scripts/sketch-bench/run.mjs --compare --headed   # in a real window: the real GPU
+ *   node scripts/sketch-bench/run.mjs --page=bench.html    # one file to open on a phone or laptop
  *
  * It bundles bench-entry.ts with esbuild, opens it in headless Chromium and rides real roads
  * of the world. Headless Chromium paints canvases on the CPU: "paint" times are a pessimistic
@@ -82,8 +87,22 @@ const bundle = await build({
 });
 const script = bundle.outputFiles[0].text;
 
+if (args.page) {
+  // A page to open on a real device: both renderers on its own GPU (see device-page.mjs).
+  const { writeFile } = await import('node:fs/promises');
+  const { devicePage } = await import('./device-page.mjs');
+  const out = path.resolve(String(args.page === true ? 'sketch-bench.html' : args.page));
+  await writeFile(out, devicePage(script));
+  console.log(`benchmark page in ${out}`);
+  process.exit(0);
+}
+
+const WEBGL = !!(args.gl || args.compare);
 const browser = await chromium.launch({
   executablePath: process.env.PW_CHROMIUM_PATH || undefined,
+  headless: !args.headed,
+  // Headless Chromium no longer falls back to software WebGL by itself.
+  args: WEBGL && !args.headed ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] : [],
 });
 const page = await browser.newPage();
 page.on('pageerror', (e) => console.error('page error:', e.message));
@@ -105,6 +124,12 @@ const base = {
   count: false,
 };
 const run = (spec) => page.evaluate((s) => globalThis.sketchBench(s), { ...base, ...spec });
+const sceneScale = args.scene ? Number(args.scene) : undefined;
+const runGl = (spec) =>
+  page.evaluate((s) => globalThis.sketchGlBench(s), { ...base, sceneScale, ...spec });
+/** The renderers asked for: the Canvas 2D one, the WebGL2 prototype, or both. */
+const ENGINES = args.compare ? ['canvas', 'gl'] : args.gl ? ['gl'] : ['canvas'];
+const runOn = (engine, spec) => (engine === 'gl' ? runGl(spec) : run(spec));
 const pct = (sorted, p) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))];
 const stats = (ms) => {
   const s = [...ms].sort((a, b) => a - b);
@@ -164,13 +189,16 @@ if (args.art) {
   const dir = path.resolve(String(args.shots));
   await mkdir(dir, { recursive: true });
   for (const name of SCREEN_NAMES)
-    for (const region of REGIONS) {
-      const { png } = await run({ ...SCREENS[name], region, raster: false, shot: true });
-      await writeFile(
-        path.join(dir, `${name}-${region}.png`),
-        Buffer.from(png.split(',')[1], 'base64'),
-      );
-    }
+    for (const region of REGIONS)
+      for (const engine of ENGINES) {
+        const spec = { ...SCREENS[name], region, raster: false, shot: true };
+        const { png } = await runOn(engine, spec);
+        const suffix = engine === 'gl' ? '-gl' : '';
+        await writeFile(
+          path.join(dir, `${name}-${region}${suffix}.png`),
+          Buffer.from(png.split(',')[1], 'base64'),
+        );
+      }
   console.log(`pictures in ${dir}`);
 } else if (args.layers) {
   // What each layer costs: the frame without it, against the whole frame.
@@ -215,27 +243,44 @@ if (args.art) {
     }
   }
 } else {
-  for (const name of SCREEN_NAMES) {
-    const screen = SCREENS[name];
-    console.log(
-      `\n${name} ${screen.width}x${screen.height} @${screen.dpr} (${screen.quality}), CPU /${THROTTLE}`,
-    );
-    console.log(
-      'region           js p50    p95    p99 |  +paint p50    p95    p99    max | calls: image fill stroke rect clip',
-    );
-    const worst = { record: 0, paint: 0 };
-    for (const region of REGIONS) {
-      const rec = stats((await run({ ...screen, region, raster: false, hollow: true })).ms);
-      const full = stats((await run({ ...screen, region, raster: true })).ms);
-      const { calls } = await run({ ...screen, region, raster: false, count: true, frames: 240 });
-      worst.record = Math.max(worst.record, rec.p99);
-      worst.paint = Math.max(worst.paint, full.p99);
+  for (const engine of ENGINES)
+    for (const name of SCREEN_NAMES) {
+      const screen = SCREENS[name];
+      const gl = engine === 'gl';
+      const what = gl
+        ? `WebGL2 prototype${sceneScale ? `, scene x${sceneScale}` : ''}`
+        : 'Canvas 2D';
       console.log(
-        `${region.padEnd(12)}     ${f(rec.p50)} ${f(rec.p95)} ${f(rec.p99)} |      ${f(full.p50)} ${f(full.p95)} ${f(full.p99)} ${f(full.max)} | ` +
-          `${calls.drawImage ?? 0} ${calls.fill ?? 0} ${calls.stroke ?? 0} ${calls.fillRect ?? 0} ${calls.clip ?? 0}`,
+        `\n${what}: ${name} ${screen.width}x${screen.height} @${screen.dpr} (${screen.quality}), CPU /${THROTTLE}`,
       );
+      console.log(
+        'region           js p50    p95    p99 |  +paint p50    p95    p99    max |' +
+          (gl ? '' : ' calls: image fill stroke rect clip'),
+      );
+      const worst = { record: 0, paint: 0 };
+      for (const region of REGIONS) {
+        const rec = stats(
+          (await runOn(engine, { ...screen, region, raster: false, hollow: true })).ms,
+        );
+        const full = stats((await runOn(engine, { ...screen, region, raster: true })).ms);
+        let counted = '';
+        if (!gl) {
+          const { calls } = await run({
+            ...screen,
+            region,
+            raster: false,
+            count: true,
+            frames: 240,
+          });
+          counted = ` ${calls.drawImage ?? 0} ${calls.fill ?? 0} ${calls.stroke ?? 0} ${calls.fillRect ?? 0} ${calls.clip ?? 0}`;
+        }
+        worst.record = Math.max(worst.record, rec.p99);
+        worst.paint = Math.max(worst.paint, full.p99);
+        console.log(
+          `${region.padEnd(12)}     ${f(rec.p50)} ${f(rec.p95)} ${f(rec.p99)} |      ${f(full.p50)} ${f(full.p95)} ${f(full.p99)} ${f(full.max)} |${counted}`,
+        );
+      }
+      console.log(`worst p99: js ${f(worst.record)} ms, js + paint ${f(worst.paint)} ms`);
     }
-    console.log(`worst p99: js ${f(worst.record)} ms, js + paint ${f(worst.paint)} ms`);
-  }
 }
 await browser.close();
