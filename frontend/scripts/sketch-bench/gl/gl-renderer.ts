@@ -57,6 +57,7 @@ import {
   GROUND_FS,
   GROUND_VS,
   SKY_FS,
+  SHADOW_FS,
   SOLID_FS,
   SOLID_VS,
   STYLE_FS,
@@ -79,13 +80,89 @@ export interface GlDetail {
 const STYLE = [1, 1.25, 1, 0.75];
 const NEAR = 0.3;
 const FAR = 4000;
-/** Light from the upper left and a little behind the viewer, as in the drawings. */
-const LIGHT_DIR = normalize([-0.55, 0.78, -0.3]);
 const PARAMS_W = 4;
+/** The flags strung over the towns' streets on a race day. */
+const BUNTING = ['#d9473b', '#f1c64a', '#3d74b8', '#f5f1e6'];
+/** With no sun (dusk, a veiled sky), the faces are shaded by a light from the upper left. */
+const SOFT_LIGHT = normalize([-0.55, 0.78, -0.3]);
 
-function normalize(v: number[]): number[] {
+function normalize(v: number[]): [number, number, number] {
   const l = Math.hypot(...v);
-  return v.map((x) => x / l);
+  return [v[0] / l, v[1] / l, v[2] / l];
+}
+
+/**
+ * The light from the sun drawn in the sky (its place on the screen, 0..1 from the top left):
+ * `cast`, toward it (it stands ahead of the rider, so shadows fall toward the lens, longer as
+ * it sinks); `shade`, the faces' light, from the sun's side but a little behind the viewer,
+ * so hillsides facing the rider are not all in shade.
+ */
+export function sunLight(sun: { x: number; y: number } | null): {
+  cast: [number, number, number] | null;
+  shade: [number, number, number];
+} {
+  if (!sun) return { cast: null, shade: SOFT_LIGHT };
+  const side = Math.max(-1, Math.min(1, (sun.x - 0.5) * 2.2));
+  const up = Math.max(0.3, Math.min(0.8, 0.8 - 1.5 * sun.y));
+  return {
+    cast: normalize([side * 0.85, up, 0.5]),
+    shade: normalize([side * 0.6, 0.8, -0.15]),
+  };
+}
+
+/** A solid mesh on the GPU: its triangles sorted by the nearest distance each reaches. */
+interface SolidLayer {
+  vao: WebGLVertexArrayObject;
+  vbo: WebGLBuffer;
+  ibo: WebGLBuffer;
+  ds: Float32Array;
+}
+
+function solidLayer(gl: WebGL2RenderingContext): SolidLayer {
+  const layer = {
+    vao: gl.createVertexArray()!,
+    vbo: gl.createBuffer()!,
+    ibo: gl.createBuffer()!,
+    ds: new Float32Array(0),
+  };
+  gl.bindVertexArray(layer.vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, layer.vbo);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, layer.ibo);
+  for (let a = 0; a < 4; a++) {
+    gl.enableVertexAttribArray(a);
+    gl.vertexAttribPointer(a, 4, gl.FLOAT, false, SOLID_FLOATS * 4, a * 16);
+  }
+  gl.bindVertexArray(null);
+  return layer;
+}
+
+function uploadSolids(gl: WebGL2RenderingContext, layer: SolidLayer, mesh: SolidMesh): void {
+  const { vertices: v, indices } = mesh;
+  const tris = indices.length / 3;
+  const near = new Float32Array(tris);
+  for (let t = 0; t < tris; t++)
+    near[t] = Math.min(
+      v[indices[t * 3] * SOLID_FLOATS],
+      v[indices[t * 3 + 1] * SOLID_FLOATS],
+      v[indices[t * 3 + 2] * SOLID_FLOATS],
+    );
+  const order = Array.from({ length: tris }, (_, t) => t).sort((a, b) => near[a] - near[b]);
+  const sorted = new Uint32Array(indices.length);
+  layer.ds = new Float32Array(tris);
+  order.forEach((from, to) => {
+    sorted.set(indices.subarray(from * 3, from * 3 + 3), to * 3);
+    layer.ds[to] = near[from];
+  });
+  gl.bindVertexArray(layer.vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, layer.vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, v.length ? v : new Float32Array(SOLID_FLOATS), gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, layer.ibo);
+  gl.bufferData(
+    gl.ELEMENT_ARRAY_BUFFER,
+    sorted.length ? sorted : new Uint32Array(3),
+    gl.STATIC_DRAW,
+  );
+  gl.bindVertexArray(null);
 }
 
 function rgb(hex: string): [number, number, number] {
@@ -229,6 +306,7 @@ export class GlSketchRenderer {
   private readonly sky: Program;
   private readonly style: Program;
   private readonly solid: Program;
+  private readonly shadow: Program;
   private readonly tuft: Program;
 
   private readonly groundVao: WebGLVertexArrayObject;
@@ -239,9 +317,8 @@ export class GlSketchRenderer {
   private readonly riderVao: WebGLVertexArrayObject;
   private readonly riderVbo: WebGLBuffer;
   private readonly emptyVao: WebGLVertexArrayObject;
-  private readonly solidVao: WebGLVertexArrayObject;
-  private readonly solidVbo: WebGLBuffer;
-  private readonly solidIbo: WebGLBuffer;
+  private readonly solidLayer: SolidLayer;
+  private readonly shadowLayer: SolidLayer;
   private readonly tuftVao: WebGLVertexArrayObject;
   private readonly tuftVbo: WebGLBuffer;
 
@@ -265,8 +342,9 @@ export class GlSketchRenderer {
   private course: Course | null = null;
   private mesh: GroundMesh | null = null;
   private cards: Cards | null = null;
-  private solids: SolidMesh | null = null;
-  private solidDs: Float32Array = new Float32Array(0);
+  /** Toward the sun (lateral, up, forward), as the shadows were cast; null: none. */
+  private sunDir: readonly [number, number, number] | null = null;
+  private shadeDir: readonly [number, number, number] = [0, 1, 0];
   private tufts: Cards | null = null;
   /** The towns and rivers of the course (gl-places). */
   places: Places = NO_PLACES;
@@ -290,6 +368,7 @@ export class GlSketchRenderer {
     this.sky = new Program(gl, compile(gl, FULLSCREEN_VS, SKY_FS));
     this.style = new Program(gl, compile(gl, FULLSCREEN_VS, STYLE_FS));
     this.solid = new Program(gl, compile(gl, SOLID_VS, SOLID_FS));
+    this.shadow = new Program(gl, compile(gl, SOLID_VS, SHADOW_FS));
     this.tuft = new Program(gl, compile(gl, CARD_VS, TUFT_FS));
 
     this.groundVao = gl.createVertexArray()!;
@@ -327,21 +406,8 @@ export class GlSketchRenderer {
     this.tuftVbo = gl.createBuffer()!;
     this.tuftVao = cardVao(this.tuftVbo);
     this.emptyVao = gl.createVertexArray()!;
-    this.solidVao = gl.createVertexArray()!;
-    this.solidVbo = gl.createBuffer()!;
-    this.solidIbo = gl.createBuffer()!;
-    gl.bindVertexArray(this.solidVao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.solidVbo);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.solidIbo);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, SOLID_FLOATS * 4, 0);
-    gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, SOLID_FLOATS * 4, 16);
-    gl.enableVertexAttribArray(2);
-    gl.vertexAttribPointer(2, 4, gl.FLOAT, false, SOLID_FLOATS * 4, 32);
-    gl.enableVertexAttribArray(3);
-    gl.vertexAttribPointer(3, 4, gl.FLOAT, false, SOLID_FLOATS * 4, 48);
-    gl.bindVertexArray(null);
+    this.solidLayer = solidLayer(gl);
+    this.shadowLayer = solidLayer(gl);
 
     const size = 512;
     this.paper = this.texture(
@@ -385,6 +451,11 @@ export class GlSketchRenderer {
   setLight(light: Light, key: string): void {
     this.light = light;
     this.lightKey = key;
+    // The shadows are built with the solids: a sun that moved builds them again.
+    const { cast, shade } = sunLight(light.sun);
+    if (String(cast) !== String(this.sunDir)) this.course = null;
+    this.sunDir = cast;
+    this.shadeDir = shade;
     this.paletteFor = '';
     this.panoramaFor = '';
   }
@@ -495,7 +566,7 @@ export class GlSketchRenderer {
       .f('uDrawM', drawM)
       .f('uTime', f.time)
       .f('uSunny', sunny)
-      .f('uLight', LIGHT_DIR[0], LIGHT_DIR[1], LIGHT_DIR[2])
+      .f('uLight', ...this.shadeDir)
       .i('uPalette', 0)
       .i('uParams', 1)
       .v4('uCobbles', cobbles)
@@ -512,16 +583,44 @@ export class GlSketchRenderer {
     if (count > 0) gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4);
 
     // Hedges, roadside and wires: triangles sorted by distance, drawn over a range.
-    const t0 = firstPast(this.solidDs, camL - 8);
-    const t1 = firstPast(this.solidDs, camL + drawM);
+    const solids = this.solidLayer;
+    const t0 = firstPast(solids.ds, camL - 8);
+    const t1 = firstPast(solids.ds, camL + drawM);
     if (t1 > t0) {
       project(this.solid.use())
         .f('uDrawM', drawM)
-        .f('uLight', LIGHT_DIR[0], LIGHT_DIR[1], LIGHT_DIR[2])
+        .f('uLight', ...this.shadeDir)
         .f('uLamps', this.light.lamps ? 1 : 0)
         .i('uPalette', 0);
-      gl.bindVertexArray(this.solidVao);
+      gl.bindVertexArray(solids.vao);
       gl.drawElements(gl.TRIANGLES, (t1 - t0) * 3, gl.UNSIGNED_INT, t0 * 12);
+    }
+
+    // Their shadows, into the ink layer's third channel (the darkest wins: overlaps darken
+    // once); the style pass washes and hatches them. Drawings and riders cover them after.
+    const shadows = this.shadowLayer;
+    const s0 = firstPast(shadows.ds, camL - 30);
+    const s1 = firstPast(shadows.ds, camL + drawM * 0.5);
+    if (s1 > s0 && sunny > 0) {
+      gl.drawBuffers([gl.NONE, gl.NONE, C2]);
+      gl.colorMask(false, false, true, false);
+      gl.depthMask(false);
+      gl.enable(gl.BLEND);
+      gl.blendEquation(gl.MAX);
+      gl.enable(gl.POLYGON_OFFSET_FILL);
+      gl.polygonOffset(-1, -4);
+      project(this.shadow.use())
+        .f('uDrawM', drawM)
+        // A low evening sun throws fainter shadows.
+        .f('uShadow', sunny * (this.light.lamps ? 0.55 : 1));
+      gl.bindVertexArray(shadows.vao);
+      gl.drawElements(gl.TRIANGLES, (s1 - s0) * 3, gl.UNSIGNED_INT, s0 * 12);
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+      gl.blendEquation(gl.FUNC_ADD);
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
+      gl.colorMask(true, true, true, true);
+      gl.drawBuffers([C0, C1, C2]);
     }
 
     // Scenery and riders: solid parts first (depth-tested, any order), then the see-through.
@@ -702,34 +801,10 @@ export class GlSketchRenderer {
       gl.STATIC_DRAW,
     );
 
-    // The solids, their triangles sorted by the nearest distance they reach.
-    this.solids = buildSolids(course, this.mesh.driftOrigin, cells, this.places);
-    const { vertices: v, indices } = this.solids;
-    const tris = indices.length / 3;
-    const near = new Float32Array(tris);
-    for (let t = 0; t < tris; t++)
-      near[t] = Math.min(
-        v[indices[t * 3] * SOLID_FLOATS],
-        v[indices[t * 3 + 1] * SOLID_FLOATS],
-        v[indices[t * 3 + 2] * SOLID_FLOATS],
-      );
-    const order = Array.from({ length: tris }, (_, t) => t).sort((a, b) => near[a] - near[b]);
-    const sorted = new Uint32Array(indices.length);
-    this.solidDs = new Float32Array(tris);
-    order.forEach((from, to) => {
-      sorted.set(indices.subarray(from * 3, from * 3 + 3), to * 3);
-      this.solidDs[to] = near[from];
-    });
-    gl.bindVertexArray(this.solidVao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.solidVbo);
-    gl.bufferData(gl.ARRAY_BUFFER, v.length ? v : new Float32Array(SOLID_FLOATS), gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.solidIbo);
-    gl.bufferData(
-      gl.ELEMENT_ARRAY_BUFFER,
-      sorted.length ? sorted : new Uint32Array(3),
-      gl.STATIC_DRAW,
-    );
-    gl.bindVertexArray(null);
+    // The solids and their shadows, their triangles sorted by the nearest distance they reach.
+    const built = buildSolids(course, this.mesh.driftOrigin, cells, this.places, this.sunDir);
+    uploadSolids(gl, this.solidLayer, built.solids);
+    uploadSolids(gl, this.shadowLayer, built.shadows);
 
     this.tufts = plantTufts(course, this.mesh.driftOrigin, this.tuftCells!, this.places);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.tuftVbo);
@@ -841,6 +916,7 @@ export class GlSketchRenderer {
       cols[PAL.pavement] = town.pavement;
       cols[PAL.timber] = town.timber;
       cols[PAL.garden] = mixHex(town.garden, look.verge, 0.5);
+      fill(PAL.bunting, BUNTING, 4);
       cols.forEach((c, i) => {
         // The sky in the water is already the hour's colour: not lit twice.
         const [r, g, b] = i === PAL.sky ? rgb(c) : rgb(lit(c, light));

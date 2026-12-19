@@ -395,6 +395,7 @@ float riverCentre(vec4 a, vec4 b, float lat) {
 
 /** Ids of what is built (the aux target's outlines): one per house, wall and roof apart. */
 const LAMP_ID = 9007;
+const BUNTING_ID = 9030;
 const BRIDGE_ID = 9010;
 let nextId = 0;
 function houseId(): number {
@@ -688,6 +689,51 @@ function lamp(b: SolidBuilder, d: number, lat: number): void {
   b.anchor = null;
 }
 
+/**
+ * Bunting across the street, from house front to house front: a sagging string, little
+ * triangular flags hanging from it in four colours. Over a village's square, and all along
+ * a city's centre.
+ */
+function bunting(b: SolidBuilder, t: Town): void {
+  const reach = t.city ? 80 : t.plazaHalf + 14;
+  const step = t.city ? 13 : 11;
+  const half = t.front - 0.25;
+  for (let d = t.d - reach; d <= t.d + reach; d += step) {
+    const k = Math.round(d);
+    const top = (t.city ? 6.2 : 4.9) + 0.6 * hash2(k, 3);
+    const sag = 0.9 + 0.5 * hash2(k, 4);
+    const at = (lat: number) => top - sag * (1 - (lat / half) ** 2);
+    b.anchor = d;
+    const n = Math.ceil((2 * half) / 0.6);
+    for (let i = 0; i < n; i++) {
+      const l0 = -half + (2 * half * i) / n;
+      const l1 = -half + (2 * half * (i + 1)) / n;
+      // The string, a few centimetres thick.
+      b.poly(
+        [
+          { d, lat: l0, up: at(l0) },
+          { d, lat: l1, up: at(l1) },
+          { d, lat: l1, up: at(l1) + 0.035 },
+          { d, lat: l0, up: at(l0) + 0.035 },
+        ],
+        { colour: PAL.wire, id: BUNTING_ID },
+      );
+      // A flag under every other link of it.
+      if (i % 2 === 0) continue;
+      const m = (l0 + l1) / 2;
+      b.poly(
+        [
+          { d, lat: l0 + 0.04, up: at(l0) },
+          { d, lat: l1 - 0.04, up: at(l1) },
+          { d, lat: m, up: at(m) - 0.5 },
+        ],
+        { colour: PAL.bunting + (((i >> 1) + k) % 4), id: BUNTING_ID + 1 },
+      );
+    }
+    b.anchor = null;
+  }
+}
+
 /** The houses, church and lamps of every town. */
 export function buildTowns(b: SolidBuilder, places: Places): void {
   const course = b.course;
@@ -799,6 +845,7 @@ export function buildTowns(b: SolidBuilder, places: Places): void {
           lamp(b, d + (s > 0 ? 11 : 0), lat);
       }
     }
+    bunting(b, t);
     if (hasChurch)
       church(b, t, b.ground(t.d, t.plazaSide * (t.front + t.plazaDepth + 10)), {
         wall: t.style === 'brick' ? PAL.masonry : PAL.walls + 3,
@@ -955,6 +1002,19 @@ export function placeScenery(
     put({ d: t.d + t.plazaHalf * 0.6, kind: 'cart', size: 0.8, lateral: s * (t.front + 9) });
     put({ d: t.d - t.half * 0.4, kind: 'mailbox', size: 0.6, lateral: -s * (ROAD_HALF_M + 1.6) });
     put({ d: t.d + t.half * 0.3, kind: 'cat', size: 1, lateral: -s * (t.front - 0.8) });
+    // Race day: fans along the pavements near the square (all through a city's centre),
+    // a flag or two among them.
+    const reach = t.city ? 90 : t.plazaHalf + 25;
+    for (let k = 0; k < (t.city ? 26 : 12); k++) {
+      const side = rnd(70 + k) < 0.5 ? -1 : 1;
+      const lat = side * (ROAD_HALF_M + 1.4 + 1.6 * rnd(90 + k));
+      put({
+        d: t.d - reach + 2 * reach * rnd(110 + k),
+        kind: rnd(130 + k) < 0.85 ? 'fan' : 'flag',
+        size: (rnd(130 + k) < 0.85 ? 0.85 : 0.5) + 0.25 * rnd(150 + k),
+        lateral: lat,
+      });
+    }
     if (!t.city)
       for (let k = 0; k < 14; k++) {
         const side = rnd(40 + k) < 0.5 ? -1 : 1;

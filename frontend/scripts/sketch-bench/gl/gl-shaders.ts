@@ -381,6 +381,12 @@ void main() {
         ink = there * pxLine(fract((vD - riverCentre(ra, rb, vLat)) / 0.9) - 0.5, 1.0)
           * (1.0 - smoothstep(0.5, 0.9, along)) * 0.45 * (1.0 - smoothstep(30.0, 220.0, z));
         col = mix(col, vec3(1.0), 0.25 * (1.0 - smoothstep(0.0, 0.5, -gap)));
+        // The far bank mirrored: a darker green band, broken streaks where its trees stand.
+        float across = vD - riverCentre(ra, rb, vLat);
+        float mirror = smoothstep(ra.y - 3.2, ra.y - 0.4, across);
+        col = mix(col, pal(PAL_VERGE) * 0.62, 0.55 * mirror);
+        float streak = step(0.55, fhash(vec2(floor(vLat / 1.3), ra.x)));
+        ink = max(ink, streak * mirror * pxEvery(vLat, 1.3, 1.0) * 0.3 * (1.0 - smoothstep(25.0, 160.0, z)));
         // The bridge's shade on the water, beside its arches.
         col *= mix(0.72, 1.0, smoothstep(3.6, 7.0, al));
         ink = max(ink, pxLine(gap, 1.3) * 0.6 * (1.0 - smoothstep(60.0, 600.0, z)));
@@ -402,7 +408,8 @@ void main() {
   // Shade from the slope; cloud shadows drifting over the land in the sun.
   vec2 sh = shadeOf(vView);
   float lit = mix(1.0, mix(0.8, 1.04, smoothstep(0.55, 1.0, sh.x)), detail);
-  float tone = mix(1.0, smoothstep(0.35, 0.85, sh.x), detail);
+  // Slopes turned from the light get single hatching, not a crossed grid.
+  float tone = mix(1.0, 0.52 + 0.48 * smoothstep(0.35, 0.85, sh.x), detail);
   float cloud = smoothstep(0.56, 0.7, fbm(vec2(dAbs - uTime * 5.0, vLat * 1.4) / 230.0)) * uSunny * detail;
   lit *= 1.0 - 0.14 * cloud;
   tone = min(tone, 1.0 - 0.22 * cloud);
@@ -417,6 +424,23 @@ void main() {
   oAlbedo = vec4(col, tone);
   oAux = aux(river ? 9020.0 : 6.0, z);
   oInk = vec4(ink, sh.y, 0.0, 1.0);
+}
+`;
+
+/**
+ * Cast shadows (laid on the land by gl-solids, along the sun): only their strength, into the
+ * ink layer's third channel, fading with distance. The style pass washes and hatches them.
+ */
+export const SHADOW_FS = /* glsl */ `#version 300 es
+precision highp float;
+uniform float uDrawM;
+uniform float uShadow;
+in vec3 vView;
+layout(location = 2) out vec4 oInk;
+void main() {
+  float z = vView.z;
+  if (z < 1.5) discard;
+  oInk = vec4(0.0, 0.0, uShadow * (1.0 - smoothstep(uDrawM * 0.04, uDrawM * 0.4, z)), 1.0);
 }
 `;
 
@@ -1044,6 +1068,10 @@ void main() {
 
   // Hatching where the scene said shade, along the slope; crossed where the shade is deep.
   float tone = base.a;
+  // Cast shadows: a cool wash, the shade's hatching over it.
+  float shadow = texture(uInkTex, uvC).b;
+  col *= mix(vec3(1.0), vec3(0.72, 0.74, 0.86), shadow);
+  tone = min(tone, 1.0 - 0.5 * shadow);
   if (tone < 0.97 && uStyle.w > 0.0) {
     float ang = texture(uInkTex, uvC).g * 3.14159;
     vec2 hp = css + wob * 0.6;

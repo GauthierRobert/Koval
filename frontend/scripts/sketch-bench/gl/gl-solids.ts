@@ -45,7 +45,9 @@ export const PAL = {
   pavement: 56,
   timber: 57,
   garden: 58,
-  width: 60,
+  /** Bunting over the streets: four flag colours. */
+  bunting: 59,
+  width: 64,
 } as const;
 
 export const PALETTE_GLSL = Object.entries(PAL)
@@ -147,6 +149,10 @@ export interface Paint {
   width?: number;
 }
 
+const WIRE_ID = 9006;
+/** Shadows lie this far over the land (the ground mesh is its height sampled every few metres). */
+const SHADOW_LIFT_M = 0.12;
+
 /** Lays flat-coloured geometry along a course; heights are drawn metres over the road's level. */
 export class SolidBuilder {
   private v: number[] = [];
@@ -159,6 +165,12 @@ export class SolidBuilder {
    * stay flat and upright where a hedge or a parapet follows every bend.
    */
   anchor: number | null = null;
+  /**
+   * Where the shadows go, and the sun's direction (lateral, up, forward; toward the sun):
+   * every face but the wires lays its outline on the ground along it.
+   */
+  shadow: SolidBuilder | null = null;
+  sun: readonly [number, number, number] = [0, 1, 0];
   constructor(
     readonly course: Course,
     private readonly driftOrigin: number,
@@ -199,6 +211,7 @@ export class SolidBuilder {
   /** A flat polygon (convex, corners in order), as a fan. */
   poly(corners: Corner[], p: Paint): void {
     if (corners.length < 3) return;
+    this.cast(corners, p);
     const first = this.vertex(corners[0], p);
     for (let n = 1; n < corners.length; n++) this.vertex(corners[n], p);
     for (let n = 1; n < corners.length - 1; n++) this.i.push(first, first + n, first + n + 1);
@@ -219,11 +232,16 @@ export class SolidBuilder {
     const first = this.v.length / SOLID_FLOATS;
     const paint = { colour, id, material };
     let u = 0;
+    let last: [Corner, Corner] | null = null;
     pts.forEach((p, n) => {
       if (n) u += Math.hypot(p.d - pts[n - 1].d, p.lat - pts[n - 1].lat);
       const ground = absolute ? 0 : this.ground(p.d, p.lat);
-      this.vertex({ d: p.d, lat: p.lat, up: ground + p.lo, u, v: p.lo, g: ground }, paint);
-      this.vertex({ d: p.d, lat: p.lat, up: ground + p.hi, u, v: p.hi, g: ground }, paint);
+      const lo = { d: p.d, lat: p.lat, up: ground + p.lo, u, v: p.lo, g: ground };
+      const hi = { d: p.d, lat: p.lat, up: ground + p.hi, u, v: p.hi, g: ground };
+      this.vertex(lo, paint);
+      this.vertex(hi, paint);
+      if (last) this.cast([last[0], lo, hi, last[1]], paint);
+      last = [lo, hi];
     });
     for (let n = 0; n < pts.length - 1; n++) {
       const a = first + n * 2;
@@ -250,6 +268,26 @@ export class SolidBuilder {
       ],
       { colour, id },
     );
+  }
+
+  /**
+   * The shadow of a flat face: each corner slides down the sun's ray to the land (from its
+   * height over its own footing), and the land's height is taken where it lands. Shadows of
+   * one thing overlap; the shadow pass keeps the darkest, so they never darken twice.
+   */
+  private cast(corners: Corner[], p: Paint): void {
+    const shadow = this.shadow;
+    if (!shadow || p.id === WIRE_ID) return;
+    const [lx, ly, lz] = this.sun;
+    const out = corners.map((c): Corner => {
+      const k = Math.max(0, c.up - (c.g ?? this.landPart)) / ly;
+      const d = c.d - lz * k;
+      const lat = c.lat - lx * k;
+      const up = this.ground(d, lat) + SHADOW_LIFT_M;
+      return { d, lat, up, g: up };
+    });
+    shadow.anchor = this.anchor;
+    shadow.poly(out, { colour: 0, id: 1 });
   }
 
   build(): SolidMesh {

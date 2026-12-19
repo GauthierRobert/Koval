@@ -329,14 +329,22 @@ export function buildSolids(
   driftOrigin: number,
   cells: ReadonlyMap<string, ArtCell>,
   places: Places,
-): SolidMesh {
-  const b = new SolidBuilder(course, driftOrigin, (d, lat) => groundAt(course, places, d, lat));
+  /** Toward the sun (lateral, up, forward), for the shadows; null: no sun, no shadows. */
+  sun: readonly [number, number, number] | null,
+): { solids: SolidMesh; shadows: SolidMesh } {
+  const ground = (d: number, lat: number) => groundAt(course, places, d, lat);
+  const b = new SolidBuilder(course, driftOrigin, ground);
+  const shadows = new SolidBuilder(course, driftOrigin, ground);
+  if (sun) {
+    b.shadow = shadows;
+    b.sun = sun;
+  }
   plantHedges(b, course, places);
   buildRoadside(b, course, places);
   stringWires(b, course, cells);
   buildTowns(b, places);
   buildBridges(b, places);
-  return b.build();
+  return { solids: b.build(), shadows: shadows.build() };
 }
 
 // --- Pencil tufts -----------------------------------------------------------------------------
