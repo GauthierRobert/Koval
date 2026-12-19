@@ -9,17 +9,25 @@ import { authInterceptor } from './auth.interceptor';
 
 describe('authInterceptor', () => {
   const navigate = vi.fn();
+  const routerAsked = vi.fn();
   let http: HttpClient;
   let backend: HttpTestingController;
 
   beforeEach(() => {
     localStorage.clear();
     navigate.mockReset();
+    routerAsked.mockReset();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
-        { provide: Router, useValue: { navigate } },
+        {
+          provide: Router,
+          useFactory: () => {
+            routerAsked();
+            return { navigate };
+          },
+        },
       ],
     });
     http = TestBed.inject(HttpClient);
@@ -38,6 +46,16 @@ describe('authInterceptor', () => {
     const req = backend.expectOne('/api/x');
     expect(req.request.headers.get('Authorization')).toBe('Bearer abc.def');
     req.flush({});
+  });
+
+  it('does not ask for the Router on a request that succeeds', () => {
+    // Requests may start while the Router is still being built (translations loaded by the
+    // title strategy): injecting it then is a circular dependency.
+    localStorage.setItem('token', 'abc.def');
+    http.get('/api/x').subscribe();
+
+    backend.expectOne('/api/x').flush({});
+    expect(routerAsked).not.toHaveBeenCalled();
   });
 
   it('sends the request untouched when no token is stored', () => {
