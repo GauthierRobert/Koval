@@ -61,6 +61,16 @@ describe('RaceGoalService', () => {
     http.expectOne(goalsUrl).flush(null, { status: 500, statusText: 'x' });
     expect(await firstValueFrom(service.loading$)).toBe(false);
     expect(await firstValueFrom(service.goals$)).toEqual([]);
+    expect(await firstValueFrom(service.error$)).toBe(true);
+  });
+
+  it('resets the error flag when the goals are reloaded', async () => {
+    service.loadGoals();
+    http.expectOne(goalsUrl).flush(null, { status: 500, statusText: 'x' });
+    service.loadGoals();
+    expect(await firstValueFrom(service.error$)).toBe(false);
+    http.expectOne(goalsUrl).flush([]);
+    expect(await firstValueFrom(service.error$)).toBe(false);
   });
 
   it('nextGoal$ picks the soonest future goal, ignoring past and undated ones', async () => {

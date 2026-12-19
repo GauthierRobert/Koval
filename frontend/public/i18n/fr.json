@@ -80,7 +80,9 @@
     "COMPASS_SW": "sud-ouest",
     "COMPASS_W": "ouest",
     "COMPASS_NW": "nord-ouest",
-    "WIND_FROM": "Vent du {{from}}"
+    "WIND_FROM": "Vent du {{from}}",
+    "RETRY": "Réessayer",
+    "LOAD_ERROR_CAPTION": "Vérifiez votre connexion, puis réessayez."
   },
   "NAV": {
     "MAIN_LABEL": "Navigation principale",
@@ -452,7 +454,8 @@
     "BTN_CONTINUE": "Continuer",
     "BTN_BACK": "Retour",
     "BTN_SKIP": "Passer",
-    "BTN_BACK_TO_SUMMARY": "Retour au récapitulatif"
+    "BTN_BACK_TO_SUMMARY": "Retour au récapitulatif",
+    "CGU_ACCEPT_ERROR": "Votre acceptation n'a pas pu être enregistrée. Veuillez réessayer."
   },
   "DASHBOARD": {
     "REMINDER_NO_TRAINING_LINKED": "Aucun entraînement lié",
@@ -2380,7 +2383,8 @@
     "CHOOSE_MANUAL_TITLE": "Créer manuellement",
     "CHOOSE_MANUAL_DESC": "Partez de semaines vides et ajoutez vos séances jour par jour.",
     "CHOOSE_TEXT_TITLE": "Créer depuis un texte",
-    "CHOOSE_TEXT_DESC": "Collez ou écrivez un plan en notation Koval, par exemple rédigé par votre propre assistant IA."
+    "CHOOSE_TEXT_DESC": "Collez ou écrivez un plan en notation Koval, par exemple rédigé par votre propre assistant IA.",
+    "LOAD_ERROR_TITLE": "Impossible de charger vos plans"
   },
   "GOALS": {
     "SECTION_UPCOMING": "À venir",
@@ -2454,7 +2458,8 @@
     "SEARCH_HINT": "Tapez au moins 2 lettres pour chercher dans le catalogue des courses.",
     "VIEW_SEASON": "Saison",
     "NOW": "En cours",
-    "SEASON_LATER": "+ {{count}} plus tard, au-delà de ces 12 mois"
+    "SEASON_LATER": "+ {{count}} plus tard, au-delà de ces 12 mois",
+    "LOAD_ERROR_TITLE": "Impossible de charger vos objectifs"
   },
   "RACES": {
     "PAGE_TITLE": "Courses",
@@ -2469,11 +2474,9 @@
     "VERIFIED_TITLE": "Vérifié",
     "BTN_SIMULATE": "Simuler",
     "BTN_BRIEFING": "Briefing",
-    "BTN_ADDED": "Ajouté",
     "BTN_ADD_TO_GOALS": "+ Ajouter à mes objectifs",
     "BTN_EDIT_RACE_TITLE": "Modifier la course",
     "GPX_UPLOADING": "GPX ...",
-    "GPX_DONE": "GPX fait",
     "GPX_UPLOAD": "Import GPX",
     "LOOPS_LABEL": "tours",
     "EDIT_FIELD_TITLE": "Titre",
@@ -2526,7 +2529,6 @@
     "CREATED_BY_YOU": "vous",
     "SECTION_EDIT": "Édition de la course",
     "DETAIL_EMPTY": "Sélectionne une course pour voir les détails",
-    "GPX_UPLOADED_TITLE": "GPX importé",
     "NO_GPX_TITLE": "Aucun GPX",
     "DISTANCE_TRI_PROMO": "Promo",
     "DISTANCE_TRI_SUPER_SPRINT": "Super sprint",
@@ -2635,7 +2637,10 @@
     "UNIT_MIN_PER_100M": "min/100m",
     "REF_THRESHOLD_HR_LABEL": "FC au seuil (% de la LTHR)",
     "REF_MAX_HR_LABEL": "FC maximale (% de la FC max)",
-    "UNIT_BPM": "bpm"
+    "UNIT_BPM": "bpm",
+    "ARIA_ZONE_FIELD": "Zone {{n}} : {{field}}",
+    "ARIA_RANGE_LOW": "Borne basse (%)",
+    "ARIA_RANGE_HIGH": "Borne haute (%)"
   },
   "BLOCK_EDITOR": {
     "HEADING_ADD": "Ajouter",
@@ -2936,23 +2941,6 @@
     "ERROR_UNEXPECTED": "Une erreur inattendue s'est produite.",
     "ERROR_FAILED_LINK": "Échec de la liaison de l'entraînement.",
     "SUCCESS_TRAINING_LINKED": "Entraînement lié à la session avec succès."
-  },
-  "SESSION_DETAIL": {
-    "STAT_TOTAL_TIME": "Temps total",
-    "STAT_AVG_POWER": "Puissance moy.",
-    "STAT_AVG_HR": "FC moy.",
-    "STAT_AVG_CADENCE": "Cadence moy.",
-    "TOGGLE_POWER": "Puissance",
-    "TOGGLE_HEART_RATE": "Fréquence cardiaque",
-    "TOGGLE_CADENCE": "Cadence",
-    "NO_CHART_DATA": "Aucune donnée temporelle disponible pour cette session",
-    "TABLE_COL_INTERVAL": "Intervalle",
-    "TABLE_COL_DURATION": "Durée",
-    "TABLE_COL_TARGET": "Cible",
-    "TABLE_COL_ACTUAL": "Réel",
-    "TABLE_COL_DELTA": "Écart",
-    "TABLE_COL_HR": "FC",
-    "TABLE_COL_CADENCE": "Cadence"
   },
   "NOTIFICATIONS": {
     "TITLE": "Préférences de notification",

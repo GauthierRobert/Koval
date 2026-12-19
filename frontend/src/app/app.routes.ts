@@ -27,7 +27,7 @@ export const routes: Routes = [
       import('./components/pages/privacy-policy/privacy-policy.component').then(
         (m) => m.PrivacyPolicyComponent,
       ),
-    title: 'Privacy Policy — Koval',
+    title: 'PRIVACY_PAGE.TITLE',
   },
   { path: 'privacy-policy', redirectTo: '/privacy', pathMatch: 'full' },
   {
@@ -59,6 +59,7 @@ export const routes: Routes = [
   },
   {
     path: 'trainings/new',
+    title: 'BUILDER.CREATE_TITLE',
     loadComponent: () =>
       import('./components/pages/workout-builder/workout-builder.component').then(
         (m) => m.WorkoutBuilderComponent,
@@ -69,6 +70,7 @@ export const routes: Routes = [
   },
   {
     path: 'trainings/:id/edit',
+    title: 'BUILDER.EDIT_TITLE',
     loadComponent: () =>
       import('./components/pages/workout-builder/workout-builder.component').then(
         (m) => m.WorkoutBuilderComponent,
@@ -79,6 +81,7 @@ export const routes: Routes = [
   },
   {
     path: 'trainings/:id',
+    title: 'NAV.WORKOUTS',
     loadComponent: () =>
       import('./components/pages/workout-selection/workout-selection.component').then(
         (m) => m.WorkoutSelectionComponent,
@@ -109,6 +112,7 @@ export const routes: Routes = [
   },
   {
     path: 'history/:sessionId',
+    title: 'NAV.HISTORY',
     loadComponent: () =>
       import('./components/pages/workout-history/workout-history.component').then(
         (m) => m.WorkoutHistoryComponent,
@@ -160,6 +164,7 @@ export const routes: Routes = [
   },
   {
     path: 'sessions/compare',
+    title: 'SESSION_COMPARE.PAGE_TITLE',
     loadComponent: () =>
       import('./components/pages/session-comparison/session-comparison.page').then(
         (m) => m.SessionComparisonPageComponent,
@@ -247,6 +252,7 @@ export const routes: Routes = [
   },
   {
     path: 'races/:id/briefing',
+    title: 'NAV.RACES',
     loadComponent: () =>
       import('./components/pages/race-briefing/race-briefing.component').then(
         (m) => m.RaceBriefingComponent,
@@ -269,6 +275,7 @@ export const routes: Routes = [
   },
   {
     path: 'plans/:id',
+    title: 'NAV.PLANS',
     loadComponent: () =>
       import('./components/pages/plans/plan-detail-page/plan-detail-page.component').then(
         (m) => m.PlanDetailPageComponent,
@@ -320,6 +327,7 @@ export const routes: Routes = [
   },
   {
     path: 'clubs/:id/:tab',
+    title: 'NAV.CLUBS',
     loadComponent: () =>
       import('./components/pages/clubs/club-detail-page/club-detail-page.component').then(
         (m) => m.ClubDetailPageComponent,

@@ -74,7 +74,7 @@
             <div class="ui-panel tag-card">
               <div class="tag-card-header">
                 <div class="tag-name-row">
-                  @if (editingGrouId() !== tag.id) {
+                  @if (editingGroupId() !== tag.id) {
                     <span
                       class="tag-name"
                       role="button"
@@ -89,13 +89,15 @@
                       class="btn-icon icon-btn edit-btn"
                       (click)="startEdit(tag)"
                       [title]="'GROUP_MANAGEMENT.RENAME_EDIT_ICON_TITLE' | translate"
+                      [attr.aria-label]="'GROUP_MANAGEMENT.RENAME_EDIT_ICON_TITLE' | translate"
                     >
-                      ✎
+                      <span aria-hidden="true">✎</span>
                     </button>
                   }
-                  @if (editingGrouId() === tag.id) {
+                  @if (editingGroupId() === tag.id) {
                     <input
                       class="rename-input"
+                      [attr.aria-label]="'GROUP_MANAGEMENT.FIELD_GROUP_NAME_LABEL' | translate"
                       [(ngModel)]="editingName"
                       (keydown.enter)="saveEdit(tag)"
                       (keydown.escape)="cancelEdit()"
@@ -173,8 +175,9 @@
                       class="btn-icon remove-btn"
                       (click)="$event.stopPropagation(); removeAthleteFromTag(athlete, tag)"
                       [title]="'GROUP_MANAGEMENT.REMOVE_ATHLETE_TITLE' | translate"
+                      [attr.aria-label]="'GROUP_MANAGEMENT.REMOVE_ATHLETE_TITLE' | translate"
                     >
-                      &times;
+                      <span aria-hidden="true">&times;</span>
                     </button>
                   </div>
                 }

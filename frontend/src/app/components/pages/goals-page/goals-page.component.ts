@@ -61,6 +61,7 @@ export class GoalsPageComponent implements OnInit {
 
   readonly priorities = GOAL_PRIORITIES;
   readonly loading$ = this.raceGoalService.loading$;
+  readonly error$ = this.raceGoalService.error$;
   readonly priorityFilter$ = new BehaviorSubject<GoalPriority | null>(null);
   readonly view$ = new BehaviorSubject<GoalsView>(this.readStoredView());
   readonly form$ = new BehaviorSubject<GoalFormState | null>(null);
@@ -102,6 +103,10 @@ export class GoalsPageComponent implements OnInit {
         this.form$.next({ goal: null, race });
         this.router.navigate([], { replaceUrl: true });
       });
+  }
+
+  retry(): void {
+    this.raceGoalService.loadGoals();
   }
 
   openCreate(): void {

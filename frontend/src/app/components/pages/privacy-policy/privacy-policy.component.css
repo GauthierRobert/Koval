@@ -1,5 +1,6 @@
 app-privacy-policy .privacy-page {
   min-height: 100vh;
+  min-height: 100dvh;
   max-width: 820px;
   margin: 0 auto;
   padding: var(--space-xl) var(--page-padding);

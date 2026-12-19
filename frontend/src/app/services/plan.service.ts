@@ -31,6 +31,10 @@ export class PlanService {
   private loadingSubject = new BehaviorSubject<boolean>(false);
   loading$ = this.loadingSubject.asObservable();
 
+  /** True when the last {@link loadPlans} failed (the list is then not the athlete's real list). */
+  private errorSubject = new BehaviorSubject<boolean>(false);
+  error$ = this.errorSubject.asObservable();
+
   /** True while {@link loadPlan} is fetching the selected plan. */
   private selectedPlanLoadingSubject = new BehaviorSubject<boolean>(false);
   selectedPlanLoading$ = this.selectedPlanLoadingSubject.asObservable();
@@ -44,13 +48,18 @@ export class PlanService {
 
   loadPlans(): void {
     this.loadingSubject.next(true);
+    this.errorSubject.next(false);
     this.http.get<TrainingPlan[]>(this.apiUrl).subscribe({
       next: (plans) =>
         this.ngZone.run(() => {
           this.plansSubject.next(plans);
           this.loadingSubject.next(false);
         }),
-      error: () => this.ngZone.run(() => this.loadingSubject.next(false)),
+      error: () =>
+        this.ngZone.run(() => {
+          this.errorSubject.next(true);
+          this.loadingSubject.next(false);
+        }),
     });
   }
 

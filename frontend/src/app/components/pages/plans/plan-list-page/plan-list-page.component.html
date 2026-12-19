@@ -95,9 +95,13 @@
         <button
           type="submit"
           class="btn-primary"
-          [disabled]="!newTitle.trim()"
+          [disabled]="!newTitle.trim() || saving()"
           [attr.aria-describedby]="newTitle.trim() ? null : 'plan-create-hint'"
+          [attr.aria-busy]="saving() || null"
         >
+          @if (saving()) {
+            <span class="btn-spinner" aria-hidden="true"></span>
+          }
           {{ 'COMMON.CREATE' | translate }}
         </button>
       </div>
@@ -115,6 +119,24 @@
               aria-hidden="true"
             ></div>
           }
+        } @else if (error$ | async) {
+          <app-empty-state
+            class="plans-error"
+            [title]="'PLANS.LOAD_ERROR_TITLE' | translate"
+            [caption]="'COMMON.LOAD_ERROR_CAPTION' | translate"
+          >
+            <svg
+              appIcon="alert-circle"
+              width="28"
+              height="28"
+              stroke-width="1.5"
+              icon
+              aria-hidden="true"
+            ></svg>
+            <button type="button" class="btn-primary" (click)="retryLoad()">
+              {{ 'COMMON.RETRY' | translate }}
+            </button>
+          </app-empty-state>
         } @else {
           <div class="empty-state plans-empty glass">
             <div class="empty-icon">

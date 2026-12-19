@@ -51,7 +51,7 @@ export class GroupManagementComponent implements OnInit {
     ),
   );
 
-  readonly editingGrouId = signal<string | null>(null);
+  readonly editingGroupId = signal<string | null>(null);
   editingName = '';
   readonly newGroupName = signal('');
   /** Empty means unlimited (sent as 0); the placeholder explains it. */
@@ -101,28 +101,27 @@ export class GroupManagementComponent implements OnInit {
   }
 
   startEdit(group: Group): void {
-    this.editingGrouId.set(group.id);
+    this.editingGroupId.set(group.id);
     this.editingName = group.name;
   }
 
   saveEdit(group: Group): void {
-    if (!this.editingName.trim() || this.editingName.trim() === group.name) {
-      this.editingGrouId.set(null);
-      return;
-    }
-    this.groupService.renameGroup(group.id, this.editingName.trim()).subscribe({
-      next: () => {
-        this.editingGrouId.set(null);
-        this.loadGroups();
-      },
-      error: () => {
-        this.editingGrouId.set(null);
-      },
+    // Enter then blur, or blur after Escape, must not rename twice or save a cancelled edit.
+    if (this.editingGroupId() !== group.id) return;
+    const name = this.editingName.trim();
+    this.editingGroupId.set(null);
+    this.editingName = '';
+    if (!name || name === group.name) return;
+    // On failure the interceptor shows the error toast; reloading shows the name actually stored.
+    this.groupService.renameGroup(group.id, name).subscribe({
+      next: () => this.loadGroups(),
+      error: () => this.loadGroups(),
     });
   }
 
   cancelEdit(): void {
-    this.editingGrouId.set(null);
+    this.editingGroupId.set(null);
+    this.editingName = '';
   }
 
   removeAthleteFromTag(athlete: User, group: Group): void {

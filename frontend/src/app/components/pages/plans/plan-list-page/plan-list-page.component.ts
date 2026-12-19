@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, ViewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+  ViewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs/operators';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -18,6 +28,7 @@ import {
 import { PlanAiWizardComponent } from '../plan-ai-wizard/plan-ai-wizard.component';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-plan-list-page',
@@ -33,6 +44,7 @@ import { IconComponent } from '../../../shared/icon/icon.component';
     NotationImportModalComponent,
     PlanCreateChooserComponent,
     PlanAiWizardComponent,
+    EmptyStateComponent,
   ],
   templateUrl: './plan-list-page.component.html',
   styleUrl: './plan-list-page.component.css',
@@ -41,9 +53,14 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 export class PlanListPageComponent {
   private planService = inject(PlanService);
   private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
 
   plans$ = this.planService.plans$;
   loading$ = this.planService.loading$;
+  error$ = this.planService.error$;
+
+  /** True while the create request is in flight (blocks a second submit). */
+  readonly saving = signal(false);
 
   // Create form
   showCreateForm = false;
@@ -108,9 +125,14 @@ export class PlanListPageComponent {
     this.router.navigate(['/plans', plan.id]);
   }
 
-  createPlan(): void {
-    if (!this.newTitle.trim()) return;
+  retryLoad(): void {
+    this.planService.loadPlans();
+  }
 
+  createPlan(): void {
+    if (!this.newTitle.trim() || this.saving()) return;
+
+    this.saving.set(true);
     this.planService
       .createPlan({
         title: this.newTitle.trim(),
@@ -123,6 +145,10 @@ export class PlanListPageComponent {
         })),
         athleteIds: [],
       })
+      .pipe(
+        finalize(() => this.saving.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (plan) => {
           this.showCreateForm = false;

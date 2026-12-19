@@ -30,6 +30,9 @@
       </div>
       <div modal-footer>
         @let accepting = (accepting$ | async) === true;
+        @if (acceptFailed()) {
+          <p class="cgu-error" role="alert">{{ 'ONBOARDING.CGU_ACCEPT_ERROR' | translate }}</p>
+        }
         <button
           type="button"
           class="btn-primary cgu-accept-btn"

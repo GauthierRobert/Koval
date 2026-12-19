@@ -53,6 +53,10 @@ export class RaceGoalService {
   private loadingSubject = new BehaviorSubject<boolean>(true);
   loading$ = this.loadingSubject.asObservable();
 
+  /** True when the last {@link loadGoals} failed (the list is then not the athlete's real list). */
+  private errorSubject = new BehaviorSubject<boolean>(false);
+  error$ = this.errorSubject.asObservable();
+
   nextGoal$: Observable<RaceGoal | null> = this.goals$.pipe(
     map((goals) => {
       const today = toDateKey(new Date());
@@ -69,13 +73,18 @@ export class RaceGoalService {
 
   loadGoals(): void {
     this.loadingSubject.next(true);
+    this.errorSubject.next(false);
     this.http.get<RaceGoal[]>(this.apiUrl).subscribe({
       next: (goals) =>
         this.ngZone.run(() => {
           this.goalsSubject.next(goals);
           this.loadingSubject.next(false);
         }),
-      error: () => this.ngZone.run(() => this.loadingSubject.next(false)),
+      error: () =>
+        this.ngZone.run(() => {
+          this.errorSubject.next(true);
+          this.loadingSubject.next(false);
+        }),
     });
   }
 
