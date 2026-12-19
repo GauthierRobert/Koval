@@ -1,39 +1,11 @@
 /**
  * What the ride tells about the rider's effort, drawn on the road and around the rider: the
- * colour of the power against the target under the wheels, the next block's target painted
- * on the tarmac past the banner, breath in the cold and sweat in the summer heat, and the
+ * next block's target painted on the tarmac past the banner, breath in the cold and sweat in the summer heat, and the
  * wind in the verge grass. A few flat shapes each: no layer over the picture, no sprite.
  * Placed from a hash of an index and the time (no state), like the other specks.
  */
 import { Ctx, hash, noise1 } from './sketch-ink';
-import type { EventReport, TargetZone } from './sketch-world';
-
-/** The zone's wash under the wheels, by day (watercolour greens, ambers, reds). */
-export const ZONE_WASH: Record<TargetZone, string> = {
-  zone: '#4f9e5c',
-  close: '#d99a2b',
-  over: '#d99a2b',
-  low: '#c8553f',
-};
-
-/**
- * A soft wash of the zone's colour on the road under the rider at (x, y), `s` px per metre:
- * two flat ellipses, the outer paler. Under the riders, over the road.
- */
-export function drawZoneWash(ctx: Ctx, x: number, y: number, s: number, zone: TargetZone): void {
-  if (s < 6) return;
-  const previous = ctx.globalAlpha;
-  ctx.fillStyle = ZONE_WASH[zone];
-  ctx.beginPath();
-  ctx.ellipse(x, y + 0.02 * s, 0.95 * s, 0.2 * s, 0, 0, Math.PI * 2);
-  ctx.globalAlpha = previous * 0.2;
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(x, y + 0.02 * s, 0.55 * s, 0.11 * s, 0, 0, Math.PI * 2);
-  ctx.globalAlpha = previous * 0.32;
-  ctx.fill();
-  ctx.globalAlpha = previous;
-}
+import type { EventReport } from './sketch-world';
 
 /** Painted letters stand this tall on the road, metres (seen flat, from low behind). */
 const PAINT_HEIGHT_M = 2.2;

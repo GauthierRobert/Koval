@@ -1,7 +1,7 @@
 /** What the game tells the picture about the ride, from one tick of the session. */
 import type { SessionTick } from '../engine/game-session';
 import { leadOf } from '../engine/grandma-race';
-import type { Banner, RideState, TargetZone } from './sketch-world';
+import type { Banner, RideState } from './sketch-world';
 
 export interface RideExtras {
   /** Rider's place on the lap, metres. */
@@ -11,8 +11,6 @@ export interface RideExtras {
   effort: number;
   /** Power over threshold (0: unknown). */
   intensity?: number;
-  /** True when the workout sets a target: the road under the rider shows the power zone. */
-  hasTarget?: boolean;
   paused: boolean;
   /** Grandma's words, translated; null: silent. */
   speech: string | null;
@@ -32,7 +30,6 @@ export function rideReport(tick: SessionTick, extras: RideExtras): Omit<RideStat
     cadence: extras.cadence,
     effort: extras.effort,
     intensity: extras.intensity ?? 0,
-    zone: extras.hasTarget && !extras.paused ? (race.zone as TargetZone) : null,
     boosting: race.rocket > 0,
     paused: extras.paused,
     speech: extras.speech,

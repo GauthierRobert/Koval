@@ -73,7 +73,7 @@ export interface BenchSpec {
   /** A shower on all the way (the road wet, rain falling). */
   rain?: boolean;
   /**
-   * The workout's marks all the way: the zone under the rider, a block banner with the next
+   * The workout's marks all the way: a block banner with the next
    * target painted past it every few hundred metres, a sprint (standing, sweating in summer)
    * and a tailwind bending the grass.
    */
@@ -249,7 +249,6 @@ export function run(spec: BenchSpec): BenchResult {
       cadence: 88,
       effort: spec.effort ? 1.3 : 1,
       intensity: spec.effort ? 1.6 : 0,
-      zone: spec.effort ? 'over' : null,
       boosting: false,
       paused: false,
       speech: null,

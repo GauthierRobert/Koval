@@ -112,8 +112,6 @@ export interface RideState {
   effort: number;
   /** Power over threshold (FTP), 0: unknown. The rider sprints out of the saddle when high. */
   intensity?: number;
-  /** Where the power stands against the workout's target; null: no target to hold. */
-  zone?: TargetZone | null;
   boosting: boolean;
   paused: boolean;
   /** Grandma's words, translated; null: silent. */
@@ -124,9 +122,6 @@ export interface RideState {
   /** Rolling-resistance factor of the surface (cobbles > 1). */
   surface: number;
 }
-
-/** Power against the target, as the overlay tells it: on it, near it, over it, under it. */
-export type TargetZone = 'zone' | 'close' | 'over' | 'low';
 
 /**
  * The banner across the road at the end of a workout block: metres ahead and its words, and
@@ -159,8 +154,6 @@ export interface WorldView {
   ghostGap: number | null;
   speed: number;
   effort: number;
-  /** Where the power stands against the target; null: no target. */
-  zone: TargetZone | null;
   /** Power over threshold, smoothed (0: unknown). */
   intensity: number;
   /** Seconds of riding, for animations. */
@@ -330,7 +323,6 @@ export class SketchWorld {
       ghostGap: state.ghostGap,
       speed: state.paused ? 0 : state.speed,
       effort: this.effort,
-      zone: state.paused ? null : (state.zone ?? null),
       intensity: this.intensity,
       time: this.time,
       riderPose: this.poseFor(state, riderD, jumped),

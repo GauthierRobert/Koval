@@ -72,14 +72,7 @@ import { landAt } from './sketch-land';
 import { LIGHTS, Light, Look, Roadside, WHITE_DASHES, lit } from './sketch-looks';
 import { Season, seasonColour } from './sketch-seasons';
 import { drawAmbient } from './sketch-particles';
-import {
-  bladeLean,
-  drawBreath,
-  drawRoadPaint,
-  drawSweat,
-  drawZoneWash,
-  windNow,
-} from './sketch-effort';
+import { bladeLean, drawBreath, drawRoadPaint, drawSweat, windNow } from './sketch-effort';
 import { Camera, Slice, focalPx, leanAt, placeOnRoad, projectRoad } from './sketch-projection';
 import { RaisedLand, landGrown } from './sketch-raised';
 import { RiderStamps } from './sketch-riders';
@@ -1191,8 +1184,6 @@ export class SketchRenderer {
         ghost,
         pose: look === 'me' ? f.riderPose : undefined,
       };
-      // Under the rider, the colour of the power against the target.
-      if (look === 'me' && f.zone) drawZoneWash(ctx, x, p.y, p.s, f.zone);
       // On a wet road the rider is mirrored in it, faintly, squashed under the wheels.
       if (this.wet && !ghost && this.detail.extras) {
         ctx.save();

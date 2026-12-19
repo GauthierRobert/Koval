@@ -318,7 +318,6 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
           cadence: this.cadence,
           effort: this.targetPower > 0 ? this.currentPower / this.targetPower : 0,
           intensity: this.ftp > 0 ? this.currentPower / this.ftp : 0,
-          hasTarget: this.targetPower > 0,
           paused: this.paused || !this.started,
           speech: this.narration.spoken(this.say),
           banner: this.narration.banner(this.workoutStage, tick.race, this.say),
