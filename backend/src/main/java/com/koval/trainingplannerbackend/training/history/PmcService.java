@@ -5,6 +5,7 @@ import com.koval.trainingplannerbackend.coach.ScheduledWorkoutEnrichmentService;
 import com.koval.trainingplannerbackend.coach.ScheduledWorkoutResponse;
 import com.koval.trainingplannerbackend.coach.ScheduledWorkoutService;
 import com.koval.trainingplannerbackend.training.history.AnalyticsService.PmcDataPoint;
+import com.koval.trainingplannerbackend.config.DateRangeGuard;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -23,6 +24,8 @@ public class PmcService {
 
     /** Longest forecast served; plans rarely schedule further ahead. */
     public static final int MAX_FORECAST_DAYS = 180;
+    /** Widest history range served, like the other analytics endpoints (about three years). */
+    public static final int MAX_RANGE_DAYS = 1100;
 
     private final AnalyticsService analyticsService;
     private final ScheduledWorkoutService scheduledWorkoutService;
@@ -41,6 +44,7 @@ public class PmcService {
      * access to {@code userId}'s data.
      */
     public List<PmcDataPoint> getPmc(String userId, LocalDate from, LocalDate to, PmcSport sport, int forecastDays) {
+        DateRangeGuard.requireValidRange(from, to, MAX_RANGE_DAYS);
         int days = Math.clamp(forecastDays, 0, MAX_FORECAST_DAYS);
         Map<LocalDate, Map<String, Double>> planned = days > 0
                 ? plannedDailyTss(userId, to.plusDays(1), to.plusDays(days), sport)

@@ -88,7 +88,7 @@ public class McpHistoryTools {
         };
     }
 
-    @Tool(description = "Get Performance Management Chart (PMC) data for a date range. Returns daily CTL (Chronic Training Load / fitness), ATL (Acute Training Load / fatigue), and TSB (Training Stress Balance / form) values. Useful for analyzing training load progression. Optionally restrict the load to one sport, and add forecast points after the end date predicted from the athlete's pending scheduled workouts (marked as predicted). Omit athleteId for your own PMC; pass a coached athlete's id to read theirs (requires COACH role and a coaching relationship).")
+    @Tool(description = "Get Performance Management Chart (PMC) data for a date range (at most 1100 days). Returns daily CTL (Chronic Training Load / fitness), ATL (Acute Training Load / fatigue), and TSB (Training Stress Balance / form) values. Useful for analyzing training load progression. Optionally restrict the load to one sport, and add forecast points after the end date predicted from the athlete's pending scheduled workouts (marked as predicted). Omit athleteId for your own PMC; pass a coached athlete's id to read theirs (requires COACH role and a coaching relationship).")
     public List<PmcDataPoint> getPmcData(
             @ToolParam(description = "Start date (YYYY-MM-DD)") LocalDate from,
             @ToolParam(description = "End date (YYYY-MM-DD)") LocalDate to,

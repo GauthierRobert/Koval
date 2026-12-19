@@ -4,6 +4,8 @@ import com.koval.trainingplannerbackend.auth.User;
 import com.koval.trainingplannerbackend.auth.UserService;
 import com.koval.trainingplannerbackend.club.feed.dto.PhotoEnrichmentResponse;
 import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
+import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
+import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.media.MediaPurpose;
 import com.koval.trainingplannerbackend.media.MediaService;
 import com.koval.trainingplannerbackend.media.dto.MediaResponse;
@@ -56,7 +58,7 @@ public class ClubFeedPhotoService {
             throw new IllegalArgumentException("mediaIds is required");
         }
         if (!feedEventStore.exists(clubId, feedEventId)) {
-            throw new IllegalArgumentException("Feed event not found");
+            throw new ResourceNotFoundException("Feed event not found");
         }
 
         mediaService.requireOwnedAndConfirmed(userId, mediaIds, MediaPurpose.FEED_POST_ENRICHMENT);
@@ -79,7 +81,7 @@ public class ClubFeedPhotoService {
         }
         // Atomic $push: photos attached concurrently (and comments/reactions) are all kept.
         if (!feedEventStore.pushPhotoEnrichments(clubId, feedEventId, enrichments, now)) {
-            throw new IllegalArgumentException("Feed event not found");
+            throw new ResourceNotFoundException("Feed event not found");
         }
 
         Map<String, Object> payload = new HashMap<>();
@@ -97,17 +99,17 @@ public class ClubFeedPhotoService {
     public void detachPhoto(String userId, String clubId, String feedEventId, String enrichmentId) {
         authorizationService.requireActiveMember(userId, clubId);
         ClubFeedEvent event = feedEventStore.findWithPhotoEnrichment(clubId, feedEventId, enrichmentId)
-                .orElseThrow(() -> new IllegalArgumentException("Feed event not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Feed event not found"));
 
         // Partial document (only this enrichment loaded): never saved.
         ClubFeedEvent.MediaEnrichment target = event.getPhotoEnrichments().stream()
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Photo enrichment not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Photo enrichment not found"));
 
         boolean isAuthor = target.contributedByUserId().equals(userId);
         boolean isAdmin = authorizationService.isAdminOrCoach(userId, clubId);
         if (!isAuthor && !isAdmin) {
-            throw new IllegalStateException("Only the contributor or an admin can remove this photo");
+            throw new ForbiddenOperationException("Only the contributor or an admin can remove this photo");
         }
 
         feedEventStore.pullPhotoEnrichment(clubId, feedEventId, enrichmentId, LocalDateTime.now());

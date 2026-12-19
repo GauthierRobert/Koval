@@ -5,6 +5,7 @@ import com.koval.trainingplannerbackend.coach.ScheduledWorkout;
 import com.koval.trainingplannerbackend.coach.ScheduledWorkoutEnrichmentService;
 import com.koval.trainingplannerbackend.coach.ScheduledWorkoutResponse;
 import com.koval.trainingplannerbackend.coach.ScheduledWorkoutService;
+import com.koval.trainingplannerbackend.config.exceptions.ValidationException;
 import com.koval.trainingplannerbackend.training.model.SportType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -97,5 +98,19 @@ class PmcServiceTest {
 
         verify(analyticsService).generatePmc(eq("u1"), any(), any(), eq(PmcSport.ALL), anyMap(),
                 eq(PmcService.MAX_FORECAST_DAYS));
+    }
+
+    @Test
+    void getPmc_rejectsARangeWiderThanTheLimit() {
+        LocalDate from = today.minusDays(PmcService.MAX_RANGE_DAYS);
+
+        assertThrows(ValidationException.class, () -> service.getPmc("u1", from, today, PmcSport.ALL, 0));
+        verifyNoInteractions(analyticsService);
+    }
+
+    @Test
+    void getPmc_rejectsAnEndBeforeTheStart() {
+        assertThrows(ValidationException.class,
+                () -> service.getPmc("u1", today, today.minusDays(1), PmcSport.ALL, 0));
     }
 }

@@ -88,6 +88,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SyncResult"
+        "429":
+          description: Too many history imports (20 per hour, shared by every provider)
 
   /api/integration/coros/webhook:
     post:

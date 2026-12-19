@@ -11,6 +11,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -23,6 +25,14 @@ public class ClubFeedSseBroadcaster {
 
     /** Cap how long a single emitter can stay open. Clients reconnect after this. */
     private static final long EMITTER_TIMEOUT_MS = Duration.ofMinutes(30).toMillis();
+
+    /**
+     * Most streams one user may hold open for one club on this instance. Opening another closes the
+     * oldest, so a client cannot pile up long-lived connections. Kept well above the tabs and
+     * devices a person really uses: clients reconnect when a stream closes, so a low cap would make
+     * tabs evict each other in a loop.
+     */
+    static final int MAX_STREAMS_PER_USER = 10;
 
     /** An open feed stream and the user it was opened for (so it can be closed on removal). */
     private record Subscription(String userId, SseEmitter emitter) {}
@@ -43,11 +53,19 @@ public class ClubFeedSseBroadcaster {
     public SseEmitter register(String clubId, String userId) {
         SseEmitter emitter = new SseEmitter(EMITTER_TIMEOUT_MS);
         // Atomic per key with removeEmitter: the add can never land in a list just dropped from the map.
+        List<Subscription> evicted = new ArrayList<>();
         emitters.compute(clubId, (k, list) -> {
             CopyOnWriteArrayList<Subscription> target = list != null ? list : new CopyOnWriteArrayList<>();
+            List<Subscription> mine = target.stream().filter(sub -> sub.userId().equals(userId)).toList();
+            for (int i = 0; i <= mine.size() - MAX_STREAMS_PER_USER; i++) {
+                evicted.add(mine.get(i));
+            }
+            target.removeAll(evicted);
             target.add(new Subscription(userId, emitter));
             return target;
         });
+        // Completed outside compute(): completion callbacks call removeEmitter on the same key.
+        evicted.forEach(sub -> completeQuietly(sub.emitter()));
         emitter.onCompletion(() -> removeEmitter(clubId, emitter));
         emitter.onTimeout(() -> removeEmitter(clubId, emitter));
         emitter.onError(e -> removeEmitter(clubId, emitter));
@@ -154,11 +172,7 @@ public class ClubFeedSseBroadcaster {
         for (Subscription sub : list) {
             if (sub.userId().equals(userId)) {
                 removeEmitter(clubId, sub.emitter());
-                try {
-                    sub.emitter().complete();
-                } catch (Exception ignored) {
-                    // Emitter may already be completed.
-                }
+                completeQuietly(sub.emitter());
             }
         }
     }
@@ -167,6 +181,14 @@ public class ClubFeedSseBroadcaster {
     int openStreamCount(String clubId) {
         var list = emitters.get(clubId);
         return list == null ? 0 : list.size();
+    }
+
+    private static void completeQuietly(SseEmitter emitter) {
+        try {
+            emitter.complete();
+        } catch (Exception ignored) {
+            // Emitter may already be completed.
+        }
     }
 
     private void removeEmitter(String clubId, SseEmitter emitter) {
