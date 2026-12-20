@@ -553,7 +553,7 @@ function house(b: SolidBuilder, h: House): void {
           { d: d1 + o, lat: mid, up: top + R, u: width + 2 * o, v: slope },
           { d: d0 - o, lat: mid, up: top + R, u: 0, v: slope },
         ],
-        roofPaint,
+        { ...roofPaint, eave: slope },
       );
     }
   } else {
@@ -567,7 +567,7 @@ function house(b: SolidBuilder, h: House): void {
           { d: dm, lat: far + s * o, up: top + R, u: depth + 2 * o, v: slope },
           { d: dm, lat: near - s * o, up: top + R, u: 0, v: slope },
         ],
-        roofPaint,
+        { ...roofPaint, eave: slope },
       );
     }
   }

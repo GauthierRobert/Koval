@@ -1117,6 +1117,26 @@ void main() {
     bool shop = vMat >= 6;
     int mat = vMat == 6 ? 1 : vMat == 7 ? 5 : vMat;
     col *= 0.96 + 0.08 * seed;
+    // (the light on this face, as the wash took it: kept when the colour is repainted)
+    float lf = mix(0.8, 1.03, lit);
+    if (uAnime > 0.5 && mat != 4 && !(abs(vId - 9008.0) < 0.5)) {
+      // A painted town: each house its own colour, as in an old harbour town: cream, butter,
+      // apricot, rose, sage, powder blue, ochre, white; laid over the region's own wall
+      // colour (more where its walls are pale), so each country keeps its tone.
+      float hc = fhash(vec2(vId, 17.0));
+      vec3 paint = hc < 0.16 ? vec3(0.97, 0.91, 0.76)
+        : hc < 0.3 ? vec3(0.99, 0.85, 0.58)
+        : hc < 0.42 ? vec3(0.97, 0.75, 0.62)
+        : hc < 0.52 ? vec3(0.93, 0.74, 0.76)
+        : hc < 0.62 ? vec3(0.76, 0.86, 0.76)
+        : hc < 0.71 ? vec3(0.74, 0.84, 0.92)
+        : hc < 0.82 ? vec3(0.9, 0.72, 0.46)
+        : vec3(0.97, 0.95, 0.9);
+      vec3 own = pal(vColour);
+      float lo = dot(own, vec3(0.3, 0.59, 0.11));
+      float k = dot(col, vec3(0.3, 0.59, 0.11)) / max(lo, 0.05);
+      col = mix(col, paint * k * mix(vec3(1.0), own / max(lo, 0.05), 0.25), mix(0.25, 0.6, smoothstep(0.45, 0.75, lo)));
+    }
     if (mat == 4 && uAnime < 0.5) ink = pxEvery(v, 0.24, 1.0) * 0.28 * near;
     float bays = max(1.0, floor(vWidth / 2.7));
     float bw = vWidth / bays;
@@ -1172,6 +1192,19 @@ void main() {
           vec3 room = mix(vec3(0.16, 0.22, 0.27), pal(PAL_GLASS) * 0.5, 0.3);
           float sweep = 1.0 - smoothstep(0.0, 0.1, abs(p.x * 0.9 + p.y * 0.6 - 0.15 + 0.2 * seed) - 0.12);
           col = mix(room, pal(PAL_GLASS) * 1.2 + 0.08, sweep * 0.45 + 0.2 * smoothstep(0.2, 0.7, p.y));
+          // Curtains drawn to the sides in most windows, a lace one across the bottom in some.
+          float wh = fhash(vec2(bi * 5.0 + fl, vId + 13.0));
+          if (wh < 0.7) {
+            float drape = half_.x - 0.13 - 0.04 * sin(p.y * 9.0 + wh * 20.0) - 0.06 * smoothstep(0.0, -half_.y, p.y);
+            vec3 cloth = wh < 0.35 ? vec3(0.96, 0.93, 0.86) : wh < 0.5 ? vec3(0.9, 0.5, 0.42) : vec3(0.62, 0.74, 0.62);
+            float fold = 0.9 + 0.12 * sin(p.y * 2.0 + abs(p.x) * 40.0);
+            if (abs(p.x) > drape && p.y > -half_.y + 0.12) col = cloth * fold * 0.85;
+            if (wh < 0.2 && p.y < -half_.y * 0.35) col = mix(col, vec3(0.95, 0.94, 0.9), 0.75);
+          }
+          // The frame and its glazing bars painted (white, or the trim), not pencilled.
+          vec3 frame = fhash(vec2(vId, 29.0)) < 0.6 ? vec3(0.96, 0.95, 0.9) : pal(PAL_TRIM) * 1.05;
+          float fr = max(step(-0.06, e), max(1.0 - step(0.028, abs(p.x)), 1.0 - step(0.028, abs(p.y + 0.15))));
+          col = mix(col, frame * lf, fr);
         }
         // Its glazing bars.
         ink = max(ink, max(pxLine(p.x, 1.0), pxLine(p.y + 0.15, 1.0)) * 0.55 * near);
@@ -1195,7 +1228,62 @@ void main() {
         : (r > -0.15 ? pal(PAL_GARDEN) * 0.8 : pal(PAL_TIMBER) * 1.2);
       ink = max(ink, pxLine(r + 0.15, 1.0) * 0.5 * near);
     }
-    if (inside_ && !(shop && fl < 0.5)) ink = max(ink, pxLine(e, 1.3) * 0.8 * (1.0 - far_));
+    if (inside_ && !(shop && fl < 0.5)) ink = max(ink, pxLine(e, 1.3) * (uAnime > 0.5 ? 0.25 : 0.8) * (1.0 - far_));
+    if (uAnime > 0.5 && !(abs(vId - 9008.0) < 0.5)) {
+      bool win = inside_ && e < 0.0;
+      bool shopFl = shop && fl < 0.5;
+      // Half-timbering on some plaster houses: dark oak posts at the bays' edges, a beam at
+      // each floor and under the sills, braces across the upper panels; the plaster between
+      // whitened.
+      bool timbered = mat == 1 && fhash(vec2(vId, 41.0)) < 0.3 && vWidth > 2.0;
+      if (timbered && !win && !shopFl && v > 0.5 && inside_) {
+        float tw = 0.1;
+        float xb = fract(u / bw) * bw;
+        float post = min(xb, bw - xb);
+        float beam = min(min(fv, 2.9 - fv), abs(fv - 0.82));
+        float brace = fl > 0.5 && fv < 0.82 ? min(abs(xb - fv * 0.62), abs(bw - xb - fv * 0.62)) : 9.0;
+        float tm = 1.0 - smoothstep(tw * 0.7, tw, min(min(post, beam), brace * 0.8));
+        if (!door || fl > 0.5) {
+          col = mix(col, mix(col, vec3(0.97, 0.94, 0.86) * lf, 0.5), 1.0 - tm);
+          col = mix(col, vec3(0.3, 0.21, 0.15) * lf * (0.9 + 0.15 * noise(vec2(u * 3.0, v * 0.6))), tm);
+        }
+      }
+      if (!win && !door && !shopFl && inside_) {
+        // A stone lintel over each window, a little lighter than the wall.
+        if (p.y > half_.y && p.y < half_.y + 0.17 && abs(p.x) < half_.x + 0.1)
+          col = mix(col, vec3(0.9, 0.87, 0.8) * lf, mat == 4 ? 0.85 : 0.45);
+        // Shutters folded back on many painted houses, each house its own colour, louvred.
+        if (mat == 1 && fhash(vec2(vId, 23.0)) < 0.5 && abs(p.y) < half_.y && abs(p.x) > half_.x + 0.03
+            && abs(p.x) < half_.x * 1.85 + 0.03) {
+          float sc = fhash(vec2(vId, 27.0));
+          vec3 shut = sc < 0.3 ? vec3(0.3, 0.52, 0.42) : sc < 0.55 ? vec3(0.32, 0.46, 0.66) : sc < 0.75 ? vec3(0.66, 0.28, 0.24) : vec3(0.2, 0.4, 0.44);
+          col = shut * lf * (0.9 + 0.12 * step(0.45, fract(p.y / 0.11)));
+          col *= 1.0 - 0.25 * (1.0 - smoothstep(0.0, 0.03, abs(abs(p.x) - half_.x * 1.42 - 0.03)));
+        }
+      }
+      if (!win && v < 0.55 + 0.05 * noise(vec2(u * 2.0, seed * 5.0))) {
+        // A plinth of rough stone along the foot.
+        vec3 stone = vec3(0.66, 0.63, 0.58) * lf * (0.9 + 0.14 * fhash(floor(vec2(u / 0.55 + 0.5 * step(0.27, v), v / 0.27)) + seed));
+        col = mix(col, stone, mat == 4 ? 0.4 : 0.85);
+      }
+      // Ivy climbing one corner of some houses, in clumps of leaves.
+      if (fhash(vec2(vId, 61.0)) < 0.3 && !win) {
+        bool left = fhash(vec2(vId, 63.0)) < 0.5;
+        float dx = left ? u : vWidth - u;
+        float hv = 1.8 + 4.5 * fhash(vec2(vId, 67.0));
+        float reachI = (0.9 + 1.4 * noise(vec2(v * 0.7, vId))) * (1.0 - smoothstep(hv - 1.2, hv, v + 0.6 * noise(vec2(u * 1.5, 3.0))));
+        if (dx < reachI) {
+          vec4 lv = texture(uLeaves, vec2(u, v) / 1.6 + seedOf(vId));
+          float l = mix(0.15, 0.6, lit) + (lv.r - 0.38) * 1.25;
+          if (lv.a > 0.35 || dx < reachI * 0.6) {
+            vec3 g = vec3(0.3, 0.5, 0.26);
+            col = mix(g * vec3(0.55, 0.7, 0.72), g * vec3(1.15, 1.12, 0.85) + vec3(0.04, 0.04, 0.0), smoothstep(0.3, 0.5, l));
+          }
+        }
+      }
+      // The corners turn: the wall a little deeper toward its edges.
+      col *= 1.0 - 0.14 * (1.0 - smoothstep(0.0, 0.8, min(u, vWidth - u)));
+    }
     // A string course between the floors.
     if (mat != 4 && fl > 0.5 && fv < 0.1) col *= 0.9;
     if (uAnime > 0.5 && !(inside_ && e < 0.0)) {
@@ -1260,6 +1348,16 @@ void main() {
       float tk = (1.0 - smoothstep(10.0, 35.0, z)) * smoothstep(0.45, 0.7, noise(vec2(u * 0.5, v * 0.8) + seed * 7.0));
       col *= mix(vec3(1.0), mix(vec3(0.96, 0.98, 1.02), vec3(1.04, 0.99, 0.94), tile), tk);
       col *= mix(vec3(0.95, 0.97, 1.02), vec3(1.05, 1.0, 0.94), noise(vec2(u * 0.35, v * 0.25) + seed * 3.0));
+      // Each roof its own: warmer or cooler, newer or older.
+      col *= mix(vec3(1.06, 0.97, 0.9), vec3(0.92, 0.96, 1.05), fhash(vec2(vId, 7.0)));
+      if (vEave > 0.5) {
+        // The eave's edge in shadow under the first course; the ridge catching the light;
+        // moss and lichen gathered low on the roof, in soft patches.
+        col *= 1.0 - 0.28 * (1.0 - smoothstep(0.05, 0.3, v));
+        col = mix(col, col * 1.12 + 0.03, smoothstep(vEave - 0.3, vEave - 0.05, v) * lit);
+        float moss = smoothstep(0.6, 0.75, noise(vec2(u * 0.8, v * 1.2) + seed * 9.0)) * (1.0 - smoothstep(0.5, 2.5, v));
+        col = mix(col, vec3(0.42, 0.5, 0.26) * mix(0.7, 1.0, lit), moss * 0.45);
+      }
       col *= 1.0 - 0.1 * (1.0 - smoothstep(0.0, 0.14, fract(v / 0.42))) * (1.0 - smoothstep(15.0, 60.0, z));
       // (and a light catching the tiles' lower edges, as a painter picks them out)
       col *= 1.0 + 0.08 * smoothstep(0.75, 0.95, fract(v / 0.42)) * lit;

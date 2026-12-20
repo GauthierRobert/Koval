@@ -147,7 +147,10 @@ export interface Paint {
   id: number;
   material?: number;
   width?: number;
-  /** A house wall's height under its eaves (0: not a house wall), for the eaves' shadow. */
+  /**
+   * A house wall's height under its eaves, for the eaves' shadow; on a roof, the length of
+   * its slope from the eave to the ridge (0: neither).
+   */
   eave?: number;
 }
 
