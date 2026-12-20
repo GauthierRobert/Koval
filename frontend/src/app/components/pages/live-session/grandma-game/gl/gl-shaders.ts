@@ -2552,9 +2552,9 @@ vec3 paintRange(float a, float e, float top, int which, vec3 st, vec3 base) {
     col = mix(col, gLit * 1.06, smoothstep(0.012, 0.0, depth) * lit * 0.6);
   }
   // (the moon's hills are bare grey rock, whatever grows on the land's palette)
-  if (uAirless > 0.5) {
+  if (uAirless > 0.0) {
     float lg = dot(col, vec3(0.3, 0.59, 0.11));
-    col = vec3(lg) * vec3(0.95, 0.97, 1.05);
+    col = mix(col, vec3(lg) * vec3(0.95, 0.97, 1.05), uAirless);
   }
   // (no air on the moon: the foot of the range is as stark as its crest)
   return mix(col, mix(col, vec3(0.62, 0.74, 0.88), 0.5), foot * 0.55 * (1.0 - uAirless));
@@ -2757,27 +2757,7 @@ void main() {
   vec3 col = mix(uSky0, uSky1, smoothstep(0.0, 0.55, t));
   col = mix(col, uSky2, smoothstep(0.55, 1.0, t));
   float a = atan((px.x - uRes.x * 0.5) / uFocalPx) + uHeading;
-  if (uAnime > 0.5 && uAirless > 0.5) {
-    // No air: the black of space down to the ground, a little ink-blue near the horizon.
-    col = mix(vec3(0.008, 0.01, 0.03), vec3(0.05, 0.06, 0.13), pow(t, 3.0));
-    // A faint band of the galaxy across it, and the stars, fixed round the turn of the sky.
-    float band = fbm(vec2(a * 2.2 + t * 1.6, t * 5.0 - a * 0.7) + 40.0);
-    float inBand = smoothstep(0.08, 0.0, abs(t - 0.35 - 0.22 * sin(a * 1.3))) * smoothstep(0.45, 0.75, band);
-    col += vec3(0.05, 0.05, 0.08) * inBand;
-    vec2 sc = vec2(a * uFocalPx, px.y) / 6.0;
-    vec2 cell = floor(sc);
-    float h = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
-    float thick = 0.03 + 0.06 * inBand;
-    if (h < thick) {
-      vec2 at = vec2(fract(h * 71.3), fract(h * 37.9)) * 0.6 + 0.2;
-      float dd = length(fract(sc) - at) * 6.0; // px
-      float big = fract(h * 113.0);
-      float rad = 0.6 + 1.1 * big * big;
-      float tw = 0.75 + 0.25 * sin(uTime * (1.0 + 3.0 * big) + h * 90.0);
-      vec3 sCol = mix(vec3(0.75, 0.82, 1.0), vec3(1.0, 0.92, 0.78), fract(h * 9.1));
-      col = mix(col, sCol, (1.0 - smoothstep(rad * 0.4, rad, dd)) * tw * (1.0 - 0.6 * t));
-    }
-  } else if (uAnime > 0.5) {
+  if (uAnime > 0.5) {
     // A deep cobalt overhead, paling to a milky blue at the horizon (kept toward the light's).
     vec3 deep = mix(vec3(0.11, 0.36, 0.78), vec3(0.6, 0.81, 0.96), pow(t, 1.4));
     col = mix(deep, col, 0.3);
@@ -2796,6 +2776,29 @@ void main() {
       // (the water closing over the sky from the top down as one rides in)
       col = mix(col, sea, clamp(uSea * 1.6 - t * 0.6, 0.0, 1.0));
     }
+    if (uAirless > 0.0) {
+      // No air: the black of space down to the ground, a little ink-blue near the horizon.
+      vec3 spc = mix(vec3(0.008, 0.01, 0.03), vec3(0.05, 0.06, 0.13), pow(t, 3.0));
+      // A faint band of the galaxy across it, and the stars, fixed round the turn of the sky.
+      float band = fbm(vec2(a * 2.2 + t * 1.6, t * 5.0 - a * 0.7) + 40.0);
+      float inBand = smoothstep(0.08, 0.0, abs(t - 0.35 - 0.22 * sin(a * 1.3))) * smoothstep(0.45, 0.75, band);
+      spc += vec3(0.05, 0.05, 0.08) * inBand;
+      vec2 sc = vec2(a * uFocalPx, px.y) / 6.0;
+      vec2 cell = floor(sc);
+      float h = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+      float thick = 0.03 + 0.06 * inBand;
+      if (h < thick) {
+        vec2 at = vec2(fract(h * 71.3), fract(h * 37.9)) * 0.6 + 0.2;
+        float dd = length(fract(sc) - at) * 6.0; // px
+        float big = fract(h * 113.0);
+        float rad = 0.6 + 1.1 * big * big;
+        float tw = 0.75 + 0.25 * sin(uTime * (1.0 + 3.0 * big) + h * 90.0);
+        vec3 sCol = mix(vec3(0.75, 0.82, 1.0), vec3(1.0, 0.92, 0.78), fract(h * 9.1));
+        spc = mix(spc, sCol, (1.0 - smoothstep(rad * 0.4, rad, dd)) * tw * (1.0 - 0.6 * t));
+      }
+      // (the black of space coming down over the blue from the top as one rides in)
+      col = mix(col, spc, clamp(uAirless * 1.6 - t * 0.6, 0.0, 1.0));
+    }
   }
   // A sky wash is never even.
   col *= 1.0 + 0.05 * (noise(vec2(a * 4.0, t * 3.0) + 11.0) - 0.5) * (1.0 - uAirless);
@@ -2807,23 +2810,22 @@ void main() {
     vec2 sp = uSun.xy * uRes;
     float r = length(px - sp) / uRes.y;
     col = mix(col, uGlow.rgb, uGlow.a * exp(-r * 9.0) * (1.0 - uAirless));
-    if (uAnime > 0.5 && uAirless > 0.5) {
-      // In space the sun is a hard white disc: no sky to light up, only a small corona.
-      col += vec3(1.0, 0.97, 0.9) * (exp(-r * 60.0) * 0.6 + exp(-r * 14.0) * 0.06);
-      if (r < 0.022) { col = vec3(1.0, 0.99, 0.96); id = 5.0; }
-    } else if (uAnime > 0.5) {
+    if (uAnime > 0.5) {
       // A glowing white sun, no outline, its light flooding the sky around it; through the
-      // water no disc, only a bright blur on the surface.
-      float dry = 1.0 - uSea;
+      // water no disc, only a bright blur on the surface; in space a hard white disc, no sky
+      // to light up, only a small corona.
+      col += vec3(1.0, 0.97, 0.9) * (exp(-r * 60.0) * 0.6 + exp(-r * 14.0) * 0.06) * uAirless;
+      if (r < 0.022 && uAirless > 0.5) { col = vec3(1.0, 0.99, 0.96); id = 5.0; }
+      float dry = (1.0 - uSea) * (1.0 - uAirless);
       col = mix(col, vec3(1.0, 0.98, 0.9), (exp(-r * 28.0) * 0.9 + exp(-r * 6.0) * 0.18) * dry);
       col = mix(col, vec3(0.95, 1.0, 0.94), exp(-r * 10.0) * 0.6 * uSea);
-      if (r < 0.03 && uSea < 0.5) { col = mix(col, vec3(1.0, 0.99, 0.94), 1.0 - 2.0 * uSea); id = 5.0; }
+      if (r < 0.03 && uSea < 0.5 && uAirless <= 0.5) { col = mix(col, vec3(1.0, 0.99, 0.94), 1.0 - 2.0 * uSea); id = 5.0; }
     } else if (r < 0.045) { col = uSunColor; id = 5.0; }
   }
 
   // From the moon, the Earth hangs in the black: an ocean-blue ball, its lands and swirls
   // of cloud, lit on the sun's side, a thin blue air round its rim.
-  if (uAnime > 0.5 && uAirless > 0.5 && id == 0.0) {
+  if (uAnime > 0.5 && uAirless > 0.0 && id == 0.0) {
     float sunSideE = uSun.z >= 0.0 ? sign(uSun.x - 0.5 + 1e-3) : 1.0;
     float rE = uRes.y * 0.11;
     for (int j = 0; j < 1; j++) {
@@ -2848,19 +2850,19 @@ void main() {
         float dayE = smoothstep(-0.08, 0.12, litE);
         eCol *= mix(0.06, 1.05, dayE);
         eCol = mix(eCol, vec3(0.45, 0.7, 1.0), pow(rr, 6.0) * 0.5 * dayE);
-        col = mix(col, eCol, 1.0 - smoothstep(0.985, 1.0, rr));
-        if (rr < 0.985) id = 4.0;
+        col = mix(col, eCol, (1.0 - smoothstep(0.985, 1.0, rr)) * uAirless);
+        if (rr < 0.985 && uAirless > 0.5) id = 4.0;
       }
       // its air, a thin glow outside the lit limb
       float limb = clamp(dot(normalize(q * vec2(1.0, -1.0)), vec2(sunSideE, 0.3)), 0.0, 1.0);
-      col += vec3(0.25, 0.5, 1.0) * exp(-max(rr - 1.0, 0.0) * 18.0) * step(1.0, rr) * 0.45 * limb;
+      col += vec3(0.25, 0.5, 1.0) * exp(-max(rr - 1.0, 0.0) * 18.0) * step(1.0, rr) * 0.45 * limb * uAirless;
     }
   }
 
   // High wisps, a faint wash without outline.
   if (t < 0.5 && uClouds > -1.0) {
     float wisp = fbm(vec2(a * 3.0 + uTime * 0.002, t * 14.0) + 5.0);
-    col = mix(col, uCloud, 0.35 * smoothstep(0.62, 0.8, wisp) * (1.0 - smoothstep(0.2, 0.5, t)) * (1.0 - clamp(uSea * 2.0, 0.0, 1.0)));
+    col = mix(col, uCloud, 0.35 * smoothstep(0.62, 0.8, wisp) * (1.0 - smoothstep(0.2, 0.5, t)) * (1.0 - clamp((uSea + uAirless) * 2.0, 0.0, 1.0)));
   }
 
   // (the sun goes behind the clouds)
@@ -2891,8 +2893,8 @@ void main() {
       col = mix(col, mix(skyHere, base, 0.35), (1.0 - smoothstep(0.0, 0.6, rise)) * 0.7);
       col = mix(col, skyHere, far * 0.3);
       // (fading as the water closes over the sky)
-      col = mix(skyHere, col, cloud * (1.0 - clamp(uSea * 2.0, 0.0, 1.0)));
-      if (cloud > 0.4 && uSea < 0.25) id = 4.0;
+      col = mix(skyHere, col, cloud * (1.0 - clamp((uSea + uAirless) * 2.0, 0.0, 1.0)));
+      if (cloud > 0.4 && uSea + uAirless < 0.25) id = 4.0;
     }
   }
   // Cumulus: heaps of round puffs on a flat greyer base, in rows smaller toward the horizon.
@@ -2912,7 +2914,7 @@ void main() {
   if (uAnime > 0.5 && id == 0.0 && uClouds > -1.0) {
     float sunSide = uSun.z >= 0.0 ? sign(uSun.x - 0.5 + 1e-3) : -1.0;
     vec3 thing;
-    float keep = 1.0 - clamp(uSea * 2.0, 0.0, 1.0);
+    float keep = 1.0 - clamp((uSea + uAirless) * 2.0, 0.0, 1.0);
     if (island(vec2(a * uFocalPx + uTime * 1.0, px.y), hy, sunSide, col, thing) > 0.5) {
       col = mix(col, thing, keep);
       if (keep > 0.5) id = 4.0;
@@ -3231,7 +3233,7 @@ void main() {
   float shK = smoothstep(0.16, 0.36, shB) * mix(0.72, 0.9, uAirless);
   // On the land a deep cool green-blue that keeps the grass's colour; elsewhere blue-violet.
   // (on the moon, nothing lights the shade but the Earth: near black, a little blue)
-  vec3 shTint = uAirless > 0.5 ? vec3(0.2, 0.22, 0.34) : ground ? vec3(0.56, 0.7, 0.86) : vec3(0.6, 0.67, 0.88);
+  vec3 shTint = mix(ground ? vec3(0.56, 0.7, 0.86) : vec3(0.6, 0.67, 0.88), vec3(0.2, 0.22, 0.34), uAirless);
   vec3 shCol = col * shTint;
   shCol = mix(vec3(lum(shCol)), shCol, 1.18);
   col = mix(col, shCol, shK);
@@ -3259,8 +3261,8 @@ void main() {
   if (ground) col = mix(col, col * vec3(0.8, 0.87, 0.93), (1.0 - smoothstep(4.0, 16.0, zM)) * 0.55);
 
   // Air: what is far is bluer and paler; the land breathes it out toward the horizon.
-  if (!sky && uAirless < 0.5) {
-    float air = smoothstep(60.0, 1400.0, zM);
+  if (!sky && uAirless < 1.0) {
+    float air = smoothstep(60.0, 1400.0, zM) * (1.0 - uAirless);
     // Not a fog thickening smoothly, but the distance laid in a few planes of paler wash, as
     // a background is painted from the back: each step's edge wanders a little.
     float wander = (texture(uPaper, css / 700.0 + 0.3).b - 0.5) * 0.5;
@@ -3277,10 +3279,11 @@ void main() {
 
   // The moon at night: the land under a black sky, lit by a hard sun but never bright; a
   // cool grey, the riders a little dimmer too (the eye is used to the dark).
-  if (uAirless > 0.5 && !sky) {
+  if (uAirless > 0.0 && !sky) {
     vec3 dim = rider ? vec3(0.8, 0.82, 0.92) : vec3(0.5, 0.53, 0.66);
-    col *= dim;
-    col = mix(vec3(lum(col)), col, rider ? 1.0 : 0.6);
+    vec3 night = col * dim;
+    night = mix(vec3(lum(night)), night, rider ? 1.0 : 0.6);
+    col = mix(col, night, uAirless);
   }
 
   // Gouache: the board's grain, a faint unevenness of the paint.
@@ -3290,18 +3293,18 @@ void main() {
   col = mix(vec3(l), col, 1.06);
   col *= mix(vec3(0.95, 0.98, 1.05), vec3(1.02, 1.0, 0.96), smoothstep(0.25, 0.85, l));
   // The sun's warmth spilling over the picture.
-  if (uSunAt.z >= 0.0 && uAirless < 0.5) {
+  if (uSunAt.z >= 0.0 && uAirless < 1.0) {
     vec2 d = (vec2(vUv.x, 1.0 - vUv.y) - uSunAt.xy) * vec2(uOutRes.x / uOutRes.y, 1.0);
-    col += uSunLight * 0.1 * exp(-length(d) * 2.2);
+    col += uSunLight * 0.1 * exp(-length(d) * 2.2) * (1.0 - uAirless);
   }
 
   // Sunbeams: soft shafts fanning from the sun, slowly turning.
-  if (uSunAt.z >= 0.0 && uAirless < 0.5) {
+  if (uSunAt.z >= 0.0 && uAirless < 1.0) {
     vec2 d = (vec2(vUv.x, 1.0 - vUv.y) - uSunAt.xy) * vec2(uOutRes.x / uOutRes.y, 1.0);
     float ang = atan(d.y, d.x);
     float shafts = texture(uPaper, vec2(ang * 0.45 + uTime * 0.004, 0.37)).r;
     float beam = smoothstep(0.5, 0.75, shafts) * exp(-length(d) * 1.6) * smoothstep(-0.05, 0.25, d.y);
-    col += uSunLight * beam * 0.14;
+    col += uSunLight * beam * 0.14 * (1.0 - uAirless);
   }
 
   // Lines: none on the land or the sky; only round what stands near, thin, in a deep shade

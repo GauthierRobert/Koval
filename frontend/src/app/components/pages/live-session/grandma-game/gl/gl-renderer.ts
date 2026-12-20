@@ -374,11 +374,13 @@ export class GlSketchRenderer {
   private sunLight: [number, number, number] = [1, 1, 1];
   /** Seed fluff and motes in the air (the anime look, not in the rain, on the Moon...). */
   private motes = false;
-  /** The region has no air (the moon): a night sky over it, the land dark. */
-  private airless = false;
-  /** How far the sky has turned to water (0..1), eased over a few seconds at the reef's border. */
+  /**
+   * How far the region has no air (the Moon: a night sky, the land dark) and how far the sky
+   * has turned to water (the reef), 0..1 each, eased over a few seconds at their borders.
+   */
+  private airK = 0;
   private seaK = 0;
-  private seaAt: number | null = null;
+  private skyAt: number | null = null;
   private readonly solid: Program;
   private readonly shadow: Program;
   private readonly tuft: Program;
@@ -995,7 +997,7 @@ export class GlSketchRenderer {
       .f('uSunLight', ...this.sunLight)
       .f('uTime', f.time)
       .f('uMotes', this.motes ? 1 : 0)
-      .f('uAirless', this.airless ? 1 : 0)
+      .f('uAirless', this.airK)
 
       .i('uAlbedo', 0)
       .i('uAux', 1)
@@ -1100,7 +1102,6 @@ export class GlSketchRenderer {
     const glow = rgba(light.glow);
     this.sunAt = [light.sun?.x ?? 0, light.sun?.y ?? 0, light.sun ? 0 : -1];
     this.motes = !here.airless && light.clouds < 1.5;
-    this.airless = !!land.airless;
     this.sunLight = rgb(light.sunColor) as [number, number, number];
     const F = focalPx(this.width, this.height);
     // The horizon of this region, baked ahead; the last one stands in until it is ready.
@@ -1111,18 +1112,19 @@ export class GlSketchRenderer {
       this.panoramaShown = this.timed('panorama (waited)', () => this.bakePanoramaNow(land));
     else this.queuePanorama(land, true);
     const st = ridgeStyle(land);
-    // (the water closes over the sky, or opens, over a few seconds, never in one frame; a
-    // jump in time, a new ride, snaps it)
-    const seaGoal = land.seabed ? 1 : 0;
-    const dt = this.seaAt === null ? 1e9 : f.time - this.seaAt;
-    this.seaAt = f.time;
-    const gap = seaGoal - this.seaK;
-    this.seaK =
-      dt < 0 || dt > 5 ? seaGoal : this.seaK + Math.sign(gap) * Math.min(Math.abs(gap), dt / 2.5);
+    // (the water, or space, closes over the sky or opens over a few seconds, never in one
+    // frame; a jump in time, a new ride, snaps it)
+    const dt = this.skyAt === null ? 1e9 : f.time - this.skyAt;
+    this.skyAt = f.time;
+    const ease = (k: number, goal: number) =>
+      dt < 0 || dt > 5 ? goal : k + Math.sign(goal - k) * Math.min(Math.abs(goal - k), dt / 2.5);
+    this.seaK = ease(this.seaK, land.seabed ? 1 : 0);
+    this.airK = ease(this.airK, land.airless ? 1 : 0);
     const seaK = this.seaK;
-    const clouds = land.airless || seaK >= 0.5 ? -20 : (land.cloudiness ?? 1) * light.clouds * 0.4;
+    const airK = this.airK;
+    const clouds = airK + seaK >= 0.5 ? -20 : (land.cloudiness ?? 1) * light.clouds * 0.4;
     const birds =
-      land.airless || seaK > 0 ? 0 : land.birds === 'soaring' ? 2 : land.birds === 'flock' ? 1 : 0;
+      airK > 0 || seaK > 0 ? 0 : land.birds === 'soaring' ? 2 : land.birds === 'flock' ? 1 : 0;
     this.sky
       .use()
       .f('uRes', this.width, this.height)
@@ -1148,7 +1150,7 @@ export class GlSketchRenderer {
       .f('uLayers_on', this.panoramaShown ? 1 : 0)
       .f('uBirds', birds)
       .f('uAnime', this.detail.style === 'anime' ? 1 : 0)
-      .f('uAirless', land.airless ? 1 : 0)
+      .f('uAirless', airK)
       .f('uSea', seaK)
       .f('uFarGround', ...L(farGround(land)))
       .f('uHaze', ...L(land.haze))
