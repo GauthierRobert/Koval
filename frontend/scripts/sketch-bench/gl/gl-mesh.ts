@@ -74,8 +74,15 @@ export const LATERALS: readonly number[] = [
   ...HALF,
 ];
 
+/** Floats per ground vertex. */
+export const GROUND_FLOATS = 12;
+
 export interface GroundMesh {
-  /** Per vertex: d, drift, elevation, lateral | land height, look, terrain, 0. */
+  /**
+   * Per vertex: d, drift, elevation, lateral | land height, look, terrain, 0 | the road's
+   * drift and elevation per metre along, the land's slope along and across (for a smooth
+   * normal: the land is lit softly, not facet by facet).
+   */
   vertices: Float32Array;
   indices: Uint32Array;
   rows: number;
@@ -92,13 +99,15 @@ export function buildGround(course: Course, places: Places = NO_PLACES): GroundM
   const span = course.length - course.origin + BEHIND_M;
   const rows = Math.max(2, Math.ceil(span / ROW_M) + 1);
   const driftOrigin = lateralAt(course, course.origin);
-  const vertices = new Float32Array(rows * cols * 8);
+  const vertices = new Float32Array(rows * cols * GROUND_FLOATS);
   let o = 0;
   for (let r = 0; r < rows; r++) {
     const local = firstD + r * ROW_M;
     const d = course.origin + local;
     const drift = lateralAt(course, d) - driftOrigin;
     const elev = elevationAt(course, d);
+    const driftK = (lateralAt(course, d + 1) - lateralAt(course, d - 1)) / 2;
+    const elevK = (elevationAt(course, d + 1) - elevationAt(course, d - 1)) / 2;
     const look = lookIndexAt(course, d);
     const terrain = terrainAt(course, d);
     for (let c = 0; c < cols; c++) {
@@ -111,8 +120,27 @@ export function buildGround(course: Course, places: Places = NO_PLACES): GroundM
       vertices[o++] = look;
       vertices[o++] = terrain;
       vertices[o++] = 0;
+      vertices[o++] = driftK;
+      vertices[o++] = elevK;
+      o += 2; // (the land's slopes, below, once every height is known)
     }
   }
+  const h = (r: number, c: number) =>
+    vertices[
+      (Math.min(rows - 1, Math.max(0, r)) * cols + Math.min(cols - 1, Math.max(0, c))) *
+        GROUND_FLOATS +
+        4
+    ];
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++) {
+      const at = (r * cols + c) * GROUND_FLOATS;
+      const r0 = Math.max(0, r - 1);
+      const r1 = Math.min(rows - 1, r + 1);
+      const c0 = Math.max(0, c - 1);
+      const c1 = Math.min(cols - 1, c + 1);
+      vertices[at + 10] = r1 > r0 ? (h(r1, c) - h(r0, c)) / ((r1 - r0) * ROW_M) : 0;
+      vertices[at + 11] = c1 > c0 ? (h(r, c1) - h(r, c0)) / (LATERALS[c1] - LATERALS[c0]) : 0;
+    }
   const indices = new Uint32Array((rows - 1) * (cols - 1) * 6);
   let k = 0;
   for (let r = 0; r < rows - 1; r++)

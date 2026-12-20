@@ -53,7 +53,14 @@ import { StageData, StageInput, StageReply, StageRequest, buildStage, stageKey }
 import { PAL, SOLID_FLOATS, TuftCells } from './gl-landscape';
 import { NO_PLACES, Places, STYLE_COLOURS, townStyle } from './gl-places';
 import { LAYER_H, PANORAMA_H, PanoramaLayers, panoramaSteps, ridgeStyle } from './gl-panorama';
-import { CARD_FLOATS, GroundMesh, firstPast, groundRange, lookIndexAt } from './gl-mesh';
+import {
+  CARD_FLOATS,
+  GROUND_FLOATS,
+  GroundMesh,
+  firstPast,
+  groundRange,
+  lookIndexAt,
+} from './gl-mesh';
 import {
   CARD_FS,
   CARD_SOFT_FS,
@@ -1325,10 +1332,10 @@ export class GlSketchRenderer {
     gl.bindVertexArray(groundVao);
     gl.bindBuffer(gl.ARRAY_BUFFER, groundVbo);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, groundIbo);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0);
-    gl.enableVertexAttribArray(1);
-    gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16);
+    for (let a = 0; a < 3; a++) {
+      gl.enableVertexAttribArray(a);
+      gl.vertexAttribPointer(a, 4, gl.FLOAT, false, GROUND_FLOATS * 4, a * 16);
+    }
     gl.bindVertexArray(null);
     const cardVbo = gl.createBuffer()!;
     const cardVao = this.cardVao(cardVbo, this.quadRows);
@@ -1364,7 +1371,7 @@ export class GlSketchRenderer {
       gl.bindVertexArray(null);
     };
     const steps = [
-      () => vertices(groundVbo, data.mesh.vertices, 8),
+      () => vertices(groundVbo, data.mesh.vertices, GROUND_FLOATS),
       () => indices(groundVao, groundIbo, data.mesh.indices),
       () => vertices(cardVbo, data.cards.data, CARD_FLOATS),
       () => vertices(solid.vbo, data.solids.vertices, SOLID_FLOATS),

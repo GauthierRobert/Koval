@@ -106,8 +106,8 @@ float stripes(float x, float p) {
 const SHADE = /* glsl */ `
 uniform vec3 uLight;
 /** x: how lit (1 = flat ground in the sun), y: hatching direction (share of half a turn). */
-vec2 shadeOf(vec3 view) {
-  vec3 n = normalize(cross(dFdx(view), dFdy(view)));
+vec2 shadeN(vec3 n, vec3 view) {
+  n = normalize(n);
   // The face's side turned to the lens (a wall's normal is level: its up-sign is only noise).
   if (dot(n, view) > 0.0) n = -n;
   float lit = dot(n, uLight) / uLight.y;
@@ -115,6 +115,7 @@ vec2 shadeOf(vec3 view) {
   float dir = 0.5 + clamp(-n.x * 0.7, -0.32, 0.32);
   return vec2(lit, dir);
 }
+vec2 shadeOf(vec3 view) { return shadeN(cross(dFdx(view), dFdy(view)), view); }
 `;
 
 export const GROUND_VS = /* glsl */ `#version 300 es
@@ -122,14 +123,23 @@ precision highp float;
 ${PROJECT}
 layout(location = 0) in vec4 aA; // d, road drift, road elevation, lateral
 layout(location = 1) in vec4 aB; // land height, look, terrain, -
+layout(location = 2) in vec4 aC; // road drift and elevation per metre, land slope along, across
 out vec3 vView;
+out vec3 vNormal; // the land's normal in view space, smooth across the facets
 out float vD;
 out float vLat;
 out float vH;
 flat out int vLook;
 flat out int vTerrain;
 void main() {
-  gl_Position = project(aA.x, aA.y, aA.z, aA.w, aB.x * landShare(aA.x), vView);
+  float share = landShare(aA.x);
+  gl_Position = project(aA.x, aA.y, aA.z, aA.w, aB.x * share, vView);
+  // (two points a metre off, along and across, give the surface's tangents)
+  vec3 va;
+  vec3 vl;
+  project(aA.x + 1.0, aA.y + aC.x, aA.z + aC.y, aA.w, (aB.x + aC.z) * share, va);
+  project(aA.x, aA.y, aA.z, aA.w + 1.0, (aB.x + aC.w) * share, vl);
+  vNormal = cross(va - vView, vl - vView);
   vD = aA.x;
   vLat = aA.w;
   vH = aB.x;
@@ -169,6 +179,7 @@ uniform vec4 uTownB[4];          // the square: middle, side, half-length, depth
 uniform float uAnime;            // 1: the painted anime look (preview)
 uniform sampler2D uMeadow;       // anime: painted grass blades (gl-anime-paint), R value, G warmth
 in vec3 vView;
+in vec3 vNormal;
 in float vD;
 in float vLat;
 in float vH;
@@ -372,7 +383,9 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
   }
   if (surface == 1) {
     // Earth: warm, in strokes along the way; the ruts deeper, their ridges lighter.
-    col *= 0.93 + 0.14 * noise(vec2(dAbs / 4.0, al / 0.25) + 3.0);
+    // (in dabs, not ruled stripes: the strokes are short, and wander)
+    col *= 0.95 + 0.08 * noise(vec2(dAbs / 1.6, al / 0.45 + 0.4 * noise(vec2(dAbs / 6.0, 2.0))) + 3.0);
+    col *= 0.96 + 0.08 * noise(vec2(dAbs / 9.0, al / 1.5) + 17.0);
     float alR = al + 0.22 * (noise(vec2(dAbs / 7.0, sgn * 3.0)) - 0.5);
     float rut = lineAt(alR - 1.05, 0.32);
     col = mix(col, col * vec3(0.84, 0.82, 0.88), rut * 0.35);
@@ -382,13 +395,13 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
     float ph = fhash(floor(pc) + sgn * 13.0);
     vec2 pf = fract(pc) - 0.5;
     float stone = (1.0 - smoothstep(0.1, 0.16, length(pf * vec2(1.0, 1.4)))) * nearR;
-    if (ph < 0.05) col *= 1.0 + stone * (pf.x > 0.0 ? 0.1 : -0.18);
+    if (ph < 0.025) col *= 1.0 + stone * (pf.x > 0.0 ? 0.1 : -0.14);
     // A white road (strade bianche, chalk): warmer, a cream in the sun.
     col = mix(col, col * vec3(1.04, 1.0, 0.9), smoothstep(0.6, 0.8, l));
   } else if (surface == 2) {
     // Packed snow: blue in strokes, the ruts deeper blue.
     col *= 0.95 + 0.1 * noise(vec2(dAbs / 5.0, al / 0.3) + 9.0);
-    col = mix(col, col * vec3(0.82, 0.88, 1.0), lineAt(al - 1.05, 0.3) * 0.5);
+    col = mix(col, col * vec3(0.86, 0.9, 1.0), lineAt(al + 0.22 * (noise(vec2(dAbs / 7.0, sgn * 3.0)) - 0.5) - 1.05, 0.3) * 0.3);
     return col;
   } else {
     // Tarmac: a cool grey, never black; long strokes; polished where the wheels run.
@@ -460,14 +473,20 @@ void main() {
     edgeMp = meadowPaint(vec2(vLat, mod(dAbs, 2048.0)), fwG, 0.0);
   // (a track's crown of grass: the same painted grass, ragged along its sides)
   float crownW = 0.28 + 0.14 * noise(vec2(dAbs * 1.3, 0.0));
-  bool crownGrass = uAnime > 0.5 && track && !cobbled(vD) && al < crownW + 0.15
+  bool crownGrass = uAnime > 0.5 && track && !cobbled(vD) && p3.w < 0.5 && al < crownW + 0.15
     && edgeMp.x > 0.3 + 0.6 * smoothstep(crownW - 0.15, crownW + 0.15, al);
-  bool overhang = uAnime > 0.5 && !inTown && edgeIn > 0.0 && edgeIn < reach && !cobbled(vD)
+  bool overhang = uAnime > 0.5 && !inTown && edgeIn > 0.0 && edgeIn < reach && !cobbled(vD) && p3.w < 0.5
     && int(p3.x + 0.5) != 2 && edgeMp.x > 0.32 + 0.62 * edgeIn / reach;
   overhang = overhang || crownGrass;
+  // (airless ground: no grass, but the grey dust drifts over the track's edge, ragged)
+  bool dustOver = uAnime > 0.5 && p3.w > 0.5 && edgeIn > 0.0 && edgeIn < 0.45
+    && noise(vec2(dAbs / 0.7, sgn * 5.0)) * 0.7 + noise(vec2(dAbs / 0.2, sgn)) * 0.3 > edgeIn / 0.45;
   if (overhang) {
     col = pal(PAL_VERGE);
     grass = true;
+  } else if (dustOver) {
+    col = moonDust(pal(PAL_VERGE), vec2(dAbs, vLat), z);
+    detail = 0.6;
   } else if (al < ROAD_HALF) {
     int surface = int(p3.x + 0.5);
     col = pal(PAL_ROAD);
@@ -495,8 +514,9 @@ void main() {
         col = mix(col, pal(PAL_VERGE), edge);
       }
     } else if (surface == 2) {
-      // Packed snow: blue ruts.
-      col = mix(col, pal(PAL_RUT), 0.6 * lineAt(al - 1.05, 0.3));
+      // Packed snow: blue ruts (anime: fainter, wandering as the wheels went).
+      float alS = uAnime > 0.5 ? al + 0.22 * (noise(vec2(dAbs / 7.0, sgn * 3.0)) - 0.5) : al;
+      col = mix(col, pal(PAL_RUT), (uAnime > 0.5 ? 0.3 : 0.6) * lineAt(alS - 1.05, 0.3));
     } else {
       // Tarmac (or slabs): worn lanes, paint.
       col *= 1.0 - 0.04 * lineAt(al - 1.3, 0.45);
@@ -833,7 +853,7 @@ void main() {
       vec2 mp = nearC > 0.0 ? meadowPaint(vec2(vLat, w.x), fwG, 0.0) : vec2(0.62);
       float v = mix(0.62, mp.x, nearC);
       col *= mix(vec3(0.72, 0.78, 0.8), vec3(1.1, 1.08, 0.96), smoothstep(0.2, 0.95, v));
-    } else if (al < ROAD_HALF) {
+    } else if (al < ROAD_HALF && !dustOver) {
       col = animeRoad(col, int(p3.x + 0.5), cobbled(vD), w, dAbs, al, sgn, z, edgeIn, reach, inTown);
     }
     // Pencil marks become a few strokes of deeper colour; the ruled road edge goes.
@@ -841,7 +861,7 @@ void main() {
   }
 
   // Shade from the slope; cloud shadows drifting over the land in the sun.
-  vec2 sh = shadeOf(vView);
+  vec2 sh = shadeN(vNormal, vView);
   float lit = mix(1.0, mix(0.8, 1.04, smoothstep(0.55, 1.0, sh.x)), detail);
   // Slopes turned from the light get single hatching, not a crossed grid.
   float tone = mix(1.0, 0.52 + 0.48 * smoothstep(0.35, 0.85, sh.x), detail);
@@ -858,9 +878,13 @@ void main() {
     lit = mix(1.0, mix(0.82, 0.98, sun) * (1.0 - 0.16 * cl), detail);
     tone = mix(1.0, mix(0.6, 1.0, sun) * (1.0 - 0.32 * cl), detail);
     if (rocky || snowy) {
+      vec2 wr0 = vec2(dAbs, vLat);
       // Rock and snow are painted in two strong values: the sunlit faces warm, the shaded
       // ones a cool violet-blue (never grey or black), the edge between laid with the brush.
-      float sunR = smoothstep(-0.02, 0.02, sh.x - 0.6 + brush * 1.4);
+      // (the slope's light comes from the ground mesh's facets: the edge is laid wide and
+      // pushed about by a broad brush, so the facets' steps never show)
+      float brushR = brush * 1.4 + (noise(wr0 / vec2(18.0, 9.0) + 77.0) - 0.5) * 0.18;
+      float sunR = smoothstep(-0.07, 0.07, sh.x - 0.6 + brushR);
       vec2 wr = vec2(dAbs, vLat);
       if (rocky) {
         // Strata across the face, bent by the hill; cracks running down; ledges where grass
@@ -1712,10 +1736,11 @@ float rangeTop(float a, int which, vec3 st) {
 vec3 paintRange(float a, float e, float top, int which, vec3 st, vec3 base) {
   float depth = top - e;
   float sunSide = uSun.z >= 0.0 ? sign(uSun.x - 0.5 + 1e-3) : -1.0;
-  float w = 0.004 + depth * (which == 0 ? 0.05 : 0.08);
+  // (the nearer ranges read over a wider span: broad masses of light and shade, not stripes)
+  float w = which == 0 ? 0.004 + depth * 0.05 : 0.018 + depth * 0.1;
   // (taken a little toward the sun lower down: the shaded face spreads out from under each
   // peak in a slant, as a mountain's shadow side does, not straight down)
-  float ac = a + depth * 0.12 * sunSide;
+  float ac = a + depth * (which == 0 ? 0.12 : 0.07) * sunSide;
   float slope = (rangeTop(ac + w, which, st) - rangeTop(ac - w, which, st)) / (2.0 * w);
   // (gullies and spurs: the face's edge breaks into streaks running down)
   float gully = noise(vec2(a * (which == 0 ? 150.0 : 90.0), e * 2.5 + float(which) * 7.0));
@@ -1773,7 +1798,7 @@ vec3 paintRange(float a, float e, float top, int which, vec3 st, vec3 base) {
     float sc = which == 2 ? 70.0 : which == 1 ? 95.0 : 130.0;
     vec2 cp = vec2(a * sc, e * sc * 0.3);
     float clump = noise(cp) * 0.7 + noise(cp * 2.1 + 5.0) * 0.3;
-    col *= mix(0.9, 1.05, smoothstep(0.38, 0.62, clump));
+    col *= mix(0.92, 1.04, smoothstep(0.2, 0.8, clump));
     // (a light rim along the crest, where the sun grazes it)
     col = mix(col, gLit * 1.06, smoothstep(0.012, 0.0, depth) * lit * 0.6);
   }
