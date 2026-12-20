@@ -75,6 +75,8 @@ export const MATERIAL = {
   cane: 11,
   /** A thatched roof, its eave a shaggy fringe. */
   thatch: 12,
+  /** Brick, each house its own, many limewashed (the Low Countries). */
+  brick: 13,
 } as const;
 
 function mixu(x: number): number {

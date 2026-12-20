@@ -557,7 +557,9 @@ function house(b: SolidBuilder, h: House): void {
     if (
       lat === near &&
       h.shop &&
-      (h.material === MATERIAL.facade || h.material === MATERIAL.facadeShutters)
+      (h.material === MATERIAL.facade ||
+        h.material === MATERIAL.facadeShutters ||
+        h.material === MATERIAL.brick)
     )
       shopFront(pts.map(along(lat)), width);
     else wall(pts.map(along(lat)), width);
@@ -1009,7 +1011,7 @@ export function buildTowns(b: SolidBuilder, places: Places): void {
                   : t.style === 'nordic' || (t.style === 'chalet' && r(8) < 0.5)
                     ? MATERIAL.planks
                     : t.style === 'brick'
-                      ? MATERIAL.facade
+                      ? MATERIAL.brick
                       : MATERIAL.facadeShutters;
           house(b, {
             s,

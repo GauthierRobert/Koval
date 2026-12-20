@@ -1571,7 +1571,7 @@ void main() {
       col = mix(col, col * 1.14 + 0.03, smoothstep(vEave - 0.4, vEave - 0.05, v) * lit);
     }
     tone = min(tone, 0.9);
-  } else if ((vMat == 1 || (vMat >= 4 && vMat <= 7)) && z < 600.0) {
+  } else if ((vMat == 1 || (vMat >= 4 && vMat <= 7) || vMat == 13) && z < 600.0) {
     // A house front: bays of windows, floor by floor; a door or two on the ground floor
     // (past 600 m only its wash: the windows have faded into it).
     bool shop = vMat >= 6;
@@ -1579,7 +1579,7 @@ void main() {
     col *= 0.96 + 0.08 * seed;
     // (the light on this face, as the wash took it: kept when the colour is repainted)
     float lf = mix(0.8, 1.03, lit);
-    if (uAnime > 0.5 && mat != 4 && !(abs(vId - 9008.0) < 0.5)) {
+    if (uAnime > 0.5 && mat != 4 && mat != 13 && !(abs(vId - 9008.0) < 0.5)) {
       // A painted town: each house its own colour, as in an old harbour town: cream, butter,
       // apricot, rose, sage, powder blue, ochre, white; laid over the region's own wall
       // colour (more where its walls are pale), so each country keeps its tone.
@@ -1600,7 +1600,7 @@ void main() {
       float over = fhash(vec2(vId, 21.0)) < 0.6 ? 0.9 : mix(0.25, 0.6, smoothstep(0.45, 0.75, lo));
       col = mix(col, paint * k * mix(vec3(1.0), own / max(lo, 0.05), 0.25), over);
     }
-    if (uAnime > 0.5 && mat == 4) {
+    if (uAnime > 0.5 && mat == 13) {
       // A brick street is not one wall: each house its own brick (red, plum-brown, buff
       // yellow, dark), and a good part of them limewashed white, cream or a pale colour,
       // as the old brick towns of the low countries are.
@@ -1616,7 +1616,7 @@ void main() {
         : vec3(0.95, 0.8, 0.74) * lf;
       col = brick;
     }
-    if (mat == 4 && uAnime < 0.5) ink = pxEvery(v, 0.24, 1.0) * 0.28 * near;
+    if ((mat == 4 || mat == 13) && uAnime < 0.5) ink = pxEvery(v, 0.24, 1.0) * 0.28 * near;
     float bays = max(1.0, floor(vWidth / 2.7));
     float bw = vWidth / bays;
     float bi = floor(u / bw);
@@ -1730,7 +1730,7 @@ void main() {
       if (!win && !door && !shopFl && inside_) {
         // A stone lintel over each window, a little lighter than the wall.
         if (p.y > half_.y && p.y < half_.y + 0.17 && abs(p.x) < half_.x + 0.1)
-          col = mix(col, vec3(0.9, 0.87, 0.8) * lf, mat == 4 ? 0.85 : 0.45);
+          col = mix(col, vec3(0.9, 0.87, 0.8) * lf, mat == 13 ? 0.85 : 0.45);
         // Shutters folded back on many painted houses, each house its own colour, louvred.
         if (mat == 1 && fhash(vec2(vId, 23.0)) < 0.5 && abs(p.y) < half_.y && abs(p.x) > half_.x + 0.03
             && abs(p.x) < half_.x * 1.85 + 0.03) {
@@ -1743,7 +1743,7 @@ void main() {
       if (!win && v < 0.55 + 0.05 * noise(vec2(u * 2.0, seed * 5.0))) {
         // A plinth of rough stone along the foot.
         vec3 stone = vec3(0.66, 0.63, 0.58) * lf * (0.9 + 0.14 * fhash(floor(vec2(u / 0.55 + 0.5 * step(0.27, v), v / 0.27)) + seed));
-        col = mix(col, stone, mat == 4 ? 0.4 : 0.85);
+        col = mix(col, stone, mat == 13 ? 0.4 : 0.85);
       }
       // Ivy climbing one corner of some houses, in clumps of leaves.
       if (fhash(vec2(vId, 61.0)) < 0.3 && !win) {
@@ -1764,7 +1764,7 @@ void main() {
       col *= 1.0 - 0.14 * (1.0 - smoothstep(0.0, 0.8, min(u, vWidth - u)));
     }
     // A string course between the floors.
-    if (mat != 4 && fl > 0.5 && fv < 0.1) col *= 0.9;
+    if (mat != 4 && mat != 13 && fl > 0.5 && fv < 0.1) col *= 0.9;
     if (uAnime > 0.5 && !(inside_ && e < 0.0)) {
       // A painted house is lived in: rain has streaked the plaster down from the eaves and
       // from each sill, the wash is warmer in places and has fallen off here and there to
@@ -1775,7 +1775,7 @@ void main() {
       if (underSill) col *= 1.0 - 0.12 * smoothstep(-half_.y - 1.4, -half_.y - 0.14, p.y)
         * smoothstep(0.4, 0.7, noise(vec2(u * 7.0, v * 0.6) + seed * 9.0));
       col *= mix(vec3(0.97, 0.99, 1.03), vec3(1.04, 1.0, 0.94), noise(vLocal * 0.18 + seed * 13.0));
-      if (mat == 4) {
+      if (mat == 13) {
         // Brick, painted: courses of bricks each a little redder or browner, a pale mortar
         // seen only near the lens; here and there a patch of old whitewash, and the bricks
         // darker toward the foot where the street splashes them.
@@ -1795,6 +1795,18 @@ void main() {
         float wash = smoothstep(0.66, 0.74, noise(vec2(u * 0.9, v * 0.12) + seed * 11.0)) * smoothstep(2.0, 6.0, v);
         col = mix(col, mix(col, vec3(0.93, 0.88, 0.8), 0.6), wash * 0.35);
         col *= 1.0 - 0.12 * (1.0 - smoothstep(0.0, 1.2, v));
+      } else if (mat == 4) {
+        // Clapboard: boards laid across, each throwing a thin shadow on the one below and
+        // catching the light on its lower edge, each a touch lighter or darker; the paint
+        // weathered thin in patches; white boards at the corners.
+        float bd = fract(v / 0.22);
+        col *= 0.96 + 0.07 * fhash(vec2(floor(v / 0.22), floor(u / 3.1) + seed * 9.0));
+        float fine = 1.0 - smoothstep(20.0, 80.0, z);
+        col *= 1.0 - 0.2 * (1.0 - smoothstep(0.0, 0.18, bd)) * fine;
+        col *= 1.0 + 0.06 * smoothstep(0.75, 0.95, bd) * lit * fine;
+        float wornP = smoothstep(0.62, 0.78, noise(vec2(u * 0.6, v * 1.5) + seed * 13.0));
+        col = mix(col, col * vec3(0.92, 0.9, 0.86), wornP * 0.4);
+        if (min(u, vWidth - u) < 0.16 && v > 0.4) col = vec3(0.95, 0.94, 0.9) * lf;
       } else {
         // Plaster painted warm: a grey wall becomes a sun-warmed cream, each its own.
         float l = dot(col, vec3(0.3, 0.59, 0.11));
