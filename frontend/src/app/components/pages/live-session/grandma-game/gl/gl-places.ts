@@ -1098,8 +1098,13 @@ export function buildTowns(b: SolidBuilder, places: Places): void {
           !onSideRoad(course, d, lat, 1.5) &&
           !places.rivers.some((r) => riverGap(r, d, lat) < BANK_M + 3)
         )
-          if (t.style === 'east' || t.style === 'hut')
-            postLantern(b, d + (s > 0 ? 11 : 0), lat, t.style === 'east' ? 2.1 : 1.7);
+          if (t.style === 'east' || t.style === 'hut' || t.style === 'adobe')
+            postLantern(
+              b,
+              d + (s > 0 ? 11 : 0),
+              lat,
+              t.style === 'east' ? 2.1 : t.style === 'adobe' ? 2.4 : 1.7,
+            );
           else lamp(b, d + (s > 0 ? 11 : 0), lat);
       }
     }

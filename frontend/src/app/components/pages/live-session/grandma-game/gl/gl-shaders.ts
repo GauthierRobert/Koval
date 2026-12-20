@@ -503,10 +503,16 @@ float fineLine(float e, float w, float px) {
 vec3 shoulderEarth(vec3 road, vec2 w, float z) {
   vec3 earth = mix(vec3(0.7, 0.6, 0.44), road, 0.25);
   earth *= 0.92 + 0.14 * noise(w / vec2(1.3, 0.4) + 41.0);
-  vec2 c = floor(w / 0.09);
+  // (pebbles: a few round ones, lit on top and shaded below, gone before they would
+  // shrink to a grid of dashes)
+  vec2 q = w / 0.14;
+  vec2 c = floor(q);
   float h = fhash(c + 3.0);
-  float pebble = step(0.9, h) * (1.0 - smoothstep(6.0, 25.0, z));
-  return mix(earth, earth * (h > 0.95 ? 1.18 : 0.72), pebble * 0.7);
+  vec2 f = fract(q) - 0.5 - 0.2 * (vec2(fhash(c + 7.0), fhash(c + 9.0)) - 0.5);
+  float r = 0.16 + 0.14 * fhash(c + 5.0);
+  float body = 1.0 - smoothstep(r * 0.75, r, length(f * vec2(1.0, 1.3)));
+  float pebble = step(0.93, h) * body * (1.0 - smoothstep(4.0, 12.0, z));
+  return mix(earth, earth * (f.y > 0.0 ? 1.14 : 0.8), pebble * 0.6);
 }
 
 /**
@@ -660,6 +666,7 @@ void main() {
   bool slope = false;
   bool paved = false; // a town's pavement or square
   bool squareP = false;
+  bool desertP = false; // a desert village: no fallen leaves (side tripled)
   bool earthP = false; // a forest village: its pavements beaten earth (uTownB side doubled)
   float pavedOut = 0.0; // where its pavement ends, metres from the road's middle
   bool rocky = false; // anime: painted as rock or snow once the light is known
@@ -685,12 +692,16 @@ void main() {
   // out, so a village's setts leave it between grass verges)
   float townK = 0.0;
   float cobK = 0.0;
+  float dustK = 0.0;
   for (int i = 0; i < 4; i++)
     if (uTownA[i].y > uTownA[i].x) {
       townK = max(townK, smoothstep(uTownA[i].x - 28.0, uTownA[i].x - 3.0, vD)
         * (1.0 - smoothstep(uTownA[i].y + 3.0, uTownA[i].y + 28.0, vD)));
-      cobK = max(cobK, smoothstep(uTownA[i].x - 45.0, uTownA[i].x - 12.0, vD)
-        * (1.0 - smoothstep(uTownA[i].y + 12.0, uTownA[i].y + 45.0, vD)));
+      // (a village of beaten earth keeps the road's own earth or tarmac: no setts)
+      float k = smoothstep(uTownA[i].x - 45.0, uTownA[i].x - 12.0, vD)
+        * (1.0 - smoothstep(uTownA[i].y + 12.0, uTownA[i].y + 45.0, vD));
+      if (abs(uTownB[i].y) < 1.5) cobK = max(cobK, k);
+      else dustK = max(dustK, k);
     }
   bool inTown = townK > 0.97;
   // (anime: an old town's street is cobbled, the setts giving way raggedly to the tarmac
@@ -698,6 +709,9 @@ void main() {
   int surf0 = int(p3.x + 0.5);
   bool townSetts = uAnime > 0.5 && (surf0 == 0 || surf0 == 3)
     && cobK > 0.3 + 0.45 * noise(vec2(dAbs / 2.5, al / 1.2 + 11.0));
+  // (a village of beaten earth: the tarmac runs out under its dust, raggedly, no lines)
+  bool townDust = uAnime > 0.5 && (surf0 == 0 || surf0 == 3)
+    && dustK > 0.3 + 0.45 * noise(vec2(dAbs / 4.0, al / 1.6 + 31.0));
   float reach = (0.12 + 0.42 * noise(vec2(dAbs / 1.9, sgn * 3.0 + 5.0)) + 0.18 * noise(vec2(dAbs / 0.45, sgn * 7.0)))
     * (1.0 - townK);
   float edgeIn = ROAD_HALF - al;
@@ -729,8 +743,8 @@ void main() {
     detail = 0.6;
   } else if (al < ROAD_HALF) {
     roadPx = true;
-    int surface = int(p3.x + 0.5);
-    col = pal(PAL_ROAD);
+    int surface = townDust ? 1 : int(p3.x + 0.5);
+    col = townDust ? shoulderEarth(pal(PAL_ROAD), vec2(mod(dAbs, 2048.0), vLat), 60.0) : pal(PAL_ROAD);
     if (cobbled(vD) || townSetts) {
       // Setts in staggered rows, each outlined in pencil near the lens.
       col = pal(PAL_COBBLE);
@@ -928,6 +942,7 @@ void main() {
     float front = ta.z;
     bool square = sgn == sign(tb.y) && abs(vD - tb.x) < tb.z && al < front + tb.w;
     earthP = abs(tb.y) > 1.5;
+    desertP = abs(tb.y) > 2.5;
     pavedOut = front - (front > 6.6 ? 2.4 : 0.0);
     if (square) {
       // Setts laid in fans, pencilled near the lens.
@@ -1171,17 +1186,18 @@ void main() {
       // paths they wear, scattered with fallen leaves; it runs out of the road's own earth
       // with no kerb, and tufts of grass hold on along the walls.
       float nearP = 1.0 - smoothstep(18.0, 90.0, z);
+      ink = 0.0; // (no stones to pencil)
       vec2 we = vec2(mod(dAbs, 2048.0), vLat);
       col = shoulderEarth(pal(PAL_ROAD), we, z);
       float spill = 1.2 + 1.8 * noise(vec2(dAbs / 3.5, sgn * 5.0 + 3.0)) + 0.5 * noise(vec2(dAbs / 0.7, sgn + 13.0));
-      col = mix(col, pal(PAL_ROAD) * 0.97, 0.9 * (1.0 - smoothstep(0.0, spill, al - ROAD_HALF)));
+      if (surf0 == 1) col = mix(col, pal(PAL_ROAD) * 0.97, 0.9 * (1.0 - smoothstep(0.0, spill, al - ROAD_HALF)));
       col = mix(col, col * 1.08 + 0.02, (1.0 - smoothstep(0.5, 1.8, abs(al - ROAD_HALF - 2.2 - 0.8 * noise(vec2(dAbs / 9.0, sgn))))) * 0.5);
       col *= 0.94 + 0.1 * noise(we / 2.4 + 17.0);
       vec2 lq = we / vec2(0.22, 0.15);
       float leaf = fhash(floor(lq) + 29.0);
       float leafIn = 1.0 - smoothstep(0.25, 0.34, length((fract(lq) - 0.5) * vec2(1.0, 1.7)));
       vec3 leafC = leaf > 0.996 ? vec3(0.78, 0.5, 0.2) : vec3(0.44, 0.5, 0.24);
-      col = mix(col, leafC, step(0.99, leaf) * leafIn * nearP * 0.7);
+      if (!desertP) col = mix(col, leafC, step(0.99, leaf) * leafIn * (1.0 - smoothstep(10.0, 35.0, z)) * 0.7);
       float tuft = smoothstep(0.55, 0.75, noise(we / vec2(1.2, 0.5) + 61.0)) * (1.0 - smoothstep(0.3, 1.5, pavedOut - al));
       col = mix(col, pal(PAL_VERGE) * 0.85, tuft);
     } else if (paved) {
@@ -1228,7 +1244,7 @@ void main() {
       float v = mix(0.62, mp.x, nearC);
       col *= mix(vec3(0.72, 0.78, 0.8), vec3(1.1, 1.08, 0.96), smoothstep(0.2, 0.95, v));
     } else if (al < ROAD_HALF && !dustOver) {
-      col = animeRoad(col, int(p3.x + 0.5), cobbled(vD) || townSetts, w, dAbs, al, sgn, z, edgeIn, reach, inTown);
+      col = animeRoad(col, townDust ? 1 : int(p3.x + 0.5), cobbled(vD) || townSetts, w, dAbs, al, sgn, z, edgeIn, reach, inTown);
     }
     // Pencil marks become a few strokes of deeper colour; the ruled road edge goes.
     ink *= 0.4;
