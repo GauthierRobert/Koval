@@ -1007,6 +1007,8 @@ void main() {
       if (ra.y <= 0.0 || abs(vD - ra.x) > 3.2 * ra.z + ra.y + 4.5) continue;
       float gap = abs(vD - riverCentre(ra, rb, vLat)) - ra.y;
       if (gap > 4.5) continue;
+      // (the field's meadow paint stops at the bank: only the bank's own grass below)
+      grass = false;
       if (al < 3.4) {
         // The bridge's deck between the kerb and the parapet.
         col = pal(PAL_PAVEMENT) * 0.95;
@@ -1043,12 +1045,29 @@ void main() {
         // The far bank's reflection trembles on the moving water.
         float tremble = sin(vLat * 0.9 + uTime * 2.1) * 0.18 + sin(vLat * 2.3 - uTime * 3.4) * 0.08;
         float mirror = smoothstep(ra.y - 3.2, ra.y - 0.4, across + tremble);
-        col = mix(col, pal(PAL_VERGE) * 0.62, 0.55 * mirror);
+        if (uAnime > 0.5) {
+          // (anime: the far bank's meadow upside down, blades of green hanging from it to
+          // ragged tips, cut into slivers by the ripples)
+          float blade = noise(vec2(vLat / 0.35, 5.0));
+          float reach = 1.2 + 3.4 * blade * blade + 1.6 * noise(vec2(vLat / 3.0, 9.0));
+          float under = ra.y - (across + 0.6 * tremble);
+          mirror = 1.0 - smoothstep(reach - 0.2, reach + 0.2, under);
+          vec3 rc = pal(PAL_VERGE) * vec3(0.82, 0.92, 0.95) * mix(0.5, 0.82, noise(vec2(vLat / 0.9, 3.0)));
+          float rip = step(0.3, noise(vec2(vLat / 2.5 - uTime * 0.3, across * 3.2)));
+          col = mix(col, rc, mirror * mix(0.68, 0.94, rip));
+        } else {
+          col = mix(col, pal(PAL_VERGE) * 0.62, 0.55 * mirror);
+        }
         float streak = step(0.55, fhash(vec2(floor(vLat / 1.3), ra.x)));
         ink = max(ink, streak * mirror * pxEvery(vLat, 1.3, 1.0) * 0.3 * (1.0 - smoothstep(25.0, 160.0, z)));
         // Glints of the sun on the ripples, each lit for a moment.
         vec2 gcell = floor(vec2(flowLat * 1.6, across * 2.4));
         float glint = step(0.975, fhash(gcell + floor(uTime * 3.0 + fhash(gcell) * 7.0) * 0.731));
+        // (anime: a small round sparkle in its cell, not a dash across it)
+        if (uAnime > 0.5) {
+          vec2 gf = fract(vec2(flowLat * 1.6, across * 2.4)) - 0.5;
+          glint *= 1.0 - smoothstep(0.12, 0.2, length(gf * vec2(1.0, 0.7)));
+        }
         col = mix(col, vec3(1.0), 0.75 * glint * uSunny * (1.0 - smoothstep(6.0, 140.0, z)) * (1.0 - mirror));
         // The bridge's shade on the water, beside its arches.
         col *= mix(0.72, 1.0, smoothstep(3.6, 7.0, al));
@@ -1058,6 +1077,31 @@ void main() {
         // The banks: earth and stones, reeds drawn in near the lens (a cutting's: grass).
         col = mix(rb.w > 0.5 ? pal(PAL_VERGE) * 0.85 : pal(PAL_SHORE), pal(PAL_VERGE), smoothstep(1.0, 4.5, gap));
         ink = rb.z > 0.5 ? pxEvery(gap, 0.5, 1.0) * 0.3 * near : 0.0;
+        if (uAnime > 0.5) {
+          // (anime: the meadow runs down the bank, blade by blade, to a ragged strip of earth
+          // and pebbles at the water; a cutting's grass stops at a narrow gravel kerb)
+          float rag = noise(vec2(vLat / 1.6, ra.x * 0.1 + 3.0));
+          float shoreW = rb.w > 0.5 ? 0.3 + 0.25 * rag : (rb.z > 0.5 ? 0.35 : 0.6) + 0.9 * rag;
+          ink = 0.0;
+          if (gap > shoreW) {
+            col = pal(PAL_VERGE);
+            grass = true;
+          } else {
+            col = rb.w > 0.5 ? pal(PAL_ROAD) * 0.85 : pal(PAL_SHORE);
+            // Damp and darker where the water laps it.
+            if (rb.w < 0.5) col *= mix(0.7, 1.0, smoothstep(0.0, 0.45, gap));
+            // Pebbles, round and scattered, fading out up the screen.
+            vec2 pc = vec2(vLat, gap) / 0.32;
+            vec2 pcell = floor(pc);
+            vec2 pj = vec2(fhash(pcell + 3.0), fhash(pcell + 17.0)) - 0.5;
+            float pr = length(fract(pc) - 0.5 - 0.4 * pj);
+            float peb = step(0.55, fhash(pcell + 29.0)) * (1.0 - smoothstep(0.17, 0.22, pr))
+              * (1.0 - smoothstep(4.0, 14.0, z));
+            vec3 stone = mix(vec3(0.72, 0.68, 0.6), vec3(0.86, 0.82, 0.74), fhash(pcell + 41.0));
+            col = mix(col, stone * (pr < 0.1 ? 1.05 : 0.88), peb);
+            detail = 0.3;
+          }
+        }
       }
       break;
     }
