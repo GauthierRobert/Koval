@@ -1403,7 +1403,18 @@ void main() {
   if (abs(vId - 9008.0) < 0.5) {
     // A street lamp's lantern: pale glass by day, lit at dusk.
     col = uLamps > 0.5 ? vec3(1.0, 0.86, 0.52) : mix(pal(PAL_GLASS), vec3(0.95), 0.5);
+    if (uAnime > 0.5) {
+      // (painted: the glass a warm cream, the sky's blue caught at its top; held in a dark
+      // iron frame, a bar at each corner and round its top and foot)
+      if (uLamps < 0.5) col = mix(vec3(0.98, 0.92, 0.74), pal(PAL_GLASS) * 1.15, smoothstep(0.25, 0.6, v) * 0.55);
+      float frame = max(1.0 - step(0.035, u), max(1.0 - step(0.05, v), step(0.56, v)));
+      col = mix(col, vec3(0.13, 0.19, 0.17), frame);
+    }
     tone = 1.0;
+  } else if (uAnime > 0.5 && abs(vId - 9007.0) < 0.5) {
+    // The ironwork painted a deep bottle green, its lit side catching a gleam.
+    float li = dot(col, vec3(0.3, 0.59, 0.11)) / max(dot(pal(vColour), vec3(0.3, 0.59, 0.11)), 0.03);
+    col = vec3(0.14, 0.25, 0.21) * clamp(li, 0.6, 1.4) + vec3(0.05, 0.06, 0.04) * smoothstep(1.0, 1.3, li);
   }
   float haze = smoothstep(uDrawM * 0.06, uDrawM * 0.95, z);
   col = mix(col, pal(PAL_HAZE), haze * 0.88);

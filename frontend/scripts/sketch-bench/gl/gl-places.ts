@@ -397,10 +397,15 @@ float riverCentre(vec4 a, vec4 b, float lat) {
 const LAMP_ID = 9007;
 const BUNTING_ID = 9030;
 const BRIDGE_ID = 9010;
-let nextId = 0;
-function houseId(): number {
-  nextId = (nextId + 1) % 20000;
-  return 10000 + nextId * 2;
+/**
+ * A house's id, from where it stands (not the order things were built), so a house keeps
+ * its colour and look from one ride, or one rebuild, to the next.
+ */
+function houseId(d: number, side: number): number {
+  let x = Math.imul(Math.round(d * 4) | 0, 0x9e3779b1) ^ Math.imul(side > 0 ? 7 : 13, 0x85ebca6b);
+  x = Math.imul(x ^ (x >>> 15), 0x2c1b3c6d);
+  x ^= x >>> 13;
+  return 10000 + ((x >>> 0) % 20000) * 2;
 }
 
 type Roof = 'side' | 'front' | 'flat';
@@ -448,7 +453,7 @@ function house(b: SolidBuilder, h: House): void {
   const dm = (d0 + d1) / 2;
   const foot = base - 1.5;
   const top = base + H;
-  const id = houseId();
+  const id = houseId(dm, s);
   b.landPart = base;
   b.anchor = dm;
   const facade = (width: number): Paint & { width: number } => ({
@@ -645,7 +650,7 @@ function church(b: SolidBuilder, t: Town, base: number, colours: { wall: number 
   const tw = city ? 3.2 : 2.5;
   const tl = s * (near - tw * 0.8);
   const tH = base + (city ? 30 : 21);
-  const id = houseId();
+  const id = houseId(t.d, s);
   b.landPart = base;
   b.anchor = t.d;
   box(b, t.d - tw, t.d + tw, tl - s * tw, tl + s * tw, base - 1.5, tH, {
@@ -677,16 +682,60 @@ function church(b: SolidBuilder, t: Town, base: number, colours: { wall: number 
   b.anchor = null;
 }
 
-/** A street lamp: a dark post and its lantern. */
+/**
+ * A square post or lantern narrowing (or widening) from bottom to top: four sides, each
+ * with its own u/v in metres, and a lid.
+ */
+function frustum(
+  b: SolidBuilder,
+  d: number,
+  lat: number,
+  r0: number,
+  r1: number,
+  lo: number,
+  hi: number,
+  p: Paint,
+): void {
+  const at = (k: number, r: number): [number, number] => [
+    d + (k === 1 || k === 2 ? r : -r),
+    lat + (k >= 2 ? r : -r),
+  ];
+  for (let k = 0; k < 4; k++) {
+    const [da0, la0] = at(k, r0);
+    const [db0, lb0] = at((k + 1) % 4, r0);
+    const [da1, la1] = at(k, r1);
+    const [db1, lb1] = at((k + 1) % 4, r1);
+    const w = 2 * Math.max(r0, r1);
+    b.poly(
+      [
+        { d: da0, lat: la0, up: lo, u: 0, v: 0 },
+        { d: db0, lat: lb0, up: lo, u: w, v: 0 },
+        { d: db1, lat: lb1, up: hi, u: w, v: hi - lo },
+        { d: da1, lat: la1, up: hi, u: 0, v: hi - lo },
+      ],
+      p,
+    );
+  }
+  if (r1 > 0.005)
+    b.poly(
+      [0, 1, 2, 3].map((k) => at(k, r1)).map(([dd, l]) => ({ d: dd, lat: l, up: hi })),
+      p,
+    );
+}
+
+/**
+ * A street lamp, old ironwork: a stepped foot, a slender post with a collar, a lantern
+ * flaring toward its top (its glass in a dark frame), a little pyramid roof and a finial.
+ */
 function lamp(b: SolidBuilder, d: number, lat: number): void {
   b.anchor = d;
   const p = { colour: PAL.wire, id: LAMP_ID };
-  box(b, d - 0.06, d + 0.06, lat - 0.06, lat + 0.06, -0.2, 4.1, p);
-  box(b, d - 0.22, d + 0.22, lat - 0.22, lat + 0.22, 4.1, 4.65, {
-    colour: PAL.trim,
-    id: LAMP_ID + 1,
-  });
-  box(b, d - 0.28, d + 0.28, lat - 0.28, lat + 0.28, 4.65, 4.8, p);
+  frustum(b, d, lat, 0.17, 0.12, -0.2, 0.55, p);
+  frustum(b, d, lat, 0.06, 0.045, 0.55, 3.85, p);
+  frustum(b, d, lat, 0.1, 0.1, 3.85, 3.98, p);
+  frustum(b, d, lat, 0.13, 0.2, 3.98, 4.6, { colour: PAL.trim, id: LAMP_ID + 1, width: 0.4 });
+  frustum(b, d, lat, 0.27, 0.03, 4.6, 4.92, p);
+  frustum(b, d, lat, 0.025, 0.012, 4.92, 5.08, p);
   b.anchor = null;
 }
 
