@@ -167,6 +167,7 @@ uniform vec4 uRiverB[4];         // phase, depth, canal, - (half-width < 0: none
 uniform vec4 uTownA[4];          // towns: from, to (from the origin), house fronts, depth
 uniform vec4 uTownB[4];          // the square: middle, side, half-length, depth
 uniform float uAnime;            // 1: the painted anime look (preview)
+uniform sampler2D uMeadow;       // anime: painted grass blades (gl-anime-paint), R value, G warmth
 in vec3 vView;
 in float vD;
 in float vLat;
@@ -206,6 +207,87 @@ float strokes(vec2 w, vec2 px, float seed) {
   // (two noises blended are calmer than one: give the contrast back)
   vec2 k = sqrt((1.0 - t) * (1.0 - t) + t * t);
   return 0.5 + v / (k.x * k.y);
+}
+
+/** A wildflower in a grid of cells: its cover and which flower it is. */
+vec2 flowerAt(vec2 q, float seed, float density) {
+  vec2 c = floor(q);
+  float h = fhash(c + seed);
+  if (h > density) return vec2(0.0);
+  vec2 at = vec2(fhash(c + seed + 3.0), fhash(c + seed + 5.0)) * 0.5 + 0.25;
+  vec2 d = (fract(q) - at) * vec2(1.0, 1.25);
+  float r = length(d);
+  float size = 0.17 + 0.1 * fhash(c + seed + 9.0);
+  return vec2(1.0 - smoothstep(size - 0.07, size + 0.05, r), fhash(c + seed + 13.0));
+}
+
+/**
+ * Wildflowers at a steady size on the screen (about 7 by 8 px, never smaller than 9 cm), like
+ * strokes(): each axis at the octave its footprint asks for, the nearest two blended. fw is
+ * the world size of a pixel (across, away). Returns the flower's cover and its kind.
+ */
+vec2 flowersLod(vec2 g, vec2 fw, float seed, float density) {
+  vec2 lv = log2(max(fw * vec2(7.0, 8.0), vec2(0.09, 0.09)));
+  vec2 l0 = floor(lv);
+  vec2 t = smoothstep(0.2, 0.8, lv - l0);
+  vec2 c0 = exp2(l0);
+  vec2 c1 = c0 * 2.0;
+  vec2 a = flowerAt(g / c0, seed, density);
+  vec2 b = flowerAt(g / vec2(c1.x, c0.y), seed + 3.1, density);
+  vec2 c = flowerAt(g / vec2(c0.x, c1.y), seed + 7.7, density);
+  vec2 d = flowerAt(g / c1, seed + 11.3, density);
+  float m = mix(mix(a.x, b.x, t.x), mix(c.x, d.x, t.x), t.y);
+  // (the kind from whichever is most present: kinds do not blend)
+  vec2 best = a;
+  if (b.x * (t.x) > best.x * (1.0 - t.x)) best = b;
+  if (c.x * t.y > best.x * (1.0 - t.y)) best = c;
+  if (d.x * t.x * t.y > best.x * 0.25) best = d;
+  return vec2(m, best.y);
+}
+
+/**
+ * Anime water: a deep clear blue, lighter toward the far shore where it takes the sky, with
+ * the white heaps of the clouds lying in it, stretched by the distance.
+ */
+vec3 animeWater(vec3 col, vec2 w, float z) {
+  float fr = smoothstep(4.0, 320.0, z);
+  vec3 deep = mix(col * 0.55, vec3(0.1, 0.3, 0.6), 0.65);
+  vec3 farB = vec3(0.42, 0.63, 0.88);
+  vec3 c = mix(deep, farB, fr * 0.85);
+  float cl = fbm(w / vec2(70.0, 26.0) + vec2(-uTime * 0.02, 0.0) + 17.0);
+  float cloudIn = smoothstep(0.5, 0.56, cl + (noise(w / vec2(9.0, 3.0)) - 0.5) * 0.12);
+  c = mix(c, vec3(0.9, 0.93, 0.98), cloudIn * (0.55 + 0.35 * fr));
+  // Ripples: thin lighter streaks across, where the water takes the sky.
+  float rip = noise(vec2(w.x / 1.4, w.y / 9.0) + 5.0);
+  c = mix(c, vec3(0.62, 0.8, 0.96), smoothstep(0.66, 0.72, rip) * 0.5 * (1.0 - cloudIn));
+  return c;
+}
+
+/**
+ * The painted meadow (gl-anime-paint) laid on the ground at a steady size on the screen: each
+ * axis takes the scale at which a texel is about a pixel (never smaller than a few
+ * millimetres, so the grass at the lens grows), the nearest two blended, anchored to the
+ * ground so it stays put as the rider moves. The blades stand up on the screen everywhere.
+ * The wind sways them sideways in gusts.
+ */
+vec2 meadowAt(vec2 q, vec2 lvl, vec2 fw) {
+  vec2 cs = exp2(lvl) * 512.0;
+  // (each scale its own place on the tile, so a scale looks the same whichever pair it is in)
+  vec2 off = fract(lvl * vec2(0.618, 0.382));
+  float lod = max(0.0, log2(max(fw.x * 512.0 / cs.x, fw.y * 512.0 / cs.y)) + 0.4);
+  return textureLod(uMeadow, q / cs + off, lod).rg;
+}
+vec2 meadowPaint(vec2 g, vec2 fw, float sway) {
+  vec2 lv = log2(max(fw * vec2(1.7, 1.5), vec2(0.0035, 0.003)));
+  vec2 l0 = floor(lv);
+  vec2 t = smoothstep(0.25, 0.75, lv - l0);
+  // (the tile's top is away from the lens: v runs against the distance)
+  vec2 q = vec2(g.x + sway * exp2(l0.x), -g.y);
+  vec2 a = meadowAt(q, l0, fw);
+  vec2 b = meadowAt(q, l0 + vec2(1.0, 0.0), fw);
+  vec2 c = meadowAt(q, l0 + vec2(0.0, 1.0), fw);
+  vec2 d = meadowAt(q, l0 + 1.0, fw);
+  return mix(mix(a, b, t.x), mix(c, d, t.x), t.y);
 }
 
 bool cobbled(float d) {
@@ -274,6 +356,7 @@ void main() {
     // The sky in the water, more of it farther off; ripples drawn as short pencil dashes.
     float fresnel = 0.25 + 0.5 * smoothstep(5.0, 260.0, z);
     col = mix(pal(PAL_WATER), pal(PAL_SKY), fresnel);
+    if (uAnime > 0.5) col = animeWater(col, vec2(mod(dAbs, 2048.0), al), z);
     vec2 cell = floor(vec2(dAbs / 4.0, al / 1.1));
     float there = step(0.72, fhash(cell));
     float along = abs(fract(dAbs / 4.0) - 0.5) * 4.0;
@@ -420,6 +503,7 @@ void main() {
         river = true;
         float fresnel = 0.2 + 0.55 * smoothstep(5.0, 300.0, z);
         col = mix(pal(PAL_RIVER), pal(PAL_SKY), fresnel);
+        if (uAnime > 0.5) col = animeWater(col, vec2(mod(dAbs, 2048.0), vLat), z);
         // The current: pencil dashes across the flow, and a pale glint along the banks.
         // The water runs across the road (a canal slowly): the dashes go with it.
         float flowLat = vLat - uTime * (rb.z > 0.5 ? 0.35 : 1.2);
@@ -460,7 +544,9 @@ void main() {
   if (p0.x != 0.0 && sgn == p0.x) ink = max(ink, pxLine(al - p0.y, 1.5) * 0.6 * fade);
 
   if (uAnime > 0.5) {
-    vec2 w = vec2(dAbs, vLat);
+    vec2 w = vec2(mod(dAbs, 2048.0), vLat);
+    // The world size of a pixel, across the field and away from the lens.
+    vec2 fwG = max(fwidth(vec2(vLat, w.x)), vec2(1e-5));
     float farOff = smoothstep(150.0, 700.0, z);
     if (grass) {
       // A painted meadow: one green across the slopes (their strips would draw rings round a
@@ -477,23 +563,48 @@ void main() {
       float drift = fbm(w / vec2(120.0, 60.0) + 57.0);
       col *= mix(vec3(1.0), vec3(0.98, 0.95, 0.72), smoothstep(0.55, 0.6, drift) * 0.55);
       col *= mix(vec3(1.0), vec3(0.8, 0.95, 1.02), (1.0 - smoothstep(0.38, 0.43, drift)) * 0.6);
-      // Strokes of the brush, two sizes: lighter ones where the grass catches the light, deeper
-      // ones between, each with crisp-soft edges (the paint pass turns them into dabs).
-      float s1 = strokes(w, vec2(9.0, 30.0), 15.0);
-      float s2 = strokes(w, vec2(22.0, 70.0), 41.0);
-      float lightS = smoothstep(0.62, 0.68, s1) * 0.8 + smoothstep(0.64, 0.7, s2) * 0.5;
-      float darkS = (1.0 - smoothstep(0.32, 0.38, s1)) * 0.8 + (1.0 - smoothstep(0.3, 0.36, s2)) * 0.5;
-      col = mix(col, col * vec3(1.07, 1.08, 0.86) + vec3(0.03, 0.03, 0.0), clamp(lightS, 0.0, 1.0) * 0.7);
-      col = mix(col, col * vec3(0.8, 0.9, 0.95), clamp(darkS, 0.0, 1.0) * 0.6);
-      // Wind over the meadow: paler bands rolling across it with the gusts, where the grass
-      // bows and shows its light side.
+      // Wind over the meadow: gusts rolling across it, the grass bowing and showing its light
+      // side; the painted blades sway with them.
       float wave = noise(vec2(dAbs / 46.0, (vLat - uTime * 6.5) / 10.0) + 7.0);
       float bow = smoothstep(0.58, 0.8, wave) * (1.0 - 0.6 * farOff);
-      col = mix(col, col * vec3(1.1, 1.12, 0.9) + vec3(0.05, 0.05, 0.02), bow * 0.5);
+      vec2 g = vec2(vLat, w.x);
+      float sway = (sin(uTime * 2.3 + g.x * 0.9 + g.y * 0.35) * 1.5 + 5.0 * bow) * 1.0;
+      // The grass, painted blade by blade: deep green gaps (never grey), the leaf's green,
+      // sunlit blades and warm tips.
+      float near2 = 1.0 - smoothstep(120.0, 420.0, z);
+      vec2 mp = meadowPaint(g, fwG, sway);
+      float v = mix(0.62, mp.x, near2);
+      vec3 gap = col * vec3(0.46, 0.66, 0.6);
+      vec3 light = col * vec3(1.12, 1.1, 0.84) + vec3(0.04, 0.04, 0.0);
+      vec3 gc = mix(gap, col, smoothstep(0.22, 0.58, v));
+      gc = mix(gc, light, smoothstep(0.66, 0.98, v));
+      gc = mix(gc, gc * vec3(1.08, 1.05, 0.68) + vec3(0.06, 0.05, 0.0), mp.y * smoothstep(0.55, 0.95, v) * 0.7 * near2);
+      col = gc;
+      col = mix(col, col * vec3(1.08, 1.1, 0.9) + vec3(0.04, 0.04, 0.01), bow * 0.4);
+      // Wildflowers flecked all over in drifts: pink, white, yellow, violet, a few red, and
+      // the region's own blooms; small bright dots, larger near the lens.
+      float drift2 = fbm(g / vec2(34.0, 22.0) + 91.0);
+      float dens = 0.03 + 0.62 * smoothstep(0.4, 0.66, drift2);
+      float farF = 1.0 - smoothstep(70.0, 260.0, z);
+      if (farF > 0.0) {
+        vec2 fl = flowersLod(g, fwG, 5.0, dens);
+        int blooms = int(p3.z + 0.5);
+        int k = int(fl.y * 7.0);
+        vec3 fc = k == 0 ? vec3(0.96, 0.56, 0.72)
+          : k == 1 ? vec3(0.98, 0.97, 0.93)
+          : k == 2 ? vec3(0.99, 0.86, 0.3)
+          : k == 3 ? vec3(0.66, 0.52, 0.92)
+          : k == 4 ? vec3(0.9, 0.3, 0.28)
+          : blooms > 0 ? pal(PAL_BLOOMS + int(fract(fl.y * 13.7) * float(blooms)) % blooms)
+          : vec3(0.98, 0.97, 0.93);
+        col = mix(col, fc, fl.x * farF);
+      }
       ink *= 0.6;
     } else if (al >= ROAD_HALF && !water && !river) {
-      float s1 = strokes(w, vec2(9.0, 30.0), 23.0);
-      col *= 1.0 + 0.09 * smoothstep(0.62, 0.68, s1) - 0.08 * (1.0 - smoothstep(0.32, 0.38, s1));
+      // Crops and earth painted with the same brush, more quietly.
+      vec2 mp = meadowPaint(vec2(vLat, w.x), fwG, 0.0);
+      float v = mix(0.62, mp.x, 1.0 - smoothstep(120.0, 420.0, z));
+      col *= mix(vec3(0.72, 0.78, 0.8), vec3(1.1, 1.08, 0.96), smoothstep(0.2, 0.95, v));
     } else if (al < ROAD_HALF) {
       // The road's own wash: dulled a little, worn paler in the lanes, patched here and there.
       float l = dot(col, vec3(0.3, 0.59, 0.11));
@@ -536,7 +647,8 @@ void main() {
 
   // Distance fades every colour into the look's haze, and the pencil with it.
   float haze = smoothstep(uDrawM * 0.06, uDrawM * 0.95, z);
-  col = mix(col, pal(PAL_HAZE), haze * 0.88);
+  // (the painted land stays green far off: the air is laid over it in the style pass)
+  col = mix(col, pal(PAL_HAZE), haze * (uAnime > 0.5 ? 0.3 : 0.88));
   tone = mix(tone, 1.0, haze);
   ink *= 1.0 - haze;
 
@@ -916,6 +1028,7 @@ uniform vec3 uTint;
 uniform float uTintAmount;
 uniform float uAnime;   // 1: the painted anime look
 uniform float uSunSide; // where the sun is across the screen, -1 (left) .. 1 (right)
+uniform sampler2D uLeaves; // anime: painted leaf clumps (gl-anime-paint), R value, A cover
 in vec2 vUV;
 in vec2 vLocal;
 in vec2 vSize;
@@ -946,56 +1059,48 @@ vec3 character(vec3 c) {
   return mix(vec3(g), col, 1.12);
 }
 float chash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+bool leafy(vec3 c) { return uAnime > 0.5 && vId != 7.0 && vId != 8.0 && c.g > c.r * 1.04 && c.g > c.b; }
+/** Where the painted leaf clumps (gl-anime-paint) lie on this crown: about a metre each. */
+vec4 leaves() {
+  float tile = clamp(vSize.y * 0.55, 2.2, 6.5);
+  return texture(uLeaves, vLocal * vSize / tile + vec2(vId * 0.137, vId * 0.071));
+}
+/** The crown's edge bitten by its outer clumps: leafy, never a smooth blob. */
+bool bitten(vec3 c) {
+  if (!leafy(c)) return false;
+  float soft = texture(uTex, vec3(vUV, vPage), 2.5).a;
+  return soft < 0.9 && leaves().a < 0.5;
+}
 vec3 canopy(vec3 c) {
-  if (uAnime < 0.5 || vId == 7.0 || vId == 8.0) return c;
-  if (!(c.g > c.r * 1.04 && c.g > c.b)) return c;
+  // (the sketch's branch strokes drawn over a crown: painted over with the leaves around)
+  if (uAnime > 0.5 && !leafy(c) && vLocal.y > 0.42 && vId != 7.0 && vId != 8.0) {
+    // (the leaves a little way round it, on either side)
+    vec2 du = vec2(fwidth(vUV.x), 0.0) * 6.0;
+    vec4 l = texture(uTex, vec3(vUV - du, vPage));
+    vec4 r = texture(uTex, vec3(vUV + du, vPage));
+    if (l.a > 0.5 && leafy(l.rgb)) c = l.rgb;
+    else if (r.a > 0.5 && leafy(r.rgb)) c = r.rgb;
+  }
+  if (!leafy(c)) return c;
+  float lc = dot(c, vec3(0.3, 0.59, 0.11));
+  c = mix(vec3(lc), c, 1.35);
   vec3 L = normalize(vec3(0.55 * uSunSide, 0.85, 0.55));
-  // The crown as one mass (its "aggregate normal": a ball round the drawing).
+  // The crown as one mass (its "aggregate normal": a ball round the drawing)...
   vec2 q0 = (vLocal - vec2(0.5, 0.64)) / vec2(0.5, 0.42);
   vec3 n0 = normalize(vec3(q0, sqrt(max(0.0, 1.0 - min(dot(q0, q0), 1.0))) + 0.35));
-  float litPx = dot(n0, L);
-  // Leaf masses painted as dabs, overlapping like scales (the lower one in front). Each dab
-  // is ONE flat value, taken from where it sits on the crown, so the border between light and
-  // shade runs round the dabs' edges, scalloped, the way foliage is painted in gouache.
-  float R = clamp(vSize.y * 0.1, 0.35, 1.1);
-  vec2 cc = vLocal * vSize / R;
-  vec2 cell = floor(cc);
-  vec2 best = vec2(0.0);
-  vec2 bestAt = cc;
-  float bestY = 1e9;
-  for (int j = -1; j <= 1; j++)
-    for (int i = -1; i <= 1; i++) {
-      vec2 k = cell + vec2(float(i), float(j));
-      vec2 at = k + 0.5 + (vec2(chash(k + vId), chash(k + vId + 5.3)) - 0.5) * 0.75;
-      vec2 dv = cc - at;
-      float r = 0.72 + 0.22 * chash(k + vId + 9.1);
-      // A dab's rim is never a circle: a few lobes, as the brush left it.
-      float ang = atan(dv.y, dv.x);
-      r *= 1.0 + 0.09 * sin(ang * 3.0 + chash(k + 2.7) * 6.28) + 0.05 * sin(ang * 5.0 + chash(k) * 6.28);
-      float dd = length(dv * vec2(0.95, 1.15));
-      if (dd < r && at.y < bestY) { bestY = at.y; best = dv / r; bestAt = at; }
-    }
-  float detail = 1.0 - smoothstep(0.12, 0.3, length(fwidth(cc)));
-  float lit = litPx;
-  if (bestY < 1e8) {
-    vec2 qa = (bestAt * R / vSize - vec2(0.5, 0.64)) / vec2(0.5, 0.42);
-    vec3 na = normalize(vec3(qa, sqrt(max(0.0, 1.0 - min(dot(qa, qa), 1.0))) + 0.35));
-    float litDab = dot(na, L) + (chash(bestAt + vId + 1.7) - 0.5) * 0.18;
-    // The dab's own top catches a little more light: a lighter stroke along its upper edge.
-    float cap = step(0.55, dot(best, normalize(vec2(0.55 * uSunSide, 1.0)))) * step(0.62, length(best));
-    litDab += 0.22 * cap;
-    lit = mix(litPx, litDab, detail);
-  }
-  // Three values (deep blue-green shade, the leaf's own green, sunlit yellow-green), then a
-  // few bright touches.
-  vec3 deep = c * vec3(0.5, 0.64, 0.74);
-  vec3 midC = c * vec3(0.9, 0.96, 0.92);
-  vec3 sun = c * vec3(1.12, 1.1, 0.82) + vec3(0.06, 0.06, 0.0);
-  vec3 touch = sun * 1.08 + vec3(0.06, 0.05, 0.0);
-  float e = 0.02 + 0.08 * (1.0 - detail);
-  vec3 col = mix(deep, midC, smoothstep(0.2 - e, 0.2 + e, lit));
-  col = mix(col, sun, smoothstep(0.55 - e, 0.55 + e, lit));
-  col = mix(col, touch, smoothstep(0.86 - e, 0.86 + e, lit) * detail);
+  float mass = dot(n0, L);
+  // ...painted in clumps of leaves, each lit on its top, the lit ones over the deep ones.
+  vec4 lv = leaves();
+  float lit = mass * 0.75 + (lv.r - 0.38) * 1.25;
+  // Four values, cel-crisp: a deep green (warm, not grey) in the hollows, the leaf's own
+  // green, sunlit yellow-green, a few bright touches on the tops.
+  vec3 deep = c * vec3(0.4, 0.56, 0.5);
+  vec3 midC = c * vec3(0.86, 0.95, 0.88);
+  vec3 sun = c * vec3(1.14, 1.12, 0.8) + vec3(0.06, 0.06, 0.0);
+  vec3 touch = sun * 1.1 + vec3(0.08, 0.07, 0.02);
+  vec3 col = mix(deep, midC, smoothstep(0.08, 0.14, lit));
+  col = mix(col, sun, smoothstep(0.5, 0.56, lit));
+  col = mix(col, touch, smoothstep(0.86, 0.9, lit));
   return col;
 }
 vec3 lit(vec3 c) {
@@ -1019,7 +1124,7 @@ layout(location = 1) out vec4 oAux;
 layout(location = 2) out vec4 oInk;
 void main() {
   vec4 t = art();
-  if (t.a < 0.5 || vFade < 0.999 || vZ > uDrawM) discard;
+  if (t.a < 0.5 || vFade < 0.999 || vZ > uDrawM || bitten(t.rgb)) discard;
   vec3 col = mix(lit(canopy(character(t.rgb))), uHaze, hazeAt(vZ));
   oAlbedo = vec4(col, 1.0);
   oAux = aux(vId, vZ);
@@ -1039,7 +1144,7 @@ layout(location = 0) out vec4 oAlbedo;
 void main() {
   vec4 t = art();
   bool fading = vFade < 0.999;
-  if ((!fading && t.a >= 0.5) || t.a < 0.03 || vFade <= 0.01 || vZ > uDrawM) discard;
+  if ((!fading && t.a >= 0.5) || t.a < 0.03 || vFade <= 0.01 || vZ > uDrawM || bitten(t.rgb)) discard;
   vec3 col = mix(lit(canopy(character(t.rgb))), uHaze, hazeAt(vZ));
   // A dissolving drawing goes quickly: a long faint wash would read as a ghost.
   oAlbedo = vec4(col, t.a * (fading ? vFade * vFade * vFade : 1.0));
@@ -1060,6 +1165,41 @@ void main() {
   float k = texture(uTex, vUV).a * (1.0 - smoothstep(uInkFade.x, uInkFade.y, vZ)) * 0.8 * vFade;
   if (k < 0.02) discard;
   oInk = vec4(k, 0.0, 0.0, 1.0);
+}
+`;
+
+/**
+ * Anime look: the verge's tufts painted in colour (gl-anime-paint paintTufts), into the
+ * albedo over the ground, keeping the ground's tone (so they fall in its shade).
+ */
+export const TUFT_PAINT_FS = /* glsl */ `#version 300 es
+precision highp float;
+uniform sampler2D uTex;
+uniform vec3 uGrass; // the verge's green, in the light of the hour
+in vec2 vUV;
+in float vZ;
+in float vFade;
+layout(location = 0) out vec4 oAlbedo;
+void main() {
+  vec4 t = texture(uTex, vUV);
+  float a = t.a * vFade * (1.0 - smoothstep(30.0, 60.0, vZ));
+  if (a < 0.02) discard;
+  float lg = dot(uGrass, vec3(0.3, 0.59, 0.11));
+  vec3 grass = mix(vec3(lg), uGrass, 1.35);
+  vec3 deep = grass * vec3(0.36, 0.56, 0.44);
+  vec3 light = grass * vec3(1.12, 1.12, 0.78) + vec3(0.05, 0.05, 0.0);
+  vec3 col = mix(deep, grass, smoothstep(0.1, 0.5, t.r));
+  col = mix(col, light, smoothstep(0.55, 0.95, t.r));
+  col = mix(col, col * vec3(1.1, 1.06, 0.7) + vec3(0.06, 0.05, 0.0), t.g * 0.6);
+  if (t.b > 0.05) {
+    int k = int(t.b * 255.0 / 40.0 + 0.5);
+    col = k == 1 ? vec3(0.96, 0.56, 0.72)
+      : k == 2 ? vec3(0.98, 0.97, 0.93)
+      : k == 3 ? vec3(0.99, 0.86, 0.3)
+      : k == 4 ? vec3(0.66, 0.52, 0.92)
+      : vec3(0.9, 0.3, 0.28);
+  }
+  oAlbedo = vec4(col, a);
 }
 `;
 
@@ -1183,10 +1323,13 @@ float tower(vec2 p, float hy, float scale, float seed, float base0, out float sh
     // the shaded underside of the one below, the way painted summer cumulus are built.
     float rough = fbm(q / (W * 0.3) + h * 17.0) - 0.5;
     bool inside = false;
+    float edge = -1.0;
     // The billows give the outline only. The light is painted on the heap as one mass (its
     // height in the heap, its side toward the sun), not ball by ball: a ball shaded on its
     // own shows a dark crescent under every lit top, which no painter would leave.
     float cap = 0.0;
+    vec2 lobe = vec2(0.0);
+    float occ = 0.0;
     // The rim bubbling in small rounds (cauliflower), a painter's scalloped edge.
     float bub = abs(noise(q / (W * 0.09) + h * 23.0) - 0.5);
     for (int i = 0; i < 14; i++) {
@@ -1202,25 +1345,42 @@ float tower(vec2 p, float hy, float scale, float seed, float base0, out float sh
         r * 0.3 + lv * H * 0.24);
       vec2 d = (q - c) / r;
       float len = length(d);
-      if (len < 1.0 + 0.16 * rough - 0.12 * bub) {
+      float margin = 1.0 + 0.16 * rough - 0.12 * bub - len;
+      edge = max(edge, margin);
+      // Just above a lobe in front: the heap behind it in its shade, a soft grey band that
+      // sets the lobe's white top off (the way each puff of a painted cumulus is drawn).
+      if (!inside && margin <= -0.06 && d.y > -0.3)
+        occ = max(occ, smoothstep(-0.42, -0.06, margin));
+      if (margin > -0.06 && !inside) {
+        // The lowest lobe in front (each lit top against the greyer heap behind it, as
+        // cumulus are painted), so no lobe hangs its shaded belly over a lit one.
         inside = true;
         // Each billow one flat value, from where its top stands in the heap and its side
         // toward the sun: the higher ones in front are whiter, so the white lobes overlap
         // the shaded ones below in scallops (never a dark crescent inside a white one).
         float topY = c.y + r * 0.55;
         cap = topY / (H + W * 0.8) * 1.1 + 0.1 * clamp(-c.x / (W * 2.6), -1.0, 1.0)
-          + 0.12 * (fract(h * (3.7 + fi * 1.9)) - 0.5);
+          + 0.2 * (fract(h * (3.7 + fi * 1.9)) - 0.5);
         // ...and a lit edge round its upper rim.
         float face = dot(d / max(len, 1e-3), normalize(vec2(-0.35, 1.0)));
         cap += 0.12 * smoothstep(0.78, 0.86, len) * smoothstep(0.3, 0.6, face);
+        lobe = d;
       }
     }
     float up = q.y / (H + W * 0.8);
-    float v = mix(up * 1.15, cap, 0.45) + 0.08 * rough;
+    // Each lobe a ball in the sun: lit on its upper side toward the sun, a soft blue-grey
+    // turning under it; with the heap's own light (whiter higher up).
+    vec2 ld = lobe / max(1.0, length(lobe));
+    vec3 n = vec3(ld, sqrt(max(0.0, 1.0 - dot(ld, ld))));
+    float side = uSun.z >= 0.0 ? clamp((uSun.x - 0.5) * 2.0, -1.0, 1.0) : -0.4;
+    float ball = dot(n, normalize(vec3(0.5 * side, 0.8, 0.45)));
+    float v = mix(up * 1.15, cap, 0.45) * 0.5 + ball * 0.55 + 0.06 * rough - 0.42 * occ;
     shade = clamp(1.0 - v, 0.0, 1.0);
     if (inside) {
       rise = q.y / W;
-      return 1.0;
+      // A soft edge, dragged sideways by the brush in wisps (painted, never cut out).
+      float drag = noise(vec2(q.x / (W * 0.7), q.y / (W * 0.07)) + h * 31.0) - 0.5;
+      return smoothstep(-0.06, 0.02, edge + drag * 0.08);
     }
   }
   return 0.0;
@@ -1430,28 +1590,35 @@ void main() {
     col = mix(col, uCloud, 0.35 * smoothstep(0.62, 0.8, wisp) * (1.0 - smoothstep(0.2, 0.5, t)));
   }
 
-  if (uAnime > 0.5 && id == 0.0 && uClouds > -1.0) {
+  // (the sun goes behind the clouds)
+  if (uAnime > 0.5 && (id == 0.0 || id == 5.0) && uClouds > -1.0) {
     float shade, rise;
     // The great towers, and a row of small fair-weather heaps low over the horizon, paler
     // in the air between.
     float far = 0.0;
-    bool cloud = tower(vec2(a * uFocalPx + uTime * 2.0, px.y), hy, 1.0, 0.0, 0.84, shade, rise) > 0.5;
-    if (!cloud) {
-      cloud = tower(vec2(a * uFocalPx + uTime * 0.8, px.y), hy, 0.3, 13.0, 0.955, shade, rise) > 0.5;
+    float cloud = tower(vec2(a * uFocalPx + uTime * 2.0, px.y), hy, 1.0, 0.0, 0.84, shade, rise);
+    if (cloud <= 0.0) {
+      cloud = tower(vec2(a * uFocalPx + uTime * 0.8, px.y), hy, 0.3, 13.0, 0.955, shade, rise);
       far = 1.0;
     }
-    if (cloud) {
+    if (cloud > 0.0) {
       vec3 skyHere = col;
       vec3 top = vec3(1.0, 0.99, 0.96);
-      vec3 mid = vec3(0.86, 0.86, 0.95);
-      vec3 base = vec3(0.62, 0.68, 0.84);
-      // Three values laid flat, their borders wandering with the heap (painted, not turned).
-      col = mix(top, mid, smoothstep(0.36, 0.4, shade));
-      col = mix(col, base, smoothstep(0.66, 0.7, shade));
-      // Crisp sunlit tops, a base that melts into the sky (painted wet into wet).
-      col = mix(col, mix(skyHere, base, 0.4), (1.0 - smoothstep(0.0, 0.45, rise)) * 0.6);
+      vec3 mid = vec3(0.8, 0.84, 0.94);
+      vec3 base = vec3(0.54, 0.62, 0.8);
+      // The brush in the paint: values dragged in soft strokes, not flat cut shapes.
+      float unitC = uRes.y / 540.0;
+      vec2 onCloud = vec2(a * uFocalPx + uTime * (far > 0.5 ? 0.8 : 2.0), px.y);
+      float br = fbm(onCloud / (unitC * vec2(26.0, 9.0)) + 3.0) - 0.5;
+      shade = clamp(shade + br * 0.16, 0.0, 1.0);
+      // Three values, their borders wandering and soft (wet into wet).
+      col = mix(top, mid, smoothstep(0.4, 0.46, shade));
+      col = mix(col, base, smoothstep(0.62, 0.7, shade));
+      // Sunlit tops, a base that melts into the sky as mist.
+      col = mix(col, mix(skyHere, base, 0.35), (1.0 - smoothstep(0.0, 0.6, rise)) * 0.7);
       col = mix(col, skyHere, far * 0.3);
-      id = 4.0;
+      col = mix(skyHere, col, cloud);
+      if (cloud > 0.4) id = 4.0;
     }
   }
   // Cumulus: heaps of round puffs on a flat greyer base, in rows smaller toward the horizon.
@@ -1740,7 +1907,7 @@ void main() {
   bool ground = id0 == 6.0 || id0 == 9020.0;
   bool rider = id0 == 7.0 || id0 == 8.0;
   bool range = (id0 >= 1.0 && id0 <= 3.0) || id0 == 9.0;
-  vec3 coolShade = vec3(0.7, 0.77, 0.98);
+  vec3 coolShade = vec3(0.56, 0.7, 0.86);
 
   // Shade: a soft swell on the land (slopes, cloud shadows), a crisp painted band on things.
   float tone = base.a;
@@ -1748,7 +1915,15 @@ void main() {
     float shade = ground ? 1.0 - smoothstep(0.72, 0.8, tone) : 1.0 - smoothstep(0.78, 0.84, tone);
     // (a thing in shade keeps its colour, cooled, with the warm light the ground throws back)
     vec3 objShade = vec3(0.8, 0.82, 0.94) + vec3(0.04, 0.02, 0.0);
-    col = mix(col, col * (ground ? coolShade : objShade), shade * (ground ? 0.55 : 0.8));
+    col = mix(col, col * (ground ? coolShade : objShade), shade * (ground ? 0.65 : 0.8));
+  }
+  // The painted greens: not lime but deep, a little blue (emerald in the light, teal in the
+  // shade), as in the films' backgrounds; the yellow kept for the sunlit strokes.
+  if (!sky && !rider) {
+    float gr = clamp((col.g - max(col.r, col.b)) * 4.0, 0.0, 1.0);
+    float lg = lum(col);
+    vec3 deepG = vec3(col.r * 0.74, col.g * 0.9, col.b + col.g * 0.1);
+    col = mix(col, deepG, gr * mix(0.9, 0.6, smoothstep(0.55, 0.8, lg)));
   }
   // Cast shadows: blue-violet, edged softly.
   vec4 inkT = texture(uInkTex, uv);
@@ -1784,7 +1959,13 @@ void main() {
     float wander = (texture(uPaper, css / 700.0 + 0.3).b - 0.5) * 0.5;
     float st = air * 4.0 + wander;
     air = clamp((floor(st) + smoothstep(0.75, 0.95, fract(st))) / 4.0, 0.0, 1.0);
-    col = mix(col, vec3(0.7, 0.81, 0.93), air * 0.32);
+    // (a blue air, as distant woods and hills are painted: not a white fog)
+    col = mix(col, vec3(0.5, 0.68, 0.84), air * 0.36);
+  }
+  // The ranges deeper and bluer, a painted backdrop rather than a pale haze.
+  if (range) {
+    float lr = lum(col);
+    col = mix(vec3(lr), col, 1.3) * vec3(0.9, 0.95, 1.02);
   }
 
   // Gouache: the board's grain, a faint unevenness of the paint.
@@ -1888,7 +2069,8 @@ void main() {
   vec2 css = gl_FragCoord.xy / uDpr;
   vec4 c0 = texture(uColor, vUv);
   vec4 paper = texture(uPaper, css / 512.0);
-  if (c0.a > 0.4) {
+  // (riders, and the land: its grass and flowers are painted already, sharp)
+  if (c0.a > 0.4 || (c0.a > 0.03 && c0.a < 0.31)) {
     oColor = vec4(c0.rgb * (0.985 + 0.03 * paper.g), 1.0);
     return;
   }
@@ -1898,7 +2080,10 @@ void main() {
   // tensor's doubled angle, averaged over a few texels), in the board's slow wandering
   // directions where the paint is flat; the stronger the edge, the longer the stroke.
   vec4 slow = texture(uPaper, css / 900.0 + 0.37);
-  float angN = land >= 0.0 ? (slow.b - 0.5) * 0.5 : (slow.b - 0.5) * 2.6;
+  // (on the land the brush lies flat far off, as fields are laid in, and stands up near the
+  // lens with the blades of grass)
+  float angN = land >= 0.0 ? (slow.b - 0.5) * 0.5 + 1.5708 * smoothstep(0.35, 0.85, land)
+    : (slow.b - 0.5) * 2.6;
   vec2 tt = 1.6 / uTensorRes;
   vec2 V = vec2(0.0);
   V += texture(uTensor, vUv).rg * 2.0 - 1.0;
@@ -1915,8 +2100,9 @@ void main() {
   vec2 wob = (vec2(slow.a, texture(uPaper, css / 420.0 + 0.19).a) - 0.5) * uRadius * 0.45;
   vec2 centre = vUv + wob * tx;
   // On the land: across, broad near the lens and fine toward the horizon.
-  float brushR = land >= 0.0 ? uRadius * (0.65 + 1.15 * land) : uRadius;
-  float along = land >= 0.0 ? 1.7 : 1.25 + 0.7 * A;
+  // (a light touch: the meadow's blades and flowers are painted in already, sharp)
+  float brushR = land >= 0.0 ? uRadius * (0.3 + 0.25 * land) : uRadius;
+  float along = land >= 0.0 ? 1.4 : 1.25 + 0.7 * A;
   float across = land >= 0.0 ? 0.6 : 0.8 / (1.0 + 0.7 * A);
   vec2 axisA = dir * brushR * along * tx;
   vec2 axisB = nrm * brushR * across * tx;

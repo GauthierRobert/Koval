@@ -357,6 +357,8 @@ export interface TuftCells {
   grass: ArtCell[];
   tall: ArtCell[];
   stones: ArtCell[];
+  /** How big they are planted (the anime look paints lush clumps). */
+  scale?: number;
 }
 
 /** Tufts are only planted this far from the road: farther, a pencil tick is under a pixel. */
@@ -397,7 +399,8 @@ export function plantTufts(
       const cell = list[Math.floor(hash2(step, side + 903) * list.length)];
       const size =
         (kind === 'tall' ? 0.7 : kind === 'stones' ? 0.18 : 0.38) *
-        (0.7 + 0.6 * hash2(step, side + 904));
+        (0.7 + 0.6 * hash2(step, side + 904)) *
+        (kind === 'stones' ? 1 : (tufts.scale ?? 1));
       const mpu = (cell.heightM * size) / 100;
       const dd = d + hash2(step, side + 905) * 0.8;
       ds.push(dd - course.origin);

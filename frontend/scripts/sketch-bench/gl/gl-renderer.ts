@@ -26,6 +26,7 @@ import {
   lateralAt,
   elevationAt,
 } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-course';
+import { bakeLeaves, bakeMeadow, paintTufts } from './gl-anime-paint';
 import { farGround } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-fields';
 import { INK } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-ink';
 import {
@@ -66,6 +67,7 @@ import {
   SOLID_VS,
   STYLE_FS,
   TUFT_FS,
+  TUFT_PAINT_FS,
   ANIME_STYLE_FS,
   PAINT_FS,
   TENSOR_FS,
@@ -376,6 +378,10 @@ export class GlSketchRenderer {
   private readonly solid: Program;
   private readonly shadow: Program;
   private readonly tuft: Program;
+  private readonly tuftPaint: Program;
+  private tuftPaintTex: WebGLTexture | null = null;
+  /** The anime look's Kuwahara gouache filter over the picture (off: the textures are painted). */
+  gouache = false;
 
   private readonly quad: WebGLBuffer;
   private readonly quadRows: WebGLBuffer;
@@ -402,6 +408,9 @@ export class GlSketchRenderer {
   private inkTarget: WebGLTexture | null = null;
   private depth: WebGLRenderbuffer | null = null;
   private paper: WebGLTexture;
+  /** The anime look's painted textures (gl-anime-paint): grass blades, leaf clumps. */
+  private meadowTex: WebGLTexture;
+  private leavesTex: WebGLTexture;
   private palette: WebGLTexture;
   private params: WebGLTexture;
   private sceneryTex: WebGLTexture | null = null;
@@ -465,6 +474,7 @@ export class GlSketchRenderer {
     this.solid = new Program(gl, compile(gl, SOLID_VS, SOLID_FS));
     this.shadow = new Program(gl, compile(gl, SOLID_VS, SHADOW_FS));
     this.tuft = new Program(gl, compile(gl, CARD_VS, TUFT_FS));
+    this.tuftPaint = new Program(gl, compile(gl, CARD_VS, TUFT_PAINT_FS));
 
     this.quad = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
@@ -512,6 +522,23 @@ export class GlSketchRenderer {
     );
     this.palette = gl.createTexture()!;
     this.params = gl.createTexture()!;
+    const painted = (px: Uint8Array) => {
+      const t = this.texture(
+        gl.RGBA8,
+        512,
+        512,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        px,
+        gl.REPEAT,
+        gl.LINEAR,
+      );
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      return t;
+    };
+    this.meadowTex = painted(bakeMeadow(512));
+    this.leavesTex = painted(bakeLeaves(512));
   }
 
   /** Draws the drawings' sheets and puts them on the GPU: before the ride, not timed. */
@@ -585,9 +612,15 @@ export class GlSketchRenderer {
     this.sceneryTex = uploadPages(this.scenerySheet!);
     this.riderTex = uploadPages(this.riderSheet!);
     const tufts = bakeTufts();
-    this.tuftCells = { grass: tufts.grass, tall: tufts.tall, stones: tufts.stones };
+    this.tuftCells = {
+      grass: tufts.grass,
+      tall: tufts.tall,
+      stones: tufts.stones,
+      scale: this.detail.style === 'anime' ? 2.6 : 1,
+    };
     this.birdCells = tufts.birds;
     this.tuftTex = upload(tufts.canvas);
+    this.tuftPaintTex = upload(paintTufts());
   }
 
   /**
@@ -769,6 +802,7 @@ export class GlSketchRenderer {
       .f('uLight', ...this.shadeDir)
       .i('uPalette', 0)
       .i('uParams', 1)
+      .i('uMeadow', 2)
       .v4('uCobbles', cobbles)
       .v4('uTownA', townA)
       .v4('uTownB', townB)
@@ -778,6 +812,9 @@ export class GlSketchRenderer {
     gl.bindTexture(gl.TEXTURE_2D, this.palette);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.params);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, this.meadowTex);
+    gl.activeTexture(gl.TEXTURE0);
     gl.bindVertexArray(stage.groundVao);
     const [first, count] = groundRange(mesh, camL - 2, camL + drawM);
     if (count > 0) gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4);
@@ -847,9 +884,12 @@ export class GlSketchRenderer {
         .f('uWind', ...wind)
         .f('uAnime', this.detail.style === 'anime' ? 1 : 0)
         .f('uSunSide', this.sunAt[2] >= 0 ? (this.sunAt[0] - 0.5) * 2 : -0.4)
-        .i('uTex', 0);
+        .i('uTex', 0)
+        .i('uLeaves', 3);
     const cardPass = (p: Program) => {
       cardUniforms(p);
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D, this.leavesTex);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.sceneryTex);
       if (c1 > c0) {
@@ -867,6 +907,8 @@ export class GlSketchRenderer {
     const tufts = stage.data.tufts;
     const u0 = firstPast(tufts.ds, camL + 1.5);
     const u1 = firstPast(tufts.ds, camL + 80);
+    // (the anime look paints them in colour, below, instead of the pencil)
+    const animeTufts = this.detail.style === 'anime';
     // Birds on the fields, and flying up as the rider comes: pencil too.
     const birds = this.placeBirds(f, stage);
     gl.depthMask(false);
@@ -878,7 +920,7 @@ export class GlSketchRenderer {
       cardUniforms(this.tuft);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.tuftTex);
-      if (u1 > u0) {
+      if (u1 > u0 && !animeTufts) {
         this.tuft.f('uInkFade', 22, 75);
         gl.bindVertexArray(stage.tuftVao);
         this.pointCards(stage.tuftVbo, u0);
@@ -897,6 +939,14 @@ export class GlSketchRenderer {
     gl.drawBuffers([C0, gl.NONE, gl.NONE]);
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
+    if (animeTufts && u1 > u0 && this.tuftPaintTex) {
+      cardUniforms(this.tuftPaint).f('uGrass', ...rgb(lit(here.verge, this.light)));
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.tuftPaintTex);
+      gl.bindVertexArray(stage.tuftVao);
+      this.pointCards(stage.tuftVbo, u0);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, u1 - u0);
+    }
     cardPass(this.soft);
     gl.disable(gl.BLEND);
     gl.depthMask(true);
@@ -905,7 +955,9 @@ export class GlSketchRenderer {
     // 2. The style pass, to the canvas (in the anime look, to a picture painted over next).
     const ink = rgb(INK);
     const anime = this.detail.style === 'anime';
-    const painted = anime && !this.skipPaint;
+    // (the gouache filter is off: the anime look's brushwork is in its painted textures, crisp
+    // as a painted background; kept for comparison)
+    const painted = anime && !this.skipPaint && this.gouache;
     gl.bindFramebuffer(gl.FRAMEBUFFER, painted ? this.paintTarget() : null);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     (anime ? this.anime : this.style)
