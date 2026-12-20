@@ -1033,8 +1033,13 @@ void main() {
       vec3 field0 = col;
       // At the road's very edge the grass is worn: the bare earth of the shoulder shows
       // between the blades.
-      float worn = (1.0 - smoothstep(0.0, 0.45, al - ROAD_HALF)) * step(0.0, al - ROAD_HALF) * (1.0 - townK);
-      bool bare = !inTown && worn > 0.0 && edgeMp.x < 0.22 + 0.25 * worn;
+      // Now and then a bay of worn earth where carts pull over runs a metre or two into the
+      // verge, ragged, the blades thinning across it (never beside snow: the drift is there).
+      float bay = int(p3.x + 0.5) == 2 ? 0.0
+        : smoothstep(0.55, 0.72, noise(vec2(dAbs / 11.0, sgn * 5.0 + 71.0)));
+      float bayReach = 0.45 + bay * (0.9 + 0.8 * noise(vec2(dAbs / 1.3, sgn * 3.0 + 9.0)));
+      float worn = (1.0 - smoothstep(0.0, bayReach, al - ROAD_HALF)) * step(0.0, al - ROAD_HALF) * (1.0 - townK);
+      bool bare = !inTown && worn > 0.0 && edgeMp.x < 0.22 + (0.25 + 0.35 * bay) * worn;
       vec2 warp = vec2(noise(w / 9.0 + 4.0), noise(w / 9.0 + 31.0)) - 0.5;
       float big = fbm(w / vec2(70.0, 42.0) + 3.0);
       float mid = noise(w / vec2(13.0, 8.0) + 9.0);
