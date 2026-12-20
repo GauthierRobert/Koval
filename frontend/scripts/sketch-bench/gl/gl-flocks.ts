@@ -71,6 +71,7 @@ export function flyBirds(
   cells: BirdCells,
   scared: Map<number, number>,
   out: Float32Array,
+  scale = 1,
 ): number {
   let n = 0;
   for (let f = 0; f < flocks.length; f += FLOCK_FLOATS) {
@@ -110,7 +111,7 @@ export function flyBirds(
         cell = gliding || beat > 0 ? cells.up : cells.down;
         size = 1.6;
       }
-      const mpu = size / 100;
+      const mpu = (size * scale) / 100;
       const flip = r(8) < 0.5;
       out.set(
         [

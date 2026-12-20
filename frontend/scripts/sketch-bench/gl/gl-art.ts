@@ -88,7 +88,8 @@ function greenish(hex: string | null): boolean {
   const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex ?? '');
   if (!m) return false;
   const [r, g, b] = [m[1], m[2], m[3]].map((h) => parseInt(h, 16));
-  return g > r + 12 && g >= b;
+  // (olive grass ticks too, #8f9a4e, and dry straw ones, #b39a52)
+  return (g > r + 4 && g >= b) || (r > g && g > 0x80 && b < g * 0.6);
 }
 
 /**

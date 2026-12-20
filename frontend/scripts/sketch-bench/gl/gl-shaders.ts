@@ -277,17 +277,40 @@ vec2 meadowAt(vec2 q, vec2 lvl, vec2 fw) {
   float lod = max(0.0, log2(max(fw.x * 512.0 / cs.x, fw.y * 512.0 / cs.y)) + 0.4);
   return textureLod(uMeadow, q / cs + off, lod).rg;
 }
-vec2 meadowPaint(vec2 g, vec2 fw, float sway) {
+// (the ground's change per pixel across and up the screen, taken in main where every pixel
+// runs alike: the blades are stood up on the screen from it)
+vec2 gDx = vec2(0.0);
+vec2 gDy = vec2(1.0);
+vec2 meadowSheared(vec2 g, float k, float sway) {
+  // Sheared so that the tile's blades run along the ground's line that stands upright on the
+  // screen here (k: lateral metres per metre away), not along the road's lines, which fan out
+  // toward the horizon and would lay the grass of the side fields down in diagonal streaks.
+  vec2 dx = vec2(gDx.x - k * gDx.y, gDx.y);
+  vec2 dy = vec2(gDy.x - k * gDy.y, gDy.y);
+  vec2 fw = max(abs(dx) + abs(dy), vec2(1e-5));
   vec2 lv = log2(max(fw * vec2(1.7, 1.5), vec2(0.0035, 0.003)));
   vec2 l0 = floor(lv);
   vec2 t = smoothstep(0.25, 0.75, lv - l0);
   // (the tile's top is away from the lens: v runs against the distance)
-  vec2 q = vec2(g.x + sway * exp2(l0.x), -g.y);
+  vec2 q = vec2(g.x - k * g.y + sway * exp2(l0.x), -g.y);
   vec2 a = meadowAt(q, l0, fw);
   vec2 b = meadowAt(q, l0 + vec2(1.0, 0.0), fw);
   vec2 c = meadowAt(q, l0 + vec2(0.0, 1.0), fw);
   vec2 d = meadowAt(q, l0 + 1.0, fw);
   return mix(mix(a, b, t.x), mix(c, d, t.x), t.y);
+}
+vec2 meadowPaint(vec2 g, vec2 fw, float sway) {
+  // The upright line's slope, in steps of 1/16 (each step anchored to the ground, the two
+  // nearest blended, so a patch of grass changes step softly as the rider nears it).
+  float k = gDy.x / (abs(gDy.y) > 1e-6 ? gDy.y : 1e-6);
+  float ks = clamp(k, -3.0, 3.0) * 16.0;
+  float k0 = floor(ks);
+  // (clump by clump, not a cross-fade: two leans blended read as wavy strands)
+  float clump = noise(g / vec2(0.35, 0.5) + 17.0) * 0.7 + noise(g / vec2(1.4, 2.0)) * 0.3;
+  float kt = smoothstep(-0.06, 0.06, ks - k0 - clump);
+  if (kt < 0.001) return meadowSheared(g, k0 / 16.0, sway);
+  if (kt > 0.999) return meadowSheared(g, (k0 + 1.0) / 16.0, sway);
+  return mix(meadowSheared(g, k0 / 16.0, sway), meadowSheared(g, (k0 + 1.0) / 16.0, sway), kt);
 }
 
 /** The road's sandy shoulder: worn earth, a few pebbles near the lens. */
@@ -322,17 +345,8 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
     float rut = lineAt(al - 1.05, 0.32);
     col = mix(col, col * vec3(0.8, 0.8, 0.86), rut * 0.5);
     col *= 1.0 + 0.08 * lineAt(al - 1.5, 0.15);
-    // Puddles lie in the ruts after rain, holding the sky.
-    float cell = floor(dAbs / 7.0);
-    float h = fhash(vec2(cell, sgn + 11.0));
-    if (h < 0.12) {
-      // (a puddle: the sky in it, the earth darker and wet round it; its shore wanders)
-      float along = (fract(dAbs / 7.0) - 0.5) * 7.0 / (0.7 + 1.1 * fhash(vec2(cell, 4.0)));
-      float e = length(vec2(along, (al - 1.05) / 0.22)) + 0.3 * (noise(w * vec2(1.5, 5.0)) - 0.5);
-      float pud = 1.0 - smoothstep(0.8, 0.9, e);
-      vec3 sky = mix(vec3(0.56, 0.72, 0.9), vec3(0.88, 0.93, 0.98), smoothstep(0.5, 0.6, noise(w / vec2(2.0, 0.6))));
-      col = mix(col * mix(1.0, 0.72, 1.0 - smoothstep(0.9, 1.25, e)), mix(sky, col, 0.25), pud);
-    }
+    // A white road (strade bianche, chalk): warmer, a cream in the sun.
+    col = mix(col, col * vec3(1.04, 1.0, 0.9), smoothstep(0.6, 0.8, l));
   } else if (surface == 2) {
     // Packed snow: blue in strokes, the ruts deeper blue.
     col *= 0.95 + 0.1 * noise(vec2(dAbs / 5.0, al / 0.3) + 9.0);
@@ -390,6 +404,8 @@ void main() {
   bool water = p0.x != 0.0 && sgn == p0.x && al >= p0.y && (p0.z < 0.0 || al <= p0.z);
   // (the world size of a pixel, across and away: taken here, where every pixel runs alike)
   vec2 fwG = max(fwidth(vec2(vLat, mod(dAbs, 2048.0))), vec2(1e-5));
+  gDx = dFdx(vec2(vLat, mod(dAbs, 2048.0)));
+  gDy = dFdy(vec2(vLat, mod(dAbs, 2048.0)));
   // Anime: how far the verge's grass reaches over the road's edge here (ragged bays), and the
   // painted blades there, the same as the verge's so the two run together.
   bool inTown = false;
@@ -503,7 +519,9 @@ void main() {
       if (rowed) {
         // Rows planted away from the road (tulips, vines, lavender).
         vec3 row = pal(PAL_ROWS + int(hash2(ci, 701 + k) * p2.y));
-        col = mix(col, row, stripes(dAbs, 2.6) * 0.85);
+        // (where a pixel spans a good part of a row, their average: no moiré far off)
+        float rowFade = 1.0 - smoothstep(0.12, 0.4, fwG.y / 2.6);
+        col = mix(col, row, mix(0.5, stripes(dAbs, 2.6), rowFade) * 0.85);
       } else if (p2.w > 0.5 && hash2(ci, 800 + k * 2 + side) < 0.4) {
         // A ploughed field: furrows in pencil, running to the horizon.
         float f = everyLine((al - band.y) / 1.3, 0.05);
@@ -668,12 +686,18 @@ void main() {
       float wave = noise(vec2(dAbs / 46.0, (vLat - uTime * 6.5) / 10.0) + 7.0);
       float bow = smoothstep(0.58, 0.8, wave) * (1.0 - 0.6 * farOff);
       vec2 g = vec2(vLat, w.x);
-      float sway = (sin(uTime * 2.3 + g.x * 0.9 + g.y * 0.35) * 1.5 + 5.0 * bow) * 1.0;
+      // (only near: farther, a sway that changes from one row of pixels to the next bends the
+      // blades into wavy strands; the gusts show there as the grass's light side)
+      float sway = (sin(uTime * 2.3 + g.x * 0.9 + g.y * 0.35) * 1.5 + 5.0 * bow) * (1.0 - smoothstep(8.0, 22.0, z));
       // The grass, painted blade by blade: deep green gaps (never grey), the leaf's green,
       // sunlit blades and warm tips.
-      float near2 = 1.0 - smoothstep(120.0, 420.0, z);
-      vec2 mp = meadowPaint(g, fwG, sway);
-      float v = mix(0.62, mp.x, near2);
+      // (blade by blade near; farther, where blades would only be a shimmer, broad flat dabs
+      // laid across, as the backgrounds paint a field beyond the first few metres)
+      float near2 = 1.0 - smoothstep(35.0, 120.0, z);
+      vec2 mp = near2 > 0.0 ? meadowPaint(g, fwG, sway) : vec2(0.62, 0.3);
+      float dab = noise(w / vec2(2.2, 7.0)) * 0.6 + noise(w / vec2(0.8, 2.4) + 3.0) * 0.4;
+      float farV = 0.62 + (dab - 0.5) * 0.55 * (1.0 - smoothstep(220.0, 600.0, z));
+      float v = mix(farV, mp.x, near2);
       vec3 gap = col * vec3(0.46, 0.66, 0.6);
       vec3 light = col * vec3(1.12, 1.1, 0.84) + vec3(0.04, 0.04, 0.0);
       vec3 gc = mix(gap, col, smoothstep(0.22, 0.58, v));
@@ -703,8 +727,9 @@ void main() {
       ink *= 0.6;
     } else if (al >= ROAD_HALF && !water && !river) {
       // Crops and earth painted with the same brush, more quietly.
-      vec2 mp = meadowPaint(vec2(vLat, w.x), fwG, 0.0);
-      float v = mix(0.62, mp.x, 1.0 - smoothstep(120.0, 420.0, z));
+      float nearC = 1.0 - smoothstep(35.0, 120.0, z);
+      vec2 mp = nearC > 0.0 ? meadowPaint(vec2(vLat, w.x), fwG, 0.0) : vec2(0.62);
+      float v = mix(0.62, mp.x, nearC);
       col *= mix(vec3(0.72, 0.78, 0.8), vec3(1.1, 1.08, 0.96), smoothstep(0.2, 0.95, v));
     } else if (al < ROAD_HALF) {
       col = animeRoad(col, int(p3.x + 0.5), cobbled(vD), w, dAbs, al, sgn, z, edgeIn, reach, inTown);
@@ -1472,7 +1497,12 @@ float tower(vec2 p, float hy, float scale, float seed, float base0, out float sh
     vec3 n = vec3(ld, sqrt(max(0.0, 1.0 - dot(ld, ld))));
     float side = uSun.z >= 0.0 ? clamp((uSun.x - 0.5) * 2.0, -1.0, 1.0) : -0.4;
     float ball = dot(n, normalize(vec3(0.5 * side, 0.8, 0.45)));
-    float v = mix(up * 1.15, cap, 0.45) * 0.5 + ball * 0.55 + 0.06 * rough - 0.3 * occ;
+    // The light as painters lay it on a summer heap: by height in the heap first (a white
+    // crown, a lilac belly, a flat blue-grey base), then the side away from the sun turning
+    // grey, and grey pockets where one billow stands in front of another; each billow only
+    // a little rounded on its own (a shaded half to every billow stacks them like loaves).
+    float sideLit = dot(ld, normalize(vec2(side, 0.35))) * (1.0 - smoothstep(0.6, 1.0, up) * 0.5);
+    float v = 0.2 + up * 0.78 + 0.08 * (cap - up) + 0.2 * sideLit + 0.08 * ball + 0.05 * rough - 0.13 * occ;
     shade = clamp(1.0 - v, 0.0, 1.0);
     if (inside) {
       rise = q.y / W;
@@ -1967,6 +1997,12 @@ export const ANIME_STYLE_FS =
   /* glsl */ `
 bool skyId(float id) { return id == 0.0 || id == 4.0 || id == 5.0; }
 float mhash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float mnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mhash(i), mhash(i + vec2(1.0, 0.0)), f.x), mix(mhash(i + vec2(0.0, 1.0)), mhash(i + 1.0), f.x), f.y);
+}
 
 /** Seed fluff and motes drifting on the wind (CSS px), lit where the sun catches them. */
 vec3 motes(vec3 col, vec2 css) {
@@ -2035,7 +2071,18 @@ void main() {
   }
   // Cast shadows: blue-violet, edged softly.
   vec4 inkT = texture(uInkTex, uv);
-  col = mix(col, col * vec3(0.6, 0.67, 0.88), smoothstep(0.26, 0.34, inkT.b) * 0.7);
+  // (the shadow's edge laid with a brush: wandering a few pixels, and soft)
+  vec2 cssS = vec2(vUv.x, 1.0 - vUv.y) * uOutRes;
+  vec2 jit = (vec2(mnoise(cssS / 9.0), mnoise(cssS / 9.0 + 7.3)) - 0.5) * 7.0 / uOutRes;
+  float shB = 0.5 * texture(uInkTex, uv + jit).b
+    + 0.25 * texture(uInkTex, uv + jit + vec2(2.5, 0.0) / uOutRes).b
+    + 0.25 * texture(uInkTex, uv + jit - vec2(0.0, 2.5) / uOutRes).b;
+  float shK = smoothstep(0.16, 0.36, shB) * 0.72;
+  // On the land a deep cool green-blue that keeps the grass's colour; elsewhere blue-violet.
+  vec3 shTint = ground ? vec3(0.56, 0.7, 0.86) : vec3(0.6, 0.67, 0.88);
+  vec3 shCol = col * shTint;
+  shCol = mix(vec3(lum(shCol)), shCol, 1.18);
+  col = mix(col, shCol, shK);
   // The scene's own marks (tufts, furrows, ripples, birds): deeper strokes of the colour.
   col = mix(col, col * vec3(0.62, 0.68, 0.72), inkT.r * 0.6);
 

@@ -1424,6 +1424,8 @@ export class GlSketchRenderer {
       this.birdCells,
       this.scared,
       this.birdData,
+      // (painted, they are small: a pencil's V the size of a crow reads as a tick)
+      this.detail.style === 'anime' ? 0.5 : 1,
     );
     if (n > 0) {
       const gl = this.gl;
