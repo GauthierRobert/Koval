@@ -667,6 +667,9 @@ void main() {
   float detail = 1.0; // shading and cloud shadows: not on water
   float near = 1.0 - smoothstep(25.0, 90.0, z);
   bool grass = false; // painted as a meadow in the anime look
+  // (anime: a field planted in rows, tulips or lavender: their colour, laid over the meadow)
+  vec3 rowC = vec3(0.0);
+  float rowK = 0.0;
   bool slope = false;
   bool paved = false; // a town's pavement or square
   bool squareP = false;
@@ -682,7 +685,12 @@ void main() {
   if (uAnime > 0.5 && p0.x != 0.0 && sgn == p0.x)
     bankAt += 0.5 * (noise(vec2(dAbs / 2.3, 3.0)) - 0.5) + 0.24 * (noise(vec2(dAbs / 0.3, 8.0)) - 0.5)
       + 0.1 * (noise(vec2(dAbs / 0.06, 2.0)) - 0.5);
-  bool water = p0.x != 0.0 && sgn == p0.x && al >= bankAt && (p0.z < 0.0 || al <= p0.z);
+  // (and its far shore just as ragged, never a straight cut across the meadow)
+  float farAt = p0.z;
+  if (uAnime > 0.5 && p0.z >= 0.0)
+    farAt += 0.9 * (noise(vec2(dAbs / 3.1, 5.0)) - 0.5) + 0.35 * (noise(vec2(dAbs / 0.4, 11.0)) - 0.5)
+      + 0.12 * (noise(vec2(dAbs / 0.08, 4.0)) - 0.5);
+  bool water = p0.x != 0.0 && sgn == p0.x && al >= bankAt && (p0.z < 0.0 || al <= farAt);
   // (the world size of a pixel, across and away: taken here, where every pixel runs alike)
   groundSteps(gDx, gDy);
   // (the meadow is painted over the land's own distance, not the lateral: see vArc)
@@ -817,6 +825,15 @@ void main() {
       col = mix(col, pal(PAL_VERGE) * vec3(0.4, 0.52, 0.6), refl * 0.85);
       col *= mix(0.7, 1.0, smoothstep(0.0, max(0.12, pxW), off));
       col = mix(col, vec3(0.88, 0.94, 1.0), fineLine(abs(off - 0.03), 0.025, pxW) * 0.55);
+      if (p0.z >= 0.0) {
+        // The far shore's meadow hangs in the water too, longer (seen across the water), with
+        // a thread of light where it meets the bank.
+        float offF = farAt - al;
+        float tipsF = 0.8 + 1.4 * noise(vec2(dAbs / 1.9, 17.0)) + 0.4 * noise(vec2(dAbs / 0.14, 5.0));
+        float reflF = 1.0 - smoothstep(tipsF - aw, tipsF + aw, offF + tremble);
+        col = mix(col, pal(PAL_VERGE) * vec3(0.55, 0.7, 0.72), reflF * 0.8);
+        col = mix(col, vec3(0.9, 0.95, 1.0), fineLine(abs(offF - 0.04), 0.03, pxW) * 0.5);
+      }
     } else {
       float shore = 1.0 - smoothstep(0.0, 1.4, al - p0.y);
       col = mix(col, pal(PAL_SHORE), shore);
@@ -865,7 +882,12 @@ void main() {
         vec3 row = pal(PAL_ROWS + int(hash2(ci, 701 + k) * p2.y));
         // (where a pixel spans a good part of a row, their average: no moiré far off)
         float rowFade = 1.0 - smoothstep(0.12, 0.4, fwG.y / 2.6);
-        col = mix(col, row, mix(0.5, stripes(dAbs, 2.6), rowFade) * 0.85);
+        if (uAnime > 0.5) {
+          rowC = row;
+          rowK = 1.0;
+        } else {
+          col = mix(col, row, mix(0.5, stripes(dAbs, 2.6), rowFade) * 0.85);
+        }
       } else if (p2.w > 0.5 && hash2(ci, 800 + k * 2 + side) < 0.4) {
         // A ploughed field: furrows in pencil, running to the horizon.
         float f = everyLine((al - band.y) / 1.3, 0.05);
@@ -1007,6 +1029,9 @@ void main() {
       if (ra.y <= 0.0 || abs(vD - ra.x) > 3.2 * ra.z + ra.y + 4.5) continue;
       float gap = abs(vD - riverCentre(ra, rb, vLat)) - ra.y;
       if (gap > 4.5) continue;
+      // (where a lake beside the road meets the river, its water runs on into it: no bank
+      // ruled across the lake)
+      if (water && gap > 0.0 && al > 3.4) continue;
       // (the field's meadow paint stops at the bank: only the bank's own grass below)
       grass = false;
       if (al < 3.4) {
@@ -1022,6 +1047,17 @@ void main() {
         col = pal(PAL_ROAD) * (0.9 + 0.08 * noise(vec2(vLat * 0.3, across * 0.6)));
         float dash = step(0.5, fract(vLat / 6.0)) * (1.0 - smoothstep(0.08, 0.14, abs(across)));
         col = mix(col, vec3(0.95, 0.94, 0.88), dash * (1.0 - smoothstep(30.0, 200.0, z)));
+        if (uAnime > 0.5) {
+          // (anime: a country lane of its own, warm grey, patched, darker where the wheels
+          // run, and the grass of the cutting creeping over its edges)
+          col *= vec3(1.0, 0.97, 0.92) * (0.9 + 0.12 * noise(vec2(vLat / 4.0, across / 1.5) + 33.0));
+          col *= 1.0 - 0.08 * (1.0 - smoothstep(0.2, 0.5, abs(abs(across) - ra.y * 0.45)));
+          float edge = ra.y - abs(across) + 0.5 * (noise(vec2(vLat / 0.9, sign(across) * 4.0)) - 0.5);
+          if (edge < 0.45) {
+            col = pal(PAL_VERGE);
+            grass = true;
+          }
+        }
         // The bridge's shade across it.
         col *= mix(0.6, 1.0, smoothstep(3.6, 7.0, al));
         ink = 0.0;
@@ -1039,9 +1075,30 @@ void main() {
         float along = abs(fract(flowLat / 3.0) - 0.5) * 2.0;
         ink = there * pxLine(fract((vD - riverCentre(ra, rb, vLat)) / 0.9) - 0.5, 1.0)
           * (1.0 - smoothstep(0.5, 0.9, along)) * 0.45 * (1.0 - smoothstep(30.0, 220.0, z));
-        col = mix(col, vec3(1.0), 0.25 * (1.0 - smoothstep(0.0, 0.5, -gap)));
-        // The far bank mirrored: a darker green band, broken streaks where its trees stand.
         float across = vD - riverCentre(ra, rb, vLat);
+        if (uAnime > 0.5) {
+          // (anime: painted water. Deep teal through the middle; at the near bank the shallows,
+          // where the bed shows through, green-brown with its stones; calm light strokes
+          // drawn along the flow; a thin line of foam where it laps the banks.)
+          float mid = 1.0 - abs(across) / max(ra.y, 1.0);
+          col = mix(col, vec3(0.1, 0.36, 0.46), 0.4 * smoothstep(0.1, 0.8, mid));
+          float fromNear = across + ra.y + 0.5 * (noise(vec2(vLat / 2.2, 13.0)) - 0.5);
+          float shallow = 1.0 - smoothstep(0.2, 1.9, fromNear);
+          vec2 bc = vec2(vLat, across) / 0.38;
+          vec2 bcell = floor(bc);
+          float bstone = step(0.5, fhash(bcell + 61.0))
+            * (1.0 - smoothstep(0.16, 0.24, length(fract(bc) - 0.5 - 0.35 * (vec2(fhash(bcell), fhash(bcell + 5.0)) - 0.5))));
+          vec3 bed = mix(vec3(0.36, 0.42, 0.3), vec3(0.58, 0.56, 0.44), bstone * (1.0 - smoothstep(5.0, 18.0, z)));
+          col = mix(col, bed, 0.6 * shallow);
+          float stroke = noise(vec2((vLat - uTime * 0.25) / 2.4, across / 0.3) + 21.0)
+            * (0.6 + 0.6 * noise(vec2(vLat / 11.0, across / 1.5) + 8.0));
+          col = mix(col, vec3(0.8, 0.9, 0.97), smoothstep(0.62, 0.7, stroke) * 0.4 * (1.0 - shallow));
+          float foam = 1.0 - smoothstep(0.0, 0.18 + 0.12 * noise(vec2(vLat / 0.8, 2.0)), -gap);
+          col = mix(col, vec3(0.93, 0.96, 0.95), 0.6 * foam);
+        } else {
+          col = mix(col, vec3(1.0), 0.25 * (1.0 - smoothstep(0.0, 0.5, -gap)));
+        }
+        // The far bank mirrored: a darker green band, broken streaks where its trees stand.
         // The far bank's reflection trembles on the moving water.
         float tremble = sin(vLat * 0.9 + uTime * 2.1) * 0.18 + sin(vLat * 2.3 - uTime * 3.4) * 0.08;
         float mirror = smoothstep(ra.y - 3.2, ra.y - 0.4, across + tremble);
@@ -1217,6 +1274,26 @@ void main() {
           : blooms > 0 ? pal(PAL_BLOOMS + int(fract(fl.y * 13.7) * float(blooms)) % blooms)
           : vec3(0.98, 0.97, 0.93);
         col = mix(col, fc, fl.x * farF);
+      }
+      if (rowK > 0.0) {
+        // Rows of flowers running away from the road: heads crowded on their beds, each a
+        // round dab lit on its top, the dark earth of the furrow between the beds; far off,
+        // bands of colour, then one wash.
+        float t = dAbs / 2.6;
+        float bed = 1.0 - smoothstep(0.3, 0.38, abs(fract(t) - 0.5));
+        float aaR = clamp(fwG.y / 2.6 * 2.5, 0.0, 1.0);
+        bed = mix(bed, 0.6, aaR);
+        vec3 furrow = mix(col * 0.55, vec3(0.36, 0.28, 0.2), 0.5);
+        vec2 hc2 = vec2(dAbs / 0.22, al / 0.2);
+        vec2 hcell = floor(hc2);
+        vec2 hj = vec2(fhash(hcell + 7.0), fhash(hcell + 19.0)) - 0.5;
+        vec2 hf = fract(hc2) - 0.5 - 0.3 * hj;
+        float head = 1.0 - smoothstep(0.36, 0.46, length(hf * vec2(1.0, 1.2)));
+        float headNear = 1.0 - smoothstep(18.0, 45.0, z);
+        vec3 lit = rowC * (0.85 + 0.25 * fhash(hcell + 3.0)) * (1.0 + 0.25 * smoothstep(0.0, -0.25, hf.y));
+        vec3 dabs = mix(mix(col * 0.7, rowC * 0.55, 0.55), lit * 1.08, head);
+        vec3 bedC = mix(rowC * 0.95, dabs, headNear);
+        col = mix(furrow, bedC, bed);
       }
       if (bare) {
         // The shoulder's earth: darker and damp along the tarmac where the rain runs off,
