@@ -1108,7 +1108,14 @@ export class GlSketchRenderer {
       this.panoramaShown = this.timed('panorama (waited)', () => this.bakePanoramaNow(land));
     else this.queuePanorama(land, true);
     const st = ridgeStyle(land);
-    const birds = land.airless ? 0 : land.birds === 'soaring' ? 2 : land.birds === 'flock' ? 1 : 0;
+    const birds =
+      land.airless || land.seabed
+        ? 0
+        : land.birds === 'soaring'
+          ? 2
+          : land.birds === 'flock'
+            ? 1
+            : 0;
     this.sky
       .use()
       .f('uRes', this.width, this.height)
@@ -1123,7 +1130,7 @@ export class GlSketchRenderer {
       .f('uSunColor', ...rgb(light.sunColor))
       .f('uGlow', ...glow)
       .f('uCloud', ...rgb(light.cloudTint))
-      .f('uClouds', land.airless ? -20 : (land.cloudiness ?? 1) * light.clouds * 0.4)
+      .f('uClouds', land.airless || land.seabed ? -20 : (land.cloudiness ?? 1) * light.clouds * 0.4)
       .f('uHillFar', ...L(land.hills.far))
       .f('uHillMid', ...L(land.hills.mid))
       .f('uHillNear', ...L(land.hills.near))
@@ -1135,6 +1142,7 @@ export class GlSketchRenderer {
       .f('uBirds', birds)
       .f('uAnime', this.detail.style === 'anime' ? 1 : 0)
       .f('uAirless', land.airless ? 1 : 0)
+      .f('uSea', land.seabed ? 1 : 0)
       .f('uFarGround', ...L(farGround(land)))
       .f('uHaze', ...L(land.haze))
       .i('uLayers', 0);

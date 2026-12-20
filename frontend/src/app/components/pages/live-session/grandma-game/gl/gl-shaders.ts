@@ -1303,6 +1303,8 @@ void main() {
   tone = mix(tone, 1.0, haze);
   ink *= 1.0 - haze;
 
+  // (under the sea all of it, the road too, is seen through the water: cooled toward it)
+  if (p3.w > 1.5) col = col * vec3(0.9, 0.98, 1.0) + vec3(0.0, 0.02, 0.035);
   oAlbedo = vec4(col, tone);
   oAux = aux(river ? 9020.0 : 6.0, z);
   oInk = vec4(ink, sh.y, 0.0, 1.0);
@@ -2308,6 +2310,7 @@ uniform vec3 uFarGround;
 uniform vec3 uHaze;
 uniform float uAnime;       // 1: the painted anime look (preview), 0: the pencil sketch
 uniform float uAirless;     // 1: no air (the moon): a black sky with stars, no haze
+uniform float uSea;         // 1: under the sea: the water seen from below for a sky
 in vec2 vUv;
 layout(location = 0) out vec4 oAlbedo;
 layout(location = 1) out vec4 oAux;
@@ -2774,6 +2777,18 @@ void main() {
       vec3 sCol = mix(vec3(0.75, 0.82, 1.0), vec3(1.0, 0.92, 0.78), fract(h * 9.1));
       col = mix(col, sCol, (1.0 - smoothstep(rad * 0.4, rad, dd)) * tw * (1.0 - 0.6 * t));
     }
+  } else if (uAnime > 0.5 && uSea > 0.5) {
+    // Under the sea: the bright surface overhead, the water deepening below it to the
+    // blue-green haze at the horizon; the surface's ripples a net of light, nearer and bigger
+    // overhead; shafts of sunlight slanting down through the water, drifting.
+    col = mix(vec3(0.66, 0.92, 0.93), vec3(0.17, 0.55, 0.66), smoothstep(0.0, 0.5, t));
+    col = mix(col, mix(uHaze, vec3(0.3, 0.66, 0.72), 0.4), smoothstep(0.5, 1.0, t));
+    vec2 sq = vec2(a * 5.0, 1.6 / (t + 0.18)) + vec2(uTime * 0.04, uTime * 0.12);
+    float net = 1.0 - smoothstep(0.0, 0.07, abs(noise(sq) - noise(sq * 1.6 + 7.0 - uTime * 0.08)));
+    col = mix(col, vec3(0.9, 1.0, 0.97), net * 0.55 * (1.0 - smoothstep(0.05, 0.45, t)));
+    float lean = uSun.z >= 0.0 ? (uSun.x - 0.5) * 1.2 : 0.3;
+    float shaft = noise(vec2((a + t * lean) * 7.0, uTime * 0.05)) * 0.7 + noise(vec2((a + t * lean) * 19.0, 3.0 + uTime * 0.03)) * 0.3;
+    col += vec3(0.22, 0.3, 0.26) * smoothstep(0.55, 0.8, shaft) * (1.0 - smoothstep(0.2, 0.95, t));
   } else if (uAnime > 0.5) {
     // A deep cobalt overhead, paling to a milky blue at the horizon (kept toward the light's).
     vec3 deep = mix(vec3(0.11, 0.36, 0.78), vec3(0.6, 0.81, 0.96), pow(t, 1.4));
@@ -2793,6 +2808,9 @@ void main() {
       // In space the sun is a hard white disc: no sky to light up, only a small corona.
       col += vec3(1.0, 0.97, 0.9) * (exp(-r * 60.0) * 0.6 + exp(-r * 14.0) * 0.06);
       if (r < 0.022) { col = vec3(1.0, 0.99, 0.96); id = 5.0; }
+    } else if (uAnime > 0.5 && uSea > 0.5) {
+      // Through the water the sun is no disc, only a bright blur on the surface.
+      col = mix(col, vec3(0.95, 1.0, 0.94), exp(-r * 10.0) * 0.6);
     } else if (uAnime > 0.5) {
       // A glowing white sun, no outline, its light flooding the sky around it.
       col = mix(col, vec3(1.0, 0.98, 0.9), exp(-r * 28.0) * 0.9 + exp(-r * 6.0) * 0.18);
