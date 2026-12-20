@@ -831,7 +831,11 @@ export class GlSketchRenderer {
         .f('uAnime', this.detail.style === 'anime' ? 1 : 0)
         .f('uTime', f.time)
         .f('uWind', ...windNow)
-        .i('uPalette', 0);
+        .i('uPalette', 0)
+        .i('uLeaves', 3);
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D, this.leavesTex);
+      gl.activeTexture(gl.TEXTURE0);
       gl.bindVertexArray(solids.vao);
       gl.drawElements(gl.TRIANGLES, (t1 - t0) * 3, gl.UNSIGNED_INT, t0 * 12);
     }

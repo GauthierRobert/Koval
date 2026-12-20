@@ -768,6 +768,7 @@ uniform sampler2D uPalette;
 uniform float uDrawM;
 uniform float uLamps;
 uniform float uAnime; // 1: the painted anime look
+uniform sampler2D uLeaves; // anime: painted leaf clumps (gl-anime-paint), R value, A cover
 in vec3 vView;
 in vec2 vLocal;
 in vec2 vUV;
@@ -817,7 +818,16 @@ void main() {
   float u = vUV.x;
   float v = vUV.y;
   float seed = fhash(vec2(vId, 3.1));
-  if (vId < 9001.5) {
+  if (vId < 9001.5 && uAnime > 0.5) {
+    // A hedge painted in clumps of leaves like the crowns: each lit on its top, deep between.
+    vec4 lv = texture(uLeaves, vec2(mod(vLocal.x, 240.0), vLocal.y) / 2.4 + seedOf(vId));
+    float l = mix(0.15, 0.6, lit) + (lv.r - 0.38) * 1.25 + 0.12 * smoothstep(0.0, 2.0, vLocal.y);
+    vec3 c = pal(vColour);
+    c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.3);
+    col = mix(c * vec3(0.4, 0.56, 0.5), c * vec3(0.86, 0.95, 0.88), smoothstep(0.08, 0.14, l));
+    col = mix(col, c * vec3(1.14, 1.12, 0.8) + vec3(0.06, 0.06, 0.0), smoothstep(0.5, 0.56, l));
+    tone = 1.0;
+  } else if (vId < 9001.5) {
     // Leaves: a mottled wash, lighter toward the top, and pencil scallops near the lens.
     float n = noise(vLocal * vec2(1.1, 1.6));
     col *= 0.86 + 0.22 * n;
@@ -936,8 +946,8 @@ void main() {
       float tile = fhash(vec2(row, floor((u + 0.3 * mod(row, 2.0)) / 0.6)) + seed);
       col *= mix(vec3(0.94, 0.97, 1.03), vec3(1.06, 0.99, 0.92), tile);
       col *= 1.0 - 0.1 * (1.0 - smoothstep(0.0, 0.14, fract(v / 0.42)));
-      float moss = noise(vec2(u, v) * 0.7 + seed * 17.0) * (1.0 - smoothstep(0.0, 3.5, v));
-      col = mix(col, vec3(0.45, 0.5, 0.26), smoothstep(0.45, 0.55, moss) * 0.55);
+      // (and a light catching the tiles' lower edges, as a painter picks them out)
+      col *= 1.0 + 0.08 * smoothstep(0.75, 0.95, fract(v / 0.42)) * lit;
       ink *= 0.3;
     }
     ink = max(ink, pxEvery(u + 0.3 * mod(row, 2.0), 0.6, 0.9) * 0.18 * (1.0 - smoothstep(15.0, 45.0, z)));
