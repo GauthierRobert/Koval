@@ -2875,3 +2875,46 @@ void main() {
   oColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
 `;
+
+/**
+ * Edge smoothing (FXAA, after Timothy Lottes' "console" variant): the scene is drawn without
+ * multisampling, so every slanted edge (a roof, a post, a rider) would be a staircase of
+ * pixels. Where the light changes sharply across a pixel, it is blended along the edge's
+ * direction; flat paint and soft gradients are left as they are.
+ */
+export const FXAA_FS = /* glsl */ `#version 300 es
+precision highp float;
+uniform sampler2D uColor;
+uniform vec2 uRes;
+out vec4 oColor;
+float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+void main() {
+  vec2 inv = 1.0 / uRes;
+  vec2 uv = gl_FragCoord.xy * inv;
+  vec3 rgbM = texture(uColor, uv).rgb;
+  vec3 rgbNW = texture(uColor, uv + vec2(-1.0, -1.0) * inv).rgb;
+  vec3 rgbNE = texture(uColor, uv + vec2(1.0, -1.0) * inv).rgb;
+  vec3 rgbSW = texture(uColor, uv + vec2(-1.0, 1.0) * inv).rgb;
+  vec3 rgbSE = texture(uColor, uv + vec2(1.0, 1.0) * inv).rgb;
+  float lM = luma(rgbM);
+  float lNW = luma(rgbNW);
+  float lNE = luma(rgbNE);
+  float lSW = luma(rgbSW);
+  float lSE = luma(rgbSE);
+  float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE)));
+  float lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+  // (no edge here: leave the paint untouched)
+  if (lMax - lMin < max(0.04, lMax * 0.12)) {
+    oColor = vec4(rgbM, 1.0);
+    return;
+  }
+  vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
+  float reduce = max((lNW + lNE + lSW + lSE) * 0.25 * (1.0 / 8.0), 1.0 / 128.0);
+  float rcp = 1.0 / (min(abs(dir.x), abs(dir.y)) + reduce);
+  dir = clamp(dir * rcp, vec2(-8.0), vec2(8.0)) * inv;
+  vec3 rgbA = 0.5 * (texture(uColor, uv + dir * (1.0 / 3.0 - 0.5)).rgb + texture(uColor, uv + dir * (2.0 / 3.0 - 0.5)).rgb);
+  vec3 rgbB = rgbA * 0.5 + 0.25 * (texture(uColor, uv - dir * 0.5).rgb + texture(uColor, uv + dir * 0.5).rgb);
+  float lB = luma(rgbB);
+  oColor = vec4(lB < lMin || lB > lMax ? rgbA : rgbB, 1.0);
+}
+`;

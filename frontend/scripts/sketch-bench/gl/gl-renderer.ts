@@ -76,6 +76,7 @@ import {
   TUFT_FS,
   TUFT_PAINT_FS,
   ANIME_STYLE_FS,
+  FXAA_FS,
   PAINT_FS,
   TENSOR_FS,
 } from './gl-shaders';
@@ -367,6 +368,7 @@ export class GlSketchRenderer {
   private readonly sky: Program;
   private readonly style: Program;
   private readonly anime: Program;
+  private readonly fxaa: Program;
   private readonly paint: Program;
   private readonly tensor: Program;
   private tensorTex: WebGLTexture | null = null;
@@ -377,6 +379,8 @@ export class GlSketchRenderer {
   private paintSize = '';
   /** Bench only: leave out the paint pass (slow on a software GPU) on frames not looked at. */
   skipPaint = false;
+  /** Smooth the anime look's edges (FXAA) on the way to the canvas. */
+  smoothEdges = true;
   /** Where the sun was last drawn (screen share from the top left, z < 0: none), its light. */
   private sunAt: [number, number, number] = [0, 0, -1];
   private sunLight: [number, number, number] = [1, 1, 1];
@@ -478,6 +482,7 @@ export class GlSketchRenderer {
     this.sky = new Program(gl, compile(gl, FULLSCREEN_VS, SKY_FS));
     this.style = new Program(gl, compile(gl, FULLSCREEN_VS, STYLE_FS));
     this.anime = new Program(gl, compile(gl, FULLSCREEN_VS, ANIME_STYLE_FS));
+    this.fxaa = new Program(gl, compile(gl, FULLSCREEN_VS, FXAA_FS));
     this.paint = new Program(gl, compile(gl, FULLSCREEN_VS, PAINT_FS));
     this.tensor = new Program(gl, compile(gl, FULLSCREEN_VS, TENSOR_FS));
     this.solid = new Program(gl, compile(gl, SOLID_VS, SOLID_FS));
@@ -971,7 +976,10 @@ export class GlSketchRenderer {
     // (the gouache filter is off: the anime look's brushwork is in its painted textures, crisp
     // as a painted background; kept for comparison)
     const painted = anime && !this.skipPaint && this.gouache;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, painted ? this.paintTarget() : null);
+    // (the anime look is drawn to a picture first, then its edges smoothed onto the canvas:
+    // the scene has no multisampling, so slanted edges would show as stairs of pixels)
+    const smoothed = anime && !painted && this.smoothEdges;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, painted || smoothed ? this.paintTarget() : null);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     (anime ? this.anime : this.style)
       .use()
@@ -1001,6 +1009,14 @@ export class GlSketchRenderer {
     gl.bindTexture(gl.TEXTURE_2D, this.inkTarget);
     gl.bindVertexArray(this.emptyVao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    if (smoothed) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      this.fxaa.use().f('uRes', this.canvas.width, this.canvas.height).i('uColor', 0);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.paintTex);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
 
     // 3. Anime look: the picture repainted in gouache, the riders left as drawn.
     if (painted) {
