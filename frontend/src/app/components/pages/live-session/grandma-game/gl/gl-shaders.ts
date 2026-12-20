@@ -1593,11 +1593,11 @@ void main() {
       col = mix(col, col * 1.14 + 0.03, smoothstep(vEave - 0.4, vEave - 0.05, v) * lit);
     }
     tone = min(tone, 0.9);
-  } else if ((vMat == 1 || (vMat >= 4 && vMat <= 7) || vMat == 13) && z < 600.0) {
+  } else if ((vMat == 1 || (vMat >= 4 && vMat <= 7) || vMat == 13 || vMat == 14) && z < 600.0) {
     // A house front: bays of windows, floor by floor; a door or two on the ground floor
     // (past 600 m only its wash: the windows have faded into it).
-    bool shop = vMat >= 6;
-    int mat = vMat == 6 ? 1 : vMat == 7 ? 5 : vMat;
+    bool shop = vMat == 6 || vMat == 7 || vMat == 14;
+    int mat = vMat == 6 ? 1 : vMat == 7 ? 5 : vMat == 14 ? 13 : vMat;
     col *= 0.96 + 0.08 * seed;
     // (the light on this face, as the wash took it: kept when the colour is repainted)
     float lf = mix(0.8, 1.03, lit);
@@ -1631,7 +1631,7 @@ void main() {
       vec3 brick = hb < 0.18 ? col * vec3(1.06, 0.96, 0.92)
         : hb < 0.32 ? l * vec3(1.05, 0.82, 0.78) * 0.92
         : hb < 0.46 ? l * vec3(1.32, 1.18, 0.86) * 1.12
-        : hb < 0.56 ? l * vec3(1.0, 0.86, 0.8) * 0.78
+        : hb < 0.56 ? l * vec3(1.08, 0.86, 0.78) * 0.88
         : hb < 0.72 ? vec3(0.96, 0.94, 0.89) * lf
         : hb < 0.84 ? vec3(0.97, 0.9, 0.74) * lf
         : hb < 0.92 ? vec3(0.8, 0.86, 0.84) * lf
@@ -1810,7 +1810,11 @@ void main() {
         float bare = smoothstep(0.5, 0.72, noise(vec2(u * 0.45, v * 0.6) + seed * 17.0));
         float nb = (1.0 - smoothstep(12.0, 45.0, z)) * bare;
         col *= mix(vec3(1.0), mix(vec3(1.03, 0.97, 0.95), vec3(0.96, 0.99, 1.01), tint) * (0.97 + 0.06 * fhash(vec2(row, bk) + seed)), nb);
-        float mortar = (1.0 - smoothstep(0.0, 0.03, min(fract(v / 0.24), 1.0 - fract(v / 0.24)) * 0.24)) * near * nb;
+        // (bed joints and the head joints between bricks, staggered from row to row: without
+        // them a brick wall reads as boards)
+        float hx = fract((u + 0.25 * mod(row, 2.0)) / 0.5);
+        float jointB = min(min(fract(v / 0.24), 1.0 - fract(v / 0.24)) * 0.24, min(hx, 1.0 - hx) * 0.5);
+        float mortar = (1.0 - smoothstep(0.0, 0.03, jointB)) * near * nb;
         col = mix(col, col * 1.2 + 0.05, mortar * 0.3);
         col *= 0.95 + 0.08 * noise(vec2(u * 0.7, v * 1.6) + seed * 3.0);
         // Old whitewash, flaking: streaks running down from under the eaves.

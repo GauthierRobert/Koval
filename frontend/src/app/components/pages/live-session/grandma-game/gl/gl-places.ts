@@ -515,7 +515,12 @@ function house(b: SolidBuilder, h: House): void {
   const shopFront = (pts: Corner[], width: number) =>
     b.poly(pts, {
       ...facade(width),
-      material: h.material === MATERIAL.facadeShutters ? MATERIAL.shopShutters : MATERIAL.shop,
+      material:
+        h.material === MATERIAL.facadeShutters
+          ? MATERIAL.shopShutters
+          : h.material === MATERIAL.brick
+            ? MATERIAL.shopBrick
+            : MATERIAL.shop,
     });
   const along =
     (lat: number) =>
