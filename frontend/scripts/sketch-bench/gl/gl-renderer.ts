@@ -68,6 +68,7 @@ import {
   TUFT_FS,
   ANIME_STYLE_FS,
   PAINT_FS,
+  TENSOR_FS,
 } from './gl-shaders';
 
 export interface GlFrame extends WorldView {
@@ -358,6 +359,9 @@ export class GlSketchRenderer {
   private readonly style: Program;
   private readonly anime: Program;
   private readonly paint: Program;
+  private readonly tensor: Program;
+  private tensorTex: WebGLTexture | null = null;
+  private tensorFbo: WebGLFramebuffer | null = null;
   /** Anime look: the style pass's picture, repainted in gouache to the canvas. */
   private paintTex: WebGLTexture | null = null;
   private paintFbo: WebGLFramebuffer | null = null;
@@ -457,6 +461,7 @@ export class GlSketchRenderer {
     this.style = new Program(gl, compile(gl, FULLSCREEN_VS, STYLE_FS));
     this.anime = new Program(gl, compile(gl, FULLSCREEN_VS, ANIME_STYLE_FS));
     this.paint = new Program(gl, compile(gl, FULLSCREEN_VS, PAINT_FS));
+    this.tensor = new Program(gl, compile(gl, FULLSCREEN_VS, TENSOR_FS));
     this.solid = new Program(gl, compile(gl, SOLID_VS, SOLID_FS));
     this.shadow = new Program(gl, compile(gl, SOLID_VS, SHADOW_FS));
     this.tuft = new Program(gl, compile(gl, CARD_VS, TUFT_FS));
@@ -786,6 +791,7 @@ export class GlSketchRenderer {
         .f('uDrawM', drawM)
         .f('uLight', ...this.shadeDir)
         .f('uLamps', this.light.lamps ? 1 : 0)
+        .f('uAnime', this.detail.style === 'anime' ? 1 : 0)
         .f('uTime', f.time)
         .f('uWind', ...windNow)
         .i('uPalette', 0);
@@ -932,16 +938,28 @@ export class GlSketchRenderer {
 
     // 3. Anime look: the picture repainted in gouache, the riders left as drawn.
     if (painted) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      this.paint
-        .use()
-        .f('uRes', this.canvas.width, this.canvas.height)
-        .f('uDpr', this.dpr)
-        .f('uRadius', Math.max(2, (5 * this.canvas.height) / 1080))
-        .i('uColor', 0)
-        .i('uPaper', 2);
+      const { width: cw, height: ch } = this.canvas;
+      const tw = Math.max(1, cw >> 1);
+      const th = Math.max(1, ch >> 1);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.tensorFbo);
+      gl.viewport(0, 0, tw, th);
+      this.tensor.use().f('uSrc', cw, ch).i('uColor', 0);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.paintTex);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, cw, ch);
+      this.paint
+        .use()
+        .f('uRes', cw, ch)
+        .f('uDpr', this.dpr)
+        .f('uRadius', Math.max(2, (5 * ch) / 1080))
+        .f('uTensorRes', tw, th)
+        .i('uColor', 0)
+        .i('uPaper', 2)
+        .i('uTensor', 1);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, this.tensorTex);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     gl.bindVertexArray(null);
@@ -965,6 +983,21 @@ export class GlSketchRenderer {
       gl.CLAMP_TO_EDGE,
       gl.LINEAR,
     );
+    if (this.tensorFbo) gl.deleteFramebuffer(this.tensorFbo);
+    if (this.tensorTex) gl.deleteTexture(this.tensorTex);
+    this.tensorTex = this.texture(
+      gl.RGBA8,
+      Math.max(1, w >> 1),
+      Math.max(1, h >> 1),
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      null,
+      gl.CLAMP_TO_EDGE,
+      gl.LINEAR,
+    );
+    this.tensorFbo = gl.createFramebuffer()!;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.tensorFbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.tensorTex, 0);
     this.paintFbo = gl.createFramebuffer()!;
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.paintFbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.paintTex, 0);
