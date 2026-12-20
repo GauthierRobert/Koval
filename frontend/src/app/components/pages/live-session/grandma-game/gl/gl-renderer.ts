@@ -832,6 +832,7 @@ export class GlSketchRenderer {
         .f('uLight', ...this.shadeDir)
         .f('uLamps', this.light.lamps ? 1 : 0)
         .f('uAnime', this.detail.style === 'anime' ? 1 : 0)
+        .f('uOrigin', course.origin)
         .f('uTime', f.time)
         .f('uWind', ...windNow)
         .i('uPalette', 0)

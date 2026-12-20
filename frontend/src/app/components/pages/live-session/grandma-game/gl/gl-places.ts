@@ -472,6 +472,18 @@ const PITCH: Record<TownStyle, number> = {
 
 const FLOOR_M = 2.9;
 
+/** The most storeys a style builds, even in a city: huts and wooden houses stay low. */
+const MAX_FLOORS: Record<TownStyle, number> = {
+  brick: 6,
+  stone: 5,
+  south: 5,
+  chalet: 3,
+  nordic: 3,
+  adobe: 3,
+  east: 2,
+  hut: 2,
+};
+
 /** One house: walls (with their windows, drawn by the shader), roof, chimney. */
 function house(b: SolidBuilder, h: House): void {
   const { s, d0, d1, base, H, R } = h;
@@ -879,7 +891,7 @@ export function buildTowns(b: SolidBuilder, places: Places): void {
           const base = Math.min(b.ground(dm, s * near), b.ground(dm, s * far));
           const [f0, f1] = row.floors;
           const floors = f0 + Math.floor(r(6) * (f1 - f0 + 1) * (0.4 + 0.6 * edge + 0.2));
-          const H = Math.min(f1, floors) * FLOOR_M + 0.5;
+          const H = Math.min(f1, floors, MAX_FLOORS[t.style]) * FLOOR_M + 0.5;
           const roof: Roof =
             t.style === 'adobe' ||
             (t.style === 'south' && r(7) < 0.25) ||

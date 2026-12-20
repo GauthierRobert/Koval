@@ -91,6 +91,14 @@ float lineAt(float x, float w) {
   float aa = fwidth(x);
   return (1.0 - smoothstep(w - aa, w + aa, abs(x))) * clamp(w / max(aa, 1e-4), 0.0, 1.0);
 }
+/**
+ * A wheel's rut across a track, x metres from its middle, w its half-width: deepest in the
+ * middle and shading softly out to its lips (no ruled edge), its lips ragged by 'rag' (0..1).
+ */
+float rutAt(float x, float w, float rag) {
+  float t = abs(x) / max(w, 1e-3) + 0.35 * (rag - 0.5);
+  return 1.0 - smoothstep(0.15, 1.0, t);
+}
 /** Lines of half-width w (in periods) every period of t: t continuous, never a fract. */
 float everyLine(float t, float w) {
   float aa = fwidth(t);
@@ -134,7 +142,7 @@ export const GROUND_VS = /* glsl */ `#version 300 es
 precision highp float;
 ${PROJECT}
 layout(location = 0) in vec4 aA; // d, road drift, road elevation, lateral
-layout(location = 1) in vec4 aB; // land height, look, terrain, -
+layout(location = 1) in vec4 aB; // land height, look, terrain, distance over the land across
 layout(location = 2) in vec4 aC; // road drift and elevation per metre, land slope along, across
 out vec3 vView;
 out vec3 vNormal; // the land's normal in view space, smooth across the facets
@@ -143,6 +151,8 @@ out vec3 vTl;
 out float vD;
 out float vLat;
 out float vH;
+out float vArc;   // distance from the road's middle over the land, up and down its slopes
+out float vArcK;  // ...per metre of lateral, here (1 on the level)
 flat out int vLook;
 flat out int vTerrain;
 void main() {
@@ -159,6 +169,8 @@ void main() {
   vD = aA.x;
   vLat = aA.w;
   vH = aB.x;
+  vArc = aB.w;
+  vArcK = sqrt(1.0 + aC.w * aC.w);
   vLook = int(aB.y + 0.5);
   vTerrain = int(aB.z + 0.5);
 }
@@ -201,6 +213,8 @@ in vec3 vTl;
 in float vD;
 in float vLat;
 in float vH;
+in float vArc;
+in float vArcK;
 flat in int vLook;
 flat in int vTerrain;
 layout(location = 0) out vec4 oAlbedo;
@@ -498,9 +512,13 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
     col *= 0.95 + 0.08 * noise(vec2(dAbs / 1.6, al / 0.45 + 0.4 * noise(vec2(dAbs / 6.0, 2.0))) + 3.0);
     col *= 0.96 + 0.08 * noise(vec2(dAbs / 9.0, al / 1.5) + 17.0);
     float alR = al + 0.22 * (noise(vec2(dAbs / 7.0, sgn * 3.0)) - 0.5);
-    float rut = lineAt(alR - 1.05, 0.32);
-    col = mix(col, col * vec3(0.84, 0.82, 0.88), rut * 0.35);
-    col *= 1.0 + 0.06 * lineAt(alR - 1.5, 0.15) * noise(vec2(dAbs / 5.0, sgn));
+    // (the ruts come and go: deep where it was wet when the carts passed, gone on the dry
+    // stretches, each side in its own time, never two ruled stripes the whole way)
+    float rutOn = smoothstep(0.32, 0.68, noise(vec2(dAbs / 17.0, sgn * 4.0 + 21.0)));
+    float rag = noise(vec2(dAbs / 0.9, al / 0.35 + sgn * 5.0));
+    float rut = rutAt(alR - 1.05, 0.3 + 0.14 * noise(vec2(dAbs / 4.0, sgn + 2.0)), rag) * rutOn;
+    col = mix(col, col * vec3(0.84, 0.82, 0.88), rut * 0.3);
+    col *= 1.0 + 0.05 * rutAt(alR - 1.55, 0.22, rag) * rutOn * noise(vec2(dAbs / 5.0, sgn));
     // pebbles and dry clods near the lens
     vec2 pc = vec2(dAbs / 0.25, al / 0.22);
     float ph = fhash(floor(pc) + sgn * 13.0);
@@ -512,14 +530,14 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
   } else if (surface == 2) {
     // Packed snow: blue in strokes, the ruts deeper blue.
     col *= 0.95 + 0.1 * noise(vec2(dAbs / 5.0, al / 0.3) + 9.0);
-    col = mix(col, col * vec3(0.86, 0.9, 1.0), lineAt(al + 0.22 * (noise(vec2(dAbs / 7.0, sgn * 3.0)) - 0.5) - 1.05, 0.3) * 0.3);
+    col = mix(col, col * vec3(0.86, 0.9, 1.0), rutAt(al + 0.22 * (noise(vec2(dAbs / 7.0, sgn * 3.0)) - 0.5) - 1.05, 0.38, noise(vec2(dAbs / 0.9, al / 0.35))) * 0.3);
     return col;
   } else {
     // Tarmac: a cool grey, never black; long strokes; polished where the wheels run.
     col = mix(col, vec3(l) * vec3(0.9, 0.94, 1.04), 0.4) * 0.92;
     col *= 0.93 + 0.12 * noise(vec2(dAbs / 7.0, al / 0.28) + 5.0);
     col *= 0.95 + 0.08 * fbm(w / vec2(16.0, 3.5) + 21.0);
-    col *= 1.0 + 0.08 * lineAt(al - 1.3, 0.4);
+    col *= 1.0 + 0.08 * rutAt(al - 1.3, 0.5, noise(vec2(dAbs / 1.1, al / 0.4 + sgn)));
     // Old repairs: a soft darker wash here and there, its edges lost in the strokes.
     // (from the signed lateral: seeded by the side, the two halves met in a step down the middle)
     float lat = al * sgn;
@@ -530,19 +548,22 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
     vec2 fwR = abs(gDx) + abs(gDy);
     float px = max(fwR.x, fwR.y);
     if (px < 0.12) {
-      // Repairs: here and there a darker, bluer oblong laid in a lane, a fine seam round it.
+      // Repairs: here and there a darker, bluer oblong laid in a lane, a fine seam round it,
+      // its edge ragged and soft (laid with the brush, not cut out), coming in gently.
       float pid = floor(dAbs / 13.0);
-      if (hashH(vec2(pid, 7.0)) < 0.4) {
+      float nearR = 1.0 - smoothstep(0.06, 0.12, px);
+      if (hashH(vec2(pid, 7.0)) < 0.22) {
         float d0 = pid * 13.0 + hashH(vec2(pid, 8.0)) * 6.0;
         float len = 1.2 + hashH(vec2(pid, 9.0)) * 5.0;
         float side = hashH(vec2(pid, 10.0)) < 0.5 ? -1.0 : 1.0;
         float la = side * (0.1 + hashH(vec2(pid, 11.0)) * 1.1);
         float lb = la + side * (0.7 + hashH(vec2(pid, 12.0)) * 1.3);
-        float wob = 0.05 * (noise(vec2(dAbs / 0.5, lat / 0.5) + 3.0) - 0.5);
+        float wob = 0.14 * (noise(vec2(dAbs / 0.6, lat / 0.6) + 3.0) - 0.5)
+          + 0.05 * (noise(vec2(dAbs / 0.15, lat / 0.15) + 8.0) - 0.5);
         float inside = min(min(dAbs - d0, d0 + len - dAbs), min(lat - min(la, lb), max(la, lb) - lat)) + wob;
-        float cover = smoothstep(-0.5 * px, 0.5 * px, inside);
-        col = mix(col, col * vec3(0.86, 0.88, 0.95), cover * 0.9);
-        col *= 1.0 - 0.22 * fineLine(abs(inside), 0.03, px);
+        float cover = smoothstep(-0.06 - 0.5 * px, 0.06 + 0.5 * px, inside);
+        col = mix(col, col * vec3(0.91, 0.92, 0.97), cover * 0.8 * nearR);
+        col *= 1.0 - 0.14 * fineLine(abs(inside), 0.03, px) * nearR;
       }
       // Cracks: in some stretches the old tarmac crazed, a fine broken net of dark lines.
       float crazed = smoothstep(0.55, 0.7, noise(vec2(dAbs / 30.0, lat / 4.0 + 60.0)));
@@ -576,8 +597,9 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
   float wild = smoothstep(0.0, 0.1, reach);
   float raw = (0.25 + 0.2 * noise(vec2(dAbs / 1.1, sgn + 30.0))) * wild;
   if (!town && surface != 1 && edgeIn < raw) col = mix(col, shoulderEarth(col, w, z), 0.85);
-  // The grass leaning over shades the road just under it.
-  if (!town) col *= 1.0 - 0.24 * wild * (1.0 - smoothstep(reach * 0.6, reach + 0.3, edgeIn));
+  // The grass leaning over shades the road just under it, in dapples, not a ruled band.
+  float dapple = 0.45 + 0.55 * smoothstep(0.3, 0.6, noise(vec2(dAbs / 1.7, sgn * 6.0 + 40.0)));
+  if (!town) col *= 1.0 - 0.24 * wild * dapple * (1.0 - smoothstep(reach * 0.6, reach + 0.3, edgeIn));
   return col;
 }
 
@@ -625,6 +647,9 @@ void main() {
   bool water = p0.x != 0.0 && sgn == p0.x && al >= bankAt && (p0.z < 0.0 || al <= p0.z);
   // (the world size of a pixel, across and away: taken here, where every pixel runs alike)
   groundSteps(gDx, gDy);
+  // (the meadow is painted over the land's own distance, not the lateral: see vArc)
+  gDx.x *= vArcK;
+  gDy.x *= vArcK;
   vec2 fwG = max(abs(gDx) + abs(gDy), vec2(1e-5));
   // Anime: how far the verge's grass reaches over the road's edge here (ragged bays), and the
   // painted blades there, the same as the verge's so the two run together.
@@ -655,12 +680,15 @@ void main() {
   bool track = int(p3.x + 0.5) == 1;
   if (uAnime > 0.5 && track && al < 0.7 && z < 400.0)
     edgeMp = meadowPaint(vec2(vLat, mod(dAbs, 2048.0)), fwG, 0.0);
-  // (a track's crown of grass: the same painted grass, ragged along its sides)
-  float crownW = 0.28 + 0.14 * noise(vec2(dAbs * 1.3, 0.0));
+  // (a track's crown of grass: the same painted grass, ragged along its sides; worn away to
+  // a packed-earth street through a village)
+  float crownW = (0.28 + 0.14 * noise(vec2(dAbs * 1.3, 0.0))) * (1.0 - townK) - 0.1 * townK;
   bool crownGrass = uAnime > 0.5 && track && !cobbled(vD) && p3.w < 0.5 && al < crownW + 0.15
     && edgeMp.x > 0.3 + 0.6 * smoothstep(crownW - 0.15, crownW + 0.15, al);
-  bool overhang = uAnime > 0.5 && !inTown && edgeIn > 0.0 && edgeIn < reach && p3.w < 0.5
-    && int(p3.x + 0.5) != 2 && edgeMp.x > 0.32 + 0.62 * edgeIn / reach;
+  // (on a snow road only a little: the plough keeps it clear)
+  float reachO = int(p3.x + 0.5) == 2 ? reach * 0.35 : reach;
+  bool overhang = uAnime > 0.5 && !inTown && edgeIn > 0.0 && edgeIn < reachO && p3.w < 0.5
+    && edgeMp.x > 0.32 + 0.62 * edgeIn / reachO;
   overhang = overhang || crownGrass;
   // (airless ground: no grass, but the grey dust drifts over the track's edge, ragged)
   bool dustOver = uAnime > 0.5 && p3.w > 0.5 && edgeIn > 0.0 && edgeIn < 0.45
@@ -689,11 +717,14 @@ void main() {
         // (anime: the ruts wander and fade as wheels left them; the crown's grass and the
         // edges are painted later as grass, not faded into green)
         float alR = al + 0.22 * (noise(vec2(dAbs / 7.0, sgn * 3.0)) - 0.5);
-        float rutK = 0.1 + 0.25 * noise(vec2(dAbs / 13.0, sgn + 8.0));
-        col = mix(col, pal(PAL_RUT), rutK * lineAt(alR - 1.05, 0.28 + 0.1 * noise(vec2(dAbs / 3.0, 1.0))));
+        // (soft troughs that come and go, never two ruled stripes the whole way)
+        float rutK = (0.08 + 0.22 * noise(vec2(dAbs / 13.0, sgn + 8.0)))
+          * smoothstep(0.3, 0.7, noise(vec2(dAbs / 17.0, sgn * 4.0 + 21.0)));
+        float rag = noise(vec2(dAbs / 0.7, al / 0.3 + sgn * 9.0));
+        col = mix(col, pal(PAL_RUT), rutK * rutAt(alR - 1.05, 0.34 + 0.12 * noise(vec2(dAbs / 3.0, 1.0)), rag));
       } else {
         col = mix(col, pal(PAL_RUT), 0.55 * lineAt(al - 1.05, 0.32));
-        float crown = 1.0 - smoothstep(0.25, 0.45, al + 0.12 * noise(vec2(dAbs * 1.3, 0.0)));
+        float crown = (1.0 - smoothstep(0.25, 0.45, al + 0.12 * noise(vec2(dAbs * 1.3, 0.0)))) * (1.0 - townK);
         col = mix(col, pal(PAL_VERGE), crown);
         float edge = smoothstep(ROAD_HALF - 0.5, ROAD_HALF, al + 0.25 * noise(vec2(dAbs * 0.9, 3.0)));
         col = mix(col, pal(PAL_VERGE), edge);
@@ -701,10 +732,10 @@ void main() {
     } else if (surface == 2) {
       // Packed snow: blue ruts (anime: fainter, wandering as the wheels went).
       float alS = uAnime > 0.5 ? al + 0.22 * (noise(vec2(dAbs / 7.0, sgn * 3.0)) - 0.5) : al;
-      col = mix(col, pal(PAL_RUT), (uAnime > 0.5 ? 0.18 : 0.6) * lineAt(alS - 1.05, 0.3));
+      col = mix(col, pal(PAL_RUT), (uAnime > 0.5 ? 0.18 * rutAt(alS - 1.05, 0.38, noise(vec2(dAbs / 0.8, al / 0.3))) : 0.6 * lineAt(alS - 1.05, 0.3)));
     } else {
       // Tarmac (or slabs): worn lanes, paint.
-      col *= 1.0 - 0.04 * lineAt(al - 1.3, 0.45);
+      col *= 1.0 - 0.04 * rutAt(al - 1.3, 0.55, 0.5);
       if (surface == 3) {
         ink = pxLine(abs(fract(dAbs / 5.0 + 0.5) - 0.5) * 5.0, 1.3) * 0.5 * (1.0 - smoothstep(30.0, 140.0, z));
         col *= 0.96 + 0.08 * fhash(vec2(floor(dAbs / 5.0), sgn));
@@ -997,11 +1028,18 @@ void main() {
       // hill), broad swells of deep cool green and warm sunlit green, then patches of paint
       // with soft-crisp edges, large ones and, near the lens, small flicks.
       if (slope) col = mix(col, pal(PAL_SLOPES), 0.75);
+      // (over the land's own distance: a steep bank's grass keeps its size up the screen)
+      w.y = vArc;
       vec3 field0 = col;
       // At the road's very edge the grass is worn: the bare earth of the shoulder shows
       // between the blades.
-      float worn = (1.0 - smoothstep(0.0, 0.45, al - ROAD_HALF)) * step(0.0, al - ROAD_HALF) * (1.0 - townK);
-      bool bare = !inTown && worn > 0.0 && edgeMp.x < 0.22 + 0.25 * worn;
+      // Now and then a bay of worn earth where carts pull over runs a metre or two into the
+      // verge, ragged, the blades thinning across it (never beside snow: the drift is there).
+      float bay = int(p3.x + 0.5) == 2 ? 0.0
+        : smoothstep(0.55, 0.72, noise(vec2(dAbs / 11.0, sgn * 5.0 + 71.0)));
+      float bayReach = 0.45 + bay * (0.9 + 0.8 * noise(vec2(dAbs / 1.3, sgn * 3.0 + 9.0)));
+      float worn = (1.0 - smoothstep(0.0, bayReach, al - ROAD_HALF)) * step(0.0, al - ROAD_HALF) * (1.0 - townK);
+      bool bare = !inTown && worn > 0.0 && edgeMp.x < 0.22 + (0.25 + 0.35 * bay) * worn;
       vec2 warp = vec2(noise(w / 9.0 + 4.0), noise(w / 9.0 + 31.0)) - 0.5;
       float big = fbm(w / vec2(70.0, 42.0) + 3.0);
       float mid = noise(w / vec2(13.0, 8.0) + 9.0);
@@ -1016,7 +1054,7 @@ void main() {
       // side; the painted blades sway with them.
       float wave = noise(vec2(dAbs / 46.0, (vLat - uTime * 6.5) / 10.0) + 7.0);
       float bow = smoothstep(0.58, 0.8, wave) * (1.0 - 0.6 * farOff);
-      vec2 g = vec2(vLat, w.x);
+      vec2 g = vec2(vArc, w.x);
       // (only near: farther, a sway that changes from one row of pixels to the next bends the
       // blades into wavy strands; the gusts show there as the grass's light side)
       float sway = (sin(uTime * 2.3 + g.x * 0.9 + g.y * 0.35) * 1.5 + 5.0 * bow) * (1.0 - smoothstep(8.0, 22.0, z));
@@ -1085,6 +1123,17 @@ void main() {
       }
       if (bare) col = shoulderEarth(pal(PAL_ROAD), w, z);
       if (p3.w > 0.5) col = moonDust(pal(PAL_VERGE), vec2(dAbs, vLat), z);
+      // Beside a snow road: the snow thrown off it lies in ragged drifts over the verge,
+      // thick at the edge and thinning out into the grass, the blades poking through.
+      if (int(p3.x + 0.5) == 2 && !inTown) {
+        float out1 = al - ROAD_HALF;
+        float reachS = 0.6 + 0.9 * noise(vec2(dAbs / 3.3, sgn * 7.0 + 17.0)) + 0.3 * noise(vec2(dAbs / 0.6, sgn + 23.0));
+        float driftK = 1.0 - smoothstep(0.2, 1.0, out1 / reachS);
+        float flake = noise(vec2(dAbs, al) / 0.35 + 61.0) * 0.6 + noise(vec2(dAbs, al) / 0.12 + 7.0) * 0.4;
+        float lay = smoothstep(0.42, 0.52, driftK * 0.85 + flake * 0.3 + (1.0 - edgeMp.x) * 0.15);
+        vec3 snowC = pal(PAL_ROAD) * mix(vec3(0.78, 0.84, 0.98), vec3(1.03, 1.02, 1.0), 0.5 + 0.5 * flake);
+        col = mix(col, snowC, lay * (1.0 - smoothstep(-0.05, 0.0, -out1 - 0.3)));
+      }
       ink *= 0.6;
     } else if (paved) {
       // A town's stones, painted: slabs (setts on the square), each its own warmth, the
@@ -1325,6 +1374,7 @@ uniform sampler2D uPalette;
 uniform float uDrawM;
 uniform float uLamps;
 uniform float uAnime; // 1: the painted anime look
+uniform float uOrigin; // ride distance of the course's origin (vGround is from it)
 uniform sampler2D uLeaves; // anime: painted leaf clumps (gl-anime-paint), R value, A cover
 in vec3 vView;
 in vec2 vLocal;
@@ -1693,6 +1743,21 @@ void main() {
     }
     tone = 1.0;
     ink = 0.0;
+  } else if (uAnime > 0.5 && abs(vId - 9062.0) < 0.5) {
+    // The hillside over a tunnel's mouth, painted as the meadow beside it: broad swells of
+    // deep cool green and warm sunlit green, dabs of paint over them, sun and shade in two
+    // values (the land's own recipe, in the land's coordinates so the two meet unseen).
+    vec2 w = vec2(mod(vGround.x + uOrigin, 2048.0), vGround.y);
+    vec3 c = pal(vColour);
+    float big = fbm(w / vec2(70.0, 42.0) + 3.0);
+    float mid = noise(w / vec2(13.0, 8.0) + 9.0);
+    vec3 deep = c * vec3(0.6, 0.8, 0.84);
+    vec3 warm = c * vec3(1.02, 1.02, 0.84) + vec3(0.02, 0.015, 0.0);
+    col = mix(deep, warm, smoothstep(0.5, 0.53, big * 0.8 + mid * 0.3));
+    float dab = noise(w * vec2(0.9, 1.7) + 5.0) * 0.6 + noise(w * vec2(2.4, 4.1) + 13.0) * 0.4;
+    col *= 0.9 + 0.16 * smoothstep(0.35, 0.65, dab);
+    col *= mix(0.82, 0.98, lit);
+    tone = mix(0.6, 1.0, lit);
   } else if (vMat == 3) {
     // Coursed stone: each block its own tint, the joints in pencil near the lens.
     float row = floor(v / 0.5);
