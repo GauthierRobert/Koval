@@ -586,6 +586,8 @@ test.describe.skip('club gazette reader', () => {
 });
 
 test.describe('live session (simulated trainer)', () => {
+  // The ride's world is prepared before Start is enabled: about 10 s on a CPU-only (SwiftShader) runner.
+  test.describe.configure({ timeout: 90_000 });
   test.beforeEach(() => resetMockApi());
 
   test('records a ride, shows the device manager and saves on stop', async ({ page, problems }) => {

@@ -120,6 +120,14 @@ const STRUGGLING_DRAW_M = 500;
 export const PREPARE_BUDGET_MS = 9000;
 /** Back on screen, the first frame waits this long at most for the ride's report, ms. */
 const OWED_WAIT_MS = 250;
+/**
+ * Frames further apart than this (ms) mean the machine cannot keep up, even at the lowest
+ * tier: the page then rests between frames for `REST_SHARE` of the gap, counted from the
+ * next refresh (the canvas is committed on the page's main thread after the draw, which is
+ * what takes the time). That thread also records the ride and reads the sensors.
+ */
+const STARVED_MS = 60;
+const REST_SHARE = 0.5;
 /** The readout is sent this often, ms. */
 const PERF_EVERY_MS = 1000;
 /** Re-tracings per second of what stays put on screen. */
@@ -179,6 +187,10 @@ export class SketchEngine {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private running = false;
   private lastDrawn = Number.NaN;
+  /** No frame before this time (rAF clock, ms): see `STARVED_MS`. */
+  private restUntil = 0;
+  /** A rest owed by the last frame, ms, started on the next refresh. */
+  private rest = 0;
   private drawnCourse = '';
   /** Share of the tier's pixels drawn (a side): below 1 once the lowest tier was too much. */
   private shrink = 1;
@@ -370,7 +382,11 @@ export class SketchEngine {
     const { renderer, settings } = this;
     if (!renderer || !settings || !settings.visible || !this.ready) return;
     if (owed ? !this.owed : this.owed && now - this.owedAt < OWED_WAIT_MS) return;
-    if (!this.owed && !this.pacer.due(now, settings.maxFps)) return;
+    if (this.rest) {
+      this.restUntil = now + this.rest;
+      this.rest = 0;
+    }
+    if (!this.owed && (now < this.restUntil || !this.pacer.due(now, settings.maxFps))) return;
     this.owed = false;
     const boil = this.reducedMotion ? 0 : Math.floor((now / 1000) * BOIL_FPS) % BOIL_VARIANTS;
     const view = this.frameAt(performance.timeOrigin + now, boil);
@@ -399,6 +415,8 @@ export class SketchEngine {
         this.slow(this.watch.mean);
       else this.fast(now);
     }
+    const gap = now - this.lastDrawn;
+    this.rest = gap > STARVED_MS && gap < 1000 ? gap * REST_SHARE : 0;
     this.lastDrawn = now;
   }
 

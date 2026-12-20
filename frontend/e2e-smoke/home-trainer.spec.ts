@@ -26,6 +26,8 @@ declare global {
  * pairing, FTMS decoding and ERG control run unchanged, from the workout page to the saved ride.
  */
 test.describe('home trainer (virtual FTMS trainer over Web Bluetooth)', () => {
+  // The ride's world is prepared before Start is enabled: about 10 s on a CPU-only (SwiftShader) runner.
+  test.describe.configure({ timeout: 90_000 });
   test.beforeEach(async ({ page }) => {
     await resetMockApi();
     await page.addInitScript({ content: virtualBleScript() });
