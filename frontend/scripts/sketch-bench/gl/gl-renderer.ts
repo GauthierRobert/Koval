@@ -382,6 +382,8 @@ export class GlSketchRenderer {
   private sunLight: [number, number, number] = [1, 1, 1];
   /** Seed fluff and motes in the air (the anime look, not in the rain, on the Moon...). */
   private motes = false;
+  /** The region has no air (the moon): a night sky over it, the land dark. */
+  private airless = false;
   private readonly solid: Program;
   private readonly shadow: Program;
   private readonly tuft: Program;
@@ -983,6 +985,7 @@ export class GlSketchRenderer {
       .f('uSunLight', ...this.sunLight)
       .f('uTime', f.time)
       .f('uMotes', this.motes ? 1 : 0)
+      .f('uAirless', this.airless ? 1 : 0)
 
       .i('uAlbedo', 0)
       .i('uAux', 1)
@@ -1079,6 +1082,7 @@ export class GlSketchRenderer {
     const glow = rgba(light.glow);
     this.sunAt = [light.sun?.x ?? 0, light.sun?.y ?? 0, light.sun ? 0 : -1];
     this.motes = !here.airless && light.clouds < 1.5;
+    this.airless = !!land.airless;
     this.sunLight = rgb(light.sunColor) as [number, number, number];
     const F = focalPx(this.width, this.height);
     // The horizon of this region, baked ahead; the last one stands in until it is ready.
@@ -1115,6 +1119,7 @@ export class GlSketchRenderer {
       .f('uLayers_on', this.panoramaShown ? 1 : 0)
       .f('uBirds', birds)
       .f('uAnime', this.detail.style === 'anime' ? 1 : 0)
+      .f('uAirless', land.airless ? 1 : 0)
       .f('uFarGround', ...L(farGround(land)))
       .f('uHaze', ...L(land.haze))
       .i('uLayers', 0);
