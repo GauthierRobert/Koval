@@ -1677,7 +1677,7 @@ void main() {
       col = mix(col, col * 1.14 + 0.03, smoothstep(vEave - 0.4, vEave - 0.05, v) * lit);
     }
     tone = min(tone, 0.9);
-  } else if ((vMat == 1 || (vMat >= 4 && vMat <= 7) || vMat == 13 || vMat == 14) && z < 600.0) {
+  } else if ((vMat == 1 || (vMat >= 4 && vMat <= 7) || (vMat >= 13 && vMat <= 15)) && z < 600.0) {
     // A house front: bays of windows, floor by floor; a door or two on the ground floor
     // (past 600 m only its wash: the windows have faded into it).
     bool shop = vMat == 6 || vMat == 7 || vMat == 14;
@@ -1685,7 +1685,19 @@ void main() {
     col *= 0.96 + 0.08 * seed;
     // (the light on this face, as the wash took it: kept when the colour is repainted)
     float lf = mix(0.8, 1.03, lit);
-    if (uAnime > 0.5 && mat != 4 && mat != 13 && !(abs(vId - 9008.0) < 0.5)) {
+    // A chalet: the ground floor white plaster over its stone foot, the floors above in
+    // boards gone dark honey or brown in the sun, each house its own wood.
+    bool chaletW = mat == 15;
+    if (chaletW) {
+      bool upper = v > 2.75 + 0.06 * noise(vec2(u * 3.0, seed * 7.0));
+      float hw = fhash(vec2(vId, 33.0));
+      vec3 wood = hw < 0.35 ? vec3(0.58, 0.38, 0.22) : hw < 0.7 ? vec3(0.48, 0.31, 0.19) : vec3(0.66, 0.46, 0.27);
+      col = (upper ? wood : vec3(0.95, 0.93, 0.88)) * lf * (0.96 + 0.08 * seed);
+      // (the floor's beam between them, its shadow under it)
+      if (abs(v - 2.75) < 0.12) col = wood * 0.75 * lf;
+      mat = upper ? 4 : 5;
+    }
+    if (uAnime > 0.5 && mat != 4 && mat != 13 && !chaletW && !(abs(vId - 9008.0) < 0.5)) {
       // A painted town: each house its own colour, as in an old harbour town: cream, butter,
       // apricot, rose, sage, powder blue, ochre, white; laid over the region's own wall
       // colour (more where its walls are pale), so each country keeps its tone.
@@ -1916,7 +1928,7 @@ void main() {
         col *= 1.0 + 0.06 * smoothstep(0.75, 0.95, bd) * lit * fine;
         float wornP = smoothstep(0.62, 0.78, noise(vec2(u * 0.6, v * 1.5) + seed * 13.0));
         col = mix(col, col * vec3(0.92, 0.9, 0.86), wornP * 0.4);
-        if (min(u, vWidth - u) < 0.16 && v > 0.4) col = vec3(0.95, 0.94, 0.9) * lf;
+        if (!chaletW && min(u, vWidth - u) < 0.16 && v > 0.4) col = vec3(0.95, 0.94, 0.9) * lf;
       } else {
         // Plaster painted warm: a grey wall becomes a sun-warmed cream, each its own.
         float l = dot(col, vec3(0.3, 0.59, 0.11));

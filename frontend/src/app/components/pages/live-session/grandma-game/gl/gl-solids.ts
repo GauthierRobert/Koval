@@ -79,6 +79,8 @@ export const MATERIAL = {
   brick: 13,
   /** A brick front with shops on the ground floor. */
   shopBrick: 14,
+  /** A chalet: white plaster on the ground floor, dark boards above. */
+  chalet: 15,
 } as const;
 
 function mixu(x: number): number {

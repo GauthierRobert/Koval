@@ -476,6 +476,8 @@ interface House {
   stilts?: number;
   /** The ends of the roof beams poking out of the front under a flat roof. */
   beams?: boolean;
+  /** A wooden balcony along the street front on the first floor, geraniums along it. */
+  balcony?: boolean;
 }
 
 const PITCH: Record<TownStyle, number> = {
@@ -599,6 +601,42 @@ function house(b: SolidBuilder, h: House): void {
             { lat: near, up: top },
           ];
     wall(pts.map(across(d)), depth);
+  }
+  if (h.balcony && H > 2 * FLOOR_M) {
+    // The balcony: its floor on brackets out of the front, a rail of boards, a box of red
+    // geraniums hung along its top.
+    const timber = { colour: PAL.timber, id: id + 1 };
+    const up = base + FLOOR_M - 0.15;
+    const out = near - s * 0.95;
+    const l0 = Math.min(near, out);
+    const l1 = Math.max(near, out);
+    box(b, d0 + 0.4, d1 - 0.4, l0, l1, up, up + 0.16, timber);
+    const rl = out + s * 0.06;
+    box(b, d0 + 0.4, d1 - 0.4, Math.min(rl, out), Math.max(rl, out), up + 0.16, up + 1.0, timber);
+    for (const e of [d0 + 0.4, d1 - 0.46]) box(b, e, e + 0.06, l0, l1, up + 0.16, up + 1.0, timber);
+    const fl = out - s * 0.22;
+    box(b, d0 + 0.5, d1 - 0.5, Math.min(fl, out), Math.max(fl, out), up + 0.75, up + 1.0, {
+      colour: PAL.garden,
+      id: id + 1,
+    });
+    // (the geraniums in clumps, each its own height, a gap here and there)
+    for (let gd = d0 + 0.55; gd < d1 - 0.75; gd += 0.42) {
+      const k = Math.round(gd * 10);
+      if (hash2(k, id) < 0.12) continue;
+      box(
+        b,
+        gd,
+        gd + 0.36,
+        Math.min(fl, out) - 0.03,
+        Math.max(fl, out) + 0.03,
+        up + 0.98,
+        up + 1.16 + 0.1 * hash2(k, 7),
+        {
+          colour: PAL.bunting,
+          id: id + 1,
+        },
+      );
+    }
   }
   if (h.stilts) {
     // Posts down to the ground at the corners and between, the floor's edge on them.
@@ -1169,7 +1207,11 @@ export function buildTowns(b: SolidBuilder, places: Places): void {
           const base = ground + stilts;
           const [f0, f1] = row.floors;
           const floors = f0 + Math.floor(r(6) * (f1 - f0 + 1) * (0.4 + 0.6 * edge + 0.2));
-          const H = Math.min(f1, floors, MAX_FLOORS[t.style]) * FLOOR_M + 0.5;
+          // (a chalet has its boarded floor over the plastered one, at least)
+          const H =
+            Math.max(t.style === 'chalet' ? 2 : 1, Math.min(f1, floors, MAX_FLOORS[t.style])) *
+              FLOOR_M +
+            0.5;
           const roof: Roof =
             t.style === 'adobe' ||
             (t.style === 'south' && r(7) < 0.25) ||
@@ -1188,11 +1230,13 @@ export function buildTowns(b: SolidBuilder, places: Places): void {
                 ? MATERIAL.adobe
                 : t.style === 'hut'
                   ? MATERIAL.cane
-                  : t.style === 'nordic' || (t.style === 'chalet' && r(8) < 0.5)
-                    ? MATERIAL.planks
-                    : t.style === 'brick'
-                      ? MATERIAL.brick
-                      : MATERIAL.facadeShutters;
+                  : t.style === 'chalet'
+                    ? MATERIAL.chalet
+                    : t.style === 'nordic'
+                      ? MATERIAL.planks
+                      : t.style === 'brick'
+                        ? MATERIAL.brick
+                        : MATERIAL.facadeShutters;
           house(b, {
             s,
             d0,
@@ -1218,6 +1262,7 @@ export function buildTowns(b: SolidBuilder, places: Places): void {
             shop: t.city && ri === 0 && r(12) < 0.75,
             stilts: stilts ? stilts + 0.3 : undefined,
             beams: t.style === 'adobe' && r(14) < 0.8,
+            balcony: t.style === 'chalet' && r(15) < 0.8,
           });
         }
       });
