@@ -460,6 +460,10 @@ void main() {
       float bite = 0.12 + noise(vec2(dAbs / 1.7, sgn * 3.0 + 5.0)) * 0.4
         + noise(vec2(dAbs / 0.4, sgn * 7.0)) * 0.16;
       float grassIn = 1.0 - smoothstep(bite - 0.03, bite + 0.03, ROAD_HALF - al);
+      // (not in a town: there the road meets a kerb and the pavement)
+      for (int i = 0; i < 4; i++)
+        if (uTownA[i].y > uTownA[i].x && vD > uTownA[i].x - 15.0 && vD < uTownA[i].y + 15.0)
+          grassIn = 0.0;
       col = mix(col, pal(PAL_VERGE) * (0.88 + 0.2 * noise(w / 0.7)), grassIn * (1.0 - farOff));
     }
     // Pencil marks become a few strokes of deeper colour; the ruled road edge goes.
@@ -480,9 +484,9 @@ void main() {
     vec2 w2 = vec2(dAbs, vLat);
     float brush = (noise(w2 / vec2(11.0, 6.0) + 41.0) - 0.5) * 0.22 + (noise(w2 / 2.2 + 3.0) - 0.5) * 0.06;
     float sun = smoothstep(-0.015, 0.015, sh.x - 0.6 + brush);
-    float cl = smoothstep(0.6, 0.63, fbm(vec2(dAbs - uTime * 5.0, vLat * 1.4) / 230.0) + brush * 0.3) * uSunny * detail;
-    lit = mix(1.0, mix(0.82, 0.98, sun) * (1.0 - 0.12 * cl), detail);
-    tone = mix(1.0, mix(0.6, 1.0, sun) * (1.0 - 0.3 * cl), detail);
+    float cl = smoothstep(0.55, 0.58, fbm(vec2(dAbs - uTime * 5.0, vLat * 1.4) / 260.0) + brush * 0.3) * uSunny * detail;
+    lit = mix(1.0, mix(0.82, 0.98, sun) * (1.0 - 0.16 * cl), detail);
+    tone = mix(1.0, mix(0.6, 1.0, sun) * (1.0 - 0.32 * cl), detail);
   }
   col *= lit;
 
@@ -1083,21 +1087,21 @@ float cumulus(vec2 p, float hy, out float shade) {
  * a heap of billows (metaballs roughened by noise), lit from above: a sunlit white top, a
  * lilac middle, a blue-grey base, in painted bands. shade: 0 lit .. 1 base. 1 inside.
  */
-float tower(vec2 p, float hy, out float shade, out float rise) {
+float tower(vec2 p, float hy, float scale, float seed, float base0, out float shade, out float rise) {
   shade = 0.0;
   rise = 1.0;
   float unit = uRes.y / 540.0;
-  float cw = 760.0 * unit;
+  float cw = 760.0 * unit * scale;
   float k0 = floor(p.x / cw);
-  float cover = clamp(0.35 + 0.25 * uClouds, 0.0, 0.9);
+  float cover = clamp(0.35 + 0.25 * uClouds + (scale < 1.0 ? 0.25 : 0.0), 0.0, 0.9);
   for (int j = -1; j <= 1; j++) {
     float k = k0 + float(j);
-    float h = fhash(vec2(k, 71.0));
+    float h = fhash(vec2(k, 71.0 + seed));
     if (h > cover) continue;
     float W = cw * (0.1 + 0.09 * fract(h * 41.3));
-    float H = hy * (0.3 + 0.3 * fract(h * 13.7));
+    float H = hy * (0.3 + 0.3 * fract(h * 13.7)) * scale;
     float cx = (k + 0.3 + 0.4 * fract(h * 77.1)) * cw;
-    float by = hy * (0.84 + 0.08 * fract(h * 29.3));
+    float by = hy * (base0 + 0.08 * scale * fract(h * 29.3));
     vec2 q = vec2(p.x - cx, by - p.y); // up from the base
     if (q.y < 0.0 || q.y > H + W * 1.6 || abs(q.x) > W * 3.2) continue;
     // Billows heaped up in tiers, each a roughened ball lit as a ball: a sunlit cap, a shaded
@@ -1130,7 +1134,7 @@ float tower(vec2 p, float hy, out float shade, out float rise) {
         // toward the sun: the higher ones in front are whiter, so the white lobes overlap
         // the shaded ones below in scallops (never a dark crescent inside a white one).
         float topY = c.y + r * 0.55;
-        cap = topY / (H + W * 0.8) * 1.1 + 0.2 * clamp(-c.x / (W * 2.6), -1.0, 1.0)
+        cap = topY / (H + W * 0.8) * 1.1 + 0.1 * clamp(-c.x / (W * 2.6), -1.0, 1.0)
           + 0.12 * (fract(h * (3.7 + fi * 1.9)) - 0.5);
         // ...and a lit edge round its upper rim.
         float face = dot(d / max(len, 1e-3), normalize(vec2(-0.35, 1.0)));
@@ -1138,7 +1142,7 @@ float tower(vec2 p, float hy, out float shade, out float rise) {
       }
     }
     float up = q.y / (H + W * 0.8);
-    float v = mix(up * 1.1, cap, 0.75) + 0.08 * rough;
+    float v = mix(up * 1.15, cap, 0.45) + 0.08 * rough;
     shade = clamp(1.0 - v, 0.0, 1.0);
     if (inside) {
       rise = q.y / W;
@@ -1354,7 +1358,15 @@ void main() {
 
   if (uAnime > 0.5 && id == 0.0 && uClouds > -1.0) {
     float shade, rise;
-    if (tower(vec2(a * uFocalPx + uTime * 2.0, px.y), hy, shade, rise) > 0.5) {
+    // The great towers, and a row of small fair-weather heaps low over the horizon, paler
+    // in the air between.
+    float far = 0.0;
+    bool cloud = tower(vec2(a * uFocalPx + uTime * 2.0, px.y), hy, 1.0, 0.0, 0.84, shade, rise) > 0.5;
+    if (!cloud) {
+      cloud = tower(vec2(a * uFocalPx + uTime * 0.8, px.y), hy, 0.3, 13.0, 0.955, shade, rise) > 0.5;
+      far = 1.0;
+    }
+    if (cloud) {
       vec3 skyHere = col;
       vec3 top = vec3(1.0, 0.99, 0.96);
       vec3 mid = vec3(0.86, 0.86, 0.95);
@@ -1364,6 +1376,7 @@ void main() {
       col = mix(col, base, smoothstep(0.66, 0.7, shade));
       // Crisp sunlit tops, a base that melts into the sky (painted wet into wet).
       col = mix(col, mix(skyHere, base, 0.4), (1.0 - smoothstep(0.0, 0.45, rise)) * 0.6);
+      col = mix(col, skyHere, far * 0.3);
       id = 4.0;
     }
   }
@@ -1663,7 +1676,7 @@ void main() {
   }
   // Cast shadows: blue-violet, edged softly.
   vec4 inkT = texture(uInkTex, uv);
-  col = mix(col, col * vec3(0.62, 0.68, 0.88), smoothstep(0.18, 0.45, inkT.b) * 0.72);
+  col = mix(col, col * vec3(0.6, 0.67, 0.88), smoothstep(0.26, 0.34, inkT.b) * 0.7);
   // The scene's own marks (tufts, furrows, ripples, birds): deeper strokes of the colour.
   col = mix(col, col * vec3(0.62, 0.68, 0.72), inkT.r * 0.6);
 
