@@ -1088,7 +1088,11 @@ void main() {
         : smoothstep(0.55, 0.72, noise(vec2(dAbs / 11.0, sgn * 5.0 + 71.0)));
       float bayReach = 0.45 + bay * (0.9 + 0.8 * noise(vec2(dAbs / 1.3, sgn * 3.0 + 9.0)));
       float worn = (1.0 - smoothstep(0.0, bayReach, al - ROAD_HALF)) * step(0.0, al - ROAD_HALF) * (1.0 - townK);
-      bool bare = !inTown && worn > 0.0 && edgeMp.x < 0.22 + (0.25 + 0.35 * bay) * worn;
+      // (the grass that holds on there stands in tufts: between them the blades are gone,
+      // never one blade left alone on the earth)
+      float tuftK = smoothstep(0.5, 0.62, noise(vec2(dAbs / 0.55, al / 0.35) + sgn * 3.0 + 41.0));
+      bool bare = !inTown && worn > 0.0
+        && edgeMp.x < 0.22 + (0.25 + 0.35 * bay) * worn + 0.25 * worn * (1.0 - tuftK);
       vec2 warp = vec2(noise(w / 9.0 + 4.0), noise(w / 9.0 + 31.0)) - 0.5;
       float big = fbm(w / vec2(70.0, 42.0) + 3.0);
       float mid = noise(w / vec2(13.0, 8.0) + 9.0);
@@ -1170,7 +1174,15 @@ void main() {
           : vec3(0.98, 0.97, 0.93);
         col = mix(col, fc, fl.x * farF);
       }
-      if (bare) col = shoulderEarth(pal(PAL_ROAD), w, z);
+      if (bare) {
+        // The shoulder's earth: darker and damp along the tarmac where the rain runs off,
+        // a paler dry crust farther out, scuffed where wheels have run onto it.
+        col = shoulderEarth(pal(PAL_ROAD), w, z);
+        float out0 = al - ROAD_HALF;
+        col *= mix(0.86, 1.0, smoothstep(0.0, 0.35 + 0.2 * noise(vec2(dAbs / 1.7, sgn + 3.0)), out0));
+        col = mix(col, col * vec3(1.08, 1.06, 1.0), smoothstep(0.55, 0.75, noise(vec2(dAbs / 2.3, al / 0.6) + 19.0)) * 0.6);
+        col *= 1.0 - 0.07 * smoothstep(0.6, 0.8, noise(vec2(dAbs / 5.0, al / 0.25) + sgn * 7.0));
+      }
       if (p3.w > 1.5) col = seabed(pal(PAL_VERGE), vec2(mod(dAbs, 2048.0), vLat), z, uTime);
       else if (p3.w > 0.5) col = moonDust(pal(PAL_VERGE), vec2(dAbs, vLat), z);
       // Beside a snow road: the snow thrown off it lies in ragged drifts over the verge,
@@ -1249,6 +1261,24 @@ void main() {
       col *= mix(vec3(0.72, 0.78, 0.8), vec3(1.1, 1.08, 0.96), smoothstep(0.2, 0.95, v));
     } else if (al < ROAD_HALF && !dustOver) {
       col = animeRoad(col, townDust ? 1 : int(p3.x + 0.5), cobbled(vD) || townSetts, w, dAbs, al, sgn, z, edgeIn, reach, inTown);
+      if (!inTown && !townDust && !townSetts && !cobbled(vD) && (surf0 == 0 || surf0 == 3) && p3.w < 0.5 && z < 120.0) {
+        // Out in the country the tarmac's edge is not cut: it crumbles into the shoulder in
+        // bites, a darker broken lip along them, loose gravel scattered just inside.
+        float bite = 0.06 + 0.22 * smoothstep(0.45, 0.8, noise(vec2(dAbs / 1.4, sgn * 11.0 + 5.0)))
+          + 0.07 * noise(vec2(dAbs / 0.18, sgn * 13.0));
+        if (edgeIn < bite) col = shoulderEarth(pal(PAL_ROAD), w, z) * 0.9;
+        else {
+          col *= 1.0 - 0.12 * (1.0 - smoothstep(0.0, 0.05, edgeIn - bite));
+          vec2 gq = vec2(dAbs / 0.12, al * sgn / 0.1);
+          vec2 gc = floor(gq);
+          float gh = hashH(gc + 17.0);
+          vec2 gf = fract(gq) - 0.5 - 0.5 * (vec2(hashH(gc + 3.0), hashH(gc + 5.0)) - 0.5);
+          float gr = 0.12 + 0.1 * hashH(gc + 9.0);
+          float gravel = step(0.9, gh) * (1.0 - smoothstep(gr * 0.7, gr, length(gf)))
+            * (1.0 - smoothstep(bite, bite + 0.4, edgeIn)) * (1.0 - smoothstep(4.0, 11.0, z));
+          col = mix(col, col * (gf.y > 0.0 ? 1.1 : 0.82), gravel * 0.6);
+        }
+      }
     }
     // Pencil marks become a few strokes of deeper colour; the ruled road edge goes.
     ink *= 0.4;
