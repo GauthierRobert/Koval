@@ -3,6 +3,7 @@
  * real renderer, frame after frame, and times each one. No game, no worker, no Angular: what
  * is measured is the picture alone.
  */
+import { placeWonders } from './gl/gl-wonders';
 import { WorldRoute } from '../../src/app/components/pages/live-session/grandma-game/engine/world-route';
 import type { Ambiance } from '../../src/app/components/pages/live-session/grandma-game/maps/ambiance';
 import { REGION_STARTS } from '../../src/app/components/pages/live-session/grandma-game/maps/world/world-starts';
@@ -308,7 +309,7 @@ export function run(spec: BenchSpec): BenchResult {
 export interface GlBenchSpec extends BenchSpec {
   sceneScale?: number;
   /** Ride first to the next village, city or bridge (gl-places), `lead` metres before it. */
-  goto?: 'town' | 'city' | 'bridge' | 'flock';
+  goto?: 'town' | 'city' | 'bridge' | 'grove' | 'flock';
   lead?: number;
   /** Load as a ride would (`prepare`: loading screen, browser cache) instead of `load`. */
   prepare?: boolean;
@@ -421,13 +422,17 @@ export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
         const targets =
           spec.goto === 'flock'
             ? [...plantFlocks(course, places)].filter((_, k) => k % FLOCK_FLOATS === 0)
-            : spec.goto === 'bridge'
-              ? places.rivers.map((r) => r.d)
-              : places.towns
-                  .filter((t) => t.city === (spec.goto === 'city'))
-                  // A town of the region's own style first, any after a while.
-                  .filter((t) => tries > 60 || !want || t.style === want)
-                  .map((t) => t.d);
+            : spec.goto === 'grove'
+              ? placeWonders(course, places, () => true)
+                  .filter((p) => (p.kind as string) === 'w-shrine')
+                  .map((p) => p.d)
+              : spec.goto === 'bridge'
+                ? places.rivers.map((r) => r.d)
+                : places.towns
+                    .filter((t) => t.city === (spec.goto === 'city'))
+                    // A town of the region's own style first, any after a while.
+                    .filter((t) => tries > 60 || !want || t.style === want)
+                    .map((t) => t.d);
         const lead = spec.lead ?? 140;
         const next = targets.find(
           (d) => d - lead > riderD + 20 && d - lead - course!.origin < SLIDE_M * 0.8,

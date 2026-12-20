@@ -115,7 +115,7 @@ interface Clump {
 
 /** The soft shadow at the foot, to the right (the light is upper left). */
 function footShadow(s: Svg, width: number): void {
-  s.ellipse(width * 0.35, 1, width * 0.75, 5, '#77716a', ' fill-opacity="0.25"');
+  s.ellipse(width * 0.35, 1, width * 0.75, 5, '#77716a', ' fill-opacity="0.25" data-role="shadow"');
 }
 
 /** A tapered limb from a to b, `w0` wide at a, `w1` at b. */
@@ -627,6 +627,23 @@ export interface TreeArt {
 
 const FAMILIES: Record<string, string[]> = {};
 
+/**
+ * The drawings of each family by name, known without drawing them (the course is laid out in
+ * a worker, where the trees are never drawn): the same names `summerArt` gives.
+ */
+const range = (stem: string, n: number) => Array.from({ length: n }, (_, i) => `${stem}${i}`);
+const KNOWN_FAMILIES: Record<string, string[]> = {
+  leaf: [...range('t-round', 5), ...range('t-tall', 5), ...range('t-young', 3), 't-copper'],
+  spread: [...range('t-spread', 5), 't-turning'],
+  conifer: [...range('t-spruce', 4), ...range('t-scots', 3)],
+  pines: range('t-scots', 3),
+  umbrella: range('t-stone', 3),
+  birch: range('t-birch', 4),
+  poplar: range('t-poplar', 3),
+  fruit: range('t-fruit', 4),
+  willow: range('t-willow', 3),
+};
+
 function add(family: string, key: string, svg: string, out: TreeArt[]): void {
   (FAMILIES[family] ??= []).push(key);
   out.push({ key, svg });
@@ -770,7 +787,7 @@ export type Climate = 'south' | 'north' | 'mid';
 const STANDS_IN: Record<Climate, Record<string, [string[], number]>> = {
   mid: {
     tree: [['leaf', 'leaf', 'spread'], 0.08],
-    oak: [['spread', 'leaf'], 0.1],
+    oak: [['spread', 'leaf'], 0.025],
     apple: [['fruit'], 0.35],
     cherry: [['fruit', 'leaf'], 0.4],
     birch: [['birch'], 0.3],
@@ -781,7 +798,7 @@ const STANDS_IN: Record<Climate, Record<string, [string[], number]>> = {
   },
   south: {
     tree: [['leaf', 'umbrella'], 0.1],
-    oak: [['spread', 'umbrella'], 0.1],
+    oak: [['spread', 'umbrella'], 0.025],
     apple: [['fruit'], 0.35],
     cherry: [['fruit'], 0.4],
     birch: [['poplar', 'leaf'], 0.2],
@@ -792,7 +809,7 @@ const STANDS_IN: Record<Climate, Record<string, [string[], number]>> = {
   },
   north: {
     tree: [['leaf', 'birch', 'conifer'], 0.08],
-    oak: [['spread', 'leaf'], 0.1],
+    oak: [['spread', 'leaf'], 0.025],
     apple: [['fruit'], 0.35],
     cherry: [['fruit', 'birch'], 0.4],
     birch: [['birch'], 0.3],
@@ -838,7 +855,7 @@ export function treeFor(
   const a = Math.round(d * 7.3);
   const b = Math.round(lateral * 13.1);
   if (hash2(a, b) < rule[1] && has(kind)) return kind;
-  const keys = rule[0].flatMap((f) => FAMILIES[f] ?? []).filter(has);
+  const keys = rule[0].flatMap((f) => KNOWN_FAMILIES[f] ?? FAMILIES[f] ?? []).filter(has);
   if (!keys.length) return kind;
   return keys[Math.floor(hash2(b + 17, a - 5) * keys.length)];
 }

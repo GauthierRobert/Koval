@@ -483,14 +483,49 @@ void main() {
  */
 export const SHADOW_FS = /* glsl */ `#version 300 es
 precision highp float;
+${NOISE}
 uniform float uDrawM;
 uniform float uShadow;
+uniform float uCanopy;  // 1: the trees' crowns cast their own (dappled) shadows
+uniform float uOrigin;
+uniform float uTime;
 in vec3 vView;
+in vec2 vGround;        // d (from the origin), lateral
+flat in float vId;
 layout(location = 2) out vec4 oInk;
+
+/** Coins of sunlight through the leaves: round flecks, two sizes, trembling as leaves move. */
+float flecks(vec2 w, float cellM, float seed) {
+  vec2 c = w / cellM;
+  vec2 cell = floor(c);
+  float lit = 0.0;
+  for (int j = -1; j <= 1; j++)
+    for (int i = -1; i <= 1; i++) {
+      vec2 k = cell + vec2(float(i), float(j));
+      float h = fhash(k + seed);
+      if (h > 0.3) continue;
+      vec2 at = k + 0.5 + (vec2(fhash(k + seed + 3.1), fhash(k + seed + 7.7)) - 0.5) * 0.7;
+      at += 0.06 * vec2(sin(uTime * 1.7 + h * 40.0), cos(uTime * 1.3 + h * 23.0));
+      float r = 0.08 + 0.1 * fhash(k + seed + 1.9);
+      lit = max(lit, (1.0 - smoothstep(r * 0.6, r, length((c - at) * vec2(0.75, 1.0)))) * (0.55 + 0.45 * h / 0.3));
+    }
+  return lit;
+}
+
 void main() {
   float z = vView.z;
   if (z < 1.5) discard;
-  oInk = vec4(0.0, 0.0, uShadow * (1.0 - smoothstep(uDrawM * 0.04, uDrawM * 0.4, z)), 1.0);
+  float k = uShadow * (1.0 - smoothstep(uDrawM * 0.04, uDrawM * 0.4, z));
+  if (vId > 1.5) {
+    if (uCanopy < 0.5) discard;
+    vec2 w = vec2(vGround.x + uOrigin, vGround.y);
+    // Fade the flecks out where they would be under a pixel.
+    float px = length(fwidth(w));
+    float near = 1.0 - smoothstep(0.08, 0.2, px);
+    float light = max(flecks(w, 0.45, 0.0), 0.8 * flecks(w, 1.0, 31.0)) * near;
+    k *= 0.75 * (1.0 - 0.85 * light);
+  }
+  oInk = vec4(0.0, 0.0, k, 1.0);
 }
 `;
 
@@ -503,6 +538,7 @@ layout(location = 2) in vec4 aC; // u, v (metres on the surface), material, surf
 layout(location = 3) in vec4 aD; // the land's part of the height (it settles far off)
 out vec3 vView;
 out vec2 vLocal;
+out vec2 vGround;
 out vec2 vUV;
 flat out int vLook;
 flat out int vColour;
@@ -524,6 +560,7 @@ void main() {
   }
   gl_Position = project(d, aA.y, aA.z, aA.w, up, vView);
   vLocal = vec2(aA.x + aA.w, aB.x);
+  vGround = vec2(aA.x, aA.w);
   vUV = aC.xy;
   vLook = int(aB.y + 0.5);
   vColour = int(aB.z + 0.5);
@@ -717,6 +754,7 @@ uniform float uTime;
 uniform vec2 uWind;                   // breeze, gusts (0..1)
 out vec2 vUV;
 out vec2 vLocal;                      // where in the card, 0..1 (y up)
+out vec2 vSize;                       // the card's size, metres
 out float vZ;
 out float vFade;
 flat out float vId;
@@ -750,6 +788,7 @@ void main() {
   gl_Position = project(aPlace.x, aPlace.y, aPlace.z, aPlace.w + o.x, aMisc.x * landShare(aPlace.x) + o.y, view);
   vUV = vec2(mix(aUV.x, aUV.z, aCorner.x), mix(aUV.w, aUV.y, aCorner.y));
   vLocal = aCorner;
+  vSize = abs(vec2(aRect.z - aRect.x, aRect.w - aRect.y));
   vZ = view.z;
   vId = aMisc.y;
   // As it comes up to the lens, and as it grows past the screen's height, it dissolves.
@@ -770,6 +809,7 @@ uniform float uAnime;   // 1: the painted anime look
 uniform float uSunSide; // where the sun is across the screen, -1 (left) .. 1 (right)
 in vec2 vUV;
 in vec2 vLocal;
+in vec2 vSize;
 in float vZ;
 in float vFade;
 flat in float vId;
@@ -781,6 +821,22 @@ vec4 art() { return texture(uTex, vec3(vUV, vPage)); }
  * underneath, in two soft-edged steps. The drawing's own clumps stay visible inside it.
  * Only the leaves (greens), not the trunk, the riders or anything else.
  */
+/**
+ * The anime look on the riders (ids 7 and 8): their pen lines in a warm deep brown, not black;
+ * a crisp cel shade down the side turned from the sun, a little warmth on the lit side.
+ */
+vec3 character(vec3 c) {
+  if (uAnime < 0.5 || !(vId == 7.0 || vId == 8.0)) return c;
+  float l = dot(c, vec3(0.3, 0.59, 0.11));
+  if (l < 0.16) return mix(vec3(0.27, 0.17, 0.14), c, l / 0.16 * 0.4);
+  float away = (vLocal.x - 0.5) * (uSunSide >= 0.0 ? -1.0 : 1.0);
+  // Only the edge turned from the sun: a narrow crisp band, as a character is shaded.
+  float shade = smoothstep(0.2, 0.23, away + 0.05 * (vLocal.y - 0.5));
+  vec3 col = mix(c * vec3(1.05, 1.03, 0.98), c * vec3(0.84, 0.86, 0.97), shade);
+  float g = dot(col, vec3(0.3, 0.59, 0.11));
+  return mix(vec3(g), col, 1.12);
+}
+float chash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 vec3 canopy(vec3 c) {
   if (uAnime < 0.5 || vId == 7.0 || vId == 8.0) return c;
   if (!(c.g > c.r * 1.04 && c.g > c.b)) return c;
@@ -788,10 +844,38 @@ vec3 canopy(vec3 c) {
   vec3 n = normalize(vec3(q, sqrt(max(0.0, 1.0 - min(dot(q, q), 1.0))) + 0.35));
   vec3 L = normalize(vec3(0.55 * uSunSide, 0.85, 0.55));
   float lit = dot(n, L);
+  // Leaf clumps painted into the crown, overlapping like scales: the lower clump in front,
+  // so each shows a round lit top over the shaded belly of the one above and behind it.
+  // Gone where a clump would be a few pixels.
+  float R = clamp(vSize.y * 0.12, 0.35, 1.5);
+  vec2 cc = vLocal * vSize / R;
+  vec2 cell = floor(cc);
+  vec2 best = vec2(0.0);
+  float bestY = 1e9;
+  float nearD = 9.0;
+  vec2 nearV = vec2(0.0);
+  for (int j = -1; j <= 1; j++)
+    for (int i = -1; i <= 1; i++) {
+      vec2 k = cell + vec2(float(i), float(j));
+      vec2 at = k + 0.5 + (vec2(chash(k + vId), chash(k + vId + 5.3)) - 0.5) * 0.75;
+      vec2 dv = cc - at;
+      float r = 0.72 + 0.22 * chash(k + vId + 9.1);
+      float dd = length(dv * vec2(0.95, 1.15));
+      if (dd < nearD) { nearD = dd; nearV = dv / r; }
+      if (dd < r && at.y < bestY) { bestY = at.y; best = dv / r; }
+    }
+  vec2 v1 = bestY < 1e8 ? best : nearV;
+  float detail = 1.0 - smoothstep(0.1, 0.28, length(fwidth(cc)));
+  vec3 cn = normalize(vec3(v1, sqrt(max(0.0, 1.0 - min(dot(v1, v1), 1.0))) + 0.2));
+  float clumpLit = dot(cn, L);
+  lit += 0.45 * (clumpLit - 0.4) * detail;
   vec3 shade = c * vec3(0.6, 0.73, 0.86);
   vec3 sun = c * vec3(1.12, 1.1, 0.9) + vec3(0.07, 0.06, 0.0);
-  vec3 col = mix(shade, c, smoothstep(0.18, 0.3, lit));
-  return mix(col, sun, smoothstep(0.7, 0.8, lit) * 0.85);
+  vec3 col = mix(shade, c, smoothstep(0.18, 0.28, lit));
+  col = mix(col, sun, smoothstep(0.66, 0.74, lit) * 0.85);
+  // A bright rim round the top of the clumps facing the sun.
+  float rim = smoothstep(0.7, 0.88, clumpLit) * smoothstep(0.62, 0.8, length(v1)) * step(0.3, lit);
+  return mix(col, sun * 1.1, rim * 0.55 * detail);
 }
 vec3 lit(vec3 c) {
   // As sketch-looks lit(): half a multiply by the light, half a mix toward it.
@@ -815,7 +899,7 @@ layout(location = 2) out vec4 oInk;
 void main() {
   vec4 t = art();
   if (t.a < 0.5 || vFade < 0.999 || vZ > uDrawM) discard;
-  vec3 col = mix(lit(canopy(t.rgb)), uHaze, hazeAt(vZ));
+  vec3 col = mix(lit(canopy(character(t.rgb))), uHaze, hazeAt(vZ));
   oAlbedo = vec4(col, 1.0);
   oAux = aux(vId, vZ);
   oInk = vec4(0.0, 0.62, 0.0, 1.0);
@@ -835,7 +919,7 @@ void main() {
   vec4 t = art();
   bool fading = vFade < 0.999;
   if ((!fading && t.a >= 0.5) || t.a < 0.03 || vFade <= 0.01 || vZ > uDrawM) discard;
-  vec3 col = mix(lit(canopy(t.rgb)), uHaze, hazeAt(vZ));
+  vec3 col = mix(lit(canopy(character(t.rgb))), uHaze, hazeAt(vZ));
   // A dissolving drawing goes quickly: a long faint wash would read as a ghost.
   oAlbedo = vec4(col, t.a * (fading ? vFade * vFade * vFade : 1.0));
 }
@@ -1007,6 +1091,145 @@ float tower(vec2 p, float hy, out float shade, out float rise) {
   return 0.0;
 }
 
+/**
+ * Anime look, fantasy: an island afloat in the sky (a few around a turn of the sky). A grassy
+ * cap with round trees, a rock beneath tapering to a point, roots hanging from it, and a
+ * waterfall pouring off its edge into a trail of mist. Lit from the sun's side; the air pales
+ * it like the far hills. p: sky px (x round the turn), hy: the horizon; 1 inside.
+ */
+float island(vec2 p, float hy, float sunSide, vec3 sky, out vec3 col) {
+  col = sky;
+  float unit = uRes.y / 540.0;
+  float cw = 950.0 * unit;
+  float k0 = floor(p.x / cw);
+  for (int j = -1; j <= 1; j++) {
+    float k = k0 + float(j);
+    float h = fhash(vec2(k, 313.0));
+    if (h > 0.4) continue;
+    float W = cw * (0.06 + 0.07 * fract(h * 31.7));
+    float cx = (k + 0.25 + 0.5 * fract(h * 57.3)) * cw;
+    float cy = hy * (0.26 + 0.3 * fract(h * 19.1)) + sin(uTime * 0.3 + h * 30.0) * 2.5 * unit;
+    vec2 q = vec2((p.x - cx) / W, (cy - p.y) / W);
+    if (abs(q.x) > 1.4 || q.y > 1.2 || q.y < -4.0) continue;
+    float ax = abs(q.x);
+    float top = 0.1 * sqrt(max(0.0, 1.0 - ax * ax)) + 0.05 * (noise(vec2(q.x * 5.0 + h * 50.0, 1.0)) - 0.5);
+    float depth = (1.4 + 0.7 * fract(h * 9.1)) * (0.85 + 0.3 * noise(vec2(q.x * 5.0, h * 9.0)));
+    float bot = top - depth * pow(max(0.0, 1.0 - ax), 1.25) - 0.06;
+    float lit = q.x * sunSide; // > 0: the side toward the sun
+    bool found = false;
+    // The waterfall, off one edge, white water streaming down, thinning into mist.
+    float wx = sign(fract(h * 91.3) - 0.5) * (0.55 + 0.2 * fract(h * 7.7));
+    float fallTop = 0.1 * sqrt(max(0.0, 1.0 - wx * wx));
+    float spread = 0.05 + 0.035 * max(0.0, fallTop - q.y);
+    if (abs(q.x - wx) < spread && q.y < fallTop && q.y > -3.6) {
+      float streak = fract((q.y + uTime * 0.9) * 3.0 + noise(vec2(q.x * 40.0, 0.0)) * 0.8);
+      vec3 water = mix(vec3(0.82, 0.92, 0.98), vec3(1.0), smoothstep(0.5, 0.9, streak));
+      float fade = smoothstep(-3.6, -1.6, q.y);
+      col = mix(sky, water, 0.85 * fade);
+      found = true;
+    }
+    // Mist where the water gives out.
+    float mist = exp(-pow(length((q - vec2(wx, -3.0)) * vec2(1.6, 1.0)), 2.0) * 1.2);
+    if (!found && mist > 0.05) { col = mix(sky, vec3(0.96, 0.98, 1.0), mist * 0.6); found = true; }
+    // Round trees on the cap.
+    for (int t = 0; t < 6; t++) {
+      float ft = float(t);
+      float tx = (fract(h * (3.3 + ft * 1.7)) - 0.5) * 1.5;
+      float tr = 0.1 + 0.08 * fract(h * (7.1 + ft));
+      vec2 tc = vec2(tx, 0.1 * sqrt(max(0.0, 1.0 - tx * tx)) + tr * 0.9);
+      vec2 dq = (q - tc) / tr;
+      if (abs(tx) < 0.85 && dot(dq, dq) < 1.0) {
+        float l = dot(normalize(vec3(dq, sqrt(max(0.0, 1.0 - dot(dq, dq))))), normalize(vec3(0.6 * sunSide, 0.8, 0.5)));
+        col = mix(vec3(0.2, 0.42, 0.3), vec3(0.5, 0.74, 0.36), smoothstep(0.25, 0.4, l));
+        col = mix(col, vec3(0.74, 0.88, 0.5), smoothstep(0.75, 0.85, l));
+        found = true;
+      }
+    }
+    if (ax < 1.0 && q.y < top && q.y > bot) {
+      if (q.y > top - 0.08) {
+        // The grassy cap, its lip catching the light.
+        col = mix(vec3(0.42, 0.66, 0.32), vec3(0.62, 0.8, 0.4), smoothstep(-0.2, 0.4, lit));
+      } else {
+        // Rock and earth in strata, lit on the sun's side, cool and dark toward the point.
+        float strata = noise(vec2(q.x * 3.0, q.y * 9.0 + h * 20.0));
+        vec3 rock = mix(vec3(0.56, 0.47, 0.38), vec3(0.66, 0.57, 0.46), smoothstep(0.4, 0.6, strata));
+        float under = smoothstep(top - 0.1, bot + 0.1, q.y);
+        rock = mix(rock, rock * vec3(0.62, 0.66, 0.86), smoothstep(0.1, -0.15, lit) * 0.9);
+        col = mix(rock * vec3(0.6, 0.64, 0.82), rock, under);
+        // A lip of moss and grass hanging over the top of the rock.
+        col = mix(col, vec3(0.36, 0.56, 0.3), (1.0 - smoothstep(0.0, 0.08, top - 0.08 - q.y)) * 0.8);
+      }
+      found = true;
+    } else if (q.y < bot && q.y > bot - 0.5 && ax < 0.9) {
+      // Roots hanging from the underside.
+      float rx = fract(q.x * 7.0 + h * 3.0);
+      float len = 0.15 + 0.35 * fhash(vec2(floor(q.x * 7.0 + h * 3.0), h));
+      if (abs(rx - 0.5) < 0.06 && q.y > bot - len) {
+        col = vec3(0.4, 0.32, 0.27);
+        found = true;
+      }
+    }
+    if (found) {
+      col = mix(col, sky, 0.3);
+      return 1.0;
+    }
+  }
+  return 0.0;
+}
+
+/**
+ * Anime look, fantasy: an airship drifting across the sky, a plump striped canvas balloon
+ * with fins, a little gondola hung under it and a spinning propeller. 1 inside.
+ */
+float airship(vec2 px, float a, float hy, vec3 sky, out vec3 col) {
+  col = sky;
+  float unit = uRes.y / 540.0;
+  // Two around a turn of the sky.
+  float turn = 3.1415927 * uFocalPx;
+  float x = mod(a * uFocalPx - uTime * 6.0 * unit + 0.15 * uFocalPx, turn) - 0.5 * turn;
+  vec2 q = vec2(x, hy * 0.24 + sin(uTime * 0.4) * 2.0 * unit - px.y) / unit; // up, units
+  if (abs(q.x) > 40.0 || q.y > 14.0 || q.y < -26.0) return 0.0;
+  // Heading left (it drifts against the turn): the nose at -x.
+  vec2 e = q / vec2(30.0, 10.0);
+  float env = dot(e, e);
+  bool hit = false;
+  if (env < 1.0) {
+    vec3 n = normalize(vec3(e, sqrt(1.0 - env)));
+    float l = dot(n, normalize(vec3(-0.3, 0.8, 0.55)));
+    float band = step(0.5, fract(q.x / 7.0));
+    vec3 cloth = band > 0.5 ? vec3(0.93, 0.86, 0.72) : vec3(0.78, 0.43, 0.31);
+    col = mix(cloth * vec3(0.62, 0.64, 0.82), cloth, smoothstep(0.15, 0.3, l));
+    col = mix(col, cloth * 1.12 + 0.05, smoothstep(0.75, 0.85, l) * 0.8);
+    hit = true;
+  }
+  // Fins at the tail.
+  vec2 f = q - vec2(29.0, 0.0);
+  if (!hit && f.x > -6.0 && f.x < 7.0 && abs(f.y) < (f.x + 6.0) * 0.75 && abs(f.y) > 1.0) {
+    col = vec3(0.72, 0.38, 0.28);
+    hit = true;
+  }
+  // The gondola and its ropes.
+  vec2 g = q - vec2(-2.0, -16.0);
+  if (!hit && abs(g.x) < 9.0 && abs(g.y) < 2.6) {
+    col = mix(vec3(0.45, 0.32, 0.24), vec3(0.62, 0.45, 0.32), step(0.0, g.y));
+    if (abs(g.y) < 0.8 && fract(g.x / 3.0) < 0.45) col = vec3(0.95, 0.85, 0.55); // windows
+    hit = true;
+  }
+  if (!hit && q.y < -9.0 && q.y > -13.5) {
+    float r1 = abs(q.x + 8.0 + (q.y + 9.0) * 0.2);
+    float r2 = abs(q.x - 4.0 - (q.y + 9.0) * 0.1);
+    if (min(r1, r2) < 0.35) { col = vec3(0.35, 0.28, 0.25); hit = true; }
+  }
+  // The propeller: a blur of a disc behind the gondola.
+  vec2 pr = q - vec2(9.5, -16.0);
+  if (!hit && abs(pr.x) < 0.8 && abs(pr.y) < 4.0) {
+    col = mix(sky, vec3(0.4, 0.34, 0.3), 0.45 + 0.2 * sin(uTime * 40.0));
+    hit = true;
+  }
+  if (hit) col = mix(col, sky, 0.18);
+  return hit ? 1.0 : 0.0;
+}
+
 /** Pencil birds: a flock of small flapping ticks crossing, or a few gliding high. */
 float birds(vec2 px) {
   if (uBirds < 0.5) return 0.0;
@@ -1098,6 +1321,19 @@ void main() {
   }
 
   // Three ranges, far to near; the landmark behind the middle one, the skyline on the near.
+  // Fantasy, in the anime look: islands afloat behind the clouds, an airship crossing.
+  if (uAnime > 0.5 && id == 0.0 && uClouds > -1.0) {
+    float sunSide = uSun.z >= 0.0 ? sign(uSun.x - 0.5 + 1e-3) : -1.0;
+    vec3 thing;
+    if (island(vec2(a * uFocalPx + uTime * 1.0, px.y), hy, sunSide, col, thing) > 0.5) {
+      col = thing;
+      id = 4.0;
+    } else if (airship(px, a, hy, col, thing) > 0.5) {
+      col = thing;
+      id = 4.0;
+    }
+  }
+
   float panH = uRes.y * 0.2 * (0.4 + 0.8 * uHillHeight);
   float e = (hy - px.y) / panH; // panorama heights above the horizon
   vec3 st = vec3(uRidge.x, uRidge.y, uRidge.z);
@@ -1305,10 +1541,40 @@ void main() {
 export const ANIME_STYLE_FS =
   STYLE_FS.slice(0, STYLE_FS.indexOf('void main() {')).replace(
     'in vec2 vUv;',
-    'uniform vec3 uSunAt;    // the sun on the screen (0..1 from the top left), z < 0: none\nuniform vec3 uSunLight; // its light\nin vec2 vUv;',
+    'uniform vec3 uSunAt;    // the sun on the screen (0..1 from the top left), z < 0: none\nuniform vec3 uSunLight; // its light\nuniform float uTime;\nuniform float uMotes;   // 1: seed fluff and motes on the wind\nin vec2 vUv;',
   ) +
   /* glsl */ `
 bool skyId(float id) { return id == 0.0 || id == 4.0 || id == 5.0; }
+float mhash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+/** Seed fluff and motes drifting on the wind (CSS px), lit where the sun catches them. */
+vec3 motes(vec3 col, vec2 css) {
+  for (int layer = 0; layer < 2; layer++) {
+    float fl = float(layer);
+    float cell = layer == 0 ? 150.0 : 70.0;
+    vec2 drift = vec2(-uTime * (layer == 0 ? 42.0 : 24.0), uTime * (layer == 0 ? 7.0 : 4.0) + sin(uTime * 0.5 + fl) * 12.0);
+    vec2 c = (css + drift) / cell;
+    vec2 k = floor(c);
+    float h = mhash(k + fl * 17.0);
+    if (h > 0.16) continue;
+    vec2 at = vec2(mhash(k + 3.1), mhash(k + 7.3)) * 0.8 + 0.1
+      + 0.07 * vec2(sin(uTime * 1.3 + h * 40.0), cos(uTime * 1.1 + h * 30.0));
+    vec2 dv = (fract(c) - at) * cell; // px
+    float r = layer == 0 ? 3.4 : 1.8;
+    float dd = length(dv);
+    float core = 1.0 - smoothstep(r * 0.45, r, dd);
+    // The near ones are seeds of a dandelion: a few fine filaments round the core.
+    float spokes = 0.0;
+    if (layer == 0 && dd < r * 2.6) {
+      float ang = atan(dv.y, dv.x) + h * 20.0 + uTime * 0.6;
+      spokes = (1.0 - smoothstep(0.06, 0.2, abs(fract(ang / 0.785) - 0.5))) * (1.0 - smoothstep(r, r * 2.6, dd)) * 0.6;
+    }
+    float halo = exp(-dd / (r * 2.2)) * 0.3;
+    col = mix(col, vec3(1.0, 0.99, 0.94), clamp(core * 0.85 + spokes * 0.5, 0.0, 1.0));
+    col += uSunLight * halo * 0.12;
+  }
+  return col;
+}
 
 void main() {
   vec2 css = gl_FragCoord.xy / uDpr;
@@ -1338,7 +1604,7 @@ void main() {
   }
   // Cast shadows: blue-violet, edged softly.
   vec4 inkT = texture(uInkTex, uv);
-  col = mix(col, col * vec3(0.58, 0.64, 0.88), smoothstep(0.18, 0.45, inkT.b) * 0.8);
+  col = mix(col, col * vec3(0.62, 0.68, 0.88), smoothstep(0.18, 0.45, inkT.b) * 0.72);
   // The scene's own marks (tufts, furrows, ripples, birds): deeper strokes of the colour.
   col = mix(col, col * vec3(0.62, 0.68, 0.72), inkT.r * 0.6);
 
@@ -1376,6 +1642,15 @@ void main() {
     col += uSunLight * 0.1 * exp(-length(d) * 2.2);
   }
 
+  // Sunbeams: soft shafts fanning from the sun, slowly turning.
+  if (uSunAt.z >= 0.0) {
+    vec2 d = (vec2(vUv.x, 1.0 - vUv.y) - uSunAt.xy) * vec2(uOutRes.x / uOutRes.y, 1.0);
+    float ang = atan(d.y, d.x);
+    float shafts = texture(uPaper, vec2(ang * 0.45 + uTime * 0.004, 0.37)).r;
+    float beam = smoothstep(0.5, 0.75, shafts) * exp(-length(d) * 1.6) * smoothstep(-0.05, 0.25, d.y);
+    col += uSunLight * beam * 0.14;
+  }
+
   // Lines: none on the land or the sky; only round what stands near, thin, in a deep shade
   // of its own colour; the riders drawn in full.
   float strength = 0.55 * smoothstep(0.004, 0.03, nearest);
@@ -1383,7 +1658,10 @@ void main() {
   if (sky || (ground && (nb == 6.0 || nb == 9020.0))) strength = 0.0;
   float line = o.x * strength;
   vec3 ink = col * vec3(0.34, 0.36, 0.42);
+  // The riders outlined like characters: a warm deep brown.
+  if (rider || nb == 7.0 || nb == 8.0) ink = mix(ink, vec3(0.27, 0.17, 0.14), 0.65);
   col = mix(col, ink, clamp(line, 0.0, 1.0) * 0.85);
+  if (uMotes > 0.5) col = motes(col, css);
   oColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
 `;

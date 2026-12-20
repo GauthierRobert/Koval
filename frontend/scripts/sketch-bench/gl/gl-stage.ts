@@ -7,6 +7,7 @@
  *
  * Pure: no DOM, no GL. The same function runs on the page when no worker is available.
  */
+import { placeWonders } from './gl-wonders';
 import type { Course } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-course';
 import type { ArtCell } from './gl-art';
 import { SOLID_FLOATS, SolidMesh, TuftCells, buildSolids, plantTufts } from './gl-landscape';
@@ -88,7 +89,11 @@ export function buildStage(input: StageInput): StageData {
   const places = timed('places', () => findPlaces(course, prev));
   const mesh = timed('ground', () => buildGround(course, places));
   const cards = timed('cards', () => {
-    const scenery = placeScenery(course, places, (k) => cells.has(k));
+    const has = (k: string) => cells.has(k);
+    const scenery = [
+      ...placeScenery(course, places, has),
+      ...placeWonders(course, places, has),
+    ].sort((a, b) => a.d - b.d);
     // Plants are drawn facing away from the sun: flipped when it stands on the right.
     return buildScenery(
       course,
@@ -100,7 +105,9 @@ export function buildStage(input: StageInput): StageData {
       (sun?.[0] ?? 0) > 0.15,
     );
   });
-  const built = timed('solids', () => buildSolids(course, mesh.driftOrigin, cells, places, sun));
+  const built = timed('solids', () =>
+    buildSolids(course, mesh.driftOrigin, cells, places, sun, cards.canopies),
+  );
   const solids = timed('sort', () => sortSolids(built.solids));
   const shadows = sortSolids(built.shadows);
   const tufts = timed('tufts', () => plantTufts(course, mesh.driftOrigin, tuftCells, places));

@@ -29,7 +29,7 @@ import { POLE_ARM } from '../../../src/app/components/pages/live-session/grandma
 import type { ArtCell } from './gl-art';
 import { CARD_FLOATS, Cards } from './gl-mesh';
 import { Places, buildBridges, buildTowns, builtOver, groundAt, onBridge } from './gl-places';
-import { PAL, SolidBuilder, SolidMesh, hash2 } from './gl-solids';
+import { PAL, SolidBuilder, SolidMesh, castCanopies, hash2 } from './gl-solids';
 
 export { HASH_GLSL, PAL, PALETTE_GLSL, SOLID_FLOATS, hash2 } from './gl-solids';
 export type { SolidMesh } from './gl-solids';
@@ -331,6 +331,8 @@ export function buildSolids(
   places: Places,
   /** Toward the sun (lateral, up, forward), for the shadows; null: no sun, no shadows. */
   sun: readonly [number, number, number] | null,
+  /** The trees' crowns (Cards.canopies), for their shadows. */
+  canopies: readonly number[] = [],
 ): { solids: SolidMesh; shadows: SolidMesh } {
   const ground = (d: number, lat: number) => groundAt(course, places, d, lat);
   const b = new SolidBuilder(course, driftOrigin, ground);
@@ -344,6 +346,7 @@ export function buildSolids(
   stringWires(b, course, cells);
   buildTowns(b, places);
   buildBridges(b, places);
+  if (sun) castCanopies(shadows, canopies, sun);
   return { solids: b.build(), shadows: shadows.build() };
 }
 

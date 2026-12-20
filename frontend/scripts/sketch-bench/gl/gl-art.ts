@@ -16,7 +16,8 @@ import {
   Season,
   bakeColour,
 } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-seasons';
-import { treeArt } from './gl-trees';
+import { MIRRORED, treeArt } from './gl-trees';
+import { ANCIENT, wonderArt } from './gl-wonders';
 import { BakeCache, fromPng, hashOf, toPng } from './gl-cache';
 import type { BirdCells } from './gl-flocks';
 import {
@@ -96,10 +97,19 @@ function greenish(hex: string | null): boolean {
  * (the anime preview) also leaves out the bare strokes drawn in a leaf green, the hatching
  * and leaf marks of the crowns: a painted crown is shaded by its colours alone.
  */
-function flatten(source: string, color: string, ppu: number, painted = false): string {
+function flatten(
+  source: string,
+  color: string,
+  ppu: number,
+  painted = false,
+  castsOwn = false,
+): string {
   const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
   const root = doc.documentElement;
   if (painted) {
+    // The trees' crowns cast their own shadows on the land (gl-solids castCanopies).
+    if (castsOwn)
+      for (const el of Array.from(root.querySelectorAll('[data-role="shadow"]'))) el.remove();
     for (const el of Array.from(root.querySelectorAll('line, polyline, path'))) {
       const fill = inherited(el, 'fill');
       const filled = fill !== null && fill !== 'none';
@@ -182,6 +192,7 @@ export async function bakeScenery(
       return { kind: kind as string, source };
     }),
     ...treeArt(season).map((t) => ({ kind: t.key, source: t.svg })),
+    ...wonderArt().map((t) => ({ kind: t.key, source: t.svg })),
   ];
   // What the sheet is made of: the drawings, the colour, and the code that lays them out.
   const hash = hashOf(
@@ -214,7 +225,17 @@ export async function bakeScenery(
     return { kind, source, heightM, box };
   });
   const images = await Promise.all(
-    parsed.map((p) => decode(flatten(p.source, color, pxPerUnit(p.heightM), painted))),
+    parsed.map((p) =>
+      decode(
+        flatten(
+          p.source,
+          color,
+          pxPerUnit(p.heightM),
+          painted,
+          MIRRORED.has(p.kind) || p.kind.startsWith('t-') || p.kind === ANCIENT,
+        ),
+      ),
+    ),
   );
   const sizes = parsed.map((p, i) => ({ key: p.kind, w: images[i].width, h: images[i].height }));
   const { at, pages: count } = pack(sizes);

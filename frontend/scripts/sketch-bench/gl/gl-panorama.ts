@@ -13,6 +13,7 @@
 import { paintLandmarks } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-landmarks';
 import type { Look } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-looks';
 import type { Sheet } from './gl-art';
+import { MIRRORED, treeFor } from './gl-trees';
 
 /** The panorama is this many times its height tall in each layer (the landmark rises high). */
 export const LAYER_H = 1.3;
@@ -115,7 +116,7 @@ function plantings(look: Look): Planting[] {
     case 'forest':
       return [
         { kinds: ['tree', 'oak', 'pine'], count: 40, size: 0.2, group: 6, seed: 6 },
-        { kinds: ['church'], count: 3, size: 0.3, group: 1, seed: 7 },
+        { kinds: ['church', 'ruin', 'castle'], count: 3, size: 0.3, group: 1, seed: 7 },
       ];
     case 'pines':
       return [
@@ -124,7 +125,13 @@ function plantings(look: Look): Planting[] {
       ];
     case 'villages':
       return [
-        { kinds: ['house', 'house', 'church', 'cottage'], count: 5, size: 0.17, group: 5, seed: 5 },
+        {
+          kinds: ['house', 'cottage', 'church', 'house', 'villa', 'barn', 'cottage'],
+          count: 5,
+          size: 0.17,
+          group: 5,
+          seed: 5,
+        },
         { kinds: ['tree', 'oak'], count: 14, size: 0.16, group: 3, seed: 12 },
       ];
     case 'buttes':
@@ -196,11 +203,15 @@ export function* panoramaSteps(
 
   // The skyline, standing on the near crest.
   const horizon = layerPx * 2;
+  const has = (k: string) => scenery.cells.has(k);
   for (const p of plantings(look)) {
     spots(p.count, p.seed).forEach((u, i) => {
       for (let g = 0; g < p.group; g++) {
         const at = u + (g - p.group / 2) * (0.0035 + 0.002 * spots(1, p.seed + i * 7 + g)[0]);
-        const kind = p.kinds[(i + g) % p.kinds.length];
+        // Each tree one of its kind's many drawings; the buildings in turn, one church a
+        // village at most, so no two skylines are the same.
+        const base = p.kinds[(i * 3 + g + p.seed) % p.kinds.length];
+        const kind = treeFor(base, i * 37 + g * 5 + p.seed, g + i, has);
         const cell = scenery.cells.get(kind);
         if (!cell) continue;
         const sheet = scenery.pages[cell.page];
@@ -211,9 +222,11 @@ export function* panoramaSteps(
         const sh = (cell.v1 - cell.v0) * sheet.height;
         // 100 drawing units are the drawing's height; its foot (0, 0) stands on the crest.
         const k = tall / 100;
-        const w = (cell.box[2] - cell.box[0]) * k;
+        const built = !MIRRORED.has(base);
+        const w =
+          (cell.box[2] - cell.box[0]) * k * (built ? 0.8 + 0.45 * spots(1, i * 5 + g)[0] : 1);
         const h = (cell.box[3] - cell.box[1]) * k;
-        const left = at * width + cell.box[0] * k;
+        const left = at * width + cell.box[0] * k * (w / ((cell.box[2] - cell.box[0]) * k));
         const top = crest + cell.box[1] * k;
         for (const dx of [0, -width, width])
           ctx.drawImage(

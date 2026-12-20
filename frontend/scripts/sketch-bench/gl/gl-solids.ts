@@ -154,6 +154,50 @@ const BUNTING_ID = 9030;
 /** Shadows lie this far over the land (the ground mesh is its height sampled every few metres). */
 const SHADOW_LIFT_M = 0.12;
 
+/** The id of a tree crown's shadow (the shadow pass lets sunlight through its leaves). */
+export const CANOPY_SHADOW_ID = 2;
+
+/**
+ * The shadows of the trees' crowns (`canopies`: d, lateral, crown height, radius, four by
+ * four), laid on the land along the sun: each crown's ball thrown as a lumpy ellipse, longer
+ * the lower the sun, onto `shadows`.
+ */
+export function castCanopies(
+  shadows: SolidBuilder,
+  canopies: readonly number[],
+  sun: readonly [number, number, number],
+): void {
+  const [lx, ly, lz] = sun;
+  if (ly <= 0.05) return;
+  const flat = Math.hypot(lx, lz) || 1;
+  // Along the sun on the ground (d, lateral), and across it.
+  const ud = lz / flat;
+  const ul = lx / flat;
+  const stretch = Math.min(1.6, 1 / ly) * 0.8;
+  shadows.anchor = null;
+  for (let n = 0; n + 3 < canopies.length; n += 4) {
+    const [d, lat, hc, r] = [canopies[n], canopies[n + 1], canopies[n + 2], canopies[n + 3]];
+    if (d < shadows.course.origin || d > shadows.course.length) continue;
+    const foot = shadows.ground(d, lat);
+    const k = Math.min(hc / ly, hc * 2.2);
+    const cd = d - lz * k;
+    const cl = lat - lx * k;
+    const corners: Corner[] = [];
+    const seed = Math.round(d * 7.3) + Math.round(lat * 3.1) * 131;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const lump = r * (0.86 + 0.28 * hash2(seed, i));
+      const along = Math.cos(a) * lump * stretch;
+      const across = Math.sin(a) * lump;
+      const pd = cd + ud * along - ul * across;
+      const pl = cl + ul * along + ud * across;
+      const up = Math.max(shadows.ground(pd, pl), foot - 4) + SHADOW_LIFT_M;
+      corners.push({ d: pd, lat: pl, up, g: up });
+    }
+    shadows.poly(corners, { colour: 0, id: CANOPY_SHADOW_ID });
+  }
+}
+
 /** Lays flat-coloured geometry along a course; heights are drawn metres over the road's level. */
 export class SolidBuilder {
   private v: number[] = [];

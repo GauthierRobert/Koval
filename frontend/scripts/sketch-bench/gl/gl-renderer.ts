@@ -359,6 +359,8 @@ export class GlSketchRenderer {
   /** Where the sun was last drawn (screen share from the top left, z < 0: none), its light. */
   private sunAt: [number, number, number] = [0, 0, -1];
   private sunLight: [number, number, number] = [1, 1, 1];
+  /** Seed fluff and motes in the air (the anime look, not in the rain, on the Moon...). */
+  private motes = false;
   private readonly solid: Program;
   private readonly shadow: Program;
   private readonly tuft: Program;
@@ -798,7 +800,10 @@ export class GlSketchRenderer {
       project(this.shadow.use())
         .f('uDrawM', drawM)
         // A low evening sun throws fainter shadows.
-        .f('uShadow', sunny * (this.light.lamps ? 0.55 : 1));
+        .f('uShadow', sunny * (this.light.lamps ? 0.55 : 1))
+        .f('uCanopy', this.detail.style === 'anime' ? 1 : 0)
+        .f('uOrigin', course.origin)
+        .f('uTime', f.time);
       gl.bindVertexArray(shadows.vao);
       gl.drawElements(gl.TRIANGLES, (s1 - s0) * 3, gl.UNSIGNED_INT, s0 * 12);
       gl.disable(gl.POLYGON_OFFSET_FILL);
@@ -897,6 +902,8 @@ export class GlSketchRenderer {
       .f('uStyle', STYLE[0], STYLE[1], STYLE[2], STYLE[3])
       .f('uSunAt', ...this.sunAt)
       .f('uSunLight', ...this.sunLight)
+      .f('uTime', f.time)
+      .f('uMotes', this.motes ? 1 : 0)
 
       .i('uAlbedo', 0)
       .i('uAux', 1)
@@ -926,6 +933,7 @@ export class GlSketchRenderer {
     const L = (c: string) => rgb(lit(c, light));
     const glow = rgba(light.glow);
     this.sunAt = [light.sun?.x ?? 0, light.sun?.y ?? 0, light.sun ? 0 : -1];
+    this.motes = !here.airless && light.clouds < 1.5;
     this.sunLight = rgb(light.sunColor) as [number, number, number];
     const F = focalPx(this.width, this.height);
     // The horizon of this region, baked ahead; the last one stands in until it is ready.
