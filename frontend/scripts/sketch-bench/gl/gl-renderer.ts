@@ -825,6 +825,8 @@ export class GlSketchRenderer {
         .f('uTintAmount', this.light.tintAmount)
         .f('uTime', f.time)
         .f('uWind', ...wind)
+        .f('uAnime', this.detail.style === 'anime' ? 1 : 0)
+        .f('uSunSide', this.sunAt[2] >= 0 ? (this.sunAt[0] - 0.5) * 2 : -0.4)
         .i('uTex', 0);
     const cardPass = (p: Program) => {
       cardUniforms(p);
