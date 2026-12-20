@@ -379,6 +379,12 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
     // Setts: each its own stone, its top catching the light.
     vec2 q = vec2(dAbs / 0.3, al / 0.24 + 0.5 * mod(floor(dAbs / 0.3), 2.0));
     col *= 0.9 + 0.2 * fract(q.x) * nearR + 0.06;
+    // (each a stone of its own: some warmer, some bluer, a few darker, worn paler down the
+    // middle where the wheels go, the gutters' shade along both sides)
+    float hs = fhash(floor(q) + 3.0);
+    col *= mix(vec3(1.0), hs < 0.35 ? vec3(1.05, 1.0, 0.92) : hs < 0.7 ? vec3(0.95, 0.98, 1.04) : vec3(0.97, 0.94, 0.93) * (0.92 + 0.1 * hs), 0.6);
+    col = mix(col, col * 1.06 + 0.02, (1.0 - smoothstep(0.6, 2.2, abs(al - 1.1))) * 0.35);
+    col *= 1.0 - 0.12 * (1.0 - smoothstep(0.0, 0.5, edgeIn));
     return col;
   }
   if (surface == 1) {
@@ -469,6 +475,11 @@ void main() {
       townK = max(townK, smoothstep(uTownA[i].x - 45.0, uTownA[i].x - 12.0, vD)
         * (1.0 - smoothstep(uTownA[i].y + 12.0, uTownA[i].y + 45.0, vD)));
   bool inTown = townK > 0.97;
+  // (anime: an old town's street is cobbled, the setts giving way raggedly to the tarmac
+  // outside it, as patched streets do; not on snow or earth)
+  int surf0 = int(p3.x + 0.5);
+  bool townSetts = uAnime > 0.5 && (surf0 == 0 || surf0 == 3)
+    && townK > 0.3 + 0.45 * noise(vec2(dAbs / 2.5, al / 1.2 + 11.0));
   float reach = (0.12 + 0.42 * noise(vec2(dAbs / 1.9, sgn * 3.0 + 5.0)) + 0.18 * noise(vec2(dAbs / 0.45, sgn * 7.0)))
     * (1.0 - townK);
   float edgeIn = ROAD_HALF - al;
@@ -497,7 +508,7 @@ void main() {
   } else if (al < ROAD_HALF) {
     int surface = int(p3.x + 0.5);
     col = pal(PAL_ROAD);
-    if (cobbled(vD)) {
+    if (cobbled(vD) || townSetts) {
       // Setts in staggered rows, each outlined in pencil near the lens.
       col = pal(PAL_COBBLE);
       float row = dAbs / 0.3;
@@ -870,7 +881,7 @@ void main() {
       float v = mix(0.62, mp.x, nearC);
       col *= mix(vec3(0.72, 0.78, 0.8), vec3(1.1, 1.08, 0.96), smoothstep(0.2, 0.95, v));
     } else if (al < ROAD_HALF && !dustOver) {
-      col = animeRoad(col, int(p3.x + 0.5), cobbled(vD), w, dAbs, al, sgn, z, edgeIn, reach, inTown);
+      col = animeRoad(col, int(p3.x + 0.5), cobbled(vD) || townSetts, w, dAbs, al, sgn, z, edgeIn, reach, inTown);
     }
     // Pencil marks become a few strokes of deeper colour; the ruled road edge goes.
     ink *= 0.4;
