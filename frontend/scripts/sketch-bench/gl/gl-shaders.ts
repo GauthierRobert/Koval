@@ -290,6 +290,78 @@ vec2 meadowPaint(vec2 g, vec2 fw, float sway) {
   return mix(mix(a, b, t.x), mix(c, d, t.x), t.y);
 }
 
+/** The road's sandy shoulder: worn earth, a few pebbles near the lens. */
+vec3 shoulderEarth(vec3 road, vec2 w, float z) {
+  vec3 earth = mix(vec3(0.7, 0.6, 0.44), road, 0.25);
+  earth *= 0.92 + 0.14 * noise(w / vec2(1.3, 0.4) + 41.0);
+  vec2 c = floor(w / 0.09);
+  float h = fhash(c + 3.0);
+  float pebble = step(0.9, h) * (1.0 - smoothstep(6.0, 25.0, z));
+  return mix(earth, earth * (h > 0.95 ? 1.18 : 0.72), pebble * 0.7);
+}
+
+/**
+ * The anime look's road, painted: tarmac a cool grey wash laid in long strokes along it,
+ * polished in the wheel tracks, patched, cracked near the lens; earth tracks with their ruts
+ * holding the sky in puddles and pebbles; snow in blue strokes. Toward the edge a sandy
+ * shoulder, and the grass's shade where it leans over.
+ */
+vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, float sgn, float z,
+    float edgeIn, float reach, bool town) {
+  float nearR = 1.0 - smoothstep(10.0, 45.0, z);
+  float l = dot(col, vec3(0.3, 0.59, 0.11));
+  if (setts) {
+    // Setts: each its own stone, its top catching the light.
+    vec2 q = vec2(dAbs / 0.3, al / 0.24 + 0.5 * mod(floor(dAbs / 0.3), 2.0));
+    col *= 0.9 + 0.2 * fract(q.x) * nearR + 0.06;
+    return col;
+  }
+  if (surface == 1) {
+    // Earth: warm, in strokes along the way; the ruts deeper, their ridges lighter.
+    col *= 0.93 + 0.14 * noise(vec2(dAbs / 4.0, al / 0.25) + 3.0);
+    float rut = lineAt(al - 1.05, 0.32);
+    col = mix(col, col * vec3(0.8, 0.8, 0.86), rut * 0.5);
+    col *= 1.0 + 0.08 * lineAt(al - 1.5, 0.15);
+    // Puddles lie in the ruts after rain, holding the sky.
+    float cell = floor(dAbs / 7.0);
+    float h = fhash(vec2(cell, sgn + 11.0));
+    if (h < 0.12) {
+      // (a puddle: the sky in it, the earth darker and wet round it; its shore wanders)
+      float along = (fract(dAbs / 7.0) - 0.5) * 7.0 / (0.7 + 1.1 * fhash(vec2(cell, 4.0)));
+      float e = length(vec2(along, (al - 1.05) / 0.22)) + 0.3 * (noise(w * vec2(1.5, 5.0)) - 0.5);
+      float pud = 1.0 - smoothstep(0.8, 0.9, e);
+      vec3 sky = mix(vec3(0.56, 0.72, 0.9), vec3(0.88, 0.93, 0.98), smoothstep(0.5, 0.6, noise(w / vec2(2.0, 0.6))));
+      col = mix(col * mix(1.0, 0.72, 1.0 - smoothstep(0.9, 1.25, e)), mix(sky, col, 0.25), pud);
+    }
+  } else if (surface == 2) {
+    // Packed snow: blue in strokes, the ruts deeper blue.
+    col *= 0.95 + 0.1 * noise(vec2(dAbs / 5.0, al / 0.3) + 9.0);
+    col = mix(col, col * vec3(0.82, 0.88, 1.0), lineAt(al - 1.05, 0.3) * 0.5);
+    return col;
+  } else {
+    // Tarmac: a cool grey, never black; long strokes; polished where the wheels run.
+    col = mix(col, vec3(l) * vec3(0.9, 0.94, 1.04), 0.4) * 0.92;
+    col *= 0.93 + 0.12 * noise(vec2(dAbs / 7.0, al / 0.28) + 5.0);
+    col *= 0.95 + 0.08 * fbm(w / vec2(16.0, 3.5) + 21.0);
+    col *= 1.0 + 0.08 * lineAt(al - 1.3, 0.4);
+    // Repairs: darker oblongs here and there.
+    float cell = floor(dAbs / 11.0);
+    float h = fhash(vec2(cell, sgn + 3.0));
+    float f = fract(dAbs / 11.0);
+    if (h < 0.25 && f > 0.15 && f < 0.15 + 0.35 * fhash(vec2(cell, 7.0)) && al > 0.3 && al < 1.9)
+      col *= 0.88;
+    // Fine cracks near the lens, wandering.
+    float cr = pxLine(noise(w * vec2(2.2, 4.5) + 13.0) - 0.5, 0.9);
+    col *= 1.0 - 0.16 * cr * smoothstep(0.7, 0.76, noise(w / 4.0 + 2.0)) * (1.0 - smoothstep(4.0, 16.0, z));
+  }
+  // The shoulder: the tarmac's edge ragged, then worn sandy earth with pebbles.
+  float raw = 0.25 + 0.2 * noise(vec2(dAbs / 1.1, sgn + 30.0));
+  if (!town && surface != 1 && edgeIn < raw) col = mix(col, shoulderEarth(col, w, z), 0.85);
+  // The grass leaning over shades the road just under it.
+  if (!town) col *= 1.0 - 0.24 * (1.0 - smoothstep(reach * 0.6, reach + 0.3, edgeIn));
+  return col;
+}
+
 bool cobbled(float d) {
   for (int i = 0; i < 4; i++) {
     vec4 c = uCobbles[i];
@@ -316,7 +388,32 @@ void main() {
   bool slope = false;
 
   bool water = p0.x != 0.0 && sgn == p0.x && al >= p0.y && (p0.z < 0.0 || al <= p0.z);
-  if (al < ROAD_HALF) {
+  // (the world size of a pixel, across and away: taken here, where every pixel runs alike)
+  vec2 fwG = max(fwidth(vec2(vLat, mod(dAbs, 2048.0))), vec2(1e-5));
+  // Anime: how far the verge's grass reaches over the road's edge here (ragged bays), and the
+  // painted blades there, the same as the verge's so the two run together.
+  bool inTown = false;
+  for (int i = 0; i < 4; i++)
+    if (uTownA[i].y > uTownA[i].x && vD > uTownA[i].x - 15.0 && vD < uTownA[i].y + 15.0) inTown = true;
+  float reach = 0.12 + 0.42 * noise(vec2(dAbs / 1.9, sgn * 3.0 + 5.0)) + 0.18 * noise(vec2(dAbs / 0.45, sgn * 7.0));
+  float edgeIn = ROAD_HALF - al;
+  vec2 edgeMp = vec2(0.6, 0.0);
+  if (uAnime > 0.5 && !inTown && abs(edgeIn) < 1.2 && z < 400.0)
+    edgeMp = meadowPaint(vec2(vLat, mod(dAbs, 2048.0)), fwG, 0.0);
+  bool track = int(p3.x + 0.5) == 1;
+  if (uAnime > 0.5 && track && al < 0.7 && z < 400.0)
+    edgeMp = meadowPaint(vec2(vLat, mod(dAbs, 2048.0)), fwG, 0.0);
+  // (a track's crown of grass: the same painted grass, ragged along its sides)
+  float crownW = 0.28 + 0.14 * noise(vec2(dAbs * 1.3, 0.0));
+  bool crownGrass = uAnime > 0.5 && track && !cobbled(vD) && al < crownW + 0.15
+    && edgeMp.x > 0.3 + 0.6 * smoothstep(crownW - 0.15, crownW + 0.15, al);
+  bool overhang = uAnime > 0.5 && !inTown && edgeIn > 0.0 && edgeIn < reach && !cobbled(vD)
+    && int(p3.x + 0.5) != 2 && edgeMp.x > 0.32 + 0.62 * edgeIn / reach;
+  overhang = overhang || crownGrass;
+  if (overhang) {
+    col = pal(PAL_VERGE);
+    grass = true;
+  } else if (al < ROAD_HALF) {
     int surface = int(p3.x + 0.5);
     col = pal(PAL_ROAD);
     if (cobbled(vD)) {
@@ -540,19 +637,22 @@ void main() {
 
   // The road's edges in pencil (the colour edges of the ground are only a faint line).
   float fade = 1.0 - smoothstep(60.0, 700.0, z);
-  ink = max(ink, pxLine(al - ROAD_HALF, 1.6) * 0.75 * fade);
+  // (not in the anime look: there the grass runs over the edge, no line)
+  if (uAnime < 0.5) ink = max(ink, pxLine(al - ROAD_HALF, 1.6) * 0.75 * fade);
   if (p0.x != 0.0 && sgn == p0.x) ink = max(ink, pxLine(al - p0.y, 1.5) * 0.6 * fade);
 
   if (uAnime > 0.5) {
     vec2 w = vec2(mod(dAbs, 2048.0), vLat);
-    // The world size of a pixel, across the field and away from the lens.
-    vec2 fwG = max(fwidth(vec2(vLat, w.x)), vec2(1e-5));
     float farOff = smoothstep(150.0, 700.0, z);
     if (grass) {
       // A painted meadow: one green across the slopes (their strips would draw rings round a
       // hill), broad swells of deep cool green and warm sunlit green, then patches of paint
       // with soft-crisp edges, large ones and, near the lens, small flicks.
       if (slope) col = mix(col, pal(PAL_SLOPES), 0.75);
+      // At the road's very edge the grass is worn: the bare earth of the shoulder shows
+      // between the blades.
+      float worn = (1.0 - smoothstep(0.0, 0.45, al - ROAD_HALF)) * step(0.0, al - ROAD_HALF);
+      bool bare = !inTown && worn > 0.0 && edgeMp.x < 0.22 + 0.25 * worn;
       vec2 warp = vec2(noise(w / 9.0 + 4.0), noise(w / 9.0 + 31.0)) - 0.5;
       float big = fbm(w / vec2(70.0, 42.0) + 3.0);
       float mid = noise(w / vec2(13.0, 8.0) + 9.0);
@@ -599,6 +699,7 @@ void main() {
           : vec3(0.98, 0.97, 0.93);
         col = mix(col, fc, fl.x * farF);
       }
+      if (bare) col = shoulderEarth(pal(PAL_ROAD), w, z);
       ink *= 0.6;
     } else if (al >= ROAD_HALF && !water && !river) {
       // Crops and earth painted with the same brush, more quietly.
@@ -606,20 +707,7 @@ void main() {
       float v = mix(0.62, mp.x, 1.0 - smoothstep(120.0, 420.0, z));
       col *= mix(vec3(0.72, 0.78, 0.8), vec3(1.1, 1.08, 0.96), smoothstep(0.2, 0.95, v));
     } else if (al < ROAD_HALF) {
-      // The road's own wash: dulled a little, worn paler in the lanes, patched here and there.
-      float l = dot(col, vec3(0.3, 0.59, 0.11));
-      col = mix(col, vec3(l) * vec3(1.03, 1.0, 0.95), 0.3);
-      col *= 0.95 + 0.1 * fbm(w / vec2(9.0, 2.5) + 21.0);
-      col *= 1.0 + 0.06 * lineAt(al - 1.25, 0.5);
-      // No ruled edge: the verge's grass spills over the tarmac, in tufts and bays.
-      float bite = 0.12 + noise(vec2(dAbs / 1.7, sgn * 3.0 + 5.0)) * 0.4
-        + noise(vec2(dAbs / 0.4, sgn * 7.0)) * 0.16;
-      float grassIn = 1.0 - smoothstep(bite - 0.03, bite + 0.03, ROAD_HALF - al);
-      // (not in a town: there the road meets a kerb and the pavement)
-      for (int i = 0; i < 4; i++)
-        if (uTownA[i].y > uTownA[i].x && vD > uTownA[i].x - 15.0 && vD < uTownA[i].y + 15.0)
-          grassIn = 0.0;
-      col = mix(col, pal(PAL_VERGE) * (0.88 + 0.2 * noise(w / 0.7)), grassIn * (1.0 - farOff));
+      col = animeRoad(col, int(p3.x + 0.5), cobbled(vD), w, dAbs, al, sgn, z, edgeIn, reach, inTown);
     }
     // Pencil marks become a few strokes of deeper colour; the ruled road edge goes.
     ink *= 0.4;
@@ -1355,12 +1443,12 @@ float tower(vec2 p, float hy, float scale, float seed, float base0, out float sh
         r * 0.3 + lv * H * 0.24);
       vec2 d = (q - c) / r;
       float len = length(d);
-      float margin = 1.0 + 0.16 * rough - 0.12 * bub - len;
+      float margin = 1.0 + 0.16 * rough - 0.22 * bub - len;
       edge = max(edge, margin);
       // Just above a lobe in front: the heap behind it in its shade, a soft grey band that
       // sets the lobe's white top off (the way each puff of a painted cumulus is drawn).
       if (!inside && margin <= -0.06 && d.y > -0.3)
-        occ = max(occ, smoothstep(-0.42, -0.06, margin));
+        occ = max(occ, smoothstep(-0.3, -0.06, margin));
       if (margin > -0.06 && !inside) {
         // The lowest lobe in front (each lit top against the greyer heap behind it, as
         // cumulus are painted), so no lobe hangs its shaded belly over a lit one.
@@ -1384,7 +1472,7 @@ float tower(vec2 p, float hy, float scale, float seed, float base0, out float sh
     vec3 n = vec3(ld, sqrt(max(0.0, 1.0 - dot(ld, ld))));
     float side = uSun.z >= 0.0 ? clamp((uSun.x - 0.5) * 2.0, -1.0, 1.0) : -0.4;
     float ball = dot(n, normalize(vec3(0.5 * side, 0.8, 0.45)));
-    float v = mix(up * 1.15, cap, 0.45) * 0.5 + ball * 0.55 + 0.06 * rough - 0.42 * occ;
+    float v = mix(up * 1.15, cap, 0.45) * 0.5 + ball * 0.55 + 0.06 * rough - 0.3 * occ;
     shade = clamp(1.0 - v, 0.0, 1.0);
     if (inside) {
       rise = q.y / W;
@@ -1437,16 +1525,26 @@ float island(vec2 p, float hy, float sunSide, vec3 sky, out vec3 col) {
     float mist = exp(-pow(length((q - vec2(wx, -3.0)) * vec2(1.6, 1.0)), 2.0) * 1.2);
     if (!found && mist > 0.05) { col = mix(sky, vec3(0.96, 0.98, 1.0), mist * 0.6); found = true; }
     // Round trees on the cap.
-    for (int t = 0; t < 6; t++) {
+    // (a grove on the cap: crowns of every size, overlapping, their rims leafy, painted in
+    // clumps lit from the sun's side; a dark one now and then, a conifer or two)
+    for (int t = 0; t < 11; t++) {
       float ft = float(t);
-      float tx = (fract(h * (3.3 + ft * 1.7)) - 0.5) * 1.5;
-      float tr = 0.1 + 0.08 * fract(h * (7.1 + ft));
-      vec2 tc = vec2(tx, 0.1 * sqrt(max(0.0, 1.0 - tx * tx)) + tr * 0.9);
+      float tx = (fract(h * (3.3 + ft * 1.7)) - 0.5) * 1.7;
+      if (abs(tx) > 0.9) continue;
+      float tr = 0.07 + 0.11 * fract(h * (7.1 + ft)) * (1.0 - 0.5 * abs(tx));
+      bool pine = fract(h * (5.3 + ft * 2.9)) < 0.2;
+      vec2 tc = vec2(tx, 0.1 * sqrt(max(0.0, 1.0 - tx * tx)) + tr * (pine ? 1.6 : 0.85));
       vec2 dq = (q - tc) / tr;
-      if (abs(tx) < 0.85 && dot(dq, dq) < 1.0) {
-        float l = dot(normalize(vec3(dq, sqrt(max(0.0, 1.0 - dot(dq, dq))))), normalize(vec3(0.6 * sunSide, 0.8, 0.5)));
-        col = mix(vec3(0.2, 0.42, 0.3), vec3(0.5, 0.74, 0.36), smoothstep(0.25, 0.4, l));
-        col = mix(col, vec3(0.74, 0.88, 0.5), smoothstep(0.75, 0.85, l));
+      if (pine) dq.x *= 1.9 + dq.y * 0.9;
+      float ang = atan(dq.y, dq.x);
+      float rim = 1.0 + 0.09 * sin(ang * 7.0 + ft * 2.0) + 0.05 * sin(ang * 13.0 + h * 9.0);
+      if (dot(dq, dq) < rim * rim * (pine ? 2.2 : 1.0) && dq.y > -1.0) {
+        vec2 d1 = dq / max(rim, 0.01);
+        float l = dot(normalize(vec3(d1, sqrt(max(0.0, 1.0 - min(dot(d1, d1), 1.0))))), normalize(vec3(0.6 * sunSide, 0.8, 0.5)));
+        l += (noise(q * 55.0 + ft * 7.0) - 0.5) * 0.45;
+        vec3 leaf = fract(h * (2.1 + ft)) < 0.25 ? vec3(0.16, 0.36, 0.3) : vec3(0.3, 0.55, 0.3);
+        col = mix(leaf * 0.62, leaf, smoothstep(0.12, 0.18, l));
+        col = mix(col, leaf * vec3(1.6, 1.45, 1.1) + vec3(0.06, 0.06, 0.0), smoothstep(0.62, 0.68, l));
         found = true;
       }
     }
