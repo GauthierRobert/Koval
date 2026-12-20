@@ -1479,7 +1479,9 @@ void main() {
   // wires, hedges, lamp posts, bunting.
   // (what the road goes through or under is kept: it is all round the lens there)
   bool span = vId > 9049.5 && vId < 9069.5;
-  if ((z < 4.0 && !span) || (abs(vId - 9006.0) < 0.5 && z < 40.0) || (vId < 9001.5 && z < 8.0)
+  // (a hedge gives way near the lens raggedly, leaf by leaf, not along a ruled cut)
+  if ((z < 4.0 && !span) || (abs(vId - 9006.0) < 0.5 && z < 40.0)
+      || (vId < 9001.5 && z < 6.5 + 3.5 * noise(vLocal * vec2(0.9, 1.4)))
       || (vId > 9006.5 && vId < 9008.5 && z < 6.0) || (vId > 9029.5 && vId < 9031.5 && z < 7.0))
     discard;
   vec3 col = pal(vColour);
@@ -1504,6 +1506,11 @@ void main() {
   if (vId < 9001.5 && uAnime > 0.5) {
     // A hedge painted in clumps of leaves like the crowns: each lit on its top, deep between.
     vec4 lv = texture(uLeaves, vec2(mod(vLocal.x, 240.0), vLocal.y) / 2.4 + seedOf(vId));
+    // (its top a row of rounded bushes, each its own height, leaves breaking the outline)
+    float bu = u / 1.15;
+    float bx = fract(bu) - 0.5;
+    float cap = 0.95 + 0.75 * fhash(vec2(floor(bu), vId)) + 0.9 * sqrt(max(0.0, 0.25 - bx * bx));
+    if (v > cap + 0.3 * (lv.r - 0.4)) discard;
     float l = mix(0.15, 0.6, lit) + (lv.r - 0.38) * 1.25 + 0.12 * smoothstep(0.0, 2.0, vLocal.y);
     vec3 c = pal(vColour);
     c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.3);

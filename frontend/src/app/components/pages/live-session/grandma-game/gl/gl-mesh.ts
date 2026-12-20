@@ -24,7 +24,7 @@ import { NO_PLACES, Places, groundAt, townStyle } from './gl-places';
 import { hash2, lookIndexAt } from './gl-solids';
 import { tunnelHill } from './gl-built';
 import { Climate, MIRRORED, treeFor } from './gl-trees';
-import { ANCIENT } from './gl-wonders';
+import { isAncient } from './gl-wonders';
 
 export { lookIndexAt };
 
@@ -254,7 +254,7 @@ export function buildScenery(
     const o = i * CARD_FLOATS;
     const local = p.d - course.origin;
     const top = -cell.box[1] * mpu;
-    if ((MIRRORED.has(p.kind) || (p.kind as string) === ANCIENT) && !LOW.has(p.kind) && top > 2.5) {
+    if ((MIRRORED.has(p.kind) || isAncient(p.kind)) && !LOW.has(p.kind) && top > 2.5) {
       const width = (cell.box[2] - cell.box[0]) * mpu;
       const slim = p.kind === 'cypress' || p.kind === 'poplar' || key.startsWith('t-poplar');
       canopies.push(p.d, p.lateral, top * (slim ? 0.55 : 0.64), width * (slim ? 0.3 : 0.4));
@@ -293,7 +293,7 @@ export function buildScenery(
  * conifers least; only plants.
  */
 export function swayOf(kind: string, key: string): number {
-  if (kind === ANCIENT) return 3;
+  if (isAncient(kind)) return 3;
   if (!MIRRORED.has(kind) || kind === 'rock') return 0;
   if (key.startsWith('t-willow') || kind === 'willow') return 14;
   if (key.startsWith('t-birch') || kind === 'birch') return 12;

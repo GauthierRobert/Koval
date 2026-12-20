@@ -264,7 +264,7 @@ export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
             ? [...plantFlocks(course, places)].filter((_, k) => k % FLOCK_FLOATS === 0)
             : spec.goto === 'grove'
               ? placeWonders(course, places, () => true)
-                  .filter((p) => (p.kind as string) === 'w-shrine')
+                  .filter((p) => ['w-shrine', 'w-chapel'].includes(p.kind as string))
                   .map((p) => p.d)
               : spec.goto === 'bridge'
                 ? places.rivers.map((r) => r.d)

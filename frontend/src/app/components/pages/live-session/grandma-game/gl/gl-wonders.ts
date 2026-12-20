@@ -1,7 +1,8 @@
 /**
- * Wonders along the course, for a fantasy countryside: sacred groves (a gate at the road, a
- * path of stone lanterns, a small wayside shrine and, behind it, a giant ancient tree girded
- * with a straw rope) and, now and then, a lone ancient tree in the fields.
+ * Wonders along the course, for a fantasy countryside: sacred groves (in the east a gate at
+ * the road, a path of stone lanterns, a small wayside shrine and, behind it, a giant ancient
+ * tree girded with a straw rope; elsewhere a whitewashed wayside chapel, a bench, and the
+ * old tree hung with ribbons) and, now and then, a lone ancient tree in the fields.
  *
  * The drawings are original, drawn here as flat SVG like the hand-drawn files (foot at 0,0,
  * 100 units = `data-height-m` metres, y up negative) and baked on the scenery sheet with them.
@@ -9,12 +10,18 @@
 import { Course, Terrain, lookAt, onSideRoad, terrainAt } from '../sketch/sketch-course';
 import type { Placed } from '../sketch/sketch-course';
 import { wet } from './gl-landscape';
-import { Places, builtOver } from './gl-places';
+import { Places, builtOver, townStyle } from './gl-places';
 import { hash2 } from './gl-solids';
 
 export const ANCIENT = 'w-ancient';
 export const LANTERN = 'w-lantern';
 export const SHRINE = 'w-shrine';
+/** The old tree of the west: ribbons tied to its low limb, no rope. */
+export const ANCIENT_WEST = 'w-ancient-west';
+export const CHAPEL = 'w-chapel';
+
+/** A giant ancient tree, of either kind (the same crown, sway and shade). */
+export const isAncient = (kind: string): boolean => kind === ANCIENT || kind === ANCIENT_WEST;
 
 const svg = (box: string, heightM: number, body: string) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" data-height-m="${heightM}" fill="none" stroke="#2a2622" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
@@ -23,7 +30,7 @@ const circles = (list: [number, number, number][]) =>
   list.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('');
 
 /** A giant ancient tree: buttress roots, a straw rope round its trunk, a vast dome of a crown. */
-function ancient(): string {
+function ancient(west = false): string {
   const crown: [number, number, number][] = [];
   // The dome: rings of clumps, wider low, a few high.
   const rings: [number, number, number, number][] = [
@@ -60,15 +67,32 @@ function ancient(): string {
       `<path d="M-21 1 L-13 -4 L-9 -14 L-8 -34 L-4 -40 L-4 -14 L-10 -3 Z" fill="#9a785a" stroke="none"/>` +
       `<polyline points="-2,-4 -1,-20 -3,-36" stroke="#4e3828" stroke-width="0.9"/>` +
       `<polyline points="7,-6 6,-22 8,-34" stroke="#4e3828" stroke-width="0.9"/>` +
-      // The straw rope round the trunk, twisted, with paper streamers.
-      `<polygon points="-11,-27 11.5,-27 12,-21 -11.5,-21" fill="#e6d49c" stroke-width="1.2"/>` +
-      [-9, -5, -1, 3, 7]
-        .map(
-          (x) =>
-            `<line x1="${x}" y1="-26.5" x2="${x + 3}" y2="-21.5" stroke="#b39556" stroke-width="0.8"/>`,
-        )
-        .join('') +
-      streamers +
+      (west
+        ? // Ribbons tied along the low limb, each its colour, lifting a little in the wind.
+          [
+            [-30, '#d9473b'],
+            [-24, '#f1c64a'],
+            [-18, '#3d74b8'],
+            [-13, '#f5f1e6'],
+            [24, '#d96a9a'],
+            [31, '#f1c64a'],
+            [38, '#5aa36a'],
+          ]
+            .map(([x, c]) => {
+              const n = x as number;
+              const y0 = n < 0 ? -52 - (n + 30) * 0.2 : -54 - (n - 24) * 0.25;
+              return `<polyline points="${n},${y0} ${n + 1.5},${y0 + 7} ${n - 0.5},${y0 + 13} ${n + 1},${y0 + 18}" stroke="${c}" stroke-width="1.6"/>`;
+            })
+            .join('')
+        : // The straw rope round the trunk, twisted, with paper streamers.
+          `<polygon points="-11,-27 11.5,-27 12,-21 -11.5,-21" fill="#e6d49c" stroke-width="1.2"/>` +
+          [-9, -5, -1, 3, 7]
+            .map(
+              (x) =>
+                `<line x1="${x}" y1="-26.5" x2="${x + 3}" y2="-21.5" stroke="#b39556" stroke-width="0.8"/>`,
+            )
+            .join('') +
+          streamers) +
       `<g data-role="blob" fill="#467a3e">${circles(crown)}</g>` +
       `<g fill="#6a9c4e" stroke="none">${circles(light)}</g>`,
   );
@@ -116,11 +140,50 @@ function shrine(): string {
   );
 }
 
+/**
+ * A wayside chapel: whitewashed walls on a stone foot, a steep slate roof, a round-arched door
+ * with flowers left at it, a little bell-cote on the gable.
+ */
+function chapel(): string {
+  return svg(
+    '-40 -150 80 154',
+    5.2,
+    `<ellipse data-role="shadow" cx="10" cy="1" rx="34" ry="3.5" fill="#77716a" fill-opacity="0.25" stroke="none"/>` +
+      `<rect x="-26" y="-12" width="52" height="12" fill="#a19e94"/>` +
+      `<rect x="-24" y="-74" width="48" height="62" fill="#f1ece0"/>` +
+      `<path d="M-24 -74 L-24 -12 L-17 -12 L-18 -74 Z" fill="#d9d2c2" stroke="none"/>` +
+      `<path d="M-10 -12 L-10 -40 A10 10 0 0 1 10 -40 L10 -12 Z" fill="#6b4a34"/>` +
+      `<line x1="0" y1="-50" x2="0" y2="-12" stroke="#3e2c22" stroke-width="1"/>` +
+      `<circle cx="0" cy="-60" r="4.5" fill="#7fa6c9" stroke-width="1.2"/>` +
+      `<polygon points="-34,-72 0,-122 34,-72" fill="#56606c" stroke-width="1.8"/>` +
+      `<polygon points="-34,-72 0,-122 -4,-122 -38,-72" fill="#6e7884" stroke="none"/>` +
+      `<rect x="-6" y="-140" width="12" height="20" fill="#f1ece0"/>` +
+      `<path d="M-3 -122 L-3 -132 A3 3 0 0 1 3 -132 L3 -122 Z" fill="#3e3a36"/>` +
+      `<circle cx="0" cy="-125" r="1.8" fill="#d9a43a" stroke-width="0.6"/>` +
+      `<polygon points="-9,-139 0,-148 9,-139" fill="#56606c" stroke-width="1.4"/>` +
+      circles([
+        [-15, -4, 3.2],
+        [-11, -3, 2.6],
+        [13, -4, 3],
+      ]).replace(/<circle /g, '<circle fill="#5f9a52" ') +
+      `<g stroke="none">${[
+        [-15, -7, '#e0607a'],
+        [-12, -5, '#f6efe0'],
+        [12, -7, '#f1c64a'],
+        [14, -5, '#e0607a'],
+      ]
+        .map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="1.4" fill="${c}"/>`)
+        .join('')}</g>`,
+  );
+}
+
 export function wonderArt(): { key: string; svg: string }[] {
   return [
     { key: ANCIENT, svg: ancient() },
     { key: LANTERN, svg: lantern() },
     { key: SHRINE, svg: shrine() },
+    { key: ANCIENT_WEST, svg: ancient(true) },
+    { key: CHAPEL, svg: chapel() },
   ];
 }
 
@@ -159,12 +222,20 @@ export function placeWonders(
     const d = (c + 0.25 + 0.5 * hash2(c, 4402)) * GROVE_M;
     const s = hash2(c, 4403) < 0.5 ? -1 : 1;
     if (!clear(course, places, d, s, 5, 30)) continue;
-    // Along the road: the gate, a row of lanterns on the verge, the shrine, the great tree.
-    put({ d: d - 36, kind: 'torii', size: 0.55, lateral: s * 7 });
-    for (let k = 0; k < 7; k++)
-      put({ d: d - 30 + k * 5, kind: LANTERN, size: 0.95, lateral: s * 5.6 });
-    put({ d: d + 4, kind: SHRINE, size: 1.1, lateral: s * 10 });
-    put({ d: d + 14, kind: ANCIENT, size: 0.9 + 0.2 * hash2(c, 4404), lateral: s * 22 });
+    const size = 0.9 + 0.2 * hash2(c, 4404);
+    if (townStyle(lookAt(course, d)) === 'east') {
+      // Along the road: the gate, a row of lanterns on the verge, the shrine, the great tree.
+      put({ d: d - 36, kind: 'torii', size: 0.55, lateral: s * 7 });
+      for (let k = 0; k < 7; k++)
+        put({ d: d - 30 + k * 5, kind: LANTERN, size: 0.95, lateral: s * 5.6 });
+      put({ d: d + 4, kind: SHRINE, size: 1.1, lateral: s * 10 });
+      put({ d: d + 14, kind: ANCIENT, size, lateral: s * 22 });
+    } else {
+      // A wayside chapel by the road, a bench under the old tree behind it.
+      put({ d: d + 2, kind: CHAPEL, size: 1, lateral: s * 11 });
+      put({ d: d + 12, kind: 'bench', size: 1, lateral: s * 15 });
+      put({ d: d + 14, kind: ANCIENT_WEST, size, lateral: s * 22 });
+    }
   }
   // A lone ancient tree in the fields, now and then.
   const LONE_M = 1500;
@@ -174,7 +245,13 @@ export function placeWonders(
     const s = hash2(c, 4503) < 0.5 ? -1 : 1;
     const lat = 26 + 40 * hash2(c, 4504);
     if (!clear(course, places, d, s, lat - 12, lat + 12)) continue;
-    put({ d, kind: ANCIENT, size: 0.8 + 0.35 * hash2(c, 4505), lateral: s * lat });
+    const east = townStyle(lookAt(course, d)) === 'east';
+    put({
+      d,
+      kind: east ? ANCIENT : ANCIENT_WEST,
+      size: 0.8 + 0.35 * hash2(c, 4505),
+      lateral: s * lat,
+    });
   }
   return out;
 }

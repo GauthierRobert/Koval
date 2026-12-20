@@ -11,7 +11,7 @@
 import { ART_FILES, SpriteKind } from '../sketch/sketch-sprites';
 import { Season, bakeColour } from '../sketch/sketch-seasons';
 import { MIRRORED, treeArt } from './gl-trees';
-import { ANCIENT, wonderArt } from './gl-wonders';
+import { isAncient, wonderArt } from './gl-wonders';
 import { BakeCache, fromPng, hashOf, toPng } from './gl-cache';
 import type { BirdCells } from './gl-flocks';
 import { CastShadow, paintRider } from '../sketch/sketch-rider-art';
@@ -240,7 +240,7 @@ export async function bakeScenery(
           color,
           pxPerUnit(p.heightM),
           painted,
-          MIRRORED.has(p.kind) || p.kind.startsWith('t-') || p.kind === ANCIENT,
+          MIRRORED.has(p.kind) || p.kind.startsWith('t-') || isAncient(p.kind),
         ),
       ),
     ),
