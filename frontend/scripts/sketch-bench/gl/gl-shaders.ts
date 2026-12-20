@@ -469,17 +469,23 @@ void main() {
   // Anime: how far the verge's grass reaches over the road's edge here (ragged bays), and the
   // painted blades there, the same as the verge's so the two run together.
   // (toward a town the grass gives way over some 30 m, never at a line across the road)
+  // (the grass gives way only near the town's pavements; the cobbles reach a little farther
+  // out, so a village's setts leave it between grass verges)
   float townK = 0.0;
+  float cobK = 0.0;
   for (int i = 0; i < 4; i++)
-    if (uTownA[i].y > uTownA[i].x)
-      townK = max(townK, smoothstep(uTownA[i].x - 45.0, uTownA[i].x - 12.0, vD)
+    if (uTownA[i].y > uTownA[i].x) {
+      townK = max(townK, smoothstep(uTownA[i].x - 28.0, uTownA[i].x - 3.0, vD)
+        * (1.0 - smoothstep(uTownA[i].y + 3.0, uTownA[i].y + 28.0, vD)));
+      cobK = max(cobK, smoothstep(uTownA[i].x - 45.0, uTownA[i].x - 12.0, vD)
         * (1.0 - smoothstep(uTownA[i].y + 12.0, uTownA[i].y + 45.0, vD)));
+    }
   bool inTown = townK > 0.97;
   // (anime: an old town's street is cobbled, the setts giving way raggedly to the tarmac
   // outside it, as patched streets do; not on snow or earth)
   int surf0 = int(p3.x + 0.5);
   bool townSetts = uAnime > 0.5 && (surf0 == 0 || surf0 == 3)
-    && townK > 0.3 + 0.45 * noise(vec2(dAbs / 2.5, al / 1.2 + 11.0));
+    && cobK > 0.3 + 0.45 * noise(vec2(dAbs / 2.5, al / 1.2 + 11.0));
   float reach = (0.12 + 0.42 * noise(vec2(dAbs / 1.9, sgn * 3.0 + 5.0)) + 0.18 * noise(vec2(dAbs / 0.45, sgn * 7.0)))
     * (1.0 - townK);
   float edgeIn = ROAD_HALF - al;
