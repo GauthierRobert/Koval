@@ -1803,6 +1803,11 @@ vec3 paintRange(float a, float e, float top, int which, vec3 st, vec3 base) {
     // (a light rim along the crest, where the sun grazes it)
     col = mix(col, gLit * 1.06, smoothstep(0.012, 0.0, depth) * lit * 0.6);
   }
+  // (the moon's hills are bare grey rock, whatever grows on the land's palette)
+  if (uAirless > 0.5) {
+    float lg = dot(col, vec3(0.3, 0.59, 0.11));
+    col = vec3(lg) * vec3(0.95, 0.97, 1.05);
+  }
   // (no air on the moon: the foot of the range is as stark as its crest)
   return mix(col, mix(col, vec3(0.62, 0.74, 0.88), 0.5), foot * 0.55 * (1.0 - uAirless));
 }
@@ -2051,12 +2056,13 @@ void main() {
   }
 
   // From the moon, the Earth hangs in the black: an ocean-blue ball, its lands and swirls
-  // of cloud, lit on the sun's side, a thin blue air round its rim (twice round the sky).
+  // of cloud, lit on the sun's side, a thin blue air round its rim (thrice round the sky, so one is
+  // in view whichever way the road turns).
   if (uAnime > 0.5 && uAirless > 0.5 && id == 0.0) {
     float sunSideE = uSun.z >= 0.0 ? sign(uSun.x - 0.5 + 1e-3) : 1.0;
     float rE = uRes.y * 0.075;
-    for (int j = 0; j < 2; j++) {
-      float ca = 2.3 + float(j) * 3.14159;
+    for (int j = 0; j < 3; j++) {
+      float ca = 0.35 + float(j) * 2.0944;
       float da = mod(a - ca + 3.14159, 6.28318) - 3.14159;
       vec2 q = vec2(da * uFocalPx, px.y - hy * 0.3) / rE;
       float rr = length(q);
