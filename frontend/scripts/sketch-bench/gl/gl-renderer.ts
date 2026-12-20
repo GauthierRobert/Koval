@@ -67,6 +67,7 @@ import {
   STYLE_FS,
   TUFT_FS,
   ANIME_STYLE_FS,
+  PAINT_FS,
 } from './gl-shaders';
 
 export interface GlFrame extends WorldView {
@@ -356,6 +357,13 @@ export class GlSketchRenderer {
   private readonly sky: Program;
   private readonly style: Program;
   private readonly anime: Program;
+  private readonly paint: Program;
+  /** Anime look: the style pass's picture, repainted in gouache to the canvas. */
+  private paintTex: WebGLTexture | null = null;
+  private paintFbo: WebGLFramebuffer | null = null;
+  private paintSize = '';
+  /** Bench only: leave out the paint pass (slow on a software GPU) on frames not looked at. */
+  skipPaint = false;
   /** Where the sun was last drawn (screen share from the top left, z < 0: none), its light. */
   private sunAt: [number, number, number] = [0, 0, -1];
   private sunLight: [number, number, number] = [1, 1, 1];
@@ -448,6 +456,7 @@ export class GlSketchRenderer {
     this.sky = new Program(gl, compile(gl, FULLSCREEN_VS, SKY_FS));
     this.style = new Program(gl, compile(gl, FULLSCREEN_VS, STYLE_FS));
     this.anime = new Program(gl, compile(gl, FULLSCREEN_VS, ANIME_STYLE_FS));
+    this.paint = new Program(gl, compile(gl, FULLSCREEN_VS, PAINT_FS));
     this.solid = new Program(gl, compile(gl, SOLID_VS, SOLID_FS));
     this.shadow = new Program(gl, compile(gl, SOLID_VS, SHADOW_FS));
     this.tuft = new Program(gl, compile(gl, CARD_VS, TUFT_FS));
@@ -887,11 +896,12 @@ export class GlSketchRenderer {
     gl.depthMask(true);
     gl.disable(gl.DEPTH_TEST);
 
-    // 2. The style pass, to the canvas.
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+    // 2. The style pass, to the canvas (in the anime look, to a picture painted over next).
     const ink = rgb(INK);
     const anime = this.detail.style === 'anime';
+    const painted = anime && !this.skipPaint;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, painted ? this.paintTarget() : null);
+    gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     (anime ? this.anime : this.style)
       .use()
       .f('uSceneRes', this.sceneW, this.sceneH)
@@ -919,8 +929,47 @@ export class GlSketchRenderer {
     gl.bindTexture(gl.TEXTURE_2D, this.inkTarget);
     gl.bindVertexArray(this.emptyVao);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // 3. Anime look: the picture repainted in gouache, the riders left as drawn.
+    if (painted) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      this.paint
+        .use()
+        .f('uRes', this.canvas.width, this.canvas.height)
+        .f('uDpr', this.dpr)
+        .f('uRadius', Math.max(2, (5 * this.canvas.height) / 1080))
+        .i('uColor', 0)
+        .i('uPaper', 2);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.paintTex);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
     gl.bindVertexArray(null);
     gl.activeTexture(gl.TEXTURE0);
+  }
+
+  /** The anime look's intermediate picture, at the canvas's size, made on first need. */
+  private paintTarget(): WebGLFramebuffer {
+    const gl = this.gl;
+    const { width: w, height: h } = this.canvas;
+    if (this.paintFbo && this.paintSize === `${w}x${h}`) return this.paintFbo;
+    if (this.paintFbo) gl.deleteFramebuffer(this.paintFbo);
+    if (this.paintTex) gl.deleteTexture(this.paintTex);
+    this.paintTex = this.texture(
+      gl.RGBA8,
+      w,
+      h,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      null,
+      gl.CLAMP_TO_EDGE,
+      gl.LINEAR,
+    );
+    this.paintFbo = gl.createFramebuffer()!;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.paintFbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.paintTex, 0);
+    this.paintSize = `${w}x${h}`;
+    return this.paintFbo;
   }
 
   private drawSky(f: GlFrame, course: Course, here: Look, horizon: number): void {

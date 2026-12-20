@@ -455,6 +455,8 @@ export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
       // The page's turn between frames (the stage worker's answers arrive then).
       await new Promise((r) => setTimeout(r, 0));
       const t0 = clock();
+      renderer.skipPaint =
+        !!spec.shot && i !== total - 1 && !(spec.film && i >= total - spec.film * 3);
       renderer.draw({ ...view, boil: Math.floor((i / spec.fps) * 5) % 3 });
       if (spec.raster && !spec.hollow) renderer.sync();
       const t1 = clock();

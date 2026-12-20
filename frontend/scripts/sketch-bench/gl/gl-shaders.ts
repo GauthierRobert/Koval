@@ -431,9 +431,9 @@ void main() {
       vec2 warp = vec2(noise(w / 9.0 + 4.0), noise(w / 9.0 + 31.0)) - 0.5;
       float big = fbm(w / vec2(70.0, 42.0) + 3.0);
       float mid = noise(w / vec2(13.0, 8.0) + 9.0);
-      vec3 deep = col * vec3(0.7, 0.86, 0.88);
-      vec3 warm = col * vec3(1.08, 1.07, 0.84) + vec3(0.04, 0.035, 0.0);
-      col = mix(deep, warm, smoothstep(0.3, 0.8, big * 0.8 + mid * 0.3));
+      vec3 deep = col * vec3(0.6, 0.8, 0.84);
+      vec3 warm = col * vec3(1.02, 1.02, 0.84) + vec3(0.02, 0.015, 0.0);
+      col = mix(deep, warm, smoothstep(0.5, 0.53, big * 0.8 + mid * 0.3 + (warp.x - 0.0) * 0.12));
       float pn = noise((w + warp * 6.0) / vec2(7.0, 3.2) + 15.0);
       float patchFade = 1.0 - smoothstep(120.0, 450.0, z);
       col *= 1.0 + (0.07 * smoothstep(0.6, 0.66, pn) - 0.07 * (1.0 - smoothstep(0.34, 0.4, pn))) * patchFade;
@@ -463,6 +463,16 @@ void main() {
   float cloud = smoothstep(0.56, 0.7, fbm(vec2(dAbs - uTime * 5.0, vLat * 1.4) / 230.0)) * uSunny * detail;
   lit *= 1.0 - 0.14 * cloud;
   tone = min(tone, 1.0 - 0.22 * cloud);
+  if (uAnime > 0.5) {
+    // Painted light: not a smooth turn of the slope but two values, sun and shade, their
+    // border laid with a loaded brush (wandering, a little ragged), as a background is painted.
+    vec2 w2 = vec2(dAbs, vLat);
+    float brush = (noise(w2 / vec2(11.0, 6.0) + 41.0) - 0.5) * 0.22 + (noise(w2 / 2.2 + 3.0) - 0.5) * 0.06;
+    float sun = smoothstep(-0.015, 0.015, sh.x - 0.6 + brush);
+    float cl = smoothstep(0.6, 0.63, fbm(vec2(dAbs - uTime * 5.0, vLat * 1.4) / 230.0) + brush * 0.3) * uSunny * detail;
+    lit = mix(1.0, mix(0.82, 0.98, sun) * (1.0 - 0.12 * cl), detail);
+    tone = mix(1.0, mix(0.6, 1.0, sun) * (1.0 - 0.3 * cl), detail);
+  }
   col *= lit;
 
   // Distance fades every colour into the look's haze, and the pencil with it.
@@ -840,42 +850,54 @@ float chash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453)
 vec3 canopy(vec3 c) {
   if (uAnime < 0.5 || vId == 7.0 || vId == 8.0) return c;
   if (!(c.g > c.r * 1.04 && c.g > c.b)) return c;
-  vec2 q = (vLocal - vec2(0.5, 0.64)) / vec2(0.5, 0.42);
-  vec3 n = normalize(vec3(q, sqrt(max(0.0, 1.0 - min(dot(q, q), 1.0))) + 0.35));
   vec3 L = normalize(vec3(0.55 * uSunSide, 0.85, 0.55));
-  float lit = dot(n, L);
-  // Leaf clumps painted into the crown, overlapping like scales: the lower clump in front,
-  // so each shows a round lit top over the shaded belly of the one above and behind it.
-  // Gone where a clump would be a few pixels.
+  // The crown as one mass (its "aggregate normal": a ball round the drawing).
+  vec2 q0 = (vLocal - vec2(0.5, 0.64)) / vec2(0.5, 0.42);
+  vec3 n0 = normalize(vec3(q0, sqrt(max(0.0, 1.0 - min(dot(q0, q0), 1.0))) + 0.35));
+  float litPx = dot(n0, L);
+  // Leaf masses painted as dabs, overlapping like scales (the lower one in front). Each dab
+  // is ONE flat value, taken from where it sits on the crown, so the border between light and
+  // shade runs round the dabs' edges, scalloped, the way foliage is painted in gouache.
   float R = clamp(vSize.y * 0.12, 0.35, 1.5);
   vec2 cc = vLocal * vSize / R;
   vec2 cell = floor(cc);
   vec2 best = vec2(0.0);
+  vec2 bestAt = cc;
   float bestY = 1e9;
-  float nearD = 9.0;
-  vec2 nearV = vec2(0.0);
   for (int j = -1; j <= 1; j++)
     for (int i = -1; i <= 1; i++) {
       vec2 k = cell + vec2(float(i), float(j));
       vec2 at = k + 0.5 + (vec2(chash(k + vId), chash(k + vId + 5.3)) - 0.5) * 0.75;
       vec2 dv = cc - at;
       float r = 0.72 + 0.22 * chash(k + vId + 9.1);
+      // A dab's rim is never a circle: a few lobes, as the brush left it.
+      float ang = atan(dv.y, dv.x);
+      r *= 1.0 + 0.09 * sin(ang * 3.0 + chash(k + 2.7) * 6.28) + 0.05 * sin(ang * 5.0 + chash(k) * 6.28);
       float dd = length(dv * vec2(0.95, 1.15));
-      if (dd < nearD) { nearD = dd; nearV = dv / r; }
-      if (dd < r && at.y < bestY) { bestY = at.y; best = dv / r; }
+      if (dd < r && at.y < bestY) { bestY = at.y; best = dv / r; bestAt = at; }
     }
-  vec2 v1 = bestY < 1e8 ? best : nearV;
-  float detail = 1.0 - smoothstep(0.1, 0.28, length(fwidth(cc)));
-  vec3 cn = normalize(vec3(v1, sqrt(max(0.0, 1.0 - min(dot(v1, v1), 1.0))) + 0.2));
-  float clumpLit = dot(cn, L);
-  lit += 0.45 * (clumpLit - 0.4) * detail;
-  vec3 shade = c * vec3(0.6, 0.73, 0.86);
-  vec3 sun = c * vec3(1.12, 1.1, 0.9) + vec3(0.07, 0.06, 0.0);
-  vec3 col = mix(shade, c, smoothstep(0.18, 0.28, lit));
-  col = mix(col, sun, smoothstep(0.66, 0.74, lit) * 0.85);
-  // A bright rim round the top of the clumps facing the sun.
-  float rim = smoothstep(0.7, 0.88, clumpLit) * smoothstep(0.62, 0.8, length(v1)) * step(0.3, lit);
-  return mix(col, sun * 1.1, rim * 0.55 * detail);
+  float detail = 1.0 - smoothstep(0.12, 0.3, length(fwidth(cc)));
+  float lit = litPx;
+  if (bestY < 1e8) {
+    vec2 qa = (bestAt * R / vSize - vec2(0.5, 0.64)) / vec2(0.5, 0.42);
+    vec3 na = normalize(vec3(qa, sqrt(max(0.0, 1.0 - min(dot(qa, qa), 1.0))) + 0.35));
+    float litDab = dot(na, L) + (chash(bestAt + vId + 1.7) - 0.5) * 0.18;
+    // The dab's own top catches a little more light: a lighter stroke along its upper edge.
+    float cap = step(0.55, dot(best, normalize(vec2(0.55 * uSunSide, 1.0)))) * step(0.62, length(best));
+    litDab += 0.22 * cap;
+    lit = mix(litPx, litDab, detail);
+  }
+  // Three values (deep blue-green shade, the leaf's own green, sunlit yellow-green), then a
+  // few bright touches.
+  vec3 deep = c * vec3(0.5, 0.64, 0.74);
+  vec3 midC = c * vec3(0.9, 0.96, 0.92);
+  vec3 sun = c * vec3(1.12, 1.1, 0.82) + vec3(0.06, 0.06, 0.0);
+  vec3 touch = sun * 1.08 + vec3(0.06, 0.05, 0.0);
+  float e = 0.02 + 0.08 * (1.0 - detail);
+  vec3 col = mix(deep, midC, smoothstep(0.2 - e, 0.2 + e, lit));
+  col = mix(col, sun, smoothstep(0.55 - e, 0.55 + e, lit));
+  col = mix(col, touch, smoothstep(0.86 - e, 0.86 + e, lit) * detail);
+  return col;
 }
 vec3 lit(vec3 c) {
   // As sketch-looks lit(): half a multiply by the light, half a mix toward it.
@@ -1079,8 +1101,11 @@ float tower(vec2 p, float hy, out float shade, out float rise) {
       if (len < 1.0 + 0.16 * rough) {
         inside = true;
         vec3 n = normalize(vec3(d, sqrt(max(0.0, 1.0 - len * len)) + 0.25));
-        float lit = dot(n, L) + 0.25 * (q.y / (H + W)) - 0.1;
-        shade = 1.0 - smoothstep(0.05, 0.55, lit);
+        float up = q.y / (H + W);
+        float lit = dot(n, L) + 0.25 * up - 0.1 + 0.12 * rough;
+        // Painted summer cumulus: the tops white, the bellies shaded mostly low in the heap;
+        // the upper billows only lightly turned, so no dark hollow opens in the white.
+        shade = (1.0 - smoothstep(0.12, 0.2, lit)) * (0.45 + 0.55 * (1.0 - smoothstep(0.1, 0.55, up)));
       }
     }
     if (inside) {
@@ -1599,8 +1624,8 @@ void main() {
   // Shade: a soft swell on the land (slopes, cloud shadows), a crisp painted band on things.
   float tone = base.a;
   if (!sky && !rider && !range) {
-    float shade = ground ? 1.0 - smoothstep(0.45, 0.98, tone) : 1.0 - smoothstep(0.78, 0.84, tone);
-    col = mix(col, col * coolShade, shade * (ground ? 0.9 : 0.75));
+    float shade = ground ? 1.0 - smoothstep(0.72, 0.8, tone) : 1.0 - smoothstep(0.78, 0.84, tone);
+    col = mix(col, col * coolShade, shade * (ground ? 0.55 : 0.75));
   }
   // Cast shadows: blue-violet, edged softly.
   vec4 inkT = texture(uInkTex, uv);
@@ -1634,8 +1659,8 @@ void main() {
   col *= 0.975 + 0.05 * paper.g;
   // Richer colour, warm in the light, cool in the dark.
   float l = lum(col);
-  col = mix(vec3(l), col, 1.18);
-  col *= mix(vec3(0.96, 0.98, 1.04), vec3(1.04, 1.01, 0.95), smoothstep(0.25, 0.85, l));
+  col = mix(vec3(l), col, 1.06);
+  col *= mix(vec3(0.95, 0.98, 1.05), vec3(1.02, 1.0, 0.96), smoothstep(0.25, 0.85, l));
   // The sun's warmth spilling over the picture.
   if (uSunAt.z >= 0.0) {
     vec2 d = (vec2(vUv.x, 1.0 - vUv.y) - uSunAt.xy) * vec2(uOutRes.x / uOutRes.y, 1.0);
@@ -1661,7 +1686,108 @@ void main() {
   // The riders outlined like characters: a warm deep brown.
   if (rider || nb == 7.0 || nb == 8.0) ink = mix(ink, vec3(0.27, 0.17, 0.14), 0.65);
   col = mix(col, ink, clamp(line, 0.0, 1.0) * 0.85);
-  if (uMotes > 0.5) col = motes(col, css);
+  // What the paint pass must leave as drawn: the riders and their outline (cels over the
+  // painted background), the seeds on the wind.
+  float keep = rider || ((nb == 7.0 || nb == 8.0) && line > 0.08) ? 1.0 : 0.0;
+  if (uMotes > 0.5) {
+    vec3 before = col;
+    col = motes(col, css);
+    keep = max(keep, step(0.04, length(col - before)));
+  }
+  oColor = vec4(clamp(col, 0.0, 1.0), keep);
+}
+`;
+
+/**
+ * Anime look, last pass: the frame repainted in gouache. A generalized Kuwahara filter
+ * (eight overlapping sectors, polynomial weights, after Kyprianidis et al.) keeps, at each
+ * pixel, the mean of the calmest sector round it: smooth shading falls into flat patches of
+ * paint whose edges stay crisp, thin detail goes, as a background painter simplifies. Its
+ * footprint is an ellipse turned by a slow noise field, so the patches read as strokes of
+ * a brush laid in varied directions, and the field also wobbles the sampling so no edge is
+ * ruler-straight. What the style pass marked to keep (alpha: the riders, their outline, the
+ * drifting seeds) stays as drawn: characters are cels laid over a painted background. Then
+ * the board's grain, which the filter would have smoothed away.
+ */
+export const PAINT_FS = /* glsl */ `#version 300 es
+precision highp float;
+uniform sampler2D uColor;  // the style pass; alpha 1: keep as drawn
+uniform sampler2D uPaper;
+uniform vec2 uRes;         // px of uColor (= the canvas)
+uniform float uDpr;
+uniform float uRadius;     // px: half the brush
+in vec2 vUv;
+out vec4 oColor;
+
+void main() {
+  vec2 tx = 1.0 / uRes;
+  vec2 css = gl_FragCoord.xy / uDpr;
+  vec4 c0 = texture(uColor, vUv);
+  vec4 paper = texture(uPaper, css / 512.0);
+  if (c0.a > 0.5) {
+    oColor = vec4(c0.rgb * (0.985 + 0.03 * paper.g), 1.0);
+    return;
+  }
+  // The brush: its direction and wander from the slow noise of the board.
+  vec4 slow = texture(uPaper, css / 900.0 + 0.37);
+  float ang = (slow.b - 0.5) * 2.6;
+  vec2 dir = vec2(cos(ang), sin(ang));
+  vec2 nrm = vec2(-dir.y, dir.x);
+  vec2 wob = (vec2(slow.a, texture(uPaper, css / 420.0 + 0.19).a) - 0.5) * uRadius * 0.45;
+  vec2 centre = vUv + wob * tx;
+  vec2 axisA = dir * uRadius * 1.45 * tx;
+  vec2 axisB = nrm * uRadius * 0.7 * tx;
+
+  vec4 m[8];
+  vec3 s[8];
+  for (int k = 0; k < 8; k++) { m[k] = vec4(0.0); s[k] = vec3(0.0); }
+  const float zeta = 0.5;   // 2 / the grid's half width
+  const float eta = 0.84;
+  const int N = 4;
+  for (int y = -N; y <= N; y++)
+    for (int x = -N; x <= N; x++) {
+      vec2 v = vec2(float(x), float(y)) / float(N);
+      if (dot(v, v) > 1.0) continue;
+      vec4 c = texture(uColor, centre + axisA * v.x + axisB * v.y);
+      if (c.a > 0.5) continue; // a rider is not part of the landscape's paint
+      float w[8];
+      float sum = 0.0;
+      float vxx = zeta - eta * v.x * v.x;
+      float vyy = zeta - eta * v.y * v.y;
+      float z;
+      z = max(0.0, v.y + vxx);  w[0] = z * z; sum += w[0];
+      z = max(0.0, -v.x + vyy); w[2] = z * z; sum += w[2];
+      z = max(0.0, -v.y + vxx); w[4] = z * z; sum += w[4];
+      z = max(0.0, v.x + vyy);  w[6] = z * z; sum += w[6];
+      vec2 r = 0.70710678 * vec2(v.x - v.y, v.x + v.y);
+      vxx = zeta - eta * r.x * r.x;
+      vyy = zeta - eta * r.y * r.y;
+      z = max(0.0, r.y + vxx);  w[1] = z * z; sum += w[1];
+      z = max(0.0, -r.x + vyy); w[3] = z * z; sum += w[3];
+      z = max(0.0, -r.y + vxx); w[5] = z * z; sum += w[5];
+      z = max(0.0, r.x + vyy);  w[7] = z * z; sum += w[7];
+      float g = exp(-3.125 * dot(v, v)) / max(sum, 1e-5);
+      for (int k = 0; k < 8; k++) {
+        float wk = w[k] * g;
+        m[k] += vec4(c.rgb * wk, wk);
+        s[k] += c.rgb * c.rgb * wk;
+      }
+    }
+  vec3 acc = vec3(0.0);
+  float wsum = 0.0;
+  for (int k = 0; k < 8; k++) {
+    if (m[k].w <= 1e-5) continue;
+    vec3 mu = m[k].rgb / m[k].w;
+    vec3 sig = abs(s[k] / m[k].w - mu * mu);
+    float sigma = sig.r + sig.g + sig.b;
+    float a = 1.0 / (1.0 + pow(1000.0 * sigma, 4.0));
+    acc += mu * a;
+    wsum += a;
+  }
+  vec3 col = wsum > 0.0 ? acc / wsum : c0.rgb;
+  // Gouache: the board's tooth and grain, the paint a little thicker in places.
+  col *= 0.965 + 0.05 * paper.r + 0.03 * (paper.g - 0.5);
+  col *= 1.0 + 0.025 * (texture(uPaper, css / 60.0 + 0.71).b - 0.5);
   oColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
 `;
