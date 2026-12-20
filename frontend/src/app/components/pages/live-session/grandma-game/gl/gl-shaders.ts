@@ -134,7 +134,7 @@ export const GROUND_VS = /* glsl */ `#version 300 es
 precision highp float;
 ${PROJECT}
 layout(location = 0) in vec4 aA; // d, road drift, road elevation, lateral
-layout(location = 1) in vec4 aB; // land height, look, terrain, -
+layout(location = 1) in vec4 aB; // land height, look, terrain, distance over the land across
 layout(location = 2) in vec4 aC; // road drift and elevation per metre, land slope along, across
 out vec3 vView;
 out vec3 vNormal; // the land's normal in view space, smooth across the facets
@@ -143,6 +143,8 @@ out vec3 vTl;
 out float vD;
 out float vLat;
 out float vH;
+out float vArc;   // distance from the road's middle over the land, up and down its slopes
+out float vArcK;  // ...per metre of lateral, here (1 on the level)
 flat out int vLook;
 flat out int vTerrain;
 void main() {
@@ -159,6 +161,8 @@ void main() {
   vD = aA.x;
   vLat = aA.w;
   vH = aB.x;
+  vArc = aB.w;
+  vArcK = sqrt(1.0 + aC.w * aC.w);
   vLook = int(aB.y + 0.5);
   vTerrain = int(aB.z + 0.5);
 }
@@ -201,6 +205,8 @@ in vec3 vTl;
 in float vD;
 in float vLat;
 in float vH;
+in float vArc;
+in float vArcK;
 flat in int vLook;
 flat in int vTerrain;
 layout(location = 0) out vec4 oAlbedo;
@@ -625,6 +631,9 @@ void main() {
   bool water = p0.x != 0.0 && sgn == p0.x && al >= bankAt && (p0.z < 0.0 || al <= p0.z);
   // (the world size of a pixel, across and away: taken here, where every pixel runs alike)
   groundSteps(gDx, gDy);
+  // (the meadow is painted over the land's own distance, not the lateral: see vArc)
+  gDx.x *= vArcK;
+  gDy.x *= vArcK;
   vec2 fwG = max(abs(gDx) + abs(gDy), vec2(1e-5));
   // Anime: how far the verge's grass reaches over the road's edge here (ragged bays), and the
   // painted blades there, the same as the verge's so the two run together.
@@ -997,6 +1006,8 @@ void main() {
       // hill), broad swells of deep cool green and warm sunlit green, then patches of paint
       // with soft-crisp edges, large ones and, near the lens, small flicks.
       if (slope) col = mix(col, pal(PAL_SLOPES), 0.75);
+      // (over the land's own distance: a steep bank's grass keeps its size up the screen)
+      w.y = vArc;
       vec3 field0 = col;
       // At the road's very edge the grass is worn: the bare earth of the shoulder shows
       // between the blades.
@@ -1016,7 +1027,7 @@ void main() {
       // side; the painted blades sway with them.
       float wave = noise(vec2(dAbs / 46.0, (vLat - uTime * 6.5) / 10.0) + 7.0);
       float bow = smoothstep(0.58, 0.8, wave) * (1.0 - 0.6 * farOff);
-      vec2 g = vec2(vLat, w.x);
+      vec2 g = vec2(vArc, w.x);
       // (only near: farther, a sway that changes from one row of pixels to the next bends the
       // blades into wavy strands; the gusts show there as the grass's light side)
       float sway = (sin(uTime * 2.3 + g.x * 0.9 + g.y * 0.35) * 1.5 + 5.0 * bow) * (1.0 - smoothstep(8.0, 22.0, z));
@@ -1325,6 +1336,7 @@ uniform sampler2D uPalette;
 uniform float uDrawM;
 uniform float uLamps;
 uniform float uAnime; // 1: the painted anime look
+uniform float uOrigin; // ride distance of the course's origin (vGround is from it)
 uniform sampler2D uLeaves; // anime: painted leaf clumps (gl-anime-paint), R value, A cover
 in vec3 vView;
 in vec2 vLocal;
@@ -1693,6 +1705,21 @@ void main() {
     }
     tone = 1.0;
     ink = 0.0;
+  } else if (uAnime > 0.5 && abs(vId - 9062.0) < 0.5) {
+    // The hillside over a tunnel's mouth, painted as the meadow beside it: broad swells of
+    // deep cool green and warm sunlit green, dabs of paint over them, sun and shade in two
+    // values (the land's own recipe, in the land's coordinates so the two meet unseen).
+    vec2 w = vec2(mod(vGround.x + uOrigin, 2048.0), vGround.y);
+    vec3 c = pal(vColour);
+    float big = fbm(w / vec2(70.0, 42.0) + 3.0);
+    float mid = noise(w / vec2(13.0, 8.0) + 9.0);
+    vec3 deep = c * vec3(0.6, 0.8, 0.84);
+    vec3 warm = c * vec3(1.02, 1.02, 0.84) + vec3(0.02, 0.015, 0.0);
+    col = mix(deep, warm, smoothstep(0.5, 0.53, big * 0.8 + mid * 0.3));
+    float dab = noise(w * vec2(0.9, 1.7) + 5.0) * 0.6 + noise(w * vec2(2.4, 4.1) + 13.0) * 0.4;
+    col *= 0.9 + 0.16 * smoothstep(0.35, 0.65, dab);
+    col *= mix(0.82, 0.98, lit);
+    tone = mix(0.6, 1.0, lit);
   } else if (vMat == 3) {
     // Coursed stone: each block its own tint, the joints in pencil near the lens.
     float row = floor(v / 0.5);

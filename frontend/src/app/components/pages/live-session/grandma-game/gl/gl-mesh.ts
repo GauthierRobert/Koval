@@ -80,7 +80,8 @@ export const GROUND_FLOATS = 12;
 
 export interface GroundMesh {
   /**
-   * Per vertex: d, drift, elevation, lateral | land height, look, terrain, 0 | the road's
+   * Per vertex: d, drift, elevation, lateral | land height, look, terrain, distance over the
+   * land from the road's middle | the road's
    * drift and elevation per metre along, the land's slope along and across (for a smooth
    * normal: the land is lit softly, not facet by facet).
    */
@@ -121,7 +122,7 @@ export function buildGround(course: Course, places: Places = NO_PLACES): GroundM
       vertices[o++] = look;
       // A tunnel's hill is a hillside, not fields.
       vertices[o++] = terrain === 0 && tunnelHill(course, d, lat) > 1 ? 1 : terrain;
-      vertices[o++] = 0;
+      vertices[o++] = 0; // (the distance over the land, below, once every height is known)
       vertices[o++] = driftK;
       vertices[o++] = elevK;
       o += 2; // (the land's slopes, below, once every height is known)
@@ -143,6 +144,20 @@ export function buildGround(course: Course, places: Places = NO_PLACES): GroundM
       vertices[at + 10] = r1 > r0 ? (h(r1, c) - h(r0, c)) / ((r1 - r0) * ROW_M) : 0;
       vertices[at + 11] = c1 > c0 ? (h(r, c1) - h(r, c0)) / (LATERALS[c1] - LATERALS[c0]) : 0;
     }
+  // How far each vertex is from the road's middle measured over the land, up and down its
+  // slopes (signed as the lateral): the meadow is painted in it, so the grass on a steep
+  // bank keeps its size instead of being drawn out up the screen. Level, it is the lateral.
+  const mid = LATERALS.indexOf(0);
+  for (let r = 0; r < rows; r++) {
+    vertices[(r * cols + mid) * GROUND_FLOATS + 7] = 0;
+    for (const step of [-1, 1])
+      for (let c = mid + step; c >= 0 && c < cols; c += step) {
+        const run = Math.abs(LATERALS[c] - LATERALS[c - step]);
+        const rise = h(r, c) - h(r, c - step);
+        const prev = vertices[(r * cols + c - step) * GROUND_FLOATS + 7];
+        vertices[(r * cols + c) * GROUND_FLOATS + 7] = prev + step * Math.hypot(run, rise);
+      }
+  }
   const indices = new Uint32Array((rows - 1) * (cols - 1) * 6);
   let k = 0;
   for (let r = 0; r < rows - 1; r++)

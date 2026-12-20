@@ -16,6 +16,7 @@ import {
   PORTAL_RING,
   ShapePoint,
   TUNNEL_ARCH,
+  TUNNEL_CROWN_M,
   TUNNEL_HALF_M,
   gate,
   heightOn,
@@ -31,11 +32,19 @@ const CUT_M = 5.6;
 /** ...and stands at the hill's full height from here out, at the mouth. */
 const CUT_FULL_M = 7;
 /** The cutting opens out this much per metre in front of a mouth (it is a V, seen from above). */
-const CUT_OPENS = 0.9;
+const CUT_OPENS = 1.5;
 /** A portal's face spans this far either side of the road's middle. */
 const FACE_HALF_M = 8.5;
 /** Metres between two rings of a tunnel's vault. */
 const VAULT_STEP_M = 6;
+/** Over a mouth the hill starts this high, a stone face's height over the portal's ring... */
+const BROW_M = PORTAL_RING[Math.floor(PORTAL_RING.length / 2)][1] + 3.3;
+/** ...and climbs back from it this much per metre into the hill, and this much per metre out
+ * to either side beyond the face: a hillside over the portal, not a cliff. */
+const SLOPE_BACK = 0.75;
+const SLOPE_SIDE = 0.65;
+/** Metres between two lines of the lid over the cutting, across the road. */
+const LID_STEP_M = 1.4;
 
 /** Ids of what is built here (the outlines between them; see the solid shader). */
 export const BUILT_ID = {
@@ -96,14 +105,29 @@ export function tunnelHill(
     if (f.from - RAMP_M > d) break;
     if (f.kind !== 'tunnel' || d > f.to + RAMP_M) continue;
     const out = Math.max(f.from - d, d - f.to, 0);
+    const into = Math.max(0, Math.min(d - f.from, f.to - d));
     const along = smooth(1 - out / RAMP_M);
+    const brow = BROW_M + into * SLOPE_BACK + Math.max(0, a - FACE_HALF_M) * SLOPE_SIDE;
     const cut = smooth((a - CUT_M) / (CUT_FULL_M - CUT_M + out * CUT_OPENS));
     // Never out over the water (a fjord's, a lake's): the hill comes down to its shore.
     const water = (course.looks.length ? lookAt(course as Course, d) : course.look).water;
     const shore = water && Math.sign(lat) === water.side ? smooth((water.from - 6 - a) / 30) : 1;
-    h = Math.max(h, heightOn(hillOf(f.seed), lat) * along * cut * shore);
+    h = Math.max(h, Math.min(heightOn(hillOf(f.seed), lat), brow) * along * cut * shore);
   }
   return h;
+}
+
+/**
+ * The hillside over a tunnel's cutting, between its two sides (the land is level there, under
+ * the vault): from the hill's height beside the cutting on the left to its height on the right,
+ * never under the vault's crown.
+ */
+function lidAt(course: Course, d: number, lat: number): number {
+  const side = CUT_FULL_M + 0.01;
+  const left = tunnelHill(course, d, -side);
+  const right = tunnelHill(course, d, side);
+  const t = (Math.max(-side, Math.min(side, lat)) + side) / (2 * side);
+  return Math.max(TUNNEL_CROWN_M + 0.8, left + (right - left) * t);
 }
 
 /** What spans the road and keeps hedges, fences and tufts away (see `builtOver`). */
@@ -200,6 +224,25 @@ function tunnel(b: SolidBuilder, f: CourseFeature): void {
       );
     }
   }
+  // The lid: the hillside closed over the cutting, from one mouth's brow to the other's.
+  if (z > a) {
+    const lid: Paint = { colour: PAL.slopes, id: BUILT_ID.portal + 10 };
+    const steps = Math.max(1, Math.ceil((z - a) / VAULT_STEP_M));
+    const across = Math.ceil((2 * CUT_FULL_M) / LID_STEP_M);
+    const corner = (d: number, lat: number): Corner => {
+      const up = lidAt(course, d, lat);
+      return { d, lat, up, u: lat, v: d, g: up };
+    };
+    for (let k = 0; k < steps; k++) {
+      const d0 = a + ((z - a) * k) / steps;
+      const d1 = a + ((z - a) * (k + 1)) / steps;
+      for (let i = 0; i < across; i++) {
+        const l0 = -CUT_FULL_M - 0.05 + ((2 * CUT_FULL_M + 0.1) * i) / across;
+        const l1 = -CUT_FULL_M - 0.05 + ((2 * CUT_FULL_M + 0.1) * (i + 1)) / across;
+        b.poly([corner(d0, l0), corner(d0, l1), corner(d1, l1), corner(d1, l0)], lid);
+      }
+    }
+  }
   b.shadow = shadow;
   if (f.from >= course.origin && f.from <= course.length) portal(b, f.from, -1);
   if (f.to >= course.origin && f.to <= course.length) portal(b, f.to, 1);
@@ -218,26 +261,13 @@ function portal(b: SolidBuilder, d: number, facing: -1 | 1): void {
   const pts = lats.map((lat) => {
     const inRing = Math.abs(lat) <= ringHalf;
     const lo = inRing ? heightOn(PORTAL_RING, lat) : 0;
-    // (as high as the hill just beside the cutting: lower toward a shore)
-    const beside = Math.sign(lat || 1) * Math.max(Math.abs(lat), CUT_FULL_M + 0.01);
-    return { lat, lo, hi: Math.max(lo + 0.6, tunnelHill(b.course, d, beside) + 0.4) };
+    // As high as the lid over the cutting, and as the hill beside it out at the face's ends.
+    const hill =
+      Math.abs(lat) > CUT_FULL_M ? tunnelHill(b.course, d, lat) : lidAt(b.course, d, lat);
+    return { lat, lo, hi: Math.max(lo + 0.6, hill + 0.3) };
   });
-  // A stone headwall a little over the ring; above it the hillside, grown over.
-  const wallTop = PORTAL_RING[Math.floor(PORTAL_RING.length / 2)][1] + 2.2;
-  const head = pts.map((p) => ({ ...p, hi: Math.min(p.hi, Math.max(p.lo, wallTop)) }));
-  const above = pts.map((p) => ({
-    lat: p.lat,
-    lo: Math.max(p.lo, wallTop),
-    hi: Math.max(p.hi, wallTop),
-  }));
-  across(
-    b,
-    d,
-    head,
-    { colour: PAL.masonry, id: BUILT_ID.portal, material: MATERIAL.masonry },
-    true,
-  );
-  across(b, d - facing * 0.05, above, { colour: PAL.slopes, id: BUILT_ID.portal + 10 }, true);
+  // The face is stone up to the hill's line: the lid and the hillside meet its top.
+  across(b, d, pts, { colour: PAL.masonry, id: BUILT_ID.portal, material: MATERIAL.masonry }, true);
   // The stone ring round the mouth, standing a little proud of the face.
   const ringD = d + facing * 0.3;
   const ring: Paint = { colour: PAL.masonry, id: BUILT_ID.ring, material: MATERIAL.masonry };
