@@ -58,6 +58,12 @@ export interface RegionLandmark {
   lift?: number;
 }
 
+/**
+ * The pieces a road is laid out from: a straight, a long sweeping bend, a corner (two sharp
+ * turns with a straight between them, a village dogleg), a run of esses.
+ */
+export type RoadMove = 'straight' | 'sweep' | 'corner' | 'esses';
+
 /** How a region's roads are laid out. */
 export interface RoadStyle {
   /** Sideways bends, metres, and their length, metres. */
@@ -70,6 +76,58 @@ export interface RoadStyle {
   maxGrade: number;
   /** Share of the roads with a cobbled stretch. */
   cobbles?: number;
+  /** How often each piece of road comes (weights; unset: an even mix). */
+  moves?: Partial<Record<RoadMove, number>>;
+}
+
+/** The houses of a region's villages, lining the street the road becomes there. */
+export interface TownStyle {
+  /** Share of the region's places that are villages (the rest: a crossroads in the open). */
+  share: number;
+  walls: readonly string[];
+  roofs: readonly string[];
+  /** A pitched roof, a flat one, or a stepped gable (the Low Countries). */
+  roof: 'gable' | 'flat' | 'step';
+  /** Storeys, fewest and most. */
+  floors: readonly [number, number];
+}
+
+/** What a region builds along its roads (see `road-design.ts`, `RoadFeature`). */
+export interface Built {
+  /** Chance that a big hill on the way is tunnelled through rather than climbed. */
+  tunnels?: number;
+  /** Short tunnels through a rock spur, on average per road. */
+  spurs?: number;
+  /** Chance that a valley on the way has a river and a bridge at its bottom. */
+  rivers?: number;
+  /** Bridges over a canal or a river on the flat, on average per road. */
+  bridges?: number;
+  /** Share of the roads that pass under another road or a railway, and what it is. */
+  overpasses?: number;
+  overpass?: 'road' | 'viaduct';
+  /** Share of the roads that cross over another road on a bridge. */
+  flyovers?: number;
+  /** Share of the villages with a gate in a wall at the road's way in. */
+  gates?: number;
+  /** Share of the roads with a stretch between two rows of trees, and the trees. */
+  avenues?: number;
+  avenue?: SpriteKind;
+  town?: TownStyle;
+}
+
+/**
+ * What the road goes through, under or over: a tunnel, a bridge over water, a bridge over
+ * another road, a road or a railway over it, a village street, a gate in a town wall, an
+ * avenue of trees. `from` and `to` are shares of the road (from its `from` end); a thing
+ * that spans the road (an overpass, a gate) has `to` equal to `from`.
+ */
+export type FeatureKind =
+  'tunnel' | 'bridge' | 'flyover' | 'overpass' | 'viaduct' | 'gate' | 'town' | 'avenue';
+
+export interface RoadFeature {
+  kind: FeatureKind;
+  from: number;
+  to: number;
 }
 
 /** The colours of the region's poster on the start screen. */
@@ -89,6 +147,8 @@ export interface Region {
   fantastic?: boolean;
   look: Look;
   poster: Poster;
+  /** Tunnels, bridges, villages... (none: open country all the way). */
+  built?: Built;
   /** Elevations where the ground turns to bare rock and to snow (Infinity: never). */
   rockLine: number;
   snowLine: number;

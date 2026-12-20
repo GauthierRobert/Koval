@@ -21,6 +21,7 @@ import {
   ROAD_HALF_M,
   Terrain,
   cobbledAt,
+  featureAt,
   firstAfter,
   lookAt,
   onSideRoad,
@@ -28,6 +29,15 @@ import {
 } from './sketch-course';
 import { Actor, drawGrandmaMarks, drawWeather, eventActors, presence } from './sketch-events';
 import { FillBatch } from './sketch-batch';
+import {
+  BuiltScene,
+  Piece,
+  builtOver,
+  builtPieces,
+  groundLook,
+  inTunnel,
+  tunnelView,
+} from './sketch-built';
 import { GROUND_LAYERS, Screen, drawGround, farGround } from './sketch-fields';
 import {
   drawArch,
@@ -267,6 +277,12 @@ export class SketchRenderer {
   private land: RaisedLand | null = null;
   private readonly raisedLand = new RaisedLand();
 
+  /** Colours of the structures in the light and the haze (see `builtScene`). */
+  private readonly builtPaints = new Map<string, string>();
+  private builtHaze = '';
+  /** This frame's vault around the lens is drawn after the rest (see `tunnelView`). */
+  private vaultLater = false;
+
   constructor(readonly canvas: Surface) {
     const ctx = context2d(canvas, true);
     if (!ctx) throw new Error('Canvas 2D unavailable');
@@ -328,6 +344,7 @@ export class SketchRenderer {
     this.hazeBand = null;
     this.rays = null;
     this.paints.clear();
+    this.builtPaints.clear();
     this.roadsideColours = undefined;
     this.landShade = this.landGlow = undefined;
     this.lits.clear();
@@ -451,6 +468,19 @@ export class SketchRenderer {
     const horizon = H * cam.pose.horizon;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalAlpha = 1;
+    // Deep in a tunnel, the world is painted only where it shows: its floor, its far end.
+    const sheltered = inTunnel(f.course, f.riderD - f.pose.back);
+    const camD = f.riderD - f.pose.back;
+    const tunnel = sheltered
+      ? tunnelView(
+          this.builtScene(f, cam, slices, camD, slices[slices.length - 1]?.d ?? camD, look),
+        )
+      : null;
+    this.vaultLater = !!tunnel;
+    if (tunnel) {
+      ctx.save();
+      tunnel.clip();
+    }
     // The land between the horizon and the farthest strip; the strips cover all below it.
     const farthest = slices.reduce((top, sl) => Math.min(top, sl.y), H);
     ctx.fillStyle = farGround(look);
@@ -458,11 +488,18 @@ export class SketchRenderer {
     this.backcloth.drawSky(horizon, now);
     this.drawSky(f, horizon, here);
     this.drawRoad(f, slices, cam, look);
+    if (tunnel) {
+      ctx.restore();
+      tunnel.draw();
+    }
     if (!f.calm) drawSpeedStreaks(ctx, W, H, W / 2, horizon, f.time, streakIntensity(f));
     this.drawActors(f, cam, slices, now);
-    if (this.detail.extras) this.drawSunRays(f, horizon, here);
-    drawAmbient(ctx, W, H, horizon, f.time, look, this.detail.extras);
-    drawWeather(ctx, f, W, H, horizon, f.calm);
+    // In a tunnel, no sun, no rain, nothing drifting in the air.
+    if (!sheltered) {
+      if (this.detail.extras) this.drawSunRays(f, horizon, here);
+      drawAmbient(ctx, W, H, horizon, f.time, look, this.detail.extras);
+      drawWeather(ctx, f, W, H, horizon, f.calm);
+    }
     if (this.detail.extras) this.backcloth.drawPaper(W, H);
     this.watchSheet(f.paused);
   }
@@ -759,7 +796,8 @@ export class SketchRenderer {
       const far = slices[i];
       const near = slices[i - 1];
       if (far.y >= far.clip) continue;
-      drawGround(ground, far, near, screen, this.lit(lookAt(f.course, far.d)), land?.raised(i));
+      const there = groundLook(f.course, far.d, lookAt(f.course, far.d));
+      drawGround(ground, far, near, screen, this.lit(there), land?.raised(i));
       if (near.y > far.clip + 1) ground.flush(ctx);
     }
     ground.flush(ctx);
@@ -794,6 +832,22 @@ export class SketchRenderer {
     let prevPost: RoadPoint | null = null;
     let prevKind: Roadside | null = null;
     let si = firstAfter(items, endD) - 1;
+    // Tunnels, bridges, houses: painted far to near among the drawings by the road.
+    const pieces = builtPieces(this.builtScene(f, cam, slices, camD, endD, look));
+    let pi = 0;
+    const drawFrom = (d: number) => {
+      for (;;) {
+        const item = si >= 0 && items[si].d >= d ? items[si] : null;
+        const piece: Piece | null = pi < pieces.length && pieces[pi].d >= d ? pieces[pi] : null;
+        if (piece && (!item || piece.d >= item.d)) {
+          piece.draw();
+          pi++;
+        } else if (item) {
+          this.drawItem(f, item, cam, slices);
+          si--;
+        } else break;
+      }
+    };
     const vergeFrom = Math.min(endD, camD + Math.max(GRASS_GONE_M, FENCE_GONE_M));
     // The verge grass bends with the wind and stirs in the breeze.
     const wind = windNow(f.events, f.time);
@@ -803,8 +857,8 @@ export class SketchRenderer {
       d > camD + 1;
       d -= VERGE_STEP_M
     ) {
-      for (; si >= 0 && items[si].d >= d; si--) this.drawItem(f, items[si], cam, slices);
-      if (!detail.extras) continue;
+      drawFrom(d);
+      if (!detail.extras || builtOver(f.course, d)) continue;
       const p = placeOnRoad(cam, d);
       const shown = p.y < clipFor(slices, d);
       const open = terrainAt(f.course, d) === Terrain.Open;
@@ -839,7 +893,7 @@ export class SketchRenderer {
       prevPost = post;
       prevKind = kind;
     }
-    for (; si >= 0 && items[si].d > camD + 1; si--) this.drawItem(f, items[si], cam, slices);
+    drawFrom(camD + 1);
     ctx.globalAlpha = 1;
   }
 
@@ -863,6 +917,50 @@ export class SketchRenderer {
     if (cold) drawBreath(this.ctx, x, y, s, f.time, hard, -1);
     else if (this.season === 'summer' && !look.airless && hard > SWEAT_FROM)
       drawSweat(this.ctx, x, y, s, f.time, (hard - SWEAT_FROM) / 0.3);
+  }
+
+  /** What the structures along the road need to be drawn (see `sketch-built`). */
+  private builtScene(
+    f: SketchFrame,
+    cam: Camera,
+    slices: Slice[],
+    camD: number,
+    endD: number,
+    look: Look,
+  ): BuiltScene {
+    if (this.builtHaze !== look.haze) {
+      this.builtPaints.clear();
+      this.builtHaze = look.haze;
+    }
+    return {
+      ctx: this.ctx,
+      cam,
+      course: f.course,
+      camD,
+      endD,
+      time: f.time,
+      lookAt: (d) => this.lit(lookAt(f.course, d)),
+      paint: (colour, z) => {
+        const step = Math.round((1 - this.hazeAt(z)) * 10);
+        const key = `${colour}|${step}`;
+        let shown = this.builtPaints.get(key);
+        if (!shown) {
+          if (this.builtPaints.size > 600) this.builtPaints.clear();
+          const haze = step / 10;
+          shown = mix(lit(colour, this.light), look.haze, haze * 0.85);
+          this.builtPaints.set(key, shown);
+        }
+        return shown;
+      },
+      haze: (z) => this.hazeAt(z),
+      crest: (d, footY, draw) => {
+        const clip = clipFor(slices, d);
+        if (d - camD < CREST_FREE_M) draw();
+        else this.behindCrest(footY, clip, draw);
+      },
+      extras: this.detail.extras,
+      vaultLater: this.vaultLater,
+    };
   }
 
   /** A road marking's colour in the light of the hour. */
@@ -1221,8 +1319,10 @@ export class SketchRenderer {
     const ghost = f.ghostGap;
     if (ghost !== null && Math.abs(ghost) < GHOST_SHOWN_M)
       queue.push({ ahead: ghost, draw: rider(ghost, GHOST_LATERAL_M, 'ghost') });
+    // No herd crosses the road in a tunnel.
     for (const a of eventActors(f))
-      if (a.alpha > 0.02) queue.push({ ahead: a.ahead, draw: sprite(a) });
+      if (a.alpha > 0.02 && !featureAt(f.course, f.riderD + a.ahead, ['tunnel'], 4))
+        queue.push({ ahead: a.ahead, draw: sprite(a) });
     const banner = f.banner;
     const arch = (p: { x: number; y: number; s: number }, label: string) =>
       drawArch(ctx, p.x, p.y, p.s, ROAD_HALF_M + 0.4, label, BANNER_COLOR, f.worldBoil);

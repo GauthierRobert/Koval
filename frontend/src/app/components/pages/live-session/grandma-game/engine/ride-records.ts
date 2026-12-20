@@ -27,11 +27,18 @@ const KEY = 'koval.grandmaGame.records';
  * Bumped when roads of the world are redrawn: the climbs found on them are no longer the
  * climbs the stored times were set on. Records of an older design lose those times, once.
  */
-export const ROADS_VERSION = 1;
-/** The roads redrawn for each version, by id. Famous climbs (`climb:<id>`) keep their times. */
+export const ROADS_VERSION = 2;
+/**
+ * The roads redrawn for each version, by id (`*`: every road). Famous climbs (`climb:<id>`)
+ * keep their times.
+ */
 const REDRAWN_ROADS: Record<number, readonly string[]> = {
   1: ['A2-A5', 'A3-A5', 'A5-L1', 'T3-T5', 'T5-L8', 'L8-L1', 'L8-L6'],
+  // Every road laid out again from pieces, with its tunnels, bridges and villages.
+  2: ['*'],
 };
+/** Ghosts ridden before this version rode roads of other lengths: they are let go. */
+const GHOSTS_SINCE = 2;
 
 /** `byKey` without the climbs of the roads redrawn since version `known` (`road>0`, `road<1`…). */
 function onCurrentRoads(byKey: Record<string, number>, known: number): Record<string, number> {
@@ -39,7 +46,12 @@ function onCurrentRoads(byKey: Record<string, number>, known: number): Record<st
     .filter(([version]) => Number(version) > known)
     .flatMap(([, roads]) => roads);
   const gone = (key: string) =>
-    redrawn.some((r) => key.startsWith(`${r}>`) || key.startsWith(`${r}<`));
+    redrawn.some(
+      (r) =>
+        (r === '*' && !key.startsWith('climb:')) ||
+        key.startsWith(`${r}>`) ||
+        key.startsWith(`${r}<`),
+    );
   return Object.fromEntries(Object.entries(byKey).filter(([key]) => !gone(key)));
 }
 /** Ghosts kept, the starts ridden last: each is a few kilobytes. */
@@ -65,7 +77,8 @@ export function sanitizeRecords(raw: unknown, length: number): RouteRecords {
   if (Array.isArray(saved.climbs))
     fresh.climbs = saved.climbs.map((s) => (typeof s === 'number' && s > 0 ? s : null));
   // A ghost saved before each start had its own (`ghost`) raced any ride: it is let go.
-  if (saved.ghosts && typeof saved.ghosts === 'object')
+  const known = typeof saved.roads === 'number' ? saved.roads : 0;
+  if (saved.ghosts && typeof saved.ghosts === 'object' && known >= GHOSTS_SINCE)
     fresh.ghosts = Object.fromEntries(
       Object.entries(saved.ghosts)
         .filter(([, curve]) => isGhostCurve(curve))
@@ -77,7 +90,7 @@ export function sanitizeRecords(raw: unknown, length: number): RouteRecords {
       Object.fromEntries(
         Object.entries(saved.byKey).filter(([, v]) => typeof v === 'number' && v > 0),
       ),
-      typeof saved.roads === 'number' ? saved.roads : 0,
+      known,
     );
   return fresh;
 }

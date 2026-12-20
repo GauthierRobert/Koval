@@ -58,8 +58,9 @@ describe('buildCourse', () => {
       const { course } = courseOf(id);
       for (const p of course.scenery) {
         const foot = FOOT_M[p.kind as keyof typeof FOOT_M];
-        // Only what the regions scatter: landmarks and events are placed by hand.
-        if (!foot || Math.abs(p.lateral) > 59) continue;
+        // Only what the regions scatter: landmarks and events are placed by hand, and the
+        // trees on a tunnel's hill stand up on it, over the mouth.
+        if (!foot || p.lift || Math.abs(p.lateral) > 59) continue;
         wide++;
         const edge = Math.abs(p.lateral) - foot * p.size;
         expect(edge, `${id} ${p.kind}`).toBeGreaterThanOrEqual(ROAD_HALF_M + 0.85);

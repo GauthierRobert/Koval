@@ -3,6 +3,7 @@
  * Benchmark of the ride game's picture (the Canvas 2D "pencil sketch" renderer).
  *
  *   node scripts/sketch-bench/run.mjs                 # the table: every region, three screens
+ *                                                     (tidies: times the sprite sheet filled up)
  *   node scripts/sketch-bench/run.mjs --profile       # where the time goes, by function
  *   node scripts/sketch-bench/run.mjs --headroom      # how much more scenery fits in a frame
  *   node scripts/sketch-bench/run.mjs --layers        # what each layer of the picture costs
@@ -22,6 +23,7 @@
  *   node scripts/sketch-bench/run.mjs --gl --shots=out --goto=flock --lead=60 --film=24  # moving
  *   node scripts/sketch-bench/run.mjs --gl --prepare   # loading: cold, then from the browser cache
  *   node scripts/sketch-bench/run.mjs --gl --prepare --loading-shot=loading.png
+ *   node scripts/sketch-bench/run.mjs --shots=out --regions=fjord --feature=tunnel --before=60
  *
  * It bundles bench-entry.ts with esbuild, opens it in headless Chromium and rides real roads
  * of the world. Headless Chromium paints canvases on the CPU: "paint" times are a pessimistic
@@ -144,6 +146,9 @@ const base = {
   rain: !!args.rain,
   effort: !!args.effort,
   minutes: Number(args.minutes ?? 0),
+  feature: args.feature ? String(args.feature) : undefined,
+  before: args.before !== undefined ? Number(args.before) : undefined,
+  node: args.node ? String(args.node) : undefined,
   frames: FRAMES,
   warmup: 120,
   speed: Number(args.speed ?? 9),
@@ -273,7 +278,7 @@ if (args.art) {
             Buffer.from(frame.split(',')[1], 'base64'),
           );
         await writeFile(
-          path.join(dir, `${name}-${region}${suffix}.png`),
+          path.join(dir, `${name}-${region}${base.feature ? `-${base.feature}${base.before ?? ''}` : ''}${suffix}.png`),
           Buffer.from(png.split(',')[1], 'base64'),
         );
       }
