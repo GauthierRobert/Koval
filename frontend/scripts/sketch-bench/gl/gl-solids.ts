@@ -122,7 +122,7 @@ export function lookIndexAt(course: Course, d: number): number {
  * Floats per solid vertex: d, drift, elevation, lateral | height, look, colour, id |
  * u, v (metres across and up the surface), material, the surface's width (windows are
  * spread over it) | the land's part of the height (far off the land settles, what is built
- * on it keeps its own height), -, -, -.
+ * on it keeps its own height), a house wall's height under the eaves, -, -.
  */
 export const SOLID_FLOATS = 16;
 
@@ -147,6 +147,8 @@ export interface Paint {
   id: number;
   material?: number;
   width?: number;
+  /** A house wall's height under its eaves (0: not a house wall), for the eaves' shadow. */
+  eave?: number;
 }
 
 const WIRE_ID = 9006;
@@ -246,7 +248,7 @@ export class SolidBuilder {
       p.material ?? 0,
       p.width ?? 0,
       c.g ?? this.landPart,
-      0,
+      p.eave ?? 0,
       0,
       0,
     );

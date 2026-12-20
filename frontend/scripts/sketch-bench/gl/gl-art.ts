@@ -92,6 +92,16 @@ function greenish(hex: string | null): boolean {
   return (g > r + 4 && g >= b) || (r > g && g > 0x80 && b < g * 0.6);
 }
 
+/** A pale greyish line (a cloud's shading strokes): no pencil in a painted drawing. */
+function pale(hex: string | null): boolean {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex ?? '');
+  if (!m) return false;
+  const [r, g, b] = [m[1], m[2], m[3]].map((h) => parseInt(h, 16));
+  const hi = Math.max(r, g, b);
+  const lo = Math.min(r, g, b);
+  return hi > 0x80 && hi - lo < 0x30;
+}
+
 /**
  * The drawing as flat shapes: a filled shape loses the pen line it inherited from the root
  * (the style pass outlines it), a bare line keeps its ink, and nothing is hatched. `painted`
@@ -114,7 +124,13 @@ function flatten(
     for (const el of Array.from(root.querySelectorAll('line, polyline, path'))) {
       const fill = inherited(el, 'fill');
       const filled = fill !== null && fill !== 'none';
-      if (!filled && greenish(el.getAttribute('stroke'))) el.remove();
+      if (!filled && (greenish(el.getAttribute('stroke')) || pale(el.getAttribute('stroke'))))
+        el.remove();
+    }
+    // A soft heap (cloud, bush) is one painted mass: its puffs lose their outlines.
+    for (const g of Array.from(root.querySelectorAll('[data-role="blob"]'))) {
+      g.setAttribute('stroke', 'none');
+      for (const el of Array.from(g.querySelectorAll('*'))) el.setAttribute('stroke', 'none');
     }
   }
   root.setAttribute('color', color);

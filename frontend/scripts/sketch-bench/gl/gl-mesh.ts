@@ -163,6 +163,17 @@ export interface Cards {
 
 /** Plants whose crown throws a shadow of its own (not the low ones, nor the rocks). */
 const LOW = new Set(['bush', 'rock', 'flowers']);
+/** Natural things with no right way round: turned and sized freely, one from the next. */
+const WILD = new Set([
+  'serac',
+  'iceberg',
+  'lavarock',
+  'coral',
+  'kelp',
+  'cactus',
+  'fern',
+  'charred',
+]);
 
 /**
  * One card per drawing of the course. The arch, signs and windmill sails of the Canvas
@@ -187,11 +198,14 @@ export function buildScenery(
     const key = treeFor(p.kind, p.d, p.lateral, has, climateOf(lookAt(course, p.d)));
     const cell = cells.get(key)!;
     // Plants vary a little in size, one from the next.
-    const grow = MIRRORED.has(p.kind)
-      ? 0.86 + 0.28 * hash2(Math.round(p.d * 3.1), Math.round(p.lateral * 5.3) + 77)
-      : 1;
+    // (ice and rock vary more: a row of one drawing at one size reads as stamped)
+    const wild = WILD.has(p.kind);
+    const pick = hash2(Math.round(p.d * 3.1), Math.round(p.lateral * 5.3) + 77);
+    const grow = MIRRORED.has(p.kind) ? 0.86 + 0.28 * pick : wild ? 0.62 + 0.76 * pick : 1;
     const mpu = (cell.heightM * p.size * grow) / 100;
-    const flip = mirror && MIRRORED.has(p.kind);
+    const flip =
+      (mirror && MIRRORED.has(p.kind)) ||
+      (wild && hash2(Math.round(p.d * 1.7), Math.round(p.lateral * 2.9) + 13) < 0.5);
     const o = i * CARD_FLOATS;
     const local = p.d - course.origin;
     const top = -cell.box[1] * mpu;

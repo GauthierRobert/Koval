@@ -456,6 +456,7 @@ function house(b: SolidBuilder, h: House): void {
     id,
     material: h.material,
     width,
+    eave: h.roof === 'flat' ? 0 : H,
   });
   const wall = (pts: Corner[], width: number) => b.poly(pts, facade(width));
   // The street front: shops on the ground floor in a city's front row.

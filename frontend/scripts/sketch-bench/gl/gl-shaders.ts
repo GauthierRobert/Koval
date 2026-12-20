@@ -256,7 +256,7 @@ vec3 animeWater(vec3 col, vec2 w, float z) {
   vec3 c = mix(deep, farB, fr * 0.85);
   float cl = fbm(w / vec2(70.0, 26.0) + vec2(-uTime * 0.02, 0.0) + 17.0);
   float cloudIn = smoothstep(0.5, 0.56, cl + (noise(w / vec2(9.0, 3.0)) - 0.5) * 0.12);
-  c = mix(c, vec3(0.9, 0.93, 0.98), cloudIn * (0.55 + 0.35 * fr));
+  c = mix(c, vec3(0.86, 0.91, 0.98), cloudIn * (0.5 - 0.2 * fr));
   // Ripples: thin lighter streaks across, where the water takes the sky.
   float rip = noise(vec2(w.x / 1.4, w.y / 9.0) + 5.0);
   c = mix(c, vec3(0.62, 0.8, 0.96), smoothstep(0.66, 0.72, rip) * 0.5 * (1.0 - cloudIn));
@@ -313,6 +313,37 @@ vec2 meadowPaint(vec2 g, vec2 fw, float sway) {
   return mix(meadowSheared(g, k0 / 16.0, sway), meadowSheared(g, (k0 + 1.0) / 16.0, sway), kt);
 }
 
+/**
+ * No grass where there is no air: grey dust painted with craters, each a bowl shaded on the
+ * side toward the sun (the light falls into it over the far rim), its rim catching the light.
+ */
+vec3 moonDust(vec3 base, vec2 w, float z) {
+  vec3 c = mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, 0.25) * vec3(0.98, 0.98, 1.02);
+  c *= 0.92 + 0.12 * noise(w / vec2(9.0, 5.0)) + 0.05 * noise(w / 0.6);
+  float sunSide = 1.0; // (the drawings' light: from one side, always the same)
+  for (int k = 0; k < 2; k++) {
+    float cs = k == 0 ? 7.0 : 31.0;
+    vec2 cell = floor(w / cs);
+    for (int j = -1; j <= 1; j++)
+      for (int i = -1; i <= 1; i++) {
+        vec2 kc = cell + vec2(float(i), float(j));
+        float h = fhash(kc + float(k) * 17.0);
+        if (h > 0.35) continue;
+        vec2 at = (kc + 0.5 + (vec2(fhash(kc + 3.1), fhash(kc + 7.7)) - 0.5) * 0.6) * cs;
+        float r = cs * (0.12 + 0.25 * fhash(kc + 5.3));
+        vec2 q = (w - at) / r;
+        float d = length(q);
+        if (d > 1.25) continue;
+        float bowl = 1.0 - smoothstep(0.92, 1.0, d);
+        float side = q.y * sunSide; // lateral, toward the sun's side
+        c = mix(c, c * mix(vec3(0.66, 0.68, 0.82), vec3(1.06, 1.04, 1.0), smoothstep(-0.2, 0.3, side)), bowl * 0.8);
+        float rim = smoothstep(0.88, 1.0, d) * (1.0 - smoothstep(1.0, 1.2, d));
+        c = mix(c, c * 1.12 + 0.03, rim * smoothstep(-0.3, 0.2, -side) * 0.7);
+      }
+  }
+  return c;
+}
+
 /** The road's sandy shoulder: worn earth, a few pebbles near the lens. */
 vec3 shoulderEarth(vec3 road, vec2 w, float z) {
   vec3 earth = mix(vec3(0.7, 0.6, 0.44), road, 0.25);
@@ -325,7 +356,7 @@ vec3 shoulderEarth(vec3 road, vec2 w, float z) {
 
 /**
  * The anime look's road, painted: tarmac a cool grey wash laid in long strokes along it,
- * polished in the wheel tracks, patched, cracked near the lens; earth tracks with their ruts
+ * polished in the wheel tracks, softly patched; earth tracks with their ruts
  * holding the sky in puddles and pebbles; snow in blue strokes. Toward the edge a sandy
  * shoulder, and the grass's shade where it leans over.
  */
@@ -342,9 +373,16 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
   if (surface == 1) {
     // Earth: warm, in strokes along the way; the ruts deeper, their ridges lighter.
     col *= 0.93 + 0.14 * noise(vec2(dAbs / 4.0, al / 0.25) + 3.0);
-    float rut = lineAt(al - 1.05, 0.32);
-    col = mix(col, col * vec3(0.8, 0.8, 0.86), rut * 0.5);
-    col *= 1.0 + 0.08 * lineAt(al - 1.5, 0.15);
+    float alR = al + 0.22 * (noise(vec2(dAbs / 7.0, sgn * 3.0)) - 0.5);
+    float rut = lineAt(alR - 1.05, 0.32);
+    col = mix(col, col * vec3(0.84, 0.82, 0.88), rut * 0.35);
+    col *= 1.0 + 0.06 * lineAt(alR - 1.5, 0.15) * noise(vec2(dAbs / 5.0, sgn));
+    // pebbles and dry clods near the lens
+    vec2 pc = vec2(dAbs / 0.25, al / 0.22);
+    float ph = fhash(floor(pc) + sgn * 13.0);
+    vec2 pf = fract(pc) - 0.5;
+    float stone = (1.0 - smoothstep(0.1, 0.16, length(pf * vec2(1.0, 1.4)))) * nearR;
+    if (ph < 0.05) col *= 1.0 + stone * (pf.x > 0.0 ? 0.1 : -0.18);
     // A white road (strade bianche, chalk): warmer, a cream in the sun.
     col = mix(col, col * vec3(1.04, 1.0, 0.9), smoothstep(0.6, 0.8, l));
   } else if (surface == 2) {
@@ -358,16 +396,13 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
     col *= 0.93 + 0.12 * noise(vec2(dAbs / 7.0, al / 0.28) + 5.0);
     col *= 0.95 + 0.08 * fbm(w / vec2(16.0, 3.5) + 21.0);
     col *= 1.0 + 0.08 * lineAt(al - 1.3, 0.4);
-    // Repairs: darker oblongs here and there.
-    float cell = floor(dAbs / 11.0);
-    float h = fhash(vec2(cell, sgn + 3.0));
-    float f = fract(dAbs / 11.0);
-    if (h < 0.25 && f > 0.15 && f < 0.15 + 0.35 * fhash(vec2(cell, 7.0)) && al > 0.3 && al < 1.9)
-      col *= 0.88;
-    // Fine cracks near the lens, wandering.
-    float cr = pxLine(noise(w * vec2(2.2, 4.5) + 13.0) - 0.5, 0.9);
-    col *= 1.0 - 0.16 * cr * smoothstep(0.7, 0.76, noise(w / 4.0 + 2.0)) * (1.0 - smoothstep(4.0, 16.0, z));
+    // Old repairs: a soft darker wash here and there, its edges lost in the strokes.
+    float rep = smoothstep(0.62, 0.78, noise(vec2(dAbs / 9.0, al / 1.4) + sgn * 4.0 + 40.0));
+    col *= 1.0 - 0.07 * rep;
   }
+  // As painted: one side of the road toward the light, a touch of warm ochre laid along it,
+  // the other side a cooler grey.
+  col *= mix(vec3(0.96, 0.98, 1.03), vec3(1.04, 1.02, 0.95), smoothstep(-ROAD_HALF, ROAD_HALF, sgn * al));
   // The shoulder: the tarmac's edge ragged, then worn sandy earth with pebbles.
   float raw = 0.25 + 0.2 * noise(vec2(dAbs / 1.1, sgn + 30.0));
   if (!town && surface != 1 && edgeIn < raw) col = mix(col, shoulderEarth(col, w, z), 0.85);
@@ -393,13 +428,17 @@ void main() {
   vec4 p0 = par(0); // water side, from, to (-1: to the horizon), rows share
   vec4 p1 = par(1); // centre line (0 none, 1 dashes, 2 double), edge lines, open count, slope count
   vec4 p2 = par(2); // rock count, row colour count, hedges (0/1), furrows (0/1)
-  vec4 p3 = par(3); // surface (0 paved, 1 track, 2 snow, 3 slabs), ditches (0/1), bloom count, -
+  vec4 p3 = par(3); // surface (0 paved, 1 track, 2 snow, 3 slabs), ditches (0/1), bloom count, airless (0/1)
   vec3 col;
   float ink = 0.0;
   float detail = 1.0; // shading and cloud shadows: not on water
   float near = 1.0 - smoothstep(25.0, 90.0, z);
   bool grass = false; // painted as a meadow in the anime look
   bool slope = false;
+  bool paved = false; // a town's pavement or square
+  bool squareP = false;
+  bool rocky = false; // anime: painted as rock or snow once the light is known
+  bool snowy = false;
 
   bool water = p0.x != 0.0 && sgn == p0.x && al >= p0.y && (p0.z < 0.0 || al <= p0.z);
   // (the world size of a pixel, across and away: taken here, where every pixel runs alike)
@@ -442,11 +481,19 @@ void main() {
     } else if (surface == 1) {
       // A track: two ruts and a crown of grass, soft ragged edges.
       col *= 0.97 + 0.06 * noise(vec2(dAbs * 0.7, al * 3.0));
-      col = mix(col, pal(PAL_RUT), 0.55 * lineAt(al - 1.05, 0.32));
-      float crown = 1.0 - smoothstep(0.25, 0.45, al + 0.12 * noise(vec2(dAbs * 1.3, 0.0)));
-      col = mix(col, pal(PAL_VERGE), crown);
-      float edge = smoothstep(ROAD_HALF - 0.5, ROAD_HALF, al + 0.25 * noise(vec2(dAbs * 0.9, 3.0)));
-      col = mix(col, pal(PAL_VERGE), edge);
+      if (uAnime > 0.5) {
+        // (anime: the ruts wander and fade as wheels left them; the crown's grass and the
+        // edges are painted later as grass, not faded into green)
+        float alR = al + 0.22 * (noise(vec2(dAbs / 7.0, sgn * 3.0)) - 0.5);
+        float rutK = 0.1 + 0.25 * noise(vec2(dAbs / 13.0, sgn + 8.0));
+        col = mix(col, pal(PAL_RUT), rutK * lineAt(alR - 1.05, 0.28 + 0.1 * noise(vec2(dAbs / 3.0, 1.0))));
+      } else {
+        col = mix(col, pal(PAL_RUT), 0.55 * lineAt(al - 1.05, 0.32));
+        float crown = 1.0 - smoothstep(0.25, 0.45, al + 0.12 * noise(vec2(dAbs * 1.3, 0.0)));
+        col = mix(col, pal(PAL_VERGE), crown);
+        float edge = smoothstep(ROAD_HALF - 0.5, ROAD_HALF, al + 0.25 * noise(vec2(dAbs * 0.9, 3.0)));
+        col = mix(col, pal(PAL_VERGE), edge);
+      }
     } else if (surface == 2) {
       // Packed snow: blue ruts.
       col = mix(col, pal(PAL_RUT), 0.6 * lineAt(al - 1.05, 0.3));
@@ -533,11 +580,13 @@ void main() {
       slope = true;
     } else if (terr == 2) {
       col = pal(PAL_ROCK + int(h * p2.x));
+      rocky = true;
       // Strata on the rock, drawn faintly.
       ink = everyLine((vH + 0.3 * noise(vec2(dAbs * 0.05, al * 0.05)) * 8.0) / 3.5, 0.04) * 0.25
         * (1.0 - smoothstep(60.0, 400.0, z));
     } else {
       col = pal(PAL_SNOW + int(h * 2.0));
+      snowy = true;
     }
     // The field's edges, in pencil near the lens: a ditch of water in the polder.
     float along = (dB + cf.y) / cf.x;
@@ -567,11 +616,24 @@ void main() {
     vec4 ta = uTownA[i];
     vec4 tb = uTownB[i];
     if (vD < ta.x || vD > ta.y || al < ROAD_HALF || al > ta.w) continue;
+    // Anime: the town's ends and its back are not ruled lines: the meadow comes in ragged,
+    // the last slabs break up in the grass.
+    float rag = 0.0;
+    if (uAnime > 0.5) {
+      float endIn = min(vD - ta.x, ta.y - vD);
+      float bite = 1.0 + 2.2 * noise(vec2(al / 4.5, float(i) * 9.0 + 2.0)) + 0.6 * noise(vec2(al / 1.2, float(i) + 4.0));
+      float backIn = ta.w - al;
+      float backBite = 0.8 + 2.0 * noise(vec2(dAbs / 5.0, float(i) * 5.0 + 11.0)) + 0.5 * noise(vec2(dAbs / 1.3, float(i) + 6.0));
+      if (endIn < bite || backIn < backBite) continue;
+      rag = 1.0 - smoothstep(0.0, 4.0, min(endIn - bite, backIn - backBite));
+    }
     grass = false; // paved, or a garden: not the open meadow
     float front = ta.z;
     bool square = sgn == tb.y && abs(vD - tb.x) < tb.z && al < front + tb.w;
     if (square) {
       // Setts laid in fans, pencilled near the lens.
+      paved = true;
+      squareP = true;
       col = pal(PAL_PAVEMENT) * 0.97;
       vec2 q = vec2(vD - tb.x, al) / 0.45;
       q.y += 0.3 * sin(q.x * 0.35);
@@ -579,8 +641,16 @@ void main() {
       col *= 0.95 + 0.1 * fhash(floor(q));
     } else if (al < front - (front > 6.6 ? 2.4 : 0.0)) {
       // The pavement, in slabs; its kerb is the road's edge.
+      paved = true;
       col = pal(PAL_PAVEMENT);
       ink = max(pxEvery(dAbs, 1.4, 1.0), pxEvery(al - ROAD_HALF, 1.4, 1.0)) * 0.25 * near;
+      // Near the town's ragged edge, slabs missing: the grass grows where they were.
+      if (rag > 0.0 && fhash(floor(vec2(dAbs / 1.2, al / 0.9)) + 17.0) < rag * 0.8) {
+        paved = false;
+        col = pal(PAL_VERGE);
+        grass = true;
+        ink = 0.0;
+      }
     } else {
       // Gardens and yards, and flowers by the doors.
       col = pal(PAL_GARDEN) * (0.92 + 0.16 * noise(vec2(dAbs, vLat) / 3.0));
@@ -708,7 +778,10 @@ void main() {
       // Wildflowers flecked all over in drifts: pink, white, yellow, violet, a few red, and
       // the region's own blooms; small bright dots, larger near the lens.
       float drift2 = fbm(g / vec2(34.0, 22.0) + 91.0);
-      float dens = 0.03 + 0.62 * smoothstep(0.4, 0.66, drift2);
+      // (fewer in dry country: the verge's own green says how lush the land is)
+      vec3 vg = pal(PAL_VERGE);
+      float lush = 0.25 + 0.75 * smoothstep(0.0, 0.12, vg.g - vg.r);
+      float dens = (0.03 + 0.62 * smoothstep(0.4, 0.66, drift2)) * lush;
       float farF = 1.0 - smoothstep(70.0, 260.0, z);
       if (farF > 0.0) {
         vec2 fl = flowersLod(g, fwG, 5.0, dens);
@@ -724,7 +797,36 @@ void main() {
         col = mix(col, fc, fl.x * farF);
       }
       if (bare) col = shoulderEarth(pal(PAL_ROAD), w, z);
+      if (p3.w > 0.5) col = moonDust(pal(PAL_VERGE), vec2(dAbs, vLat), z);
       ink *= 0.6;
+    } else if (paved) {
+      // A town's stones, painted: slabs (setts on the square), each its own warmth, the
+      // joints a soft darker line near the lens, worn lighter where people walk; the kerb a
+      // row of pale stones along the road, a gutter's shadow at its foot.
+      float nearP = 1.0 - smoothstep(18.0, 90.0, z);
+      vec2 size = squareP ? vec2(0.45, 0.4) : vec2(1.2, 0.9);
+      vec2 q = vec2(dAbs, al - ROAD_HALF) / size;
+      if (squareP) q.x += 0.5 * mod(floor(q.y), 2.0);
+      vec2 cell = floor(q);
+      vec2 f = fract(q);
+      float h = fhash(cell + 5.0);
+      col *= mix(vec3(0.94, 0.96, 1.01), vec3(1.06, 1.02, 0.95), h);
+      col *= 0.94 + 0.1 * noise(vec2(dAbs, al) / 0.8 + 3.0);
+      vec2 jm = min(f, 1.0 - f) * size;
+      float jw = max(0.025, fwG.x * 1.2);
+      float joint = 1.0 - smoothstep(jw * 0.5, jw * 1.5, min(jm.x, jm.y));
+      col *= 1.0 - (squareP ? 0.22 : 0.16) * joint * nearP;
+      if (squareP) col *= 1.0 + 0.08 * smoothstep(0.5, 0.0, length(f - vec2(0.4, 0.62))) * nearP;
+      // (worn smooth and paler along the middle of the pavement)
+      col = mix(col, col * 1.05 + 0.02, (1.0 - smoothstep(0.4, 1.4, abs(al - ROAD_HALF - 1.6))) * 0.5);
+      if (!squareP) {
+        float kerb = 1.0 - smoothstep(0.18, 0.22, al - ROAD_HALF);
+        col = mix(col, pal(PAL_PAVEMENT) * vec3(1.1, 1.09, 1.06), kerb * 0.9);
+        col *= 1.0 - 0.1 * kerb * step(0.5, fract(dAbs / 0.9)) * nearP;
+        col *= 1.0 - 0.28 * (1.0 - smoothstep(0.0, 0.06, al - ROAD_HALF));
+      }
+      // Moss in the joints, nearer the walls.
+      col = mix(col, pal(PAL_GARDEN) * 0.8, joint * smoothstep(0.5, 0.8, noise(vec2(dAbs, al) / 1.5)) * 0.35 * nearP);
     } else if (al >= ROAD_HALF && !water && !river) {
       // Crops and earth painted with the same brush, more quietly.
       float nearC = 1.0 - smoothstep(35.0, 120.0, z);
@@ -755,6 +857,41 @@ void main() {
     float cl = smoothstep(0.55, 0.58, fbm(vec2(dAbs - uTime * 5.0, vLat * 1.4) / 260.0) + brush * 0.3) * uSunny * detail;
     lit = mix(1.0, mix(0.82, 0.98, sun) * (1.0 - 0.16 * cl), detail);
     tone = mix(1.0, mix(0.6, 1.0, sun) * (1.0 - 0.32 * cl), detail);
+    if (rocky || snowy) {
+      // Rock and snow are painted in two strong values: the sunlit faces warm, the shaded
+      // ones a cool violet-blue (never grey or black), the edge between laid with the brush.
+      float sunR = smoothstep(-0.02, 0.02, sh.x - 0.6 + brush * 1.4);
+      vec2 wr = vec2(dAbs, vLat);
+      if (rocky) {
+        // Strata across the face, bent by the hill; cracks running down; ledges where grass
+        // and shrubs hold on.
+        float bend = noise(wr / 16.0 + 3.0) * 2.0;
+        float strata = noise(vec2(wr.x / 30.0, vH / 1.4 + bend));
+        vec3 rl = col * vec3(1.12, 1.05, 0.92) + vec3(0.06, 0.045, 0.02);
+        vec3 rs = col * vec3(0.56, 0.58, 0.76) + vec3(0.02, 0.02, 0.05);
+        col = mix(rs, rl, sunR);
+        col *= 0.88 + 0.2 * smoothstep(0.3, 0.7, strata);
+        col *= 1.0 - 0.18 * smoothstep(0.72, 0.76, noise(vec2(wr.x / 1.3, vH / 7.0) + 11.0)) * (1.0 - smoothstep(30.0, 200.0, z));
+        float ledge = smoothstep(0.6, 0.66, noise(vec2(wr.x / 9.0, vH / 2.2) + wr.y / 23.0) + 0.1 * (strata - 0.5));
+        vec3 gr = pal(PAL_VERGE);
+        vec3 grC = mix(gr * vec3(0.55, 0.72, 0.8), gr * vec3(1.08, 1.06, 0.88), sunR);
+        col = mix(col, grC, ledge * 0.9);
+        float shrub = smoothstep(0.8, 0.84, noise(wr / 1.7 + 7.0)) * (1.0 - smoothstep(60.0, 300.0, z));
+        col = mix(col, grC * vec3(0.62, 0.74, 0.7), shrub * 0.85);
+      } else {
+        // Snow: white in the sun with a warm touch, blue in the shade; long wind strokes.
+        vec3 sl = vec3(0.99, 0.975, 0.95);
+        vec3 ss = vec3(0.64, 0.73, 0.92);
+        col = mix(ss, sl, sunR);
+        col *= 0.95 + 0.07 * noise(vec2(wr.x / 7.0, wr.y / 1.3) + 5.0);
+        float glit = step(0.985, fhash(floor(wr / 0.07))) * (1.0 - smoothstep(4.0, 30.0, z)) * sunR;
+        col = mix(col, vec3(1.0), glit * 0.8);
+      }
+      // A cloud's shadow passing: the shade's colour, not grey.
+      col = mix(col, col * vec3(0.7, 0.76, 0.92), cl * 0.6);
+      lit = 1.0;
+      tone = mix(1.0, mix(0.6, 1.0, sunR), detail);
+    }
   }
   col *= lit;
 
@@ -839,6 +976,7 @@ flat out int vColour;
 flat out float vId;
 flat out int vMat;
 flat out float vWidth;
+flat out float vEave;
 uniform float uTime;
 uniform vec2 uWind;
 void main() {
@@ -861,6 +999,7 @@ void main() {
   vId = aB.w;
   vMat = int(aC.z + 0.5);
   vWidth = aC.w;
+  vEave = aD.y;
 }
 `;
 
@@ -890,6 +1029,7 @@ flat in int vColour;
 flat in float vId;
 flat in int vMat;
 flat in float vWidth;
+flat in float vEave;
 layout(location = 0) out vec4 oAlbedo;
 layout(location = 1) out vec4 oAux;
 layout(location = 2) out vec4 oInk;
@@ -953,7 +1093,7 @@ void main() {
     bool shop = vMat >= 6;
     int mat = vMat == 6 ? 1 : vMat == 7 ? 5 : vMat;
     col *= 0.96 + 0.08 * seed;
-    if (mat == 4) ink = pxEvery(v, 0.24, 1.0) * 0.28 * near;
+    if (mat == 4 && uAnime < 0.5) ink = pxEvery(v, 0.24, 1.0) * 0.28 * near;
     float bays = max(1.0, floor(vWidth / 2.7));
     float bw = vWidth / bays;
     float bi = floor(u / bw);
@@ -1044,9 +1184,43 @@ void main() {
       if (underSill) col *= 1.0 - 0.12 * smoothstep(-half_.y - 1.4, -half_.y - 0.14, p.y)
         * smoothstep(0.4, 0.7, noise(vec2(u * 7.0, v * 0.6) + seed * 9.0));
       col *= mix(vec3(0.97, 0.99, 1.03), vec3(1.04, 1.0, 0.94), noise(vLocal * 0.18 + seed * 13.0));
-      // Plaster painted warm: a grey wall becomes a sun-warmed cream, each its own.
-      float l = dot(col, vec3(0.3, 0.59, 0.11));
-      col = mix(col, l * vec3(1.16, 1.03, 0.82) * (0.95 + 0.1 * seed), 0.5);
+      if (mat == 4) {
+        // Brick, painted: courses of bricks each a little redder or browner, a pale mortar
+        // seen only near the lens; here and there a patch of old whitewash, and the bricks
+        // darker toward the foot where the street splashes them.
+        float row = floor(v / 0.24);
+        float bk = floor((u + 0.12 * mod(row, 2.0)) / 0.24 + 0.0) ;
+        float tint = fhash(vec2(row, floor((u + 0.13 * mod(row, 2.0)) / 0.5)) + seed * 7.0);
+        // (the bricks only near the lens; farther, the wall's own colour in broad strokes)
+        // (and, as a painter would, only in patches: where the render has worn off, round the
+        // windows and at the corners; the rest of the wall a wash)
+        float bare = smoothstep(0.5, 0.72, noise(vec2(u * 0.45, v * 0.6) + seed * 17.0));
+        float nb = (1.0 - smoothstep(12.0, 45.0, z)) * bare;
+        col *= mix(vec3(1.0), mix(vec3(1.03, 0.97, 0.95), vec3(0.96, 0.99, 1.01), tint) * (0.97 + 0.06 * fhash(vec2(row, bk) + seed)), nb);
+        float mortar = (1.0 - smoothstep(0.0, 0.03, min(fract(v / 0.24), 1.0 - fract(v / 0.24)) * 0.24)) * near * nb;
+        col = mix(col, col * 1.2 + 0.05, mortar * 0.3);
+        col *= 0.95 + 0.08 * noise(vec2(u * 0.7, v * 1.6) + seed * 3.0);
+        // Old whitewash, flaking: streaks running down from under the eaves.
+        float wash = smoothstep(0.66, 0.74, noise(vec2(u * 0.9, v * 0.12) + seed * 11.0)) * smoothstep(2.0, 6.0, v);
+        col = mix(col, mix(col, vec3(0.93, 0.88, 0.8), 0.6), wash * 0.35);
+        col *= 1.0 - 0.12 * (1.0 - smoothstep(0.0, 1.2, v));
+      } else {
+        // Plaster painted warm: a grey wall becomes a sun-warmed cream, each its own.
+        float l = dot(col, vec3(0.3, 0.59, 0.11));
+        col = mix(col, l * vec3(1.16, 1.03, 0.82) * (0.95 + 0.1 * seed), 0.5);
+        // ...and patched: the plaster laid on in broad strokes, lighter and darker.
+        col *= 0.95 + 0.08 * noise(vec2(u * 0.9, v * 2.2) + seed * 5.0);
+      }
+    }
+    if (uAnime > 0.5) {
+      // The eaves throw a band of cool shade over the top of the wall, its lower edge laid
+      // softly with the brush; the foot is darker, where the street's dust and shade gather.
+      if (vEave > 0.5 && v < vEave + 0.01) {
+        float rag = (noise(vec2(u * 1.3, seed * 9.0)) - 0.5) * 0.3;
+        float eav = smoothstep(vEave - 1.2 + rag, vEave - 0.3 + rag, v);
+        col = mix(col, col * vec3(0.68, 0.72, 0.88), eav * 0.7);
+      }
+      col *= mix(vec3(0.8, 0.84, 0.86), vec3(1.0), smoothstep(-0.2, 0.9 + 0.3 * noise(vec2(u, seed)), v));
     }
   } else if (vMat == 2) {
     // Tiles (or slates) in courses, each roof its own shade.
@@ -1057,8 +1231,12 @@ void main() {
       // Painted tiles: each a touch warmer or cooler, darker under the course above; moss and
       // lichen gathered toward the eaves; the pencil courses a faint shadow, not a line.
       float tile = fhash(vec2(row, floor((u + 0.3 * mod(row, 2.0)) / 0.6)) + seed);
-      col *= mix(vec3(0.94, 0.97, 1.03), vec3(1.06, 0.99, 0.92), tile);
-      col *= 1.0 - 0.1 * (1.0 - smoothstep(0.0, 0.14, fract(v / 0.42)));
+      // (single tiles only near, and in patches; otherwise the roof is broad strokes of
+      // warmer and cooler colour laid across it)
+      float tk = (1.0 - smoothstep(10.0, 35.0, z)) * smoothstep(0.45, 0.7, noise(vec2(u * 0.5, v * 0.8) + seed * 7.0));
+      col *= mix(vec3(1.0), mix(vec3(0.96, 0.98, 1.02), vec3(1.04, 0.99, 0.94), tile), tk);
+      col *= mix(vec3(0.95, 0.97, 1.02), vec3(1.05, 1.0, 0.94), noise(vec2(u * 0.35, v * 0.25) + seed * 3.0));
+      col *= 1.0 - 0.1 * (1.0 - smoothstep(0.0, 0.14, fract(v / 0.42))) * (1.0 - smoothstep(15.0, 60.0, z));
       // (and a light catching the tiles' lower edges, as a painter picks them out)
       col *= 1.0 + 0.08 * smoothstep(0.75, 0.95, fract(v / 0.42)) * lit;
       ink *= 0.3;
@@ -1515,6 +1693,94 @@ float tower(vec2 p, float hy, float scale, float seed, float base0, out float sh
 }
 
 /**
+ * Anime look: a range painted as the films' backdrops paint mountains. Its faces lit or in a
+ * cool shade by which way they turn from the sun (the crest's slope, taken over a wider span
+ * lower down, so a face widens toward the foot and its edge wanders down from each peak);
+ * snow in the mountains over the far range's upper part, running down the gullies in streaks,
+ * rock showing below and woods at the foot; elsewhere hills under woods, dabbed in clumps.
+ * which: 0 far, 1 middle, 2 near; e: height above the horizon; top: the crest there.
+ */
+float rangeTop(float a, int which, vec3 st) {
+  if (which == 0) {
+    float t = farTop(a, st);
+    if (uSnow > 0.5)
+      t += 0.09 * pow(1.0 - abs(sin(a * 23.0 + 1.3)), 3.0) + 0.05 * pow(1.0 - abs(sin(a * 57.0 + 0.4)), 4.0);
+    return t;
+  }
+  return which == 1 ? midTop(a, st) : nearTop(a, st);
+}
+vec3 paintRange(float a, float e, float top, int which, vec3 st, vec3 base) {
+  float depth = top - e;
+  float sunSide = uSun.z >= 0.0 ? sign(uSun.x - 0.5 + 1e-3) : -1.0;
+  float w = 0.004 + depth * (which == 0 ? 0.05 : 0.08);
+  // (taken a little toward the sun lower down: the shaded face spreads out from under each
+  // peak in a slant, as a mountain's shadow side does, not straight down)
+  float ac = a + depth * 0.12 * sunSide;
+  float slope = (rangeTop(ac + w, which, st) - rangeTop(ac - w, which, st)) / (2.0 * w);
+  // (gullies and spurs: the face's edge breaks into streaks running down)
+  float gully = noise(vec2(a * (which == 0 ? 150.0 : 90.0), e * 2.5 + float(which) * 7.0));
+  float face = -slope * sunSide + (gully - 0.5) * 0.35 + 0.05;
+  float lit = smoothstep(-0.03, 0.03, face);
+  // The foot sinks into the air: lighter, bluer.
+  float foot = 1.0 - smoothstep(0.0, max(top, 0.05) * 0.9, e);
+  vec3 col;
+  bool snowy = uSnow > 0.5 && which <= 1;
+  float snowD = which == 0 ? top * (0.45 + 0.25 * noise(vec2(a * 18.0, 3.0))) : top * 0.18;
+  float inSnow = snowy ? step(depth, snowD * (0.55 + 0.9 * gully)) : 0.0;
+  if (inSnow > 0.5) {
+    vec3 snowLit = vec3(0.99, 0.97, 0.94);
+    vec3 snowShade = vec3(0.64, 0.72, 0.9);
+    col = mix(snowShade, snowLit, lit);
+    // (the light across a snowfield, a touch warmer toward the crest)
+    col = mix(col, col * vec3(1.0, 0.98, 0.95), smoothstep(0.1, 0.0, depth) * lit);
+  } else if (snowy || (uSnow > 0.5 && which == 2)) {
+    // Rock, in long strokes down the face, then the woods at its foot.
+    vec3 rock = mix(base, vec3(0.56, 0.56, 0.62), 0.5);
+    vec3 rockLit = rock * vec3(1.12, 1.08, 1.0);
+    vec3 rockShade = rock * vec3(0.6, 0.66, 0.84);
+    col = mix(rockShade, rockLit, lit);
+    col *= 0.9 + 0.2 * noise(vec2(a * 120.0, e * 6.0));
+    float woods = smoothstep(top * 0.55, top * 0.75, depth + (gully - 0.5) * top * 0.3);
+    vec3 wood = mix(base, vec3(0.18, 0.36, 0.36), 0.55);
+    wood = mix(wood * vec3(0.66, 0.78, 0.9), wood * 1.12, lit);
+    col = mix(col, wood, woods);
+  } else if (st.y > 0.0) {
+    // Buttes: sandstone in level beds, the sunlit faces warm, the shade a violet; the flat
+    // tops caught by the light; a slope of scree at the foot.
+    vec3 sLit = base * vec3(1.14, 1.0, 0.84) + vec3(0.07, 0.03, 0.0);
+    vec3 sSh = base * vec3(0.66, 0.56, 0.74);
+    col = mix(sSh, sLit, smoothstep(-0.06, 0.06, face));
+    float bed = fract(e / max(top, 0.05) * 7.0 + (noise(vec2(a * 40.0, e * 4.0)) - 0.5) * 0.5);
+    col *= 0.9 + 0.14 * smoothstep(0.35, 0.6, bed);
+    col = mix(col, sLit * 1.06, smoothstep(0.015, 0.0, depth) * 0.7);
+    float scree = 1.0 - smoothstep(top * 0.18, top * 0.32, e + (gully - 0.5) * top * 0.12);
+    col = mix(col, mix(sSh, sLit, 0.6) * vec3(1.04, 0.98, 0.9), scree * 0.7);
+  } else {
+    // Hills under woods: the lit face a fresh green, the shade a deep blue-green; clumps of
+    // trees dabbed over it, rounder and larger on the nearer range.
+    vec3 g = base;
+    vec3 gLit = g * vec3(1.1, 1.1, 0.92) + vec3(0.03, 0.04, 0.0);
+    vec3 gShade = g * vec3(0.62, 0.76, 0.88);
+    // (hills turn softly: a soft brushed edge, wide, between the lit face and the shade)
+    // (and in broad masses: the slope read over a wide span, so the small ripples of the
+    // ridge line do not throw stripes of shade down the face)
+    float wh = 0.035 + depth * 0.1;
+    float ah = a + depth * 0.06 * sunSide;
+    float slopeH = (rangeTop(ah + wh, which, st) - rangeTop(ah - wh, which, st)) / (2.0 * wh);
+    float faceH = -slopeH * sunSide + (gully - 0.5) * 0.2 + 0.05;
+    col = mix(gShade, gLit, smoothstep(-0.25, 0.25, faceH));
+    // (dabs of a brush's size on the screen: a few dozen pixels, never a grain)
+    float sc = which == 2 ? 70.0 : which == 1 ? 95.0 : 130.0;
+    vec2 cp = vec2(a * sc, e * sc * 0.3);
+    float clump = noise(cp) * 0.7 + noise(cp * 2.1 + 5.0) * 0.3;
+    col *= mix(0.9, 1.05, smoothstep(0.38, 0.62, clump));
+    // (a light rim along the crest, where the sun grazes it)
+    col = mix(col, gLit * 1.06, smoothstep(0.012, 0.0, depth) * lit * 0.6);
+  }
+  return mix(col, mix(col, vec3(0.62, 0.74, 0.88), 0.5), foot * 0.55);
+}
+
+/**
  * Anime look, fantasy: an island afloat in the sky (a few around a turn of the sky). A grassy
  * cap with round trees, a rock beneath tapering to a point, roots hanging from it, and a
  * waterfall pouring off its edge into a trail of mist. Lit from the sun's side; the air pales
@@ -1691,7 +1957,18 @@ void main() {
   vec2 px = vec2(vUv.x, 1.0 - vUv.y) * uRes; // CSS px from the top left
   float hy = uHorizon * uRes.y;
   if (px.y > hy) {
-    oAlbedo = vec4(uFarGround, 1.0);
+    vec3 farG = uFarGround;
+    if (uAnime > 0.5) {
+      // The plain beyond the drawn land, painted on as the land itself fading into a blue
+      // air (never a pale fog bank): the near range's colour, in long level strokes.
+      // (anchored round the turn of the horizon, as the ranges are)
+      float a0 = atan((px.x - uRes.x * 0.5) / uFocalPx) + uHeading;
+      float k = (px.y - hy) / max(uRes.y - hy, 1.0);
+      float strokes = noise(vec2(a0 * 22.0, k * 45.0)) * 0.6 + noise(vec2(a0 * 60.0, k * 110.0) + 3.0) * 0.4;
+      vec3 land = mix(uHillNear, uHillMid, 0.3) * (0.92 + 0.14 * strokes);
+      farG = mix(land, vec3(0.6, 0.72, 0.86), 0.42 - 0.3 * smoothstep(0.0, 0.25, k));
+    }
+    oAlbedo = vec4(farG, 1.0);
     oAux = aux(6.0, 1e5);
     oInk = vec4(0.0, 0.5, 0.0, 1.0);
     return;
@@ -1789,7 +2066,14 @@ void main() {
   float e = (hy - px.y) / panH; // panorama heights above the horizon
   vec3 st = vec3(uRidge.x, uRidge.y, uRidge.z);
   float ft = farTop(a, st);
-  if (e < ft) {
+  if (uAnime > 0.5 && uSnow > 0.5) {
+    // (painted peaks are pointed: a few sharp crests over the long waves)
+    ft += 0.09 * pow(1.0 - abs(sin(a * 23.0 + 1.3)), 3.0) + 0.05 * pow(1.0 - abs(sin(a * 57.0 + 0.4)), 4.0);
+  }
+  if (e < ft && uAnime > 0.5) {
+    id = 1.0;
+    col = paintRange(a, e, ft, 0, st, uHillFar);
+  } else if (e < ft) {
     col = uHillFar; id = 1.0;
     if (uSnow > 0.5 && e > ft - 0.18 * ridge(a, 1.7, st.z, st.x, st.y) - 0.04) col = mix(uHillFar, vec3(0.97), 0.78);
     // The face turned from the light is hatched.
@@ -1803,10 +2087,12 @@ void main() {
   if (e < midTop(a, st)) {
     col = uHillMid; id = 2.0;
     tone = midTop(a + 0.004, st) > midTop(a - 0.004, st) ? 0.62 : 1.0;
+    if (uAnime > 0.5) { col = paintRange(a, e, midTop(a, st), 1, st, uHillMid); tone = 1.0; }
   }
   if (e < nearTop(a, st)) {
     col = uHillNear; id = 3.0;
     tone = nearTop(a + 0.004, st) > nearTop(a - 0.004, st) ? 0.72 : 1.0;
+    if (uAnime > 0.5) { col = paintRange(a, e, nearTop(a, st), 2, st, uHillNear); tone = 1.0; }
   }
   if (uLayers_on > 0.5 && e < uLayerH) {
     vec4 sk = texture(uLayers, vec2(u, (2.0 * uLayerH - e) / (2.0 * uLayerH)));
@@ -2059,7 +2345,11 @@ void main() {
     float shade = ground ? 1.0 - smoothstep(0.72, 0.8, tone) : 1.0 - smoothstep(0.78, 0.84, tone);
     // (a thing in shade keeps its colour, cooled, with the warm light the ground throws back)
     vec3 objShade = vec3(0.8, 0.82, 0.94) + vec3(0.04, 0.02, 0.0);
-    col = mix(col, col * (ground ? coolShade : objShade), shade * (ground ? 0.65 : 0.8));
+    // (warm ground, dry grass, sand, earth, is shaded a deep sienna turning violet, not an
+    // olive: a cool shade over orange would grey it)
+    float warmth = clamp((col.r - col.g) * 4.0, 0.0, 1.0);
+    vec3 groundShade = mix(coolShade, vec3(0.72, 0.56, 0.68), warmth);
+    col = mix(col, col * (ground ? groundShade : objShade), shade * (ground ? 0.65 : 0.8));
   }
   // The painted greens: not lime but deep, a little blue (emerald in the light, teal in the
   // shade), as in the films' backgrounds; the yellow kept for the sunlit strokes.
@@ -2073,7 +2363,8 @@ void main() {
   vec4 inkT = texture(uInkTex, uv);
   // (the shadow's edge laid with a brush: wandering a few pixels, and soft)
   vec2 cssS = vec2(vUv.x, 1.0 - vUv.y) * uOutRes;
-  vec2 jit = (vec2(mnoise(cssS / 9.0), mnoise(cssS / 9.0 + 7.3)) - 0.5) * 7.0 / uOutRes;
+  vec2 jit = ((vec2(mnoise(cssS / 28.0), mnoise(cssS / 28.0 + 7.3)) - 0.5) * 5.0
+    + (vec2(mnoise(cssS / 6.0 + 3.1), mnoise(cssS / 6.0 + 9.7)) - 0.5) * 1.5) / uOutRes;
   float shB = 0.5 * texture(uInkTex, uv + jit).b
     + 0.25 * texture(uInkTex, uv + jit + vec2(2.5, 0.0) / uOutRes).b
     + 0.25 * texture(uInkTex, uv + jit - vec2(0.0, 2.5) / uOutRes).b;
