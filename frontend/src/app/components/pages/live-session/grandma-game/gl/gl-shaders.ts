@@ -1630,9 +1630,15 @@ void main() {
   // wires, hedges, lamp posts, bunting.
   // (what the road goes through or under is kept: it is all round the lens there)
   bool span = vId > 9049.5 && vId < 9069.5;
-  // (a hedge gives way near the lens raggedly, leaf by leaf, not along a ruled cut)
+  // (a hedge gives way near the lens raggedly, leaf by leaf, not along a ruled cut: at the
+  // same place on its top and on its sides, so no slab of its top is left lying on the grass)
+  float hedgeAt = mod(vGround.x + uOrigin, 2048.0);
+  // (and rounded over the top like a clipped bush's end, its leaves ragged)
+  float hedgeCut = 7.2 + 1.6 * noise(vec2(hedgeAt / 2.4, 3.0))
+    + 1.3 * smoothstep(0.2, 2.2, vLocal.y) * smoothstep(0.2, 2.2, vLocal.y)
+    + 0.45 * noise(vec2(hedgeAt / 0.28, vLocal.y / 0.28 + vGround.y));
   if ((z < 4.0 && !span) || (abs(vId - 9006.0) < 0.5 && z < 40.0)
-      || (vId < 9001.5 && z < 6.5 + 3.5 * noise(vLocal * vec2(0.9, 1.4)))
+      || (vId < 9001.5 && z < hedgeCut)
       || (vId > 9006.5 && vId < 9008.5 && z < 6.0) || (vId > 9029.5 && vId < 9031.5 && z < 7.0))
     discard;
   vec3 col = pal(vColour);
