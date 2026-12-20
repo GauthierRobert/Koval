@@ -19,6 +19,7 @@
  *   node scripts/sketch-bench/run.mjs --compare --headed   # in a real window: the real GPU
  *   node scripts/sketch-bench/run.mjs --page=bench.html    # one file to open on a phone or laptop
  *   node scripts/sketch-bench/run.mjs --gl --shots=out --goto=city --lead=150  # a city, a bridge
+ *   node scripts/sketch-bench/run.mjs --gl --shots=out --goto=flock --lead=60 --film=24  # moving
  *   node scripts/sketch-bench/run.mjs --gl --prepare   # loading: cold, then from the browser cache
  *   node scripts/sketch-bench/run.mjs --gl --prepare --loading-shot=loading.png
  *
@@ -151,6 +152,7 @@ const base = {
   goto: args.goto ? String(args.goto) : undefined,
   lead: args.lead ? Number(args.lead) : undefined,
   prepare: !!args.prepare,
+  style: args.style ? String(args.style) : undefined,
 };
 const run = (spec) => page.evaluate((s) => globalThis.sketchBench(s), { ...base, ...spec });
 const sceneScale = args.scene ? Number(args.scene) : undefined;
@@ -262,8 +264,14 @@ if (args.art) {
     for (const region of REGIONS)
       for (const engine of ENGINES) {
         const spec = { ...SCREENS[name], region, raster: false, shot: true };
-        const { png } = await runOn(engine, spec);
+        const film = args.film ? Number(args.film) : undefined;
+        const { png, film: frames } = await runOn(engine, { ...spec, film });
         const suffix = engine === 'gl' ? '-gl' : '';
+        for (const [k, frame] of (frames ?? []).entries())
+          await writeFile(
+            path.join(dir, `${name}-${region}${suffix}-f${String(k).padStart(3, '0')}.png`),
+            Buffer.from(frame.split(',')[1], 'base64'),
+          );
         await writeFile(
           path.join(dir, `${name}-${region}${suffix}.png`),
           Buffer.from(png.split(',')[1], 'base64'),

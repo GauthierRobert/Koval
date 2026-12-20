@@ -205,13 +205,28 @@ export function buildScenery(
         groundAt(course, places, p.d, p.lateral) + (p.lift ?? 0),
         10 + (i % 8000),
         0,
-        // Never fades (1) + 2 × the sheet's page.
-        2 * cell.page,
+        // Never fades (1) + 2 × the sheet's page + 8 × how much the wind moves it.
+        2 * cell.page + 8 * swayOf(p.kind, key),
       ],
       o,
     );
   });
   return { data, ds, count: items.length };
+}
+
+/**
+ * How much the wind moves a drawing, in tenths (0: not at all): willows and birches most,
+ * conifers least; only plants.
+ */
+export function swayOf(kind: string, key: string): number {
+  if (!MIRRORED.has(kind) || kind === 'rock') return 0;
+  if (key.startsWith('t-willow') || kind === 'willow') return 14;
+  if (key.startsWith('t-birch') || kind === 'birch') return 12;
+  if (key.startsWith('t-poplar') || kind === 'poplar') return 10;
+  if (/^t-(spruce|scots|stone)/.test(key) || kind === 'cypress' || kind === 'pine') return 4;
+  if (kind === 'palm') return 9;
+  if (kind === 'flowers' || kind === 'bush') return 11;
+  return 8;
 }
 
 /** First index whose distance is past `d` (binary search over sorted distances). */

@@ -723,9 +723,10 @@ function bunting(b: SolidBuilder, t: Town): void {
       const m = (l0 + l1) / 2;
       b.poly(
         [
-          { d, lat: l0 + 0.04, up: at(l0) },
-          { d, lat: l1 - 0.04, up: at(l1) },
-          { d, lat: m, up: at(m) - 0.5 },
+          // v: 0 on the string, 1 at the tip (it flaps in the wind: SOLID_VS).
+          { d, lat: l0 + 0.04, up: at(l0), v: 0 },
+          { d, lat: l1 - 0.04, up: at(l1), v: 0 },
+          { d, lat: m, up: at(m) - 0.5, v: 1 },
         ],
         { colour: PAL.bunting + (((i >> 1) + k) % 4), id: BUNTING_ID + 1 },
       );

@@ -47,6 +47,7 @@ import {
 import type { WorldView } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-world';
 import { RIDER_PHASES, Sheet, bakeRiders, bakeScenery, bakeTufts, riderKey } from './gl-art';
 import { BakeCache } from './gl-cache';
+import { BirdCells, MAX_BIRDS, flyBirds } from './gl-flocks';
 import { StageData, StageInput, StageReply, StageRequest, buildStage, stageKey } from './gl-stage';
 import { PAL, SOLID_FLOATS, TuftCells } from './gl-landscape';
 import { NO_PLACES, Places, STYLE_COLOURS, townStyle } from './gl-places';
@@ -65,6 +66,7 @@ import {
   SOLID_VS,
   STYLE_FS,
   TUFT_FS,
+  ANIME_STYLE_FS,
 } from './gl-shaders';
 
 export interface GlFrame extends WorldView {
@@ -77,6 +79,8 @@ export interface GlDetail {
   rich: boolean;
   /** The scene is drawn at this share of the canvas's pixels; the style pass at all of them. */
   sceneScale: number;
+  /** The picture's style: the pencil sketch, or a preview of a painted anime look. */
+  style?: 'sketch' | 'anime';
 }
 
 /** Ink strength, wobble (CSS px), wash pooling, hatching. */
@@ -84,6 +88,10 @@ const STYLE = [1.1, 1.4, 1.3, 0.95];
 const NEAR = 0.3;
 const FAR = 4000;
 const PARAMS_W = 4;
+/** Rows of the strip a drawing is drawn on (it bends in the wind, from the foot up). */
+const CARD_ROWS = 5;
+/** The wind: breeze and gusts (0..1). */
+const WIND: [number, number] = [0.8, 0.75];
 /** Horizons kept on the GPU (the regions just ridden through and those ahead). */
 const MAX_PANORAMAS = 5;
 /** A stage still draws while this much of its road is left ahead of the rider, metres. */
@@ -347,11 +355,22 @@ export class GlSketchRenderer {
   private readonly soft: Program;
   private readonly sky: Program;
   private readonly style: Program;
+  private readonly anime: Program;
+  /** Where the sun was last drawn (screen share from the top left, z < 0: none), its light. */
+  private sunAt: [number, number, number] = [0, 0, -1];
+  private sunLight: [number, number, number] = [1, 1, 1];
   private readonly solid: Program;
   private readonly shadow: Program;
   private readonly tuft: Program;
 
   private readonly quad: WebGLBuffer;
+  private readonly quadRows: WebGLBuffer;
+  private readonly birdVao: WebGLVertexArrayObject;
+  private readonly birdVbo: WebGLBuffer;
+  private readonly birdData = new Float32Array(MAX_BIRDS * CARD_FLOATS);
+  /** When each flock took off, by its ride distance. */
+  private readonly scared = new Map<number, number>();
+  private birdCells: BirdCells | null = null;
   private readonly riderVao: WebGLVertexArrayObject;
   private readonly riderVbo: WebGLBuffer;
   private readonly emptyVao: WebGLVertexArrayObject;
@@ -426,6 +445,7 @@ export class GlSketchRenderer {
     this.soft = new Program(gl, compile(gl, CARD_VS, CARD_SOFT_FS));
     this.sky = new Program(gl, compile(gl, FULLSCREEN_VS, SKY_FS));
     this.style = new Program(gl, compile(gl, FULLSCREEN_VS, STYLE_FS));
+    this.anime = new Program(gl, compile(gl, FULLSCREEN_VS, ANIME_STYLE_FS));
     this.solid = new Program(gl, compile(gl, SOLID_VS, SOLID_FS));
     this.shadow = new Program(gl, compile(gl, SOLID_VS, SHADOW_FS));
     this.tuft = new Program(gl, compile(gl, CARD_VS, TUFT_FS));
@@ -433,6 +453,14 @@ export class GlSketchRenderer {
     this.quad = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+    // The strip the scenery's cards are drawn on: rows from the foot (0) to the top (1).
+    this.quadRows = gl.createBuffer()!;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quadRows);
+    const rows: number[] = [];
+    for (let r = 0; r < CARD_ROWS; r++) rows.push(0, r / (CARD_ROWS - 1), 1, r / (CARD_ROWS - 1));
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(rows), gl.STATIC_DRAW);
+    this.birdVbo = gl.createBuffer()!;
+    this.birdVao = this.cardVao(this.birdVbo);
     this.riderVbo = gl.createBuffer()!;
     this.riderVao = this.cardVao(this.riderVbo);
     gl.bindVertexArray(this.riderVao);
@@ -480,7 +508,7 @@ export class GlSketchRenderer {
   private async bakeSheets(ambiance: Ambiance, season: Season, cache: BakeCache | null) {
     this.season = season;
     this.seasonLooks.clear();
-    this.scenerySheet = await bakeScenery(undefined, season, cache);
+    this.scenerySheet = await bakeScenery(undefined, season, cache, this.detail.style === 'anime');
     this.riderSheet = bakeRiders(shadowFor(LIGHTS[ambiance]));
   }
 
@@ -542,6 +570,7 @@ export class GlSketchRenderer {
     this.riderTex = uploadPages(this.riderSheet!);
     const tufts = bakeTufts();
     this.tuftCells = { grass: tufts.grass, tall: tufts.tall, stones: tufts.stones };
+    this.birdCells = tufts.birds;
     this.tuftTex = upload(tufts.canvas);
   }
 
@@ -689,6 +718,7 @@ export class GlSketchRenderer {
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     const sunny = this.light.sun ? 1 - (here.sunVeil ?? 0) : 0;
+    const windNow: [number, number] = here.airless ? [0, 0] : WIND;
     // The towns and rivers in sight (four of each at most), and the cobbles (cities' centres too).
     const places = this.places;
     const seen = (a: number, b: number) => b >= camD - 10 && a <= camD + drawM;
@@ -719,6 +749,7 @@ export class GlSketchRenderer {
       .f('uDrawM', drawM)
       .f('uTime', f.time)
       .f('uSunny', sunny)
+      .f('uAnime', this.detail.style === 'anime' ? 1 : 0)
       .f('uLight', ...this.shadeDir)
       .i('uPalette', 0)
       .i('uParams', 1)
@@ -744,6 +775,8 @@ export class GlSketchRenderer {
         .f('uDrawM', drawM)
         .f('uLight', ...this.shadeDir)
         .f('uLamps', this.light.lamps ? 1 : 0)
+        .f('uTime', f.time)
+        .f('uWind', ...windNow)
         .i('uPalette', 0);
       gl.bindVertexArray(solids.vao);
       gl.drawElements(gl.TRIANGLES, (t1 - t0) * 3, gl.UNSIGNED_INT, t0 * 12);
@@ -782,6 +815,7 @@ export class GlSketchRenderer {
     const c1 = firstPast(cards.ds, camL + drawM);
     const riders = this.placeRiders(f, course, mesh);
     const haze = rgb(lit(here.haze, this.light));
+    const wind = windNow;
     const tint = rgb(this.light.tint);
     const cardUniforms = (p: Program) =>
       project(p.use())
@@ -789,6 +823,8 @@ export class GlSketchRenderer {
         .f('uDrawM', drawM)
         .f('uTint', ...tint)
         .f('uTintAmount', this.light.tintAmount)
+        .f('uTime', f.time)
+        .f('uWind', ...wind)
         .i('uTex', 0);
     const cardPass = (p: Program) => {
       cardUniforms(p);
@@ -797,7 +833,7 @@ export class GlSketchRenderer {
       if (c1 > c0) {
         gl.bindVertexArray(stage.cardVao);
         this.pointCards(stage.cardVbo, c0);
-        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, c1 - c0);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, CARD_ROWS * 2, c1 - c0);
       }
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.riderTex);
       gl.bindVertexArray(this.riderVao);
@@ -809,8 +845,10 @@ export class GlSketchRenderer {
     const tufts = stage.data.tufts;
     const u0 = firstPast(tufts.ds, camL + 1.5);
     const u1 = firstPast(tufts.ds, camL + 80);
+    // Birds on the fields, and flying up as the rider comes: pencil too.
+    const birds = this.placeBirds(f, stage);
     gl.depthMask(false);
-    if (u1 > u0) {
+    if (u1 > u0 || birds > 0) {
       gl.drawBuffers([gl.NONE, gl.NONE, C2]);
       gl.colorMask(true, false, false, false);
       gl.enable(gl.BLEND);
@@ -818,9 +856,18 @@ export class GlSketchRenderer {
       cardUniforms(this.tuft);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.tuftTex);
-      gl.bindVertexArray(stage.tuftVao);
-      this.pointCards(stage.tuftVbo, u0);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, u1 - u0);
+      if (u1 > u0) {
+        this.tuft.f('uInkFade', 22, 75);
+        gl.bindVertexArray(stage.tuftVao);
+        this.pointCards(stage.tuftVbo, u0);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, u1 - u0);
+      }
+      if (birds > 0) {
+        this.tuft.f('uInkFade', 90, 360);
+        gl.bindVertexArray(this.birdVao);
+        this.pointCards(this.birdVbo, 0);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, birds);
+      }
       gl.blendEquation(gl.FUNC_ADD);
       gl.colorMask(true, true, true, true);
     }
@@ -837,7 +884,8 @@ export class GlSketchRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, this.canvas.width, this.canvas.height);
     const ink = rgb(INK);
-    this.style
+    const anime = this.detail.style === 'anime';
+    (anime ? this.anime : this.style)
       .use()
       .f('uSceneRes', this.sceneW, this.sceneH)
       .f('uOutRes', this.canvas.width, this.canvas.height)
@@ -845,6 +893,9 @@ export class GlSketchRenderer {
       .f('uSeed', f.boil)
       .f('uInk', ...ink)
       .f('uStyle', STYLE[0], STYLE[1], STYLE[2], STYLE[3])
+      .f('uSunAt', ...this.sunAt)
+      .f('uSunLight', ...this.sunLight)
+
       .i('uAlbedo', 0)
       .i('uAux', 1)
       .i('uPaper', 2)
@@ -872,6 +923,8 @@ export class GlSketchRenderer {
     );
     const L = (c: string) => rgb(lit(c, light));
     const glow = rgba(light.glow);
+    this.sunAt = [light.sun?.x ?? 0, light.sun?.y ?? 0, light.sun ? 0 : -1];
+    this.sunLight = rgb(light.sunColor) as [number, number, number];
     const F = focalPx(this.width, this.height);
     // The horizon of this region, baked ahead; the last one stands in until it is ready.
     const pano = this.panoramaSpec(land);
@@ -892,7 +945,7 @@ export class GlSketchRenderer {
       .f('uSky0', ...rgb(skyCols[0]))
       .f('uSky1', ...rgb(skyCols[1]))
       .f('uSky2', ...rgb(skyCols[2]))
-      .f('uSun', light.sun?.x ?? 0, light.sun?.y ?? 0, light.sun ? 0 : -1)
+      .f('uSun', ...this.sunAt)
       .f('uSunColor', ...rgb(light.sunColor))
       .f('uGlow', ...glow)
       .f('uCloud', ...rgb(light.cloudTint))
@@ -906,6 +959,7 @@ export class GlSketchRenderer {
       .f('uLayerH', LAYER_H)
       .f('uLayers_on', this.panoramaShown ? 1 : 0)
       .f('uBirds', birds)
+      .f('uAnime', this.detail.style === 'anime' ? 1 : 0)
       .f('uFarGround', ...L(farGround(land)))
       .f('uHaze', ...L(land.haze))
       .i('uLayers', 0);
@@ -1129,7 +1183,7 @@ export class GlSketchRenderer {
     gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16);
     gl.bindVertexArray(null);
     const cardVbo = gl.createBuffer()!;
-    const cardVao = this.cardVao(cardVbo);
+    const cardVao = this.cardVao(cardVbo, this.quadRows);
     const tuftVbo = gl.createBuffer()!;
     const tuftVao = this.cardVao(tuftVbo);
     const solid = solidLayer(gl);
@@ -1185,11 +1239,11 @@ export class GlSketchRenderer {
   }
 
   /** A VAO for instanced cards: the shared quad, and per-card attributes from `vbo`. */
-  private cardVao(vbo: WebGLBuffer): WebGLVertexArrayObject {
+  private cardVao(vbo: WebGLBuffer, quad = this.quad): WebGLVertexArrayObject {
     const gl = this.gl;
     const vao = gl.createVertexArray()!;
     gl.bindVertexArray(vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
@@ -1208,6 +1262,27 @@ export class GlSketchRenderer {
     const stride = CARD_FLOATS * 4;
     for (let a = 1; a <= 4; a++)
       gl.vertexAttribPointer(a, 4, gl.FLOAT, false, stride, first * stride + (a - 1) * 16);
+  }
+
+  /** The birds in sight this frame, as cards in the birds' buffer. Returns how many. */
+  private placeBirds(f: GlFrame, stage: Stage): number {
+    if (!this.birdCells || !stage.data.flocks.length) return 0;
+    const n = flyBirds(
+      stage.data.flocks,
+      stage.course,
+      stage.data.mesh.driftOrigin,
+      f.riderD,
+      f.time,
+      this.birdCells,
+      this.scared,
+      this.birdData,
+    );
+    if (n > 0) {
+      const gl = this.gl;
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.birdVbo);
+      gl.bufferData(gl.ARRAY_BUFFER, this.birdData.subarray(0, n * CARD_FLOATS), gl.DYNAMIC_DRAW);
+    }
+    return n;
   }
 
   /** The player and grandma this frame, as two cards. Returns how many. */

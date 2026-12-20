@@ -38,6 +38,7 @@ import { SketchRenderer } from '../../src/app/components/pages/live-session/gran
 import { buildCourse } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-route';
 import { SketchWorld } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-world';
 import { findPlaces, townStyle } from './gl/gl-places';
+import { FLOCK_FLOATS, plantFlocks } from './gl/gl-flocks';
 import { BakeCache } from './gl/gl-cache';
 import { GlFrame, GlSketchRenderer, PrepareReport } from './gl/gl-renderer';
 import { showLoading } from './loading-screen';
@@ -106,6 +107,8 @@ export interface BenchResult {
   png?: string;
   /** The WebGL prototype's loading (`prepare`), when asked. */
   prepare?: PrepareReport;
+  /** The frames kept for `film`. */
+  film?: string[];
   /** What frames had to wait for, ms (stages or horizons built on the frame), by kind. */
   waited?: Record<string, number[]>;
 }
@@ -305,10 +308,14 @@ export function run(spec: BenchSpec): BenchResult {
 export interface GlBenchSpec extends BenchSpec {
   sceneScale?: number;
   /** Ride first to the next village, city or bridge (gl-places), `lead` metres before it. */
-  goto?: 'town' | 'city' | 'bridge';
+  goto?: 'town' | 'city' | 'bridge' | 'flock';
   lead?: number;
   /** Load as a ride would (`prepare`: loading screen, browser cache) instead of `load`. */
   prepare?: boolean;
+  /** The picture's style (gl-renderer `GlDetail.style`). */
+  style?: 'sketch' | 'anime';
+  /** Keep every third of the last 3 × `film` frames (PNG data URLs), to see things move. */
+  film?: number;
 }
 
 /** The stage worker's code, put on the page by run.mjs; none: stages are built on the page. */
@@ -333,7 +340,12 @@ export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
   const day = daylightAt(spec.ambiance, (spec.minutes ?? 0) * 60);
   renderer.setLight(day.light, day.key);
   renderer.resize(spec.width, spec.height, ratio);
-  renderer.setDetail({ drawM: tier.drawM, rich: true, sceneScale: spec.sceneScale ?? 1 });
+  renderer.setDetail({
+    drawM: tier.drawM,
+    rich: true,
+    sceneScale: spec.sceneScale ?? 1,
+    style: spec.style,
+  });
 
   const route = new WorldRoute({ node: REGION_STARTS[spec.region] }, 7);
   const id = `bench-${spec.region}`;
@@ -359,6 +371,7 @@ export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
       surface: 1,
     });
   let prepared: PrepareReport | undefined;
+  const film: string[] = [];
   if (spec.prepare) {
     // As a ride starts: the first course, then everything made behind the loading screen.
     route.update(0);
@@ -406,13 +419,15 @@ export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
         const places = findPlaces(course);
         want ??= townStyle(lookAt(course, riderD)) ?? '';
         const targets =
-          spec.goto === 'bridge'
-            ? places.rivers.map((r) => r.d)
-            : places.towns
-                .filter((t) => t.city === (spec.goto === 'city'))
-                // A town of the region's own style first, any after a while.
-                .filter((t) => tries > 60 || !want || t.style === want)
-                .map((t) => t.d);
+          spec.goto === 'flock'
+            ? [...plantFlocks(course, places)].filter((_, k) => k % FLOCK_FLOATS === 0)
+            : spec.goto === 'bridge'
+              ? places.rivers.map((r) => r.d)
+              : places.towns
+                  .filter((t) => t.city === (spec.goto === 'city'))
+                  // A town of the region's own style first, any after a while.
+                  .filter((t) => tries > 60 || !want || t.style === want)
+                  .map((t) => t.d);
         const lead = spec.lead ?? 140;
         const next = targets.find(
           (d) => d - lead > riderD + 20 && d - lead - course!.origin < SLIDE_M * 0.8,
@@ -440,6 +455,8 @@ export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
       const t1 = clock();
       if (i >= spec.warmup) ms.push(t1 - t0);
       if (spec.shot && i === total - 1) png = canvas.toDataURL('image/png');
+      if (spec.film && i >= total - spec.film * 3 && (total - 1 - i) % 3 === 0)
+        film.push(canvas.toDataURL('image/png'));
     }
   } finally {
     performance.now = clock;
@@ -448,6 +465,7 @@ export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
   for (const w of renderer.work) (waited[w.what] ??= []).push(w.ms);
   return {
     prepare: prepared,
+    film,
     waited,
     ms,
     calls: {},

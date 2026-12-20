@@ -18,6 +18,7 @@ import {
 } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-seasons';
 import { treeArt } from './gl-trees';
 import { BakeCache, fromPng, hashOf, toPng } from './gl-cache';
+import type { BirdCells } from './gl-flocks';
 import {
   CastShadow,
   paintRider,
@@ -81,13 +82,30 @@ function inherited(el: Element, attr: string): string | null {
   return null;
 }
 
+/** Is this colour a green (a leaf shade), not a brown or grey? */
+function greenish(hex: string | null): boolean {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex ?? '');
+  if (!m) return false;
+  const [r, g, b] = [m[1], m[2], m[3]].map((h) => parseInt(h, 16));
+  return g > r + 12 && g >= b;
+}
+
 /**
  * The drawing as flat shapes: a filled shape loses the pen line it inherited from the root
- * (the style pass outlines it), a bare line keeps its ink, and nothing is hatched.
+ * (the style pass outlines it), a bare line keeps its ink, and nothing is hatched. `painted`
+ * (the anime preview) also leaves out the bare strokes drawn in a leaf green, the hatching
+ * and leaf marks of the crowns: a painted crown is shaded by its colours alone.
  */
-function flatten(source: string, color: string, ppu: number): string {
+function flatten(source: string, color: string, ppu: number, painted = false): string {
   const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
   const root = doc.documentElement;
+  if (painted) {
+    for (const el of Array.from(root.querySelectorAll('line, polyline, path'))) {
+      const fill = inherited(el, 'fill');
+      const filled = fill !== null && fill !== 'none';
+      if (!filled && greenish(el.getAttribute('stroke'))) el.remove();
+    }
+  }
   root.setAttribute('color', color);
   root.setAttribute('stroke', 'none');
   for (const el of Array.from(root.querySelectorAll('*'))) {
@@ -152,6 +170,7 @@ export async function bakeScenery(
   color = '#c0504d',
   season: Season = 'summer',
   cache: BakeCache | null = null,
+  painted = false,
 ): Promise<Sheet> {
   const kinds = Object.keys(ART_FILES) as SpriteKind[];
   // The hand-drawn files, then the trees drawn from seeds (gl-trees).
@@ -169,12 +188,14 @@ export async function bakeScenery(
     String(BAKE_VERSION),
     String(PAGE),
     color,
+    String(painted),
+    greenish.toString(),
     flatten.toString(),
     pxPerUnit.toString(),
     pack.toString(),
     ...sources.map((s) => `${s.kind}\n${s.source}`),
   );
-  const name = `scenery:${season}`;
+  const name = `scenery:${season}${painted ? ':painted' : ''}`;
   const found = await cache?.get(name, hash);
   if (found) {
     try {
@@ -193,7 +214,7 @@ export async function bakeScenery(
     return { kind, source, heightM, box };
   });
   const images = await Promise.all(
-    parsed.map((p) => decode(flatten(p.source, color, pxPerUnit(p.heightM)))),
+    parsed.map((p) => decode(flatten(p.source, color, pxPerUnit(p.heightM), painted))),
   );
   const sizes = parsed.map((p, i) => ({ key: p.kind, w: images[i].width, h: images[i].height }));
   const { at, pages: count } = pack(sizes);
@@ -304,9 +325,10 @@ export function bakeTufts(): {
   grass: ArtCell[];
   tall: ArtCell[];
   stones: ArtCell[];
+  birds: BirdCells;
 } {
   const px = 96;
-  const kinds: ('grass' | 'tall' | 'stones')[] = [
+  const kinds: ('grass' | 'tall' | 'stones' | keyof BirdCells)[] = [
     'grass',
     'grass',
     'grass',
@@ -315,6 +337,10 @@ export function bakeTufts(): {
     'tall',
     'stones',
     'stones',
+    'sit',
+    'peck',
+    'up',
+    'down',
   ];
   const canvas = document.createElement('canvas');
   canvas.width = px * kinds.length;
@@ -323,13 +349,45 @@ export function bakeTufts(): {
   ctx.strokeStyle = '#000';
   ctx.lineCap = 'round';
   const out = { canvas, grass: [] as ArtCell[], tall: [] as ArtCell[], stones: [] as ArtCell[] };
+  const birds: Partial<BirdCells> = {};
   kinds.forEach((kind, n) => {
     const r = rand(n * 31 + 7);
     const ox = n * px + px / 2;
     const base = px - 4;
     ctx.lineWidth = kind === 'tall' ? 3.4 : 4.2;
     ctx.beginPath();
-    if (kind === 'stones') {
+    if (kind === 'sit' || kind === 'peck') {
+      // A crow in profile, filled dark: body, tail, head up (or down to the ground).
+      ctx.ellipse(ox - 2, base - 22, 22, 14, -0.12, 0, Math.PI * 2);
+      ctx.moveTo(ox - 20, base - 24);
+      ctx.lineTo(ox - 40, base - 16);
+      ctx.lineTo(ox - 36, base - 26);
+      const [hx, hy] = kind === 'peck' ? [ox + 24, base - 10] : [ox + 20, base - 38];
+      ctx.moveTo(hx + 9, hy);
+      ctx.arc(hx, hy, 9, 0, Math.PI * 2);
+      ctx.moveTo(hx + 8, hy - 2);
+      ctx.lineTo(hx + 18, hy + (kind === 'peck' ? 6 : 1));
+      ctx.lineTo(hx + 7, hy + 4);
+      ctx.fill();
+      ctx.moveTo(ox - 4, base - 9);
+      ctx.lineTo(ox - 6, base);
+      ctx.moveTo(ox + 6, base - 9);
+      ctx.lineTo(ox + 5, base);
+    } else if (kind === 'up' || kind === 'down') {
+      // In flight, seen from behind: wings raised (a deep V) or swept down (a shallow arch).
+      const tip = kind === 'up' ? -34 : -4;
+      const mid = kind === 'up' ? -10 : -26;
+      const y = base - 40;
+      ctx.lineWidth = 6;
+      ctx.moveTo(ox - 44, y + tip);
+      ctx.quadraticCurveTo(ox - 22, y + mid, ox, y);
+      ctx.quadraticCurveTo(ox + 22, y + mid, ox + 44, y + tip);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(ox, y + 1, 6, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+    } else if (kind === 'stones') {
       for (let i = 0; i < 3; i++) {
         const x = ox + (r() - 0.5) * px * 0.6;
         const w = px * (0.1 + r() * 0.12);
@@ -358,7 +416,8 @@ export function bakeTufts(): {
       box: [-50, -100, 50, 0],
       heightM: 1,
     };
-    out[kind].push(cell);
+    if (kind === 'grass' || kind === 'tall' || kind === 'stones') out[kind].push(cell);
+    else birds[kind] = cell;
   });
-  return out;
+  return { ...out, birds: birds as BirdCells };
 }

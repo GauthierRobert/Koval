@@ -114,7 +114,7 @@ vec2 cellOf(int k, int side) {
 const ID = { hedge: 9001, fence: 9002, wall: 9003, barrier: 9004, poles: 9005, wire: 9006 };
 
 /** True when lateral `lat` at `d` lies on the region's water (or its shore). */
-function wet(look: Look, lat: number): boolean {
+export function wet(look: Look, lat: number): boolean {
   const w = look.water;
   if (!w || Math.sign(lat) !== w.side) return false;
   const out = Math.abs(lat);
@@ -414,7 +414,8 @@ export function plantTufts(
         groundAt(course, places, dd, lat),
         id++,
         0,
-        0,
+        // Grass in the wind (pebbles do not move): 8 × the sway, in tenths.
+        kind === 'stones' ? 0 : 8 * (kind === 'tall' ? 14 : 10),
       );
     }
   }

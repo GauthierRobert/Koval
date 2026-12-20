@@ -12,6 +12,7 @@ import type { ArtCell } from './gl-art';
 import { SOLID_FLOATS, SolidMesh, TuftCells, buildSolids, plantTufts } from './gl-landscape';
 import { Places, findPlaces, placeScenery } from './gl-places';
 import { Cards, GroundMesh, buildGround, buildScenery } from './gl-mesh';
+import { plantFlocks } from './gl-flocks';
 
 export type Sun = readonly [number, number, number] | null;
 
@@ -39,6 +40,8 @@ export interface StageData {
   solids: SortedSolids;
   shadows: SortedSolids;
   tufts: Cards;
+  /** Birds sitting on the fields (gl-flocks: FLOCK_FLOATS each). */
+  flocks: Float32Array;
   /** Milliseconds by part, for the bench. */
   ms: Record<string, number>;
 }
@@ -101,7 +104,8 @@ export function buildStage(input: StageInput): StageData {
   const solids = timed('sort', () => sortSolids(built.solids));
   const shadows = sortSolids(built.shadows);
   const tufts = timed('tufts', () => plantTufts(course, mesh.driftOrigin, tuftCells, places));
-  return { places, mesh, cards, solids, shadows, tufts, ms };
+  const flocks = plantFlocks(course, places);
+  return { places, mesh, cards, solids, shadows, tufts, flocks, ms };
 }
 
 /** The buffers a worker hands over without copying. */
@@ -119,6 +123,7 @@ export function stageTransfers(d: StageData): Transferable[] {
     d.shadows.ds,
     d.tufts.data,
     d.tufts.ds,
+    d.flocks,
   ];
   return [...new Set(arrays.map((a) => a.buffer as ArrayBuffer))];
 }
