@@ -478,6 +478,8 @@ interface House {
   beams?: boolean;
   /** A wooden balcony along the street front on the first floor, geraniums along it. */
   balcony?: boolean;
+  /** Dormer windows in the street side of a ridge along the road. */
+  dormers?: boolean;
 }
 
 const PITCH: Record<TownStyle, number> = {
@@ -738,6 +740,61 @@ function house(b: SolidBuilder, h: House): void {
   if (h.roof === 'side') {
     const drop = (o * R) / (depth / 2);
     const slope = Math.hypot(depth / 2 + o, R + drop);
+    if (h.dormers && R > 1.6) {
+      // Dormers: a little gabled window standing out of the street slope, its cheeks
+      // and its own roof running back into the main one.
+      const run = depth / 2 + o;
+      const roofAt = (back: number) => top - drop + ((R + drop) * (back + o)) / run;
+      const backAt = (up: number) => ((up - top + drop) * run) / (R + drop) - o;
+      const f = 0.45;
+      const uF = roofAt(f);
+      const uT = uF + 1.45;
+      const peak = uT + 0.55;
+      const bT = Math.min(depth / 2 - 0.2, backAt(uT));
+      const bP = Math.min(depth / 2 - 0.1, backAt(peak));
+      const n = width > 9.5 ? 2 : 1;
+      for (let k = 0; k < n; k++) {
+        const c = d0 + (width * (k + 1)) / (n + 1);
+        const a = c - 0.75;
+        const z = c + 0.75;
+        const lf = near + s * f;
+        const lb = near + s * bT;
+        const lp = near + s * bP;
+        const dv = (up: number) => 2.9 + 0.55 + (up - uF);
+        b.poly(
+          [
+            { d: a, lat: lf, up: uF, u: 0, v: dv(uF) },
+            { d: z, lat: lf, up: uF, u: 1.5, v: dv(uF) },
+            { d: z, lat: lf, up: uT, u: 1.5, v: dv(uT) },
+            { d: c, lat: lf, up: peak, u: 0.75, v: dv(peak) },
+            { d: a, lat: lf, up: uT, u: 0, v: dv(uT) },
+          ],
+          { colour: h.wall, id, material: h.material, width: 1.5 },
+        );
+        for (const e of [a, z])
+          b.poly(
+            [
+              { d: e, lat: lf, up: uF },
+              { d: e, lat: lb, up: uT },
+              { d: e, lat: lf, up: uT },
+            ],
+            { colour: h.wall, id },
+          );
+        for (const [e0, e1] of [
+          [a - 0.15, c],
+          [z + 0.15, c],
+        ])
+          b.poly(
+            [
+              { d: e0, lat: lf - s * 0.2, up: uT - 0.1, u: 0, v: 0 },
+              { d: e1, lat: lf - s * 0.2, up: peak, u: 1, v: 0 },
+              { d: e1, lat: lp, up: peak, u: 1, v: bP - f },
+              { d: e0, lat: lb, up: uT - 0.1, u: 0, v: bP - f },
+            ],
+            roofPaint,
+          );
+      }
+    }
     for (const edge of [near - s * o, far + s * o]) {
       b.poly(
         [
@@ -1268,6 +1325,8 @@ function townHouses(
           stilts: stilts ? stilts + 0.3 : undefined,
           beams: t.style === 'adobe' && r(14) < 0.8,
           balcony: t.style === 'chalet' && r(15) < 0.8,
+          dormers:
+            (t.style === 'brick' || t.style === 'stone' || t.style === 'nordic') && r(16) < 0.55,
         });
       }
     });
