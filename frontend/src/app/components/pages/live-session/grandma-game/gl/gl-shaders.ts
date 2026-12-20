@@ -1468,6 +1468,41 @@ void main() {
     float m = noise(vLocal * vec2(2.6, 3.4) + 7.0);
     ink = smoothstep(0.66, 0.72, m) * (1.0 - smoothstep(0.74, 0.8, m)) * 0.55 * (1.0 - smoothstep(20.0, 90.0, z));
     tone = min(tone, 0.75 + 0.3 * n);
+  } else if (uAnime > 0.5 && abs(vId - 9003.0) < 0.5) {
+    // A dry-stone wall: flat stones laid in rough courses without mortar, dark gaps between
+    // them, each stone its own grey or warm brown, lit on its upper edge; lichen spots, moss
+    // gathering at the foot and over the top.
+    float along = mod(vGround.x + uOrigin, 2048.0);
+    vec3 c = pal(vColour);
+    if (abs(u) + abs(v) < 1e-4) {
+      float m = noise(vec2(along * 0.9, vGround.y * 3.0) + 5.0);
+      col = mix(c * 0.95, vec3(0.42, 0.52, 0.26), smoothstep(0.4, 0.6, m) * 0.8);
+    } else {
+      float rowH = 0.2;
+      float shift = 0.15 * noise(vec2(along * 0.8, 3.0));
+      float row = floor(v / rowH + shift);
+      float rv = fract(v / rowH + shift);
+      float len = 0.3 + 0.25 * fhash(vec2(row, 3.0));
+      // (the joints leaning, and every stone its own length)
+      float x = along / len + fhash(vec2(row, 7.0)) * 3.0 + (rv - 0.5) * 0.35 * (fhash(vec2(floor(along / len), row)) - 0.5);
+      x += 0.45 * noise(vec2(along / len * 0.7, row * 3.1));
+      float sx = fract(x);
+      vec2 cell = vec2(floor(x), row);
+      float h = fhash(cell);
+      vec3 stoneC = h < 0.5 ? c : h < 0.8 ? c * vec3(1.06, 0.98, 0.88) : c * vec3(0.9, 0.94, 1.0);
+      stoneC *= (0.88 + 0.22 * fhash(cell + 4.0)) * (0.9 + 0.2 * smoothstep(0.2, 0.9, rv));
+      float gap = 1.0 - smoothstep(0.012, 0.03, min(min(sx, 1.0 - sx) * len, min(rv, 1.0 - rv) * rowH));
+      float fine = 1.0 - smoothstep(25.0, 90.0, z);
+      col = mix(c, stoneC, 0.35 + 0.65 * fine);
+      col = mix(col, c * 0.25, gap * 0.8 * fine);
+      float lich = smoothstep(0.72, 0.8, noise(vec2(along, v) * 4.0 + seed * 7.0));
+      col = mix(col, vec3(0.82, 0.8, 0.52), lich * 0.45 * fine);
+      float moss = smoothstep(0.5, 0.7, noise(vec2(along * 0.7, v * 2.0) + 9.0)) * (1.0 - smoothstep(0.0, 0.35, v));
+      col = mix(col, vec3(0.36, 0.48, 0.24), moss * 0.7);
+    }
+    col *= mix(0.78, 1.03, lit);
+    tone = mix(0.65, 1.0, lit);
+    ink = 0.0;
   } else if (vMat >= 9 && vMat <= 11 && z < 600.0) {
     // The far countries' houses, each built its own way (gl-places): a wooden frame over
     // white plaster in the East, earth plaster in the desert, woven cane in the jungle.
