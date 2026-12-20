@@ -586,6 +586,8 @@ test.describe.skip('club gazette reader', () => {
 });
 
 test.describe('live session (simulated trainer)', () => {
+  // The ride's world is prepared before Start is enabled: about 10 s on a CPU-only (SwiftShader) runner.
+  test.describe.configure({ timeout: 90_000 });
   test.beforeEach(() => resetMockApi());
 
   test('records a ride, shows the device manager and saves on stop', async ({ page, problems }) => {
@@ -596,10 +598,9 @@ test.describe('live session (simulated trainer)', () => {
     await expect(page.locator('app-grandma-game')).toBeVisible();
     // The frame-time readout is for ?perf=1 only.
     await expect(page.locator('.perf-readout')).toHaveCount(0);
-    // Switch to the data view to read live metrics: the ride goes on, it does not restart.
-    await page.getByRole('button', { name: 'Data', exact: true }).click();
-    await expectRideElapsedAtLeast(page, 3, 8_000);
-    await expect(page.locator('.live-value')).not.toHaveText(/^\s*0\s*$/);
+    // The game's HUD carries the live numbers.
+    await expectRideElapsedAtLeast(page, 3, 20_000);
+    await expect(page.locator('.power-value')).not.toHaveText(/^\s*0\s*$/);
 
     await page.getByRole('button', { name: 'Devices' }).click();
     const dialog = page.getByRole('dialog', { name: 'Devices' });
@@ -671,7 +672,7 @@ test.describe('live session (simulated trainer)', () => {
     // One report a second: frames a second, the tier, the canvas and where it is drawn.
     await expect(page.locator('.perf-readout')).toContainText(/\d+ fps/, { timeout: 10_000 });
     await expect(page.locator('.perf-readout')).toContainText(/low|medium|high|ultra/);
-    await expect(page.locator('.perf-readout')).toContainText(/worker|page/);
+    await expect(page.locator('.perf-readout')).toContainText(/webgl/);
     expect(problems.errors).toEqual([]);
   });
 });

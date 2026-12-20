@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
-import { TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { map, tap } from 'rxjs/operators';
 import {
   ActiveSessionState,
@@ -36,18 +36,15 @@ import { loadPreferences, savePreferences } from './grandma-game/game-preference
 import type { RouteStart } from './grandma-game/maps/world/world-starts';
 import { RidePip, startDemoRide } from './ride-pip';
 import { RideControlBarComponent } from './ride-control-bar/ride-control-bar.component';
-import { RideDataViewComponent } from './ride-data-view/ride-data-view.component';
 import { RideGameActionsComponent } from './ride-game-actions/ride-game-actions.component';
 import { RideNoticesComponent } from './ride-notices/ride-notices.component';
 import { RideSetupComponent } from './ride-setup/ride-setup.component';
-import { RideView, storedView, storeView } from './ride-view';
 import { SessionSummaryComponent } from './session-summary/session-summary.component';
 
 /**
- * The home-trainer ride: a start screen (free ride or workout, grandma or data, route,
- * sensors, one Start button), then the ride itself on the full-screen grandma game or the
- * data screen. Both views share one ride: the game stays mounted (hidden) behind the data
- * screen, so switching never sends the rider back to the start line.
+ * The home-trainer ride: a start screen (free ride or workout, where in grandma's world,
+ * sensors, one Start button), then the ride itself on the full-screen grandma game, its HUD
+ * carrying the numbers (and a picture-in-picture window for them on request).
  */
 @Component({
   selector: 'app-live-dashboard',
@@ -59,11 +56,11 @@ import { SessionSummaryComponent } from './session-summary/session-summary.compo
     FocusWhenDirective,
     GrandmaGameComponent,
     RideControlBarComponent,
-    RideDataViewComponent,
     RideGameActionsComponent,
     RideNoticesComponent,
     RideSetupComponent,
     SessionSummaryComponent,
+    TranslatePipe,
   ],
   templateUrl: './live-dashboard.component.html',
   styleUrl: './live-dashboard.component.css',
@@ -81,7 +78,7 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   private readonly gameI18n = inject(GameI18nService);
   private readonly cdr = inject(ChangeDetectorRef);
 
-  /** Once shown, the game stays mounted for the rest of the ride (see class comment). */
+  /** Once shown, the game stays mounted for the rest of the ride. */
   gameMounted = false;
   readonly state$ = this.execution.state$.pipe(tap((s) => this.syncGame(s)));
   /** The game's strings are loaded: it and its route picker wait for them (see the service). */
@@ -94,7 +91,6 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
     map((devices) => Object.values(devices).filter((d) => d.status === 'connected').length),
   );
 
-  view: RideView = storedView();
   startPlace: RouteStart = loadPreferences().start;
   readonly showExitConfirm = signal(false);
   readonly ridePip = new RidePip(() => this.endRide());
@@ -137,10 +133,6 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
     this.exitFullscreen();
   }
 
-  canPlay(state: ActiveSessionState): boolean {
-    return state.training?.sportType === 'CYCLING';
-  }
-
   hasStarted(state: ActiveSessionState): boolean {
     return state.elapsedTotalSeconds > 0 || this.startedTraining === state.training;
   }
@@ -155,25 +147,10 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
     return rideStage(state.flatBlocks, state.currentBlockIndex, state.remainingBlockSeconds);
   }
 
-  /** The view actually shown: the game needs a ride it can play. */
-  shownView(state: ActiveSessionState): RideView {
-    return this.canPlay(state) ? this.view : 'data';
-  }
-
-  setView(view: RideView): void {
-    this.view = view;
-    storeView(view);
-    const state = this.execution.currentState;
-    this.syncGame(state);
-  }
-
-  /** Mounts the game once a ride can show it and its strings are there. */
+  /** Mounts the game once a ride is loaded and the game's strings are there. */
   private syncGame(s: ActiveSessionState): void {
-    const playable = s.isActive && this.canPlay(s);
-    // Fetched as soon as a ride could show the game, before the view switches.
-    if (playable) this.gameI18n.load();
-    this.gameMounted =
-      playable && this.gameStrings() && (this.gameMounted || this.shownView(s) === 'game');
+    if (s.isActive) this.gameI18n.load();
+    this.gameMounted = s.isActive && this.gameStrings();
   }
 
   setStart(start: RouteStart): void {
@@ -194,11 +171,9 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   /** The one Start button: full screen for the game, slope mode for a free ride, go. */
   start(state: ActiveSessionState): void {
     // The button is locked meanwhile; this also covers a keyboard or stale click.
-    const shown = this.shownView(state);
-    if (shown === 'game' && !(this.gameReady() && this.gameStrings())) return;
+    if (!(this.gameReady() && this.gameStrings())) return;
     this.startedTraining = state.training;
-    if (shown !== 'data')
-      void document.documentElement.requestFullscreen?.().catch(() => undefined);
+    void document.documentElement.requestFullscreen?.().catch(() => undefined);
     if (this.isFree(state) && this.bluetooth.currentErgState.simulationSupported)
       this.bluetooth.setResistanceMode('sim');
     this.execution.resumeWorkout();

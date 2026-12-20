@@ -49,54 +49,17 @@
       </div>
     }
 
-    @if (canPlay) {
+    @if (gameStrings) {
       <div class="field">
-        <span class="field-label">{{ 'LIVE_SESSION.SETUP_HOW' | translate }}</span>
-        <div
-          class="segmented ui-seg"
-          role="radiogroup"
-          appRovingRadios
-          [attr.aria-label]="'LIVE_SESSION.VIEW_LABEL' | translate"
-        >
-          <button
-            type="button"
-            role="radio"
-            class="ui-seg__btn"
-            [class.active]="view === 'game'"
-            [class.is-active]="view === 'game'"
-            [attr.aria-checked]="view === 'game'"
-            (click)="viewChange.emit('game')"
-          >
-            <svg appIcon="grandma" width="16" height="16" aria-hidden="true"></svg>
-            {{ 'LIVE_SESSION.VIEW_GRANDMA' | translate }}
-          </button>
-          <button
-            type="button"
-            role="radio"
-            class="ui-seg__btn"
-            [class.active]="view === 'data'"
-            [class.is-active]="view === 'data'"
-            [attr.aria-checked]="view === 'data'"
-            (click)="viewChange.emit('data')"
-          >
-            <svg appIcon="bar-chart" width="16" height="16" aria-hidden="true"></svg>
-            {{ 'LIVE_SESSION.VIEW_DATA' | translate }}
-          </button>
-        </div>
+        <span class="field-label">{{ 'LIVE_SESSION.SETUP_ROUTE' | translate }}</span>
+        <app-start-picker
+          [start]="startPlace"
+          [ridden]="career.routes"
+          [summits]="career.summits"
+          (startChange)="startPlaceChange.emit($event)"
+        />
       </div>
-
-      @if (view === 'game' && gameStrings) {
-        <div class="field">
-          <span class="field-label">{{ 'LIVE_SESSION.SETUP_ROUTE' | translate }}</span>
-          <app-start-picker
-            [start]="startPlace"
-            [ridden]="career.routes"
-            [summits]="career.summits"
-            (startChange)="startPlaceChange.emit($event)"
-          />
-        </div>
-        <app-career-card [career]="career" />
-      }
+      <app-career-card [career]="career" />
     }
 
     <div class="sensors" [class.ready]="connectedSensors > 0">

@@ -43,6 +43,26 @@
   backdrop-filter: blur(3px);
 }
 
+/* A ride under way waiting for the game: its controls stay at hand. */
+.live-page.waiting {
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.live-page.waiting > * {
+  flex: 0 0 auto;
+}
+
+.waiting-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  margin: auto 0;
+  color: var(--text-muted);
+}
+
 /* ── Notices ─────────────────────────────────────────────────────────────── */
 
 /* Over the game: under the dials at the top, clear of a phone's notch. */

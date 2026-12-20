@@ -9,12 +9,10 @@ import { DEFAULT_START, RouteStart } from '../grandma-game/maps/world/world-star
 import { CareerCardComponent } from '../grandma-game/ui/career-card/career-card.component';
 import { StartPickerComponent } from '../grandma-game/ui/start-picker/start-picker.component';
 import { RideChartComponent } from '../ride-chart/ride-chart.component';
-import type { RideView } from '../ride-view';
-import { RovingRadiosDirective } from '../roving-radios.directive';
 
 /**
  * The start screen of the home trainer: what to ride (a free ride or a workout), how to
- * ride it (with grandma or on the data screen, and where in her world), the sensors, and one
+ * ride it (where in grandma's world it starts), the sensors, and one
  * Start button. Over the grandma ride it reads like a game's title screen.
  */
 @Component({
@@ -27,7 +25,6 @@ import { RovingRadiosDirective } from '../roving-radios.directive';
     RideChartComponent,
     StartPickerComponent,
     CareerCardComponent,
-    RovingRadiosDirective,
   ],
   templateUrl: './ride-setup.component.html',
   styleUrl: './ride-setup.component.css',
@@ -35,7 +32,6 @@ import { RovingRadiosDirective } from '../roving-radios.directive';
 })
 export class RideSetupComponent {
   @Input({ required: true }) state!: ActiveSessionState;
-  @Input() view: RideView = 'game';
   /** Where in the world the grandma ride starts. */
   @Input() startPlace: RouteStart = DEFAULT_START;
   @Input() ftp: number | null = null;
@@ -45,7 +41,6 @@ export class RideSetupComponent {
   @Input() loading = false;
   /** The game's strings are loaded: its route picker is only shown with them. */
   @Input() gameStrings = true;
-  @Output() viewChange = new EventEmitter<RideView>();
   @Output() startPlaceChange = new EventEmitter<RouteStart>();
   @Output() freeRide = new EventEmitter<void>();
   @Output() start = new EventEmitter<void>();
@@ -57,11 +52,6 @@ export class RideSetupComponent {
 
   get free(): boolean {
     return isFreeRide(this.state.training);
-  }
-
-  /** The grandma ride needs power: cycling only. */
-  get canPlay(): boolean {
-    return this.state.training?.sportType === 'CYCLING';
   }
 
   get totalMinutes(): number {

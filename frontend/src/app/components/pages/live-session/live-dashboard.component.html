@@ -3,10 +3,8 @@
   @let user = user$ | async;
   @let ftp = user?.ftp || (ftp$ | async);
   @let started = hasStarted(state);
-  @let shown = shownView(state);
   @let setup = !state.finalSummary && (!state.training || !started);
-  <!-- A ride under way whose game cannot be shown yet (its strings are missing) shows its data. -->
-  @let gameShown = shown === 'game' && (setup || gameMounted);
+  @let gameShown = setup || gameMounted;
 
   @let riding = started && state.isActive;
   @let ergStatus = (ergState$ | async)?.status;
@@ -47,7 +45,8 @@
       @if (started) {
         <app-ride-game-actions
           gameActions
-          (showData)="setView('data')"
+          [pipActive]="ridePip.active()"
+          (togglePip)="ridePip.toggle()"
           (openDevices)="openDevices()"
           (end)="endRide()"
         />
@@ -66,13 +65,11 @@
     >
       <app-ride-setup
         [state]="state"
-        [view]="view"
         [startPlace]="startPlace"
         [ftp]="ftp"
         [connectedSensors]="(connectedSensors$ | async) ?? 0"
         [loading]="gameShown && !(gameReady() && gameStrings())"
         [gameStrings]="gameStrings()"
-        (viewChange)="setView($event)"
         (startPlaceChange)="setStart($event)"
         (freeRide)="startFreeRide()"
         (start)="start(state)"
@@ -80,25 +77,15 @@
         (openDevices)="openDevices()"
       />
     </div>
-  } @else if (state.training && !gameShown && metrics) {
-    <div class="live-page fixed" [appFocusWhen]="true">
-      <app-ride-data-view
-        [state]="state"
-        [metrics]="metrics"
-        [thresholds]="{
-          ftp: ftp,
-          functionalThresholdPace: user?.functionalThresholdPace,
-          criticalSwimSpeed: user?.criticalSwimSpeed,
-        }"
-        [canPlay]="canPlay(state)"
-        [pipActive]="ridePip.active()"
-        (showGame)="setView('game')"
-        (openDevices)="openDevices()"
-        (togglePip)="ridePip.toggle()"
-        (end)="endRide()"
-      >
-        <app-ride-notices [erg]="ergTrouble" [recovered]="recovered" />
-      </app-ride-data-view>
+  } @else if (state.training && !gameShown) {
+    <!-- A ride under way whose game is not there yet (its strings are on their way). -->
+    <div class="live-page fixed waiting" [appFocusWhen]="true">
+      <p class="waiting-text" role="status">
+        <span class="btn-spinner" aria-hidden="true"></span>
+        {{ 'LIVE_SESSION.BTN_LOADING_RIDE' | translate }}
+      </p>
+      <app-ride-notices [erg]="ergTrouble" [recovered]="recovered" />
+      <app-ride-control-bar [state]="state" [ftp]="ftp" />
     </div>
   }
 

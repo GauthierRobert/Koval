@@ -112,17 +112,6 @@
   gap: var(--space-sm);
 }
 
-/* View switcher: the global `.ui-seg`; only the icon layout is local. */
-.segmented {
-  align-self: flex-start;
-}
-
-.segmented .ui-seg__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-}
-
 .sensors {
   display: flex;
   align-items: center;
