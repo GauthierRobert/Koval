@@ -406,6 +406,41 @@ vec3 moonDust(vec3 base, vec2 w, float z) {
   return c;
 }
 
+vec2 hashH2(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.103, 0.0973));
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.xx + p3.yz) * p3.zy);
+}
+/** Distance (cell units) to the nearest edge between the cells of a jittered grid. */
+float cellEdge(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 mr = vec2(0.0);
+  vec2 mg = vec2(0.0);
+  float md = 8.0;
+  for (int y = -1; y <= 1; y++)
+    for (int x = -1; x <= 1; x++) {
+      vec2 g = vec2(x, y);
+      vec2 r = g + hashH2(i + g) - f;
+      float d = dot(r, r);
+      if (d < md) { md = d; mr = r; mg = g; }
+    }
+  md = 8.0;
+  for (int y = -1; y <= 1; y++)
+    for (int x = -1; x <= 1; x++) {
+      vec2 g = mg + vec2(x, y);
+      vec2 r = g + hashH2(i + g) - f;
+      vec2 e = r - mr;
+      if (dot(e, e) > 1e-5) md = min(md, dot(0.5 * (mr + r), normalize(e)));
+    }
+  return md;
+}
+/** A fine line of width w (metres) at distance e, faded to its share of a pixel of size px. */
+float fineLine(float e, float w, float px) {
+  float h = 0.5 * max(w, px);
+  return min(1.0, w / px) * (1.0 - smoothstep(h - 0.5 * px, h + 0.5 * px, e));
+}
+
 /** The road's sandy shoulder: worn earth, a few pebbles near the lens. */
 vec3 shoulderEarth(vec3 road, vec2 w, float z) {
   vec3 earth = mix(vec3(0.7, 0.6, 0.44), road, 0.25);
@@ -467,8 +502,52 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
     col *= 0.95 + 0.08 * fbm(w / vec2(16.0, 3.5) + 21.0);
     col *= 1.0 + 0.08 * lineAt(al - 1.3, 0.4);
     // Old repairs: a soft darker wash here and there, its edges lost in the strokes.
-    float rep = smoothstep(0.62, 0.78, noise(vec2(dAbs / 9.0, al / 1.4) + sgn * 4.0 + 40.0));
+    // (from the signed lateral: seeded by the side, the two halves met in a step down the middle)
+    float lat = al * sgn;
+    float rep = smoothstep(0.62, 0.78, noise(vec2(dAbs / 9.0, lat / 1.4) + 40.0));
     col *= 1.0 - 0.07 * rep;
+    // Near the lens, the wear a background painter puts in a lane (by the pixel's size on the
+    // ground, so each fades out before it shimmers).
+    vec2 fwR = abs(gDx) + abs(gDy);
+    float px = max(fwR.x, fwR.y);
+    if (px < 0.12) {
+      // Repairs: here and there a darker, bluer oblong laid in a lane, a fine seam round it.
+      float pid = floor(dAbs / 13.0);
+      if (hashH(vec2(pid, 7.0)) < 0.4) {
+        float d0 = pid * 13.0 + hashH(vec2(pid, 8.0)) * 6.0;
+        float len = 1.2 + hashH(vec2(pid, 9.0)) * 5.0;
+        float side = hashH(vec2(pid, 10.0)) < 0.5 ? -1.0 : 1.0;
+        float la = side * (0.1 + hashH(vec2(pid, 11.0)) * 1.1);
+        float lb = la + side * (0.7 + hashH(vec2(pid, 12.0)) * 1.3);
+        float wob = 0.05 * (noise(vec2(dAbs / 0.5, lat / 0.5) + 3.0) - 0.5);
+        float inside = min(min(dAbs - d0, d0 + len - dAbs), min(lat - min(la, lb), max(la, lb) - lat)) + wob;
+        float cover = smoothstep(-0.5 * px, 0.5 * px, inside);
+        col = mix(col, col * vec3(0.86, 0.88, 0.95), cover * 0.9);
+        col *= 1.0 - 0.22 * fineLine(abs(inside), 0.03, px);
+      }
+      // Cracks: in some stretches the old tarmac crazed, a fine broken net of dark lines.
+      float crazed = smoothstep(0.55, 0.7, noise(vec2(dAbs / 30.0, lat / 4.0 + 60.0)));
+      if (crazed > 0.0) {
+        vec2 cp = vec2(lat / 0.8, dAbs / 1.3);
+        cp += 0.4 * vec2(noise(cp * 1.3 + 5.0), noise(cp * 1.3 + 9.0));
+        // (jagged: the line pushed about at a few centimetres, thinner and thicker along it)
+        cp += 0.06 * vec2(noise(cp * 9.0 + 2.0), noise(cp * 9.0 + 7.0)) + 0.02 * vec2(noise(cp * 31.0), noise(cp * 31.0 + 4.0));
+        float e = cellEdge(cp) * 0.9;
+        float keep = smoothstep(0.42, 0.58, noise(cp * 1.9 + 31.0));
+        float wC = 0.003 + 0.008 * noise(cp * 4.0 + 13.0);
+        col *= 1.0 - 0.45 * fineLine(e, wC, px) * keep * crazed;
+      }
+      // Grit near the lens: a few light and dark specks.
+      vec2 gc = vec2(lat, dAbs) / 0.05;
+      vec2 gi = floor(gc);
+      float gh = hashH(gi + 71.0);
+      if (gh < 0.05) {
+        float dotG = 1.0 - smoothstep(0.05, 0.12, length((fract(gc) - 0.2 - 0.6 * hashH2(gi)) * vec2(1.0, 1.5)));
+        col *= 1.0 + dotG * (gh < 0.012 ? 0.1 : -0.08) * (1.0 - smoothstep(0.004, 0.012, px));
+      }
+    }
+    // Dust blown onto the tarmac along its edge, warm.
+    col = mix(col, col * vec3(1.05, 1.0, 0.9), (1.0 - smoothstep(0.0, 0.7, edgeIn)) * 0.45);
   }
   // As painted: one side of the road toward the light, a touch of warm ochre laid along it,
   // the other side a cooler grey.
@@ -512,6 +591,7 @@ void main() {
   bool rocky = false; // anime: painted as rock or snow once the light is known
   bool snowy = false;
 
+  bool roadPx = false;
   bool water = p0.x != 0.0 && sgn == p0.x && al >= p0.y && (p0.z < 0.0 || al <= p0.z);
   // (the world size of a pixel, across and away: taken here, where every pixel runs alike)
   groundSteps(gDx, gDy);
@@ -562,6 +642,7 @@ void main() {
     col = moonDust(pal(PAL_VERGE), vec2(dAbs, vLat), z);
     detail = 0.6;
   } else if (al < ROAD_HALF) {
+    roadPx = true;
     int surface = int(p3.x + 0.5);
     col = pal(PAL_ROAD);
     if (cobbled(vD) || townSetts) {
@@ -971,7 +1052,10 @@ void main() {
     // border laid with a loaded brush (wandering, a little ragged), as a background is painted.
     vec2 w2 = vec2(dAbs, vLat);
     float brush = (noise(w2 / vec2(11.0, 6.0) + 41.0) - 0.5) * 0.22 + (noise(w2 / 2.2 + 3.0) - 0.5) * 0.06;
-    float sun = smoothstep(-0.015, 0.015, sh.x - 0.6 + brush);
+    // (on the road, whose tilts are only the land's small ones, the light turns slowly: a
+    // hard border there drew a step along the road's middle)
+    float sunW = roadPx ? 0.3 : 0.015;
+    float sun = smoothstep(-sunW, sunW, sh.x - 0.6 + brush);
     float cl = smoothstep(0.55, 0.58, fbm(vec2(dAbs - uTime * 5.0, vLat * 1.4) / 260.0) + brush * 0.3) * uSunny * detail * (1.0 - p3.w);
     lit = mix(1.0, mix(0.82, 0.98, sun) * (1.0 - 0.16 * cl), detail);
     tone = mix(1.0, mix(0.6, 1.0, sun) * (1.0 - 0.32 * cl), detail);
