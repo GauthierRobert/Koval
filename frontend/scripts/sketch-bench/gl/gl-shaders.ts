@@ -682,8 +682,14 @@ void main() {
       paved = true;
       col = pal(PAL_PAVEMENT);
       ink = max(pxEvery(dAbs, 1.4, 1.0), pxEvery(al - ROAD_HALF, 1.4, 1.0)) * 0.25 * near;
+      // (anime: where the garden beyond is grass, it grows over the pavement's outer edge in
+      // ragged tufts, never along a ruled line)
+      float outIn = front - (front > 6.6 ? 2.4 : 0.0) - al;
+      float creep = 0.08 + 0.45 * noise(vec2(dAbs / 1.7, sgn * 9.0 + 3.0)) + 0.2 * noise(vec2(dAbs / 0.5, sgn + 41.0))
+        + 0.12 * noise(vec2(dAbs / 0.13, sgn + 7.0));
+      bool creepGrass = uAnime > 0.5 && outIn < creep && p3.w < 0.5;
       // Near the town's ragged edge, slabs missing: the grass grows where they were.
-      if (rag > 0.0 && fhash(floor(vec2(dAbs / 1.2, al / 0.9)) + 17.0) < rag * 0.8) {
+      if (creepGrass || (rag > 0.0 && fhash(floor(vec2(dAbs / 1.2, al / 0.9)) + 17.0) < rag * 0.8)) {
         paved = false;
         col = pal(PAL_VERGE);
         grass = true;
@@ -700,6 +706,9 @@ void main() {
         col = mix(col, pal(PAL_BLOOMS + int(h * 40.0) % 4), (1.0 - smoothstep(0.04, 0.06, r)) * near);
       }
       ink = 0.0;
+      // (anime: the garden's grass painted blade by blade like the verge's, so the tufts
+      // creeping over the pavement are the garden's own)
+      if (uAnime > 0.5 && p3.w < 0.5) grass = true;
     }
     detail = 0.5;
     break;
