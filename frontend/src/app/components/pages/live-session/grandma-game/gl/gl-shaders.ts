@@ -685,8 +685,10 @@ void main() {
   float crownW = (0.28 + 0.14 * noise(vec2(dAbs * 1.3, 0.0))) * (1.0 - townK) - 0.1 * townK;
   bool crownGrass = uAnime > 0.5 && track && !cobbled(vD) && p3.w < 0.5 && al < crownW + 0.15
     && edgeMp.x > 0.3 + 0.6 * smoothstep(crownW - 0.15, crownW + 0.15, al);
-  bool overhang = uAnime > 0.5 && !inTown && edgeIn > 0.0 && edgeIn < reach && p3.w < 0.5
-    && int(p3.x + 0.5) != 2 && edgeMp.x > 0.32 + 0.62 * edgeIn / reach;
+  // (on a snow road only a little: the plough keeps it clear)
+  float reachO = int(p3.x + 0.5) == 2 ? reach * 0.35 : reach;
+  bool overhang = uAnime > 0.5 && !inTown && edgeIn > 0.0 && edgeIn < reachO && p3.w < 0.5
+    && edgeMp.x > 0.32 + 0.62 * edgeIn / reachO;
   overhang = overhang || crownGrass;
   // (airless ground: no grass, but the grey dust drifts over the track's edge, ragged)
   bool dustOver = uAnime > 0.5 && p3.w > 0.5 && edgeIn > 0.0 && edgeIn < 0.45
@@ -1116,6 +1118,17 @@ void main() {
       }
       if (bare) col = shoulderEarth(pal(PAL_ROAD), w, z);
       if (p3.w > 0.5) col = moonDust(pal(PAL_VERGE), vec2(dAbs, vLat), z);
+      // Beside a snow road: the snow thrown off it lies in ragged drifts over the verge,
+      // thick at the edge and thinning out into the grass, the blades poking through.
+      if (int(p3.x + 0.5) == 2 && !inTown) {
+        float out1 = al - ROAD_HALF;
+        float reachS = 0.6 + 0.9 * noise(vec2(dAbs / 3.3, sgn * 7.0 + 17.0)) + 0.3 * noise(vec2(dAbs / 0.6, sgn + 23.0));
+        float driftK = 1.0 - smoothstep(0.2, 1.0, out1 / reachS);
+        float flake = noise(vec2(dAbs, al) / 0.35 + 61.0) * 0.6 + noise(vec2(dAbs, al) / 0.12 + 7.0) * 0.4;
+        float lay = smoothstep(0.42, 0.52, driftK * 0.85 + flake * 0.3 + (1.0 - edgeMp.x) * 0.15);
+        vec3 snowC = pal(PAL_ROAD) * mix(vec3(0.78, 0.84, 0.98), vec3(1.03, 1.02, 1.0), 0.5 + 0.5 * flake);
+        col = mix(col, snowC, lay * (1.0 - smoothstep(-0.05, 0.0, -out1 - 0.3)));
+      }
       ink *= 0.6;
     } else if (paved) {
       // A town's stones, painted: slabs (setts on the square), each its own warmth, the

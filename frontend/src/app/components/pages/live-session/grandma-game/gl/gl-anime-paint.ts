@@ -166,11 +166,14 @@ export function paintTufts(px = 160): HTMLCanvasElement {
     const ox = n * px + px / 2;
     const base = px - 3;
     const blades = tall ? 26 : 34;
-    const list: { x: number; h: number; lean: number; w: number; v: number }[] = [];
+    const list: { x: number; foot: number; h: number; lean: number; w: number; v: number }[] = [];
     for (let i = 0; i < blades; i++) {
       const spread = (rand() - 0.5) * px * (tall ? 0.5 : 0.62);
       list.push({
         x: ox + spread * 0.55,
+        // Feet staggered up the slope of the clump, so it grows out of the meadow and never
+        // stands on a ruled line.
+        foot: base - px * (0.02 + 0.1 * rand()) * (0.3 + Math.abs(spread) / (px * 0.3)),
         h: px * (tall ? 0.55 + rand() * 0.42 : 0.3 + rand() * 0.5) * (1 - Math.abs(spread) / px),
         lean: spread * (0.6 + rand() * 0.6) + (rand() - 0.5) * px * 0.12,
         w: (tall ? 2.2 : 3.2) + rand() * 2.6,
@@ -180,17 +183,20 @@ export function paintTufts(px = 160): HTMLCanvasElement {
     // The deep ones first, the lit ones over them.
     list.sort((a, b) => a.v - b.v);
     for (const b of list) {
+      const foot = b.foot;
       const tx = b.x + b.lean;
-      const ty = base - b.h;
-      const grad = g.createLinearGradient(b.x, base, tx, ty);
-      grad.addColorStop(0, `rgb(${byte(0.12)},${byte(0.1)},0)`);
+      const ty = foot - b.h;
+      const grad = g.createLinearGradient(b.x, foot, tx, ty);
+      // The root melts into the meadow (half cover, not the deepest value), then deepens.
+      grad.addColorStop(0, `rgba(${byte(0.22)},${byte(0.12)},0,0.15)`);
+      grad.addColorStop(0.18, `rgba(${byte(0.16)},${byte(0.1)},0,0.9)`);
       grad.addColorStop(0.55, `rgb(${byte(0.3 + 0.45 * b.v)},${byte(0.2)},0)`);
       grad.addColorStop(1, `rgb(${byte(0.5 + 0.5 * b.v)},${byte(0.3 + 0.6 * b.v)},0)`);
       g.fillStyle = grad;
       g.beginPath();
-      g.moveTo(b.x - b.w, base);
-      g.quadraticCurveTo(b.x - b.w * 0.3 + b.lean * 0.2, base - b.h * 0.6, tx, ty);
-      g.quadraticCurveTo(b.x + b.w * 0.3 + b.lean * 0.25, base - b.h * 0.55, b.x + b.w, base);
+      g.moveTo(b.x - b.w, foot);
+      g.quadraticCurveTo(b.x - b.w * 0.3 + b.lean * 0.2, foot - b.h * 0.6, tx, ty);
+      g.quadraticCurveTo(b.x + b.w * 0.3 + b.lean * 0.25, foot - b.h * 0.55, b.x + b.w, foot);
       g.closePath();
       g.fill();
     }
