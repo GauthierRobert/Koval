@@ -831,18 +831,27 @@ void main() {
       // joints a soft darker line near the lens, worn lighter where people walk; the kerb a
       // row of pale stones along the road, a gutter's shadow at its foot.
       float nearP = 1.0 - smoothstep(18.0, 90.0, z);
-      vec2 size = squareP ? vec2(0.45, 0.4) : vec2(1.2, 0.9);
-      vec2 q = vec2(dAbs, al - ROAD_HALF) / size;
-      if (squareP) q.x += 0.5 * mod(floor(q.y), 2.0);
+      // (laid by hand, not ruled: each row of stones its own length and offset, the joints
+      // wavering, some filled with sand so the line breaks; the stones warm ochre, grey or
+      // rose, each a little paler on its sunny edge)
+      vec2 size = squareP ? vec2(0.45, 0.4) : vec2(0.95, 0.62);
+      float rowY = floor((al - ROAD_HALF) / size.y);
+      float rowK = fhash(vec2(rowY, 71.0));
+      vec2 size2 = vec2(size.x * (0.75 + 0.5 * rowK), size.y);
+      vec2 q = vec2(dAbs + 0.07 * sin(al * 5.0 + rowY), al - ROAD_HALF + 0.05 * sin(dAbs * 3.1 + rowY * 2.0)) / size2;
+      q.x += squareP ? 0.5 * mod(floor(q.y), 2.0) : rowK * 3.7;
       vec2 cell = floor(q);
       vec2 f = fract(q);
       float h = fhash(cell + 5.0);
-      col *= mix(vec3(0.94, 0.96, 1.01), vec3(1.06, 1.02, 0.95), h);
+      vec3 tint = h < 0.4 ? vec3(1.06, 1.01, 0.91) : h < 0.75 ? vec3(0.95, 0.97, 1.02) : vec3(1.05, 0.96, 0.95);
+      col *= mix(vec3(1.0), tint, 0.55) * (0.95 + 0.08 * fhash(cell + 9.0));
       col *= 0.94 + 0.1 * noise(vec2(dAbs, al) / 0.8 + 3.0);
-      vec2 jm = min(f, 1.0 - f) * size;
+      vec2 jm = min(f, 1.0 - f) * size2;
       float jw = max(0.025, fwG.x * 1.2);
       float joint = 1.0 - smoothstep(jw * 0.5, jw * 1.5, min(jm.x, jm.y));
-      col *= 1.0 - (squareP ? 0.22 : 0.16) * joint * nearP;
+      joint *= squareP ? 1.0 : smoothstep(0.25, 0.55, noise(vec2(dAbs, al) / 0.9 + 21.0));
+      col *= 1.0 + 0.05 * smoothstep(0.75, 0.95, f.y) * nearP;
+      col *= 1.0 - (squareP ? 0.22 : 0.12) * joint * nearP;
       if (squareP) col *= 1.0 + 0.08 * smoothstep(0.5, 0.0, length(f - vec2(0.4, 0.62))) * nearP;
       // (worn smooth and paler along the middle of the pavement)
       col = mix(col, col * 1.05 + 0.02, (1.0 - smoothstep(0.4, 1.4, abs(al - ROAD_HALF - 1.6))) * 0.5);
