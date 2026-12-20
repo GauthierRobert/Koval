@@ -505,6 +505,17 @@ const MAX_FLOORS: Record<TownStyle, number> = {
   hut: 1,
 };
 
+/** Where a house's chimney opens (`up` over the road's level). */
+function chimneyTop(h: House): { d: number; lat: number; up: number } {
+  const depth = h.far - h.near;
+  const lat =
+    h.roof === 'side' ? h.s * ((h.near + h.far) / 2 + depth * 0.12) : h.s * (h.near + depth * 0.7);
+  return { d: h.d0 + (h.d1 - h.d0) * 0.72, lat, up: h.base + h.H + h.R + 1.1 };
+}
+
+/** Smoke curling from a chimney (gl-wonders draws it). */
+export const SMOKE = 'w-smoke';
+
 /** One house: walls (with their windows, drawn by the shader), roof, chimney. */
 function house(b: SolidBuilder, h: House): void {
   const { s, d0, d1, base, H, R } = h;
@@ -754,9 +765,8 @@ function house(b: SolidBuilder, h: House): void {
     }
   }
   if (h.chimney) {
-    const cd = d0 + width * 0.72;
-    const cl = h.roof === 'side' ? mid + s * depth * 0.12 : near + s * depth * 0.7;
-    box(b, cd - 0.35, cd + 0.35, cl - 0.35, cl + 0.35, top + R * 0.5, top + R + 1.1, {
+    const { d: cd, lat: cl, up } = chimneyTop(h);
+    box(b, cd - 0.35, cd + 0.35, cl - 0.35, cl + 0.35, top + R * 0.5, up, {
       colour: PAL.masonry,
       id: id + 1,
     });
@@ -1139,133 +1149,137 @@ function bunting(b: SolidBuilder, t: Town): void {
 }
 
 /** The houses, church and lamps of every town. */
+/** A town's houses as they are laid out (pure: the scenery finds their chimneys by it). */
+function townHouses(
+  course: Course,
+  places: Places,
+  t: Town,
+  groundOf: (d: number, lat: number) => number,
+): House[] {
+  const out: House[] = [];
+  const rnd = (k: number, j = 0) => hash2(t.seed + j * 7919, k);
+  const pitch = PITCH[t.style];
+  let n = 0;
+  // The church's ground at the back of the square (see church()), kept clear.
+  const nave = t.front + t.plazaDepth;
+  const hasChurch = t.style !== 'east' && t.style !== 'hut';
+  const fits = (d0: number, d1: number, near: number, far: number, s: number) => {
+    if (d0 < course.origin - 20 || d1 > course.length) return false;
+    if (
+      hasChurch &&
+      s === t.plazaSide &&
+      d0 < t.d + 10 &&
+      d1 > t.d - 10 &&
+      near < nave + (t.city ? 32 : 24) &&
+      far > nave - 8
+    )
+      return false;
+    for (const d of [d0, (d0 + d1) / 2, d1])
+      for (const lat of [near, far, near - 2.5]) {
+        if (onSideRoad(course, d, s * lat, 2.5)) return false;
+        if (places.rivers.some((r) => riverGap(r, d, s * lat) < BANK_M + 2)) return false;
+      }
+    return true;
+  };
+  const rows = t.city
+    ? [
+        { at: t.front, floors: [2, 4] },
+        { at: t.front + 15, floors: [3, 5] },
+        { at: t.front + 32, floors: [4, 6] },
+        { at: t.front + 50, floors: [2, 4] },
+      ]
+    : [
+        { at: t.front, floors: [1, 2] },
+        { at: t.front + 16, floors: [1, 2] },
+      ];
+  for (const s of [-1, 1])
+    rows.forEach((row, ri) => {
+      let d = t.d - t.half + (ri ? 6 * rnd(40 + ri, s) : 0);
+      while (d < t.d + t.half) {
+        const j = n++;
+        const r = (k: number) => rnd(k, j * 2 + (s > 0 ? 1 : 0));
+        const width = t.city ? 6 + 4 * r(1) : 7 + 5 * r(1);
+        const gap = t.city ? (r(2) < 0.15 ? 3 : 0) : 3 + 12 * r(2) + (ri ? 10 : 0);
+        const d0 = d;
+        const d1 = d + width;
+        d = d1 + gap;
+        // The square, and on the other rows only the outskirts thinning out.
+        if (s === t.plazaSide && Math.abs((d0 + d1) / 2 - t.d) < t.plazaHalf + width / 2 && ri < 2)
+          continue;
+        const edge = 1 - Math.abs((d0 + d1) / 2 - t.d) / t.half;
+        if (ri > 0 && r(3) > 0.35 + edge * 1.2) continue;
+        const near = row.at + (t.city ? 0 : 1.2 * r(4));
+        const far = near + 8 + 3 * r(5);
+        if (!fits(d0, d1, near, far, s)) continue;
+        const dm = (d0 + d1) / 2;
+        const ground = Math.min(groundOf(dm, s * near), groundOf(dm, s * far));
+        // (huts stand on posts, their floor over the wet ground)
+        const stilts = t.style === 'hut' ? 1.3 + 0.5 * r(13) : 0;
+        const base = ground + stilts;
+        const [f0, f1] = row.floors;
+        const floors = f0 + Math.floor(r(6) * (f1 - f0 + 1) * (0.4 + 0.6 * edge + 0.2));
+        // (a chalet has its boarded floor over the plastered one, at least)
+        const H =
+          Math.max(t.style === 'chalet' ? 2 : 1, Math.min(f1, floors, MAX_FLOORS[t.style])) *
+            FLOOR_M +
+          0.5;
+        const roof: Roof =
+          t.style === 'adobe' ||
+          (t.style === 'south' && r(7) < 0.25) ||
+          (t.city && ri > 1 && r(7) < 0.3)
+            ? 'flat'
+            : t.style === 'east' && r(7) < 0.75
+              ? 'hip'
+              : t.style === 'chalet' || t.style === 'hut' || (t.style === 'brick' && r(7) < 0.7)
+                ? 'front'
+                : 'side';
+        const span = roof === 'front' ? width : far - near;
+        const material =
+          t.style === 'east'
+            ? MATERIAL.frame
+            : t.style === 'adobe'
+              ? MATERIAL.adobe
+              : t.style === 'hut'
+                ? MATERIAL.cane
+                : t.style === 'chalet'
+                  ? MATERIAL.chalet
+                  : t.style === 'nordic'
+                    ? MATERIAL.planks
+                    : t.style === 'brick'
+                      ? MATERIAL.brick
+                      : MATERIAL.facadeShutters;
+        out.push({
+          s,
+          d0,
+          d1,
+          near,
+          far,
+          base,
+          H,
+          R: pitch * (span / 2),
+          roof,
+          eaves:
+            t.style === 'chalet' ? 1.1 : t.style === 'east' ? 0.9 : t.style === 'hut' ? 1.2 : 0.35,
+          wall: PAL.walls + Math.floor(r(9) * 6),
+          roofColour: PAL.roofs + Math.floor(r(10) * 3),
+          material,
+          chimney: roof !== 'flat' && t.style !== 'east' && t.style !== 'hut' && r(11) < 0.55,
+          shop: t.city && ri === 0 && r(12) < 0.75,
+          stilts: stilts ? stilts + 0.3 : undefined,
+          beams: t.style === 'adobe' && r(14) < 0.8,
+          balcony: t.style === 'chalet' && r(15) < 0.8,
+        });
+      }
+    });
+  return out;
+}
+
 export function buildTowns(b: SolidBuilder, places: Places): void {
   const course = b.course;
   for (const t of places.towns) {
-    const rnd = (k: number, j = 0) => hash2(t.seed + j * 7919, k);
-    const pitch = PITCH[t.style];
-    let n = 0;
-    // The church's ground at the back of the square (see church()), kept clear.
-    const nave = t.front + t.plazaDepth;
     const hasChurch = t.style !== 'east' && t.style !== 'hut';
-    const fits = (d0: number, d1: number, near: number, far: number, s: number) => {
-      if (d0 < course.origin - 20 || d1 > course.length) return false;
-      if (
-        hasChurch &&
-        s === t.plazaSide &&
-        d0 < t.d + 10 &&
-        d1 > t.d - 10 &&
-        near < nave + (t.city ? 32 : 24) &&
-        far > nave - 8
-      )
-        return false;
-      for (const d of [d0, (d0 + d1) / 2, d1])
-        for (const lat of [near, far, near - 2.5]) {
-          if (onSideRoad(course, d, s * lat, 2.5)) return false;
-          if (places.rivers.some((r) => riverGap(r, d, s * lat) < BANK_M + 2)) return false;
-        }
-      return true;
-    };
-    const rows = t.city
-      ? [
-          { at: t.front, floors: [2, 4] },
-          { at: t.front + 15, floors: [3, 5] },
-          { at: t.front + 32, floors: [4, 6] },
-          { at: t.front + 50, floors: [2, 4] },
-        ]
-      : [
-          { at: t.front, floors: [1, 2] },
-          { at: t.front + 16, floors: [1, 2] },
-        ];
+    for (const h of townHouses(course, places, t, b.ground)) house(b, h);
     for (const s of [-1, 1]) {
-      rows.forEach((row, ri) => {
-        let d = t.d - t.half + (ri ? 6 * rnd(40 + ri, s) : 0);
-        while (d < t.d + t.half) {
-          const j = n++;
-          const r = (k: number) => rnd(k, j * 2 + (s > 0 ? 1 : 0));
-          const width = t.city ? 6 + 4 * r(1) : 7 + 5 * r(1);
-          const gap = t.city ? (r(2) < 0.15 ? 3 : 0) : 3 + 12 * r(2) + (ri ? 10 : 0);
-          const d0 = d;
-          const d1 = d + width;
-          d = d1 + gap;
-          // The square, and on the other rows only the outskirts thinning out.
-          if (
-            s === t.plazaSide &&
-            Math.abs((d0 + d1) / 2 - t.d) < t.plazaHalf + width / 2 &&
-            ri < 2
-          )
-            continue;
-          const edge = 1 - Math.abs((d0 + d1) / 2 - t.d) / t.half;
-          if (ri > 0 && r(3) > 0.35 + edge * 1.2) continue;
-          const near = row.at + (t.city ? 0 : 1.2 * r(4));
-          const far = near + 8 + 3 * r(5);
-          if (!fits(d0, d1, near, far, s)) continue;
-          const dm = (d0 + d1) / 2;
-          const ground = Math.min(b.ground(dm, s * near), b.ground(dm, s * far));
-          // (huts stand on posts, their floor over the wet ground)
-          const stilts = t.style === 'hut' ? 1.3 + 0.5 * r(13) : 0;
-          const base = ground + stilts;
-          const [f0, f1] = row.floors;
-          const floors = f0 + Math.floor(r(6) * (f1 - f0 + 1) * (0.4 + 0.6 * edge + 0.2));
-          // (a chalet has its boarded floor over the plastered one, at least)
-          const H =
-            Math.max(t.style === 'chalet' ? 2 : 1, Math.min(f1, floors, MAX_FLOORS[t.style])) *
-              FLOOR_M +
-            0.5;
-          const roof: Roof =
-            t.style === 'adobe' ||
-            (t.style === 'south' && r(7) < 0.25) ||
-            (t.city && ri > 1 && r(7) < 0.3)
-              ? 'flat'
-              : t.style === 'east' && r(7) < 0.75
-                ? 'hip'
-                : t.style === 'chalet' || t.style === 'hut' || (t.style === 'brick' && r(7) < 0.7)
-                  ? 'front'
-                  : 'side';
-          const span = roof === 'front' ? width : far - near;
-          const material =
-            t.style === 'east'
-              ? MATERIAL.frame
-              : t.style === 'adobe'
-                ? MATERIAL.adobe
-                : t.style === 'hut'
-                  ? MATERIAL.cane
-                  : t.style === 'chalet'
-                    ? MATERIAL.chalet
-                    : t.style === 'nordic'
-                      ? MATERIAL.planks
-                      : t.style === 'brick'
-                        ? MATERIAL.brick
-                        : MATERIAL.facadeShutters;
-          house(b, {
-            s,
-            d0,
-            d1,
-            near,
-            far,
-            base,
-            H,
-            R: pitch * (span / 2),
-            roof,
-            eaves:
-              t.style === 'chalet'
-                ? 1.1
-                : t.style === 'east'
-                  ? 0.9
-                  : t.style === 'hut'
-                    ? 1.2
-                    : 0.35,
-            wall: PAL.walls + Math.floor(r(9) * 6),
-            roofColour: PAL.roofs + Math.floor(r(10) * 3),
-            material,
-            chimney: roof !== 'flat' && t.style !== 'east' && t.style !== 'hut' && r(11) < 0.55,
-            shop: t.city && ri === 0 && r(12) < 0.75,
-            stilts: stilts ? stilts + 0.3 : undefined,
-            beams: t.style === 'adobe' && r(14) < 0.8,
-            balcony: t.style === 'chalet' && r(15) < 0.8,
-          });
-        }
-      });
       // Lamps along the pavement.
       for (let d = t.d - t.half + 8; d < t.d + t.half; d += t.city ? 22 : 30) {
         const lat = s * (ROAD_HALF_M + 0.9);
@@ -1428,6 +1442,25 @@ export function placeScenery(
       put({ d, kind: tree, size: 0.7, lateral: s * (t.front + t.plazaDepth - 3.5) });
       if (Math.abs(k) === 2) put({ d, kind: tree, size: 0.65, lateral: s * (t.front + 3) });
     }
+    // Smoke from a chimney or two: someone is cooking.
+    const ground = (d: number, lat: number) => groundAt(course, places, d, lat);
+    townHouses(course, places, t, ground)
+      .filter(
+        (h, k) =>
+          h.chimney &&
+          hash2(t.seed + k, 77) < (t.style === 'chalet' || t.style === 'nordic' ? 0.6 : 0.35),
+      )
+      .forEach((h, k) => {
+        const c = chimneyTop(h);
+        put({
+          d: c.d,
+          kind: SMOKE as Placed['kind'],
+          size: 0.8 + 0.4 * hash2(t.seed + k, 78),
+          lateral: c.lat,
+          // (a little over the pot: at it, the card's foot is in the chimney and is hidden)
+          lift: c.up - ground(c.d, c.lat) + 1.2,
+        });
+      });
     put({ d: t.d - 8, kind: 'bench', size: 1, lateral: s * (t.front + 1.5) });
     put({ d: t.d + 9, kind: 'bench', size: 1, lateral: s * (t.front + 1.5) });
     if (t.style === 'south' || t.style === 'adobe' || t.city)

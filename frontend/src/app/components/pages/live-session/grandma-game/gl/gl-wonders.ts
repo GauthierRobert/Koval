@@ -10,7 +10,7 @@
 import { Course, Terrain, lookAt, onSideRoad, terrainAt } from '../sketch/sketch-course';
 import type { Placed } from '../sketch/sketch-course';
 import { wet } from './gl-landscape';
-import { Places, builtOver, townStyle } from './gl-places';
+import { Places, SMOKE, builtOver, townStyle } from './gl-places';
 import { hash2 } from './gl-solids';
 
 export const ANCIENT = 'w-ancient';
@@ -177,6 +177,36 @@ function chapel(): string {
   );
 }
 
+/**
+ * Smoke from a chimney: soft round puffs rising and drifting off with the wind, shrinking
+ * and paling as they go, as the films paint it (no outline but a faint one low down).
+ */
+function smoke(): string {
+  // (a plume: puffs overlapping into one soft column, widening and drifting as it rises)
+  const puffs: [number, number, number][] = [];
+  for (let i = 0; i < 12; i++) {
+    const k = i / 11;
+    const x = 2 + 46 * k * k + 3 * Math.sin(i * 1.7);
+    const y = -4 - 78 * k;
+    puffs.push([x, y, 4.5 + 7 * k + 1.5 * Math.cos(i * 2.3)]);
+  }
+  const grey = (k: number) => (k < 0.3 ? '#cfd2d4' : k < 0.65 ? '#dde0e1' : '#e8e9e8');
+  const body = puffs
+    .map(
+      ([x, y, r], i) =>
+        `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${grey(i / 11)}" stroke="none"/>`,
+    )
+    .join('');
+  const light = puffs
+    .filter((_, i) => i % 2 === 1)
+    .map(
+      ([x, y, r]) =>
+        `<circle cx="${(x - r * 0.3).toFixed(1)}" cy="${(y - r * 0.35).toFixed(1)}" r="${(r * 0.55).toFixed(1)}" fill="#f6f5f1" stroke="none"/>`,
+    )
+    .join('');
+  return svg('-10 -98 76 104', 7, body + light);
+}
+
 export function wonderArt(): { key: string; svg: string }[] {
   return [
     { key: ANCIENT, svg: ancient() },
@@ -184,6 +214,7 @@ export function wonderArt(): { key: string; svg: string }[] {
     { key: SHRINE, svg: shrine() },
     { key: ANCIENT_WEST, svg: ancient(true) },
     { key: CHAPEL, svg: chapel() },
+    { key: SMOKE, svg: smoke() },
   ];
 }
 

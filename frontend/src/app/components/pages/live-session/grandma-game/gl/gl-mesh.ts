@@ -20,7 +20,7 @@ import {
 } from '../sketch/sketch-course';
 import type { Look } from '../sketch/sketch-looks';
 import type { ArtCell } from './gl-art';
-import { NO_PLACES, Places, groundAt, townStyle } from './gl-places';
+import { NO_PLACES, Places, SMOKE, groundAt, townStyle } from './gl-places';
 import { hash2, lookIndexAt } from './gl-solids';
 import { tunnelHill } from './gl-built';
 import { Climate, MIRRORED, treeFor } from './gl-trees';
@@ -294,6 +294,7 @@ export function buildScenery(
  */
 export function swayOf(kind: string, key: string): number {
   if (isAncient(kind)) return 3;
+  if (kind === SMOKE) return 9;
   if (!MIRRORED.has(kind) || kind === 'rock') return 0;
   if (key.startsWith('t-willow') || kind === 'willow') return 14;
   if (key.startsWith('t-birch') || kind === 'birch') return 12;
