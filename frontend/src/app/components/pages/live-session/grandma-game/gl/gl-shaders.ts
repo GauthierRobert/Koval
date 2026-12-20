@@ -91,6 +91,14 @@ float lineAt(float x, float w) {
   float aa = fwidth(x);
   return (1.0 - smoothstep(w - aa, w + aa, abs(x))) * clamp(w / max(aa, 1e-4), 0.0, 1.0);
 }
+/**
+ * A wheel's rut across a track, x metres from its middle, w its half-width: deepest in the
+ * middle and shading softly out to its lips (no ruled edge), its lips ragged by 'rag' (0..1).
+ */
+float rutAt(float x, float w, float rag) {
+  float t = abs(x) / max(w, 1e-3) + 0.35 * (rag - 0.5);
+  return 1.0 - smoothstep(0.15, 1.0, t);
+}
 /** Lines of half-width w (in periods) every period of t: t continuous, never a fract. */
 float everyLine(float t, float w) {
   float aa = fwidth(t);
@@ -504,9 +512,13 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
     col *= 0.95 + 0.08 * noise(vec2(dAbs / 1.6, al / 0.45 + 0.4 * noise(vec2(dAbs / 6.0, 2.0))) + 3.0);
     col *= 0.96 + 0.08 * noise(vec2(dAbs / 9.0, al / 1.5) + 17.0);
     float alR = al + 0.22 * (noise(vec2(dAbs / 7.0, sgn * 3.0)) - 0.5);
-    float rut = lineAt(alR - 1.05, 0.32);
-    col = mix(col, col * vec3(0.84, 0.82, 0.88), rut * 0.35);
-    col *= 1.0 + 0.06 * lineAt(alR - 1.5, 0.15) * noise(vec2(dAbs / 5.0, sgn));
+    // (the ruts come and go: deep where it was wet when the carts passed, gone on the dry
+    // stretches, each side in its own time, never two ruled stripes the whole way)
+    float rutOn = smoothstep(0.32, 0.68, noise(vec2(dAbs / 17.0, sgn * 4.0 + 21.0)));
+    float rag = noise(vec2(dAbs / 0.9, al / 0.35 + sgn * 5.0));
+    float rut = rutAt(alR - 1.05, 0.3 + 0.14 * noise(vec2(dAbs / 4.0, sgn + 2.0)), rag) * rutOn;
+    col = mix(col, col * vec3(0.84, 0.82, 0.88), rut * 0.3);
+    col *= 1.0 + 0.05 * rutAt(alR - 1.55, 0.22, rag) * rutOn * noise(vec2(dAbs / 5.0, sgn));
     // pebbles and dry clods near the lens
     vec2 pc = vec2(dAbs / 0.25, al / 0.22);
     float ph = fhash(floor(pc) + sgn * 13.0);
@@ -518,14 +530,14 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
   } else if (surface == 2) {
     // Packed snow: blue in strokes, the ruts deeper blue.
     col *= 0.95 + 0.1 * noise(vec2(dAbs / 5.0, al / 0.3) + 9.0);
-    col = mix(col, col * vec3(0.86, 0.9, 1.0), lineAt(al + 0.22 * (noise(vec2(dAbs / 7.0, sgn * 3.0)) - 0.5) - 1.05, 0.3) * 0.3);
+    col = mix(col, col * vec3(0.86, 0.9, 1.0), rutAt(al + 0.22 * (noise(vec2(dAbs / 7.0, sgn * 3.0)) - 0.5) - 1.05, 0.38, noise(vec2(dAbs / 0.9, al / 0.35))) * 0.3);
     return col;
   } else {
     // Tarmac: a cool grey, never black; long strokes; polished where the wheels run.
     col = mix(col, vec3(l) * vec3(0.9, 0.94, 1.04), 0.4) * 0.92;
     col *= 0.93 + 0.12 * noise(vec2(dAbs / 7.0, al / 0.28) + 5.0);
     col *= 0.95 + 0.08 * fbm(w / vec2(16.0, 3.5) + 21.0);
-    col *= 1.0 + 0.08 * lineAt(al - 1.3, 0.4);
+    col *= 1.0 + 0.08 * rutAt(al - 1.3, 0.5, noise(vec2(dAbs / 1.1, al / 0.4 + sgn)));
     // Old repairs: a soft darker wash here and there, its edges lost in the strokes.
     // (from the signed lateral: seeded by the side, the two halves met in a step down the middle)
     float lat = al * sgn;
@@ -585,8 +597,9 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
   float wild = smoothstep(0.0, 0.1, reach);
   float raw = (0.25 + 0.2 * noise(vec2(dAbs / 1.1, sgn + 30.0))) * wild;
   if (!town && surface != 1 && edgeIn < raw) col = mix(col, shoulderEarth(col, w, z), 0.85);
-  // The grass leaning over shades the road just under it.
-  if (!town) col *= 1.0 - 0.24 * wild * (1.0 - smoothstep(reach * 0.6, reach + 0.3, edgeIn));
+  // The grass leaning over shades the road just under it, in dapples, not a ruled band.
+  float dapple = 0.45 + 0.55 * smoothstep(0.3, 0.6, noise(vec2(dAbs / 1.7, sgn * 6.0 + 40.0)));
+  if (!town) col *= 1.0 - 0.24 * wild * dapple * (1.0 - smoothstep(reach * 0.6, reach + 0.3, edgeIn));
   return col;
 }
 
@@ -702,8 +715,11 @@ void main() {
         // (anime: the ruts wander and fade as wheels left them; the crown's grass and the
         // edges are painted later as grass, not faded into green)
         float alR = al + 0.22 * (noise(vec2(dAbs / 7.0, sgn * 3.0)) - 0.5);
-        float rutK = 0.1 + 0.25 * noise(vec2(dAbs / 13.0, sgn + 8.0));
-        col = mix(col, pal(PAL_RUT), rutK * lineAt(alR - 1.05, 0.28 + 0.1 * noise(vec2(dAbs / 3.0, 1.0))));
+        // (soft troughs that come and go, never two ruled stripes the whole way)
+        float rutK = (0.08 + 0.22 * noise(vec2(dAbs / 13.0, sgn + 8.0)))
+          * smoothstep(0.3, 0.7, noise(vec2(dAbs / 17.0, sgn * 4.0 + 21.0)));
+        float rag = noise(vec2(dAbs / 0.7, al / 0.3 + sgn * 9.0));
+        col = mix(col, pal(PAL_RUT), rutK * rutAt(alR - 1.05, 0.34 + 0.12 * noise(vec2(dAbs / 3.0, 1.0)), rag));
       } else {
         col = mix(col, pal(PAL_RUT), 0.55 * lineAt(al - 1.05, 0.32));
         float crown = (1.0 - smoothstep(0.25, 0.45, al + 0.12 * noise(vec2(dAbs * 1.3, 0.0)))) * (1.0 - townK);
@@ -714,10 +730,10 @@ void main() {
     } else if (surface == 2) {
       // Packed snow: blue ruts (anime: fainter, wandering as the wheels went).
       float alS = uAnime > 0.5 ? al + 0.22 * (noise(vec2(dAbs / 7.0, sgn * 3.0)) - 0.5) : al;
-      col = mix(col, pal(PAL_RUT), (uAnime > 0.5 ? 0.18 : 0.6) * lineAt(alS - 1.05, 0.3));
+      col = mix(col, pal(PAL_RUT), (uAnime > 0.5 ? 0.18 * rutAt(alS - 1.05, 0.38, noise(vec2(dAbs / 0.8, al / 0.3))) : 0.6 * lineAt(alS - 1.05, 0.3)));
     } else {
       // Tarmac (or slabs): worn lanes, paint.
-      col *= 1.0 - 0.04 * lineAt(al - 1.3, 0.45);
+      col *= 1.0 - 0.04 * rutAt(al - 1.3, 0.55, 0.5);
       if (surface == 3) {
         ink = pxLine(abs(fract(dAbs / 5.0 + 0.5) - 0.5) * 5.0, 1.3) * 0.5 * (1.0 - smoothstep(30.0, 140.0, z));
         col *= 0.96 + 0.08 * fhash(vec2(floor(dAbs / 5.0), sgn));
