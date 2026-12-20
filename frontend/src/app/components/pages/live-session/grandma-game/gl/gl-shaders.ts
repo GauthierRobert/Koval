@@ -2777,22 +2777,25 @@ void main() {
       vec3 sCol = mix(vec3(0.75, 0.82, 1.0), vec3(1.0, 0.92, 0.78), fract(h * 9.1));
       col = mix(col, sCol, (1.0 - smoothstep(rad * 0.4, rad, dd)) * tw * (1.0 - 0.6 * t));
     }
-  } else if (uAnime > 0.5 && uSea > 0.5) {
-    // Under the sea: the bright surface overhead, the water deepening below it to the
-    // blue-green haze at the horizon; the surface's ripples a net of light, nearer and bigger
-    // overhead; shafts of sunlight slanting down through the water, drifting.
-    col = mix(vec3(0.66, 0.92, 0.93), vec3(0.17, 0.55, 0.66), smoothstep(0.0, 0.5, t));
-    col = mix(col, mix(uHaze, vec3(0.3, 0.66, 0.72), 0.4), smoothstep(0.5, 1.0, t));
-    vec2 sq = vec2(a * 5.0, 1.6 / (t + 0.18)) + vec2(uTime * 0.04, uTime * 0.12);
-    float net = 1.0 - smoothstep(0.0, 0.07, abs(noise(sq) - noise(sq * 1.6 + 7.0 - uTime * 0.08)));
-    col = mix(col, vec3(0.9, 1.0, 0.97), net * 0.55 * (1.0 - smoothstep(0.05, 0.45, t)));
-    float lean = uSun.z >= 0.0 ? (uSun.x - 0.5) * 1.2 : 0.3;
-    float shaft = noise(vec2((a + t * lean) * 7.0, uTime * 0.05)) * 0.7 + noise(vec2((a + t * lean) * 19.0, 3.0 + uTime * 0.03)) * 0.3;
-    col += vec3(0.22, 0.3, 0.26) * smoothstep(0.55, 0.8, shaft) * (1.0 - smoothstep(0.2, 0.95, t));
   } else if (uAnime > 0.5) {
     // A deep cobalt overhead, paling to a milky blue at the horizon (kept toward the light's).
     vec3 deep = mix(vec3(0.11, 0.36, 0.78), vec3(0.6, 0.81, 0.96), pow(t, 1.4));
     col = mix(deep, col, 0.3);
+    if (uSea > 0.0) {
+      // Under the sea: the bright surface overhead, the water deepening below it to the
+      // blue-green haze at the horizon; the surface's ripples a net of light, nearer and
+      // bigger overhead; shafts of sunlight slanting down through the water, drifting.
+      vec3 sea = mix(vec3(0.66, 0.92, 0.93), vec3(0.17, 0.55, 0.66), smoothstep(0.0, 0.5, t));
+      sea = mix(sea, mix(uHaze, vec3(0.3, 0.66, 0.72), 0.4), smoothstep(0.5, 1.0, t));
+      vec2 sq = vec2(a * 5.0, 1.6 / (t + 0.18)) + vec2(uTime * 0.04, uTime * 0.12);
+      float net = 1.0 - smoothstep(0.0, 0.07, abs(noise(sq) - noise(sq * 1.6 + 7.0 - uTime * 0.08)));
+      sea = mix(sea, vec3(0.9, 1.0, 0.97), net * 0.55 * (1.0 - smoothstep(0.05, 0.45, t)));
+      float lean = uSun.z >= 0.0 ? (uSun.x - 0.5) * 1.2 : 0.3;
+      float shaft = noise(vec2((a + t * lean) * 7.0, uTime * 0.05)) * 0.7 + noise(vec2((a + t * lean) * 19.0, 3.0 + uTime * 0.03)) * 0.3;
+      sea += vec3(0.22, 0.3, 0.26) * smoothstep(0.55, 0.8, shaft) * (1.0 - smoothstep(0.2, 0.95, t));
+      // (the water closing over the sky from the top down as one rides in)
+      col = mix(col, sea, clamp(uSea * 1.6 - t * 0.6, 0.0, 1.0));
+    }
   }
   // A sky wash is never even.
   col *= 1.0 + 0.05 * (noise(vec2(a * 4.0, t * 3.0) + 11.0) - 0.5) * (1.0 - uAirless);
@@ -2808,13 +2811,13 @@ void main() {
       // In space the sun is a hard white disc: no sky to light up, only a small corona.
       col += vec3(1.0, 0.97, 0.9) * (exp(-r * 60.0) * 0.6 + exp(-r * 14.0) * 0.06);
       if (r < 0.022) { col = vec3(1.0, 0.99, 0.96); id = 5.0; }
-    } else if (uAnime > 0.5 && uSea > 0.5) {
-      // Through the water the sun is no disc, only a bright blur on the surface.
-      col = mix(col, vec3(0.95, 1.0, 0.94), exp(-r * 10.0) * 0.6);
     } else if (uAnime > 0.5) {
-      // A glowing white sun, no outline, its light flooding the sky around it.
-      col = mix(col, vec3(1.0, 0.98, 0.9), exp(-r * 28.0) * 0.9 + exp(-r * 6.0) * 0.18);
-      if (r < 0.03) { col = vec3(1.0, 0.99, 0.94); id = 5.0; }
+      // A glowing white sun, no outline, its light flooding the sky around it; through the
+      // water no disc, only a bright blur on the surface.
+      float dry = 1.0 - uSea;
+      col = mix(col, vec3(1.0, 0.98, 0.9), (exp(-r * 28.0) * 0.9 + exp(-r * 6.0) * 0.18) * dry);
+      col = mix(col, vec3(0.95, 1.0, 0.94), exp(-r * 10.0) * 0.6 * uSea);
+      if (r < 0.03 && uSea < 0.5) { col = mix(col, vec3(1.0, 0.99, 0.94), 1.0 - 2.0 * uSea); id = 5.0; }
     } else if (r < 0.045) { col = uSunColor; id = 5.0; }
   }
 
@@ -2857,7 +2860,7 @@ void main() {
   // High wisps, a faint wash without outline.
   if (t < 0.5 && uClouds > -1.0) {
     float wisp = fbm(vec2(a * 3.0 + uTime * 0.002, t * 14.0) + 5.0);
-    col = mix(col, uCloud, 0.35 * smoothstep(0.62, 0.8, wisp) * (1.0 - smoothstep(0.2, 0.5, t)));
+    col = mix(col, uCloud, 0.35 * smoothstep(0.62, 0.8, wisp) * (1.0 - smoothstep(0.2, 0.5, t)) * (1.0 - clamp(uSea * 2.0, 0.0, 1.0)));
   }
 
   // (the sun goes behind the clouds)
@@ -2887,8 +2890,9 @@ void main() {
       // Sunlit tops, a base that melts into the sky as mist.
       col = mix(col, mix(skyHere, base, 0.35), (1.0 - smoothstep(0.0, 0.6, rise)) * 0.7);
       col = mix(col, skyHere, far * 0.3);
-      col = mix(skyHere, col, cloud);
-      if (cloud > 0.4) id = 4.0;
+      // (fading as the water closes over the sky)
+      col = mix(skyHere, col, cloud * (1.0 - clamp(uSea * 2.0, 0.0, 1.0)));
+      if (cloud > 0.4 && uSea < 0.25) id = 4.0;
     }
   }
   // Cumulus: heaps of round puffs on a flat greyer base, in rows smaller toward the horizon.
@@ -2908,12 +2912,13 @@ void main() {
   if (uAnime > 0.5 && id == 0.0 && uClouds > -1.0) {
     float sunSide = uSun.z >= 0.0 ? sign(uSun.x - 0.5 + 1e-3) : -1.0;
     vec3 thing;
+    float keep = 1.0 - clamp(uSea * 2.0, 0.0, 1.0);
     if (island(vec2(a * uFocalPx + uTime * 1.0, px.y), hy, sunSide, col, thing) > 0.5) {
-      col = thing;
-      id = 4.0;
+      col = mix(col, thing, keep);
+      if (keep > 0.5) id = 4.0;
     } else if (airship(px, a, hy, col, thing) > 0.5) {
-      col = thing;
-      id = 4.0;
+      col = mix(col, thing, keep);
+      if (keep > 0.5) id = 4.0;
     }
   }
 

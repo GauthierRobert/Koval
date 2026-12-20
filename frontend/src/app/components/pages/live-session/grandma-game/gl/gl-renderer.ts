@@ -376,6 +376,9 @@ export class GlSketchRenderer {
   private motes = false;
   /** The region has no air (the moon): a night sky over it, the land dark. */
   private airless = false;
+  /** How far the sky has turned to water (0..1), eased over a few seconds at the reef's border. */
+  private seaK = 0;
+  private seaAt: number | null = null;
   private readonly solid: Program;
   private readonly shadow: Program;
   private readonly tuft: Program;
@@ -1108,14 +1111,18 @@ export class GlSketchRenderer {
       this.panoramaShown = this.timed('panorama (waited)', () => this.bakePanoramaNow(land));
     else this.queuePanorama(land, true);
     const st = ridgeStyle(land);
+    // (the water closes over the sky, or opens, over a few seconds, never in one frame; a
+    // jump in time, a new ride, snaps it)
+    const seaGoal = land.seabed ? 1 : 0;
+    const dt = this.seaAt === null ? 1e9 : f.time - this.seaAt;
+    this.seaAt = f.time;
+    const gap = seaGoal - this.seaK;
+    this.seaK =
+      dt < 0 || dt > 5 ? seaGoal : this.seaK + Math.sign(gap) * Math.min(Math.abs(gap), dt / 2.5);
+    const seaK = this.seaK;
+    const clouds = land.airless || seaK >= 0.5 ? -20 : (land.cloudiness ?? 1) * light.clouds * 0.4;
     const birds =
-      land.airless || land.seabed
-        ? 0
-        : land.birds === 'soaring'
-          ? 2
-          : land.birds === 'flock'
-            ? 1
-            : 0;
+      land.airless || seaK > 0 ? 0 : land.birds === 'soaring' ? 2 : land.birds === 'flock' ? 1 : 0;
     this.sky
       .use()
       .f('uRes', this.width, this.height)
@@ -1130,7 +1137,7 @@ export class GlSketchRenderer {
       .f('uSunColor', ...rgb(light.sunColor))
       .f('uGlow', ...glow)
       .f('uCloud', ...rgb(light.cloudTint))
-      .f('uClouds', land.airless || land.seabed ? -20 : (land.cloudiness ?? 1) * light.clouds * 0.4)
+      .f('uClouds', clouds)
       .f('uHillFar', ...L(land.hills.far))
       .f('uHillMid', ...L(land.hills.mid))
       .f('uHillNear', ...L(land.hills.near))
@@ -1142,7 +1149,7 @@ export class GlSketchRenderer {
       .f('uBirds', birds)
       .f('uAnime', this.detail.style === 'anime' ? 1 : 0)
       .f('uAirless', land.airless ? 1 : 0)
-      .f('uSea', land.seabed ? 1 : 0)
+      .f('uSea', seaK)
       .f('uFarGround', ...L(farGround(land)))
       .f('uHaze', ...L(land.haze))
       .i('uLayers', 0);
