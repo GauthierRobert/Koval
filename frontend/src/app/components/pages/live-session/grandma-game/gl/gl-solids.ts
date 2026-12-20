@@ -67,6 +67,14 @@ export const MATERIAL = {
   shopShutters: 7,
   /** Inside a tunnel: darker the deeper in (the vertex's `k`: metres from the nearer mouth). */
   tunnel: 8,
+  /** East: a frame of dark wood over white plaster, lattices below and paper screens above. */
+  frame: 9,
+  /** Earth plaster: few small deep windows, rounded doors. */
+  adobe: 10,
+  /** Woven cane walls, open windows without glass. */
+  cane: 11,
+  /** A thatched roof, its eave a shaggy fringe. */
+  thatch: 12,
 } as const;
 
 function mixu(x: number): number {

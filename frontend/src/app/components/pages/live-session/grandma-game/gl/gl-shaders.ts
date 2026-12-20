@@ -1446,6 +1446,131 @@ void main() {
     float m = noise(vLocal * vec2(2.6, 3.4) + 7.0);
     ink = smoothstep(0.66, 0.72, m) * (1.0 - smoothstep(0.74, 0.8, m)) * 0.55 * (1.0 - smoothstep(20.0, 90.0, z));
     tone = min(tone, 0.75 + 0.3 * n);
+  } else if (vMat >= 9 && vMat <= 11 && z < 600.0) {
+    // The far countries' houses, each built its own way (gl-places): a wooden frame over
+    // white plaster in the East, earth plaster in the desert, woven cane in the jungle.
+    float lf = mix(0.8, 1.03, lit);
+    float far_ = smoothstep(350.0, 800.0, z);
+    vec3 own = col;
+    float fl = floor(v / 2.9);
+    float fv = v - fl * 2.9;
+    if (vMat == 9) {
+      // Posts at each bay and a beam at each floor in dark wood, the plaster between them
+      // white; over the ground floor's openings a lattice of thin slats, the dark room
+      // behind; above, paper screens in a grid of light wood, glowing when the lamps are lit.
+      float bays = max(1.0, floor(vWidth / 1.8));
+      float bw = vWidth / bays;
+      float bi = floor(u / bw);
+      float xb = u - bi * bw;
+      float post = min(xb, bw - xb);
+      float beam = min(fv, 2.9 - fv);
+      vec3 wood = vec3(0.3, 0.2, 0.14) * lf;
+      col = mix(vec3(0.97, 0.95, 0.89), own, 0.25) * lf;
+      bool open_ = v > 0.5 && fv > 0.4 && fv < 2.25 && post > 0.1 && u > 0.2 && u < vWidth - 0.2
+        && fhash(vec2(bi, vId + fl * 3.0)) < 0.8;
+      if (open_) {
+        if (fl < 0.5) {
+          float slat = smoothstep(0.35, 0.5, fract(u / 0.1)) * (1.0 - smoothstep(0.8, 0.95, fract(u / 0.1)));
+          vec3 room = uLamps > 0.5 ? vec3(0.95, 0.72, 0.42) : vec3(0.13, 0.11, 0.1);
+          col = mix(room, wood * 1.3, slat);
+        } else {
+          vec2 g = vec2(fract(u / 0.42), fract(fv / 0.38));
+          float bar = 1.0 - smoothstep(0.04, 0.08, min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y)));
+          vec3 paper = uLamps > 0.5 ? vec3(1.0, 0.84, 0.56) : vec3(0.96, 0.93, 0.83) * lf;
+          col = mix(paper, wood * 1.6, bar * 0.85);
+        }
+        tone = 1.0;
+      } else if (fl < 0.5 && fv < 0.9) {
+        // Under the openings, boards; at the very foot a course of stone.
+        col = wood * (1.15 + 0.1 * step(0.5, fract(v / 0.22)));
+      }
+      float tm = 1.0 - smoothstep(0.05, 0.09, min(post, beam));
+      col = mix(col, wood * (0.92 + 0.14 * noise(vec2(u * 3.0, v * 0.5))), tm);
+      if (v < 0.35) col = vec3(0.6, 0.58, 0.54) * lf;
+      // A cloth hung in one doorway of some houses, split in panels, in deep indigo.
+      if (fl < 0.5 && open_ && fhash(vec2(vId, 51.0)) < 0.5 && bi < 0.5 && fv > 1.4)
+        col = mix(vec3(0.2, 0.26, 0.42), vec3(0.6, 0.62, 0.7), step(0.92, fract(u / (bw / 3.0)))) * lf;
+    } else if (vMat == 10) {
+      // Earth smoothed on by hand, in patches; few, small, deep windows; a rounded door
+      // painted blue or rust; a wooden lintel over each window; the corners rounded off.
+      col = own * (0.94 + 0.12 * noise(vec2(u * 0.7, v * 0.9) + seed * 5.0));
+      col *= mix(vec3(1.03, 0.99, 0.94), vec3(0.97, 0.98, 1.01), noise(vec2(u * 0.25, v * 0.3) + seed * 3.0));
+      float bays = max(1.0, floor(vWidth / 3.4));
+      float bw = vWidth / bays;
+      float bi = floor(u / bw);
+      float bx = u - (bi + 0.5) * bw;
+      bool door = fl < 0.5 && fhash(vec2(bi, vId)) < 0.35 + 0.65 * step(bays - 0.5, 0.5);
+      vec2 hh = door ? vec2(0.48, 1.05) : vec2(0.3, 0.36);
+      vec2 cc = door ? vec2(0.0, 1.05) : vec2(0.0, 1.7);
+      vec2 p = vec2(bx, fv) - cc;
+      float e = boxEdge(p, hh);
+      if (door && p.y > hh.y - hh.x) e = max(e, length(vec2(p.x, p.y - (hh.y - hh.x))) - hh.x);
+      bool inside_ = v > 0.0 && u > 0.35 && u < vWidth - 0.35 && fl < 4.0;
+      if (inside_ && e < 0.0) {
+        float dc = fhash(vec2(vId, 31.0));
+        vec3 doorC = dc < 0.45 ? vec3(0.24, 0.52, 0.64) : dc < 0.75 ? vec3(0.6, 0.34, 0.22) : vec3(0.3, 0.56, 0.48);
+        bool glow = uLamps > 0.5 && fhash(vec2(bi + fl * 7.0, vId)) < 0.6;
+        col = door ? doorC * lf * (0.92 + 0.1 * step(0.5, fract(bx / 0.16))) : (glow ? vec3(0.98, 0.78, 0.42) : vec3(0.16, 0.12, 0.11));
+        // The reveal's shadow inside the top and the sun's side.
+        if (!glow) col *= mix(0.7, 1.0, smoothstep(0.0, 0.14, -max(p.y - hh.y, 0.0) - e));
+        tone = 1.0;
+      } else if (inside_ && !door && abs(p.x) < hh.x + 0.16 && p.y > hh.y && p.y < hh.y + 0.13) {
+        col = vec3(0.46, 0.33, 0.22) * lf;
+      }
+      col *= 1.0 - 0.16 * (1.0 - smoothstep(0.0, 0.7, min(u, vWidth - u)));
+      // A coat of whitewash on some, flaking at the foot.
+      if (fhash(vec2(vId, 33.0)) < 0.3 && !(inside_ && e < 0.0))
+        col = mix(col, vec3(0.95, 0.92, 0.86) * lf, 0.75 * smoothstep(0.3, 0.9 + 0.4 * noise(vec2(u * 2.0, seed)), v));
+    } else {
+      // Split cane woven upright, bound across by lashings; window holes without glass, a
+      // mat propped open over each on a stick.
+      float cane = fract(u / 0.12);
+      col = own * (0.84 + 0.2 * smoothstep(0.05, 0.4, cane) * (1.0 - smoothstep(0.7, 0.98, cane)));
+      col *= 0.94 + 0.12 * fhash(vec2(floor(u / 0.12), vId));
+      float lash = 0.5 - abs(fract(v / 0.75) - 0.5);
+      col = mix(col, own * 0.62, (1.0 - smoothstep(0.03, 0.06, lash)) * 0.7);
+      float bays = max(1.0, floor(vWidth / 2.8));
+      float bw = vWidth / bays;
+      float bi = floor(u / bw);
+      float bx = u - (bi + 0.5) * bw;
+      bool door = fl < 0.5 && fhash(vec2(bi, vId)) < 0.3 + 0.7 * step(bays - 0.5, 0.5);
+      vec2 hh = door ? vec2(0.45, 0.95) : vec2(0.45, 0.38);
+      vec2 cc = door ? vec2(0.0, 0.95) : vec2(0.0, 1.45);
+      vec2 p = vec2(bx, fv) - cc;
+      float e = boxEdge(p, hh);
+      bool inside_ = v > 0.0 && u > 0.3 && u < vWidth - 0.3 && fl < 3.0;
+      if (inside_ && e < 0.0) {
+        bool glow = uLamps > 0.5 && fhash(vec2(bi + fl * 5.0, vId)) < 0.6;
+        col = glow ? vec3(0.98, 0.74, 0.4) : vec3(0.12, 0.1, 0.08);
+        if (door) col = own * 0.55 * (0.9 + 0.15 * step(0.5, fract(u / 0.12)));
+        tone = 1.0;
+      } else if (inside_ && !door && abs(p.x) < hh.x + 0.1 && p.y > hh.y && p.y < hh.y + 0.32) {
+        // The propped mat, its underside in shade.
+        col = own * vec3(0.7, 0.66, 0.6) * (0.9 + 0.12 * step(0.5, fract(u / 0.1)));
+      }
+      col *= 1.0 - 0.12 * (1.0 - smoothstep(0.0, 0.5, min(u, vWidth - u)));
+    }
+    col = mix(col, own * lf, far_ * 0.6);
+    if (uAnime > 0.5 && vEave > 0.5 && v < vEave + 0.01) {
+      float rag = (noise(vec2(u * 1.3, seed * 9.0)) - 0.5) * 0.3;
+      col = mix(col, col * vec3(0.68, 0.72, 0.88), smoothstep(vEave - 1.4 + rag, vEave - 0.3 + rag, v) * 0.7);
+    }
+    col *= mix(vec3(0.8, 0.84, 0.86), vec3(1.0), smoothstep(-0.2, 0.9 + 0.3 * noise(vec2(u, seed)), v));
+  } else if (vMat == 12) {
+    // Thatch: straw laid in thick courses, combed down the slope, each roof its own gold;
+    // the eave a shaggy fringe in shade, the ridge catching the light.
+    float strand = noise(vec2(u * 7.0, v * 0.7) + seed * 9.0);
+    float course_ = fract(v / 0.75);
+    col *= 0.84 + 0.24 * strand;
+    col *= 1.0 - 0.2 * (1.0 - smoothstep(0.0, 0.3, course_));
+    col *= mix(vec3(1.05, 1.0, 0.88), vec3(0.9, 0.93, 0.98), noise(vec2(u * 0.3, v * 0.3) + seed * 4.0));
+    if (vEave > 0.5) {
+      float fringe = 0.1 + 0.22 * noise(vec2(u * 4.0, seed * 3.0));
+      if (v < fringe && z > 3.0) discard;
+      col *= 1.0 - 0.32 * (1.0 - smoothstep(fringe, fringe + 0.45, v));
+      col = mix(col, col * 1.14 + 0.03, smoothstep(vEave - 0.4, vEave - 0.05, v) * lit);
+    }
+    tone = min(tone, 0.9);
   } else if ((vMat == 1 || (vMat >= 4 && vMat <= 7)) && z < 600.0) {
     // A house front: bays of windows, floor by floor; a door or two on the ground floor
     // (past 600 m only its wash: the windows have faded into it).

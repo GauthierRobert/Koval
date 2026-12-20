@@ -436,7 +436,8 @@ function houseId(d: number, side: number): number {
   return 10000 + ((x >>> 0) % 20000) * 2;
 }
 
-type Roof = 'side' | 'front' | 'flat';
+/** The ridge across the road (a gable on the street), along it, flat, or hipped all round. */
+type Roof = 'side' | 'front' | 'flat' | 'hip';
 
 interface House {
   s: number;
@@ -457,6 +458,10 @@ interface House {
   /** Shops on the ground floor of the street front. */
   shop?: boolean;
   chimney: boolean;
+  /** The floor stands this high on posts over the ground (`base` is the floor). */
+  stilts?: number;
+  /** The ends of the roof beams poking out of the front under a flat roof. */
+  beams?: boolean;
 }
 
 const PITCH: Record<TownStyle, number> = {
@@ -491,7 +496,7 @@ function house(b: SolidBuilder, h: House): void {
   const far = s * h.far;
   const mid = (near + far) / 2;
   const dm = (d0 + d1) / 2;
-  const foot = base - 1.5;
+  const foot = h.stilts ? base : base - 1.5;
   const top = base + H;
   const id = houseId(dm, s);
   b.landPart = base;
@@ -547,7 +552,11 @@ function house(b: SolidBuilder, h: House): void {
             { d: d1, up: top },
             { d: d0, up: top },
           ];
-    if (lat === near && h.shop && h.material !== MATERIAL.planks)
+    if (
+      lat === near &&
+      h.shop &&
+      (h.material === MATERIAL.facade || h.material === MATERIAL.facadeShutters)
+    )
       shopFront(pts.map(along(lat)), width);
     else wall(pts.map(along(lat)), width);
   }
@@ -570,7 +579,24 @@ function house(b: SolidBuilder, h: House): void {
           ];
     wall(pts.map(across(d)), depth);
   }
-  const roofPaint: Paint = { colour: h.roofColour, id: id + 1, material: MATERIAL.roof };
+  if (h.stilts) {
+    // Posts down to the ground at the corners and between, the floor's edge on them.
+    const timber = { colour: PAL.timber, id: id + 1 };
+    const step = Math.max(1, Math.round(width / 3));
+    for (let k = 0; k <= step; k++) {
+      const pd = d0 + 0.15 + ((width - 0.3) * k) / step;
+      for (const pl of [near + s * 0.15, far - s * 0.15])
+        box(b, pd - 0.12, pd + 0.12, pl - 0.12, pl + 0.12, base - h.stilts, base, timber);
+    }
+    const l0 = Math.min(near, far) - 0.25;
+    const l1 = Math.max(near, far) + 0.25;
+    box(b, d0 - 0.25, d1 + 0.25, l0, l1, base - 0.25, base, timber);
+  }
+  const roofPaint: Paint = {
+    colour: h.roofColour,
+    id: id + 1,
+    material: h.material === MATERIAL.cane ? MATERIAL.thatch : MATERIAL.roof,
+  };
   const o = h.eaves;
   if (h.roof === 'flat') {
     // A flat roof behind a low parapet.
@@ -583,6 +609,58 @@ function house(b: SolidBuilder, h: House): void {
       ],
       { colour: h.wall, id: id + 1 },
     );
+    if (h.beams) {
+      // The roof beams' ends, a row of them out of the front a little under the roof.
+      const beam = { colour: PAL.timber, id: id + 1 };
+      for (let bd = d0 + 0.7; bd < d1 - 0.4; bd += 1.15) {
+        const l0 = near - s * 0.55;
+        box(
+          b,
+          bd - 0.1,
+          bd + 0.1,
+          Math.min(l0, near),
+          Math.max(l0, near),
+          top - 0.75,
+          top - 0.52,
+          beam,
+        );
+      }
+    }
+    b.landPart = 0;
+    b.anchor = null;
+    return;
+  }
+  if (h.roof === 'hip') {
+    // Four slopes: the ridge along the road, shortened by half the depth at each end.
+    const drop = (o * R) / (depth / 2);
+    const slope = Math.hypot(depth / 2 + o, R + drop);
+    const r0 = Math.min(dm, d0 + depth / 2);
+    const r1 = Math.max(dm, d1 - depth / 2);
+    const eave = top - drop;
+    for (const edge of [near - s * o, far + s * o]) {
+      b.poly(
+        [
+          { d: d0 - o, lat: edge, up: eave, u: 0, v: 0 },
+          { d: d1 + o, lat: edge, up: eave, u: width + 2 * o, v: 0 },
+          { d: r1, lat: mid, up: top + R, u: r1 - d0 + o, v: slope },
+          { d: r0, lat: mid, up: top + R, u: r0 - d0 + o, v: slope },
+        ],
+        { ...roofPaint, eave: slope },
+      );
+    }
+    for (const [end, ridge] of [
+      [d0 - o, r0],
+      [d1 + o, r1],
+    ]) {
+      b.poly(
+        [
+          { d: end, lat: near - s * o, up: eave, u: 0, v: 0 },
+          { d: end, lat: far + s * o, up: eave, u: depth + 2 * o, v: 0 },
+          { d: ridge, lat: mid, up: top + R, u: depth / 2 + o, v: slope },
+        ],
+        { ...roofPaint, eave: slope },
+      );
+    }
     b.landPart = 0;
     b.anchor = null;
     return;
@@ -888,7 +966,10 @@ export function buildTowns(b: SolidBuilder, places: Places): void {
           const far = near + 8 + 3 * r(5);
           if (!fits(d0, d1, near, far, s)) continue;
           const dm = (d0 + d1) / 2;
-          const base = Math.min(b.ground(dm, s * near), b.ground(dm, s * far));
+          const ground = Math.min(b.ground(dm, s * near), b.ground(dm, s * far));
+          // (huts stand on posts, their floor over the wet ground)
+          const stilts = t.style === 'hut' ? 1.3 + 0.5 * r(13) : 0;
+          const base = ground + stilts;
           const [f0, f1] = row.floors;
           const floors = f0 + Math.floor(r(6) * (f1 - f0 + 1) * (0.4 + 0.6 * edge + 0.2));
           const H = Math.min(f1, floors, MAX_FLOORS[t.style]) * FLOOR_M + 0.5;
@@ -897,16 +978,24 @@ export function buildTowns(b: SolidBuilder, places: Places): void {
             (t.style === 'south' && r(7) < 0.25) ||
             (t.city && ri > 1 && r(7) < 0.3)
               ? 'flat'
-              : t.style === 'chalet' || t.style === 'hut' || (t.style === 'brick' && r(7) < 0.7)
-                ? 'front'
-                : 'side';
+              : t.style === 'east' && r(7) < 0.75
+                ? 'hip'
+                : t.style === 'chalet' || t.style === 'hut' || (t.style === 'brick' && r(7) < 0.7)
+                  ? 'front'
+                  : 'side';
           const span = roof === 'front' ? width : far - near;
           const material =
-            t.style === 'nordic' || t.style === 'hut' || (t.style === 'chalet' && r(8) < 0.5)
-              ? MATERIAL.planks
-              : t.style === 'brick' || t.style === 'east'
-                ? MATERIAL.facade
-                : MATERIAL.facadeShutters;
+            t.style === 'east'
+              ? MATERIAL.frame
+              : t.style === 'adobe'
+                ? MATERIAL.adobe
+                : t.style === 'hut'
+                  ? MATERIAL.cane
+                  : t.style === 'nordic' || (t.style === 'chalet' && r(8) < 0.5)
+                    ? MATERIAL.planks
+                    : t.style === 'brick'
+                      ? MATERIAL.facade
+                      : MATERIAL.facadeShutters;
           house(b, {
             s,
             d0,
@@ -917,12 +1006,21 @@ export function buildTowns(b: SolidBuilder, places: Places): void {
             H,
             R: pitch * (span / 2),
             roof,
-            eaves: t.style === 'chalet' ? 1.1 : t.style === 'east' ? 0.8 : 0.35,
+            eaves:
+              t.style === 'chalet'
+                ? 1.1
+                : t.style === 'east'
+                  ? 0.9
+                  : t.style === 'hut'
+                    ? 1.2
+                    : 0.35,
             wall: PAL.walls + Math.floor(r(9) * 6),
             roofColour: PAL.roofs + Math.floor(r(10) * 3),
             material,
-            chimney: roof !== 'flat' && r(11) < 0.55,
+            chimney: roof !== 'flat' && t.style !== 'east' && t.style !== 'hut' && r(11) < 0.55,
             shop: t.city && ri === 0 && r(12) < 0.75,
+            stilts: stilts ? stilts + 0.3 : undefined,
+            beams: t.style === 'adobe' && r(14) < 0.8,
           });
         }
       });
