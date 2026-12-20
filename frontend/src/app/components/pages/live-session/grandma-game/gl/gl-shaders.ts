@@ -635,6 +635,8 @@ void main() {
   bool slope = false;
   bool paved = false; // a town's pavement or square
   bool squareP = false;
+  bool earthP = false; // a forest village: its pavements beaten earth (uTownB side doubled)
+  float pavedOut = 0.0; // where its pavement ends, metres from the road's middle
   bool rocky = false; // anime: painted as rock or snow once the light is known
   bool snowy = false;
 
@@ -898,7 +900,9 @@ void main() {
     }
     grass = false; // paved, or a garden: not the open meadow
     float front = ta.z;
-    bool square = sgn == tb.y && abs(vD - tb.x) < tb.z && al < front + tb.w;
+    bool square = sgn == sign(tb.y) && abs(vD - tb.x) < tb.z && al < front + tb.w;
+    earthP = abs(tb.y) > 1.5;
+    pavedOut = front - (front > 6.6 ? 2.4 : 0.0);
     if (square) {
       // Setts laid in fans, pencilled near the lens.
       paved = true;
@@ -1135,6 +1139,24 @@ void main() {
         col = mix(col, snowC, lay * (1.0 - smoothstep(-0.05, 0.0, -out1 - 0.3)));
       }
       ink *= 0.6;
+    } else if (paved && earthP) {
+      // A forest village has no stones: the earth beaten hard by feet, paler along the
+      // paths they wear, scattered with fallen leaves; it runs out of the road's own earth
+      // with no kerb, and tufts of grass hold on along the walls.
+      float nearP = 1.0 - smoothstep(18.0, 90.0, z);
+      vec2 we = vec2(mod(dAbs, 2048.0), vLat);
+      col = shoulderEarth(pal(PAL_ROAD), we, z);
+      float spill = 1.2 + 1.8 * noise(vec2(dAbs / 3.5, sgn * 5.0 + 3.0)) + 0.5 * noise(vec2(dAbs / 0.7, sgn + 13.0));
+      col = mix(col, pal(PAL_ROAD) * 0.97, 0.9 * (1.0 - smoothstep(0.0, spill, al - ROAD_HALF)));
+      col = mix(col, col * 1.08 + 0.02, (1.0 - smoothstep(0.5, 1.8, abs(al - ROAD_HALF - 2.2 - 0.8 * noise(vec2(dAbs / 9.0, sgn))))) * 0.5);
+      col *= 0.94 + 0.1 * noise(we / 2.4 + 17.0);
+      vec2 lq = we / vec2(0.22, 0.15);
+      float leaf = fhash(floor(lq) + 29.0);
+      float leafIn = 1.0 - smoothstep(0.25, 0.34, length((fract(lq) - 0.5) * vec2(1.0, 1.7)));
+      vec3 leafC = leaf > 0.996 ? vec3(0.78, 0.5, 0.2) : vec3(0.44, 0.5, 0.24);
+      col = mix(col, leafC, step(0.99, leaf) * leafIn * nearP * 0.7);
+      float tuft = smoothstep(0.55, 0.75, noise(we / vec2(1.2, 0.5) + 61.0)) * (1.0 - smoothstep(0.3, 1.5, pavedOut - al));
+      col = mix(col, pal(PAL_VERGE) * 0.85, tuft);
     } else if (paved) {
       // A town's stones, painted: slabs (setts on the square), each its own warmth, the
       // joints a soft darker line near the lens, worn lighter where people walk; the kerb a

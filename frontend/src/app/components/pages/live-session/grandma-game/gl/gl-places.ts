@@ -880,6 +880,9 @@ function postLantern(b: SolidBuilder, d: number, lat: number, h: number): void {
  * a city's centre.
  */
 function bunting(b: SolidBuilder, t: Town): void {
+  // (a forest village hangs nothing across its street; an eastern one hangs paper lanterns)
+  if (t.style === 'hut') return;
+  const lanterns = t.style === 'east';
   const reach = t.city ? 80 : t.plazaHalf + 14;
   const step = t.city ? 13 : 11;
   const half = t.front - 0.25;
@@ -903,9 +906,25 @@ function bunting(b: SolidBuilder, t: Town): void {
         ],
         { colour: PAL.wire, id: BUNTING_ID },
       );
-      // A flag under every other link of it.
+      // A flag under every other link of it (a lantern under every fourth).
       if (i % 2 === 0) continue;
       const m = (l0 + l1) / 2;
+      if (lanterns) {
+        if (i % 4 !== 1) continue;
+        const y = at(m);
+        frustum(b, d, m, 0.012, 0.012, y - 0.2, y, { colour: PAL.wire, id: BUNTING_ID });
+        frustum(b, d, m, 0.1, 0.16, y - 0.36, y - 0.2, {
+          colour: PAL.trim,
+          id: LAMP_ID + 1,
+          width: 0.3,
+        });
+        frustum(b, d, m, 0.16, 0.1, y - 0.52, y - 0.36, {
+          colour: PAL.trim,
+          id: LAMP_ID + 1,
+          width: 0.3,
+        });
+        continue;
+      }
       b.poly(
         [
           // v: 0 on the string, 1 at the tip (it flaps in the wind: SOLID_VS).

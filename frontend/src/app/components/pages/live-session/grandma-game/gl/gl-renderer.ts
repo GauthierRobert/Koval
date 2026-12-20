@@ -780,7 +780,9 @@ export class GlSketchRenderer {
     const townB = new Float32Array(16);
     towns.forEach((t, i) => {
       townA.set([t.d - t.half - origin, t.d + t.half - origin, t.front, t.depth], i * 4);
-      townB.set([t.d - origin, t.plazaSide, t.plazaHalf, t.plazaDepth], i * 4);
+      // (the square's side doubled: a forest village, its pavements beaten earth)
+      const earth = t.style === 'hut' ? 2 : 1;
+      townB.set([t.d - origin, t.plazaSide * earth, t.plazaHalf, t.plazaDepth], i * 4);
     });
     const riverA = new Float32Array(16);
     const riverB = new Float32Array(16);
