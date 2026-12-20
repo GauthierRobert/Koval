@@ -1757,11 +1757,33 @@ void main() {
       float se = boxEdge(q, sh);
       if (se < 0.0) {
         bool glow = uLamps > 0.5 && fhash(vec2(bi, vId + 5.0)) < 0.8;
-        col = glow ? vec3(0.99, 0.82, 0.5) : pal(PAL_GLASS) * (1.05 + 0.3 * smoothstep(-0.6, 0.9, q.y));
-        // Mullions; a door with its handle bar in one bay; goods along the sill.
+        // (the window painted as the films do a shop: the warm room inside showing through
+        // in its lower part, shelves of goods in colours, the sky laid over the glass above
+        // with two pale streaks across it)
+        float inK = 1.0 - smoothstep(0.3, 0.95, q.y);
+        vec3 room = mix(vec3(0.42, 0.33, 0.26), vec3(0.86, 0.68, 0.46), 0.35 + 0.4 * fhash(vec2(bi, vId + 11.0)));
+        col = mix(pal(PAL_GLASS) * 1.15, room * lf, inK * 0.8);
+        if (!entry) {
+          // Shelves, and the goods on them: jars, loaves, bolts of cloth, books.
+          float shelfY = q.y + 1.0;
+          float sh_ = floor(shelfY / 0.42);
+          float sy = fract(shelfY / 0.42);
+          float gx = floor(bx / 0.16 + sh_ * 0.5);
+          float gh = fhash(vec2(gx, sh_ + bi * 3.0 + vId));
+          if (sh_ < 4.0 && sy > 0.12 && sy < 0.14 + 0.62 * (0.5 + 0.5 * gh) && gh > 0.1) {
+            int gc = int(fhash(vec2(gx, sh_ + vId)) * 6.0);
+            vec3 good = gc < 4 ? pal(PAL_BLOOMS + gc) : gc == 4 ? vec3(0.86, 0.62, 0.32) : vec3(0.36, 0.5, 0.66);
+            col = mix(col, good * lf * (0.9 + 0.2 * sy), 0.85);
+          }
+          if (sh_ < 4.0 && sy < 0.08) col = mix(col, vec3(0.38, 0.27, 0.19) * lf, 0.85);
+        }
+        float streak = abs(fract((bx * 0.8 + q.y * 0.55) / 1.9 + 0.3 * fhash(vec2(bi, vId))) - 0.5);
+        float sheen = (1.0 - smoothstep(0.05, 0.09, abs(streak - 0.2))) + 0.6 * (1.0 - smoothstep(0.015, 0.035, abs(streak - 0.3)));
+        col = mix(col, vec3(0.93, 0.96, 0.99), sheen * 0.45 * smoothstep(-0.6, 0.4, q.y));
+        if (glow) col = mix(vec3(0.99, 0.82, 0.5), col, 0.35);
+        // Mullions; a door with its handle bar in one bay.
         float m = entry ? pxLine(abs(q.x) - 0.55, 1.0) : pxEvery(bx + bw * 0.5, bw / 3.0, 1.0);
         ink = max(ink, m * 0.5 * near);
-        if (!entry && q.y < -0.62) col = mix(col, pal(PAL_BLOOMS + int(fhash(vec2(floor(bx / 0.3), bi + vId)) * 4.0)), 0.65);
         if (entry && abs(q.x) < 0.55) col = pal(PAL_DOOR) * 1.15;
         tone = 1.0;
       } else if (fv > 2.28 && fv < 2.72 && abs(bx) < bw * 0.5 - 0.1) {
