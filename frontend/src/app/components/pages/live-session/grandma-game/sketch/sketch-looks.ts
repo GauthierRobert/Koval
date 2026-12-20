@@ -93,6 +93,8 @@ export interface Look {
   sky?: { colors: [string, string, string]; amount: number };
   /** No air: neither clouds nor birds, and a sky with no wash of cloud in it (the Moon). */
   airless?: boolean;
+  /** Under the sea: the land is rippled sand and sea grass, not a meadow. */
+  seabed?: boolean;
   /** How much the sun is hidden (0: not at all, 1: gone). */
   sunVeil?: number;
   /** Shafts of light from above (under the sea), 0 to 1. */
@@ -417,6 +419,7 @@ export const LOOKS: Record<RegionId, Look> = {
     ...BASE,
     key: 'reef',
     landmark: 'wreck',
+    seabed: true,
     surface: 'track',
     markings: NO_LINES,
     tufts: 'none',

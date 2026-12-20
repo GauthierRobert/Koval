@@ -1609,7 +1609,7 @@ export class GlSketchRenderer {
           ['paved', 'track', 'snow', 'slabs'].indexOf(surface),
           look.ditches ? 1 : 0,
           Math.min(4, blooms.length),
-          look.airless ? 1 : 0,
+          look.airless ? 1 : look.seabed ? 2 : 0,
         ],
         p,
       );

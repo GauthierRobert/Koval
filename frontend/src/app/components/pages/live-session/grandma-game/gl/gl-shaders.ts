@@ -412,6 +412,31 @@ vec2 meadowPaint(vec2 g, vec2 fw, float sway) {
  * No grass where there is no air: grey dust painted with craters, each a bowl shaded on the
  * side toward the sun (the light falls into it over the far rim), its rim catching the light.
  */
+/**
+ * The seabed: sand in ripples across the current, the light through the water dancing over
+ * it in a net of caustics, sea grass in clumps swaying, shells near the lens.
+ */
+vec3 seabed(vec3 base, vec2 w, float z, float t) {
+  vec3 c = base * (0.94 + 0.1 * noise(w / vec2(14.0, 9.0)));
+  float fine = 1.0 - smoothstep(15.0, 70.0, z);
+  float rip = sin((w.y * 1.3 + w.x * 0.35 + 2.5 * noise(w / 6.0)) * 5.7);
+  c *= 1.0 + (0.07 * smoothstep(0.3, 0.9, rip) - 0.08 * (1.0 - smoothstep(-0.6, 0.2, rip))) * fine;
+  vec2 cw = w / 3.0 + vec2(t * 0.25, t * 0.18);
+  float net = 1.0 - smoothstep(0.0, 0.06, abs(noise(cw) - noise(cw * 1.7 + 11.0 - t * 0.2)));
+  c += vec3(0.16, 0.2, 0.16) * net * (1.0 - smoothstep(30.0, 150.0, z));
+  // (clumps a couple of metres across, ragged, combed by the swell: blades along the road)
+  float blades = noise(vec2(w.x * 9.0 + sin(t * 1.5 + w.y * 0.7) * 0.4, w.y * 1.2));
+  float clump = noise(w / vec2(3.2, 2.2) + 31.0) * 0.75 + noise(w / 0.7 + 5.0) * 0.25;
+  float grassK = smoothstep(0.68, 0.72, clump + 0.16 * (blades - 0.5));
+  vec3 sea = mix(vec3(0.28, 0.48, 0.36), vec3(0.52, 0.7, 0.44), smoothstep(0.3, 0.8, blades));
+  c = mix(c, sea, grassK * 0.9);
+  float h = fhash(floor(w / 0.35) + 13.0);
+  vec2 f = fract(w / 0.35) - 0.5;
+  float shell = step(0.985, h) * (1.0 - smoothstep(0.12, 0.18, length(f * vec2(1.0, 1.5))))
+    * (1.0 - smoothstep(6.0, 25.0, z));
+  return mix(c, h > 0.993 ? vec3(0.96, 0.72, 0.66) : vec3(0.97, 0.93, 0.84), shell);
+}
+
 vec3 moonDust(vec3 base, vec2 w, float z) {
   vec3 c = mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, 0.25) * vec3(0.98, 0.98, 1.02);
   c *= 0.92 + 0.12 * noise(w / vec2(9.0, 5.0)) + 0.05 * noise(w / 0.6);
@@ -626,7 +651,7 @@ void main() {
   vec4 p0 = par(0); // water side, from, to (-1: to the horizon), rows share
   vec4 p1 = par(1); // centre line (0 none, 1 dashes, 2 double), edge lines, open count, slope count
   vec4 p2 = par(2); // rock count, row colour count, hedges (0/1), furrows (0/1)
-  vec4 p3 = par(3); // surface (0 paved, 1 track, 2 snow, 3 slabs), ditches (0/1), bloom count, airless (0/1)
+  vec4 p3 = par(3); // surface (0 paved, 1 track, 2 snow, 3 slabs), ditches (0/1), bloom count, bare ground (0 grass, 1 airless, 2 seabed)
   vec3 col;
   float ink = 0.0;
   float detail = 1.0; // shading and cloud shadows: not on water
@@ -699,7 +724,8 @@ void main() {
     col = pal(PAL_VERGE);
     grass = true;
   } else if (dustOver) {
-    col = moonDust(pal(PAL_VERGE), vec2(dAbs, vLat), z);
+    col = p3.w > 1.5 ? seabed(pal(PAL_VERGE), vec2(dAbs, vLat), z, uTime)
+      : moonDust(pal(PAL_VERGE), vec2(dAbs, vLat), z);
     detail = 0.6;
   } else if (al < ROAD_HALF) {
     roadPx = true;
@@ -1126,7 +1152,8 @@ void main() {
         col = mix(col, fc, fl.x * farF);
       }
       if (bare) col = shoulderEarth(pal(PAL_ROAD), w, z);
-      if (p3.w > 0.5) col = moonDust(pal(PAL_VERGE), vec2(dAbs, vLat), z);
+      if (p3.w > 1.5) col = seabed(pal(PAL_VERGE), vec2(mod(dAbs, 2048.0), vLat), z, uTime);
+      else if (p3.w > 0.5) col = moonDust(pal(PAL_VERGE), vec2(dAbs, vLat), z);
       // Beside a snow road: the snow thrown off it lies in ragged drifts over the verge,
       // thick at the edge and thinning out into the grass, the blades poking through.
       if (int(p3.x + 0.5) == 2 && !inTown) {
@@ -1212,7 +1239,7 @@ void main() {
   float lit = mix(1.0, mix(0.8, 1.04, smoothstep(0.55, 1.0, sh.x)), detail);
   // Slopes turned from the light get single hatching, not a crossed grid.
   float tone = mix(1.0, 0.52 + 0.48 * smoothstep(0.35, 0.85, sh.x), detail);
-  float cloud = smoothstep(0.56, 0.7, fbm(vec2(dAbs - uTime * 5.0, vLat * 1.4) / 230.0)) * uSunny * detail * (1.0 - p3.w);
+  float cloud = smoothstep(0.56, 0.7, fbm(vec2(dAbs - uTime * 5.0, vLat * 1.4) / 230.0)) * uSunny * detail * (1.0 - step(0.5, p3.w));
   lit *= 1.0 - 0.14 * cloud;
   tone = min(tone, 1.0 - 0.22 * cloud);
   if (uAnime > 0.5) {
@@ -1224,7 +1251,7 @@ void main() {
     // hard border there drew a step along the road's middle)
     float sunW = roadPx ? 0.3 : 0.015;
     float sun = smoothstep(-sunW, sunW, sh.x - 0.6 + brush);
-    float cl = smoothstep(0.55, 0.58, fbm(vec2(dAbs - uTime * 5.0, vLat * 1.4) / 260.0) + brush * 0.3) * uSunny * detail * (1.0 - p3.w);
+    float cl = smoothstep(0.55, 0.58, fbm(vec2(dAbs - uTime * 5.0, vLat * 1.4) / 260.0) + brush * 0.3) * uSunny * detail * (1.0 - step(0.5, p3.w));
     lit = mix(1.0, mix(0.82, 0.98, sun) * (1.0 - 0.16 * cl), detail);
     tone = mix(1.0, mix(0.6, 1.0, sun) * (1.0 - 0.32 * cl), detail);
     if (rocky || snowy) {
