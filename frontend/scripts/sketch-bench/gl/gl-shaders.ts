@@ -2056,15 +2056,14 @@ void main() {
   }
 
   // From the moon, the Earth hangs in the black: an ocean-blue ball, its lands and swirls
-  // of cloud, lit on the sun's side, a thin blue air round its rim (thrice round the sky, so one is
-  // in view whichever way the road turns).
+  // of cloud, lit on the sun's side, a thin blue air round its rim.
   if (uAnime > 0.5 && uAirless > 0.5 && id == 0.0) {
     float sunSideE = uSun.z >= 0.0 ? sign(uSun.x - 0.5 + 1e-3) : 1.0;
     float rE = uRes.y * 0.075;
-    for (int j = 0; j < 3; j++) {
-      float ca = 0.35 + float(j) * 2.0944;
-      float da = mod(a - ca + 3.14159, 6.28318) - 3.14159;
-      vec2 q = vec2(da * uFocalPx, px.y - hy * 0.3) / rE;
+    for (int j = 0; j < 1; j++) {
+      // (on the screen, as the sun is: across the sky from it)
+      float ex = uSun.z >= 0.0 && uSun.x > 0.5 ? 0.24 : 0.76;
+      vec2 q = (px - vec2(uRes.x * ex, hy * 0.32)) / rE;
       float rr = length(q);
       if (rr > 1.25) continue;
       if (rr < 1.0) {
