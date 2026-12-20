@@ -282,11 +282,8 @@ export class SketchWorld {
     const jumped = !(Math.abs(riderD - this.lastD) <= JUMP_M) || !(elapsed <= CUT_AFTER_S);
     this.lastD = riderD;
     this.settlePose(dt, jumped);
-    let roadY = cameraHeight(
-      elevationAt(course, riderD - this.pose.back) * RELIEF,
-      elevationAt(course, riderD) * RELIEF,
-      this.pose.height,
-    );
+    const groundY = elevationAt(course, riderD - this.pose.back) * RELIEF;
+    let roadY = cameraHeight(groundY, elevationAt(course, riderD) * RELIEF, this.pose.height);
     if (!state.paused) {
       this.time += dt;
       const rpm = state.cadence > 0 ? state.cadence : state.speed > 1 ? 85 : 0;
@@ -302,6 +299,8 @@ export class SketchWorld {
     this.camY = jumped
       ? roadY
       : this.camY + (roadY - this.camY) * (1 - Math.exp(-dt / CAM_SETTLE_S));
+    // Easing never takes it under the road (a fast climb would leave it behind, below).
+    this.camY = Math.max(this.camY, groundY + MIN_OVER_GROUND_M);
     const ahead =
       ((elevationAt(course, riderD + TILT_AHEAD_M) - elevationAt(course, riderD)) * RELIEF) /
       TILT_AHEAD_M;

@@ -536,19 +536,22 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
     vec2 fwR = abs(gDx) + abs(gDy);
     float px = max(fwR.x, fwR.y);
     if (px < 0.12) {
-      // Repairs: here and there a darker, bluer oblong laid in a lane, a fine seam round it.
+      // Repairs: here and there a darker, bluer oblong laid in a lane, a fine seam round it,
+      // its edge ragged and soft (laid with the brush, not cut out), coming in gently.
       float pid = floor(dAbs / 13.0);
-      if (hashH(vec2(pid, 7.0)) < 0.4) {
+      float nearR = 1.0 - smoothstep(0.06, 0.12, px);
+      if (hashH(vec2(pid, 7.0)) < 0.22) {
         float d0 = pid * 13.0 + hashH(vec2(pid, 8.0)) * 6.0;
         float len = 1.2 + hashH(vec2(pid, 9.0)) * 5.0;
         float side = hashH(vec2(pid, 10.0)) < 0.5 ? -1.0 : 1.0;
         float la = side * (0.1 + hashH(vec2(pid, 11.0)) * 1.1);
         float lb = la + side * (0.7 + hashH(vec2(pid, 12.0)) * 1.3);
-        float wob = 0.05 * (noise(vec2(dAbs / 0.5, lat / 0.5) + 3.0) - 0.5);
+        float wob = 0.14 * (noise(vec2(dAbs / 0.6, lat / 0.6) + 3.0) - 0.5)
+          + 0.05 * (noise(vec2(dAbs / 0.15, lat / 0.15) + 8.0) - 0.5);
         float inside = min(min(dAbs - d0, d0 + len - dAbs), min(lat - min(la, lb), max(la, lb) - lat)) + wob;
-        float cover = smoothstep(-0.5 * px, 0.5 * px, inside);
-        col = mix(col, col * vec3(0.86, 0.88, 0.95), cover * 0.9);
-        col *= 1.0 - 0.22 * fineLine(abs(inside), 0.03, px);
+        float cover = smoothstep(-0.06 - 0.5 * px, 0.06 + 0.5 * px, inside);
+        col = mix(col, col * vec3(0.91, 0.92, 0.97), cover * 0.8 * nearR);
+        col *= 1.0 - 0.14 * fineLine(abs(inside), 0.03, px) * nearR;
       }
       // Cracks: in some stretches the old tarmac crazed, a fine broken net of dark lines.
       float crazed = smoothstep(0.55, 0.7, noise(vec2(dAbs / 30.0, lat / 4.0 + 60.0)));
@@ -664,8 +667,9 @@ void main() {
   bool track = int(p3.x + 0.5) == 1;
   if (uAnime > 0.5 && track && al < 0.7 && z < 400.0)
     edgeMp = meadowPaint(vec2(vLat, mod(dAbs, 2048.0)), fwG, 0.0);
-  // (a track's crown of grass: the same painted grass, ragged along its sides)
-  float crownW = 0.28 + 0.14 * noise(vec2(dAbs * 1.3, 0.0));
+  // (a track's crown of grass: the same painted grass, ragged along its sides; worn away to
+  // a packed-earth street through a village)
+  float crownW = (0.28 + 0.14 * noise(vec2(dAbs * 1.3, 0.0))) * (1.0 - townK) - 0.1 * townK;
   bool crownGrass = uAnime > 0.5 && track && !cobbled(vD) && p3.w < 0.5 && al < crownW + 0.15
     && edgeMp.x > 0.3 + 0.6 * smoothstep(crownW - 0.15, crownW + 0.15, al);
   bool overhang = uAnime > 0.5 && !inTown && edgeIn > 0.0 && edgeIn < reach && p3.w < 0.5
@@ -702,7 +706,7 @@ void main() {
         col = mix(col, pal(PAL_RUT), rutK * lineAt(alR - 1.05, 0.28 + 0.1 * noise(vec2(dAbs / 3.0, 1.0))));
       } else {
         col = mix(col, pal(PAL_RUT), 0.55 * lineAt(al - 1.05, 0.32));
-        float crown = 1.0 - smoothstep(0.25, 0.45, al + 0.12 * noise(vec2(dAbs * 1.3, 0.0)));
+        float crown = (1.0 - smoothstep(0.25, 0.45, al + 0.12 * noise(vec2(dAbs * 1.3, 0.0)))) * (1.0 - townK);
         col = mix(col, pal(PAL_VERGE), crown);
         float edge = smoothstep(ROAD_HALF - 0.5, ROAD_HALF, al + 0.25 * noise(vec2(dAbs * 0.9, 3.0)));
         col = mix(col, pal(PAL_VERGE), edge);
