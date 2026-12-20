@@ -64,6 +64,18 @@ float noise(vec2 p) {
   f = f * f * (3.0 - 2.0 * f);
   return mix(mix(fhash(i), fhash(i + vec2(1, 0)), f.x), mix(fhash(i + vec2(0, 1)), fhash(i + vec2(1, 1)), f.x), f.y);
 }
+/** A hash of a ground coordinate, without the sine (stays random on large coordinates). */
+float hashH(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+float noiseH(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hashH(i), hashH(i + vec2(1, 0)), f.x), mix(hashH(i + vec2(0, 1)), hashH(i + vec2(1, 1)), f.x), f.y);
+}
 float fbm(vec2 p) {
   float v = 0.0;
   float a = 0.5;
@@ -126,6 +138,8 @@ layout(location = 1) in vec4 aB; // land height, look, terrain, -
 layout(location = 2) in vec4 aC; // road drift and elevation per metre, land slope along, across
 out vec3 vView;
 out vec3 vNormal; // the land's normal in view space, smooth across the facets
+out vec3 vTa;     // the land's tangents in view space, per metre along and across (smooth too)
+out vec3 vTl;
 out float vD;
 out float vLat;
 out float vH;
@@ -139,7 +153,9 @@ void main() {
   vec3 vl;
   project(aA.x + 1.0, aA.y + aC.x, aA.z + aC.y, aA.w, (aB.x + aC.z) * share, va);
   project(aA.x, aA.y, aA.z, aA.w + 1.0, (aB.x + aC.w) * share, vl);
-  vNormal = cross(va - vView, vl - vView);
+  vTa = va - vView;
+  vTl = vl - vView;
+  vNormal = cross(vTa, vTl);
   vD = aA.x;
   vLat = aA.w;
   vH = aB.x;
@@ -180,6 +196,8 @@ uniform float uAnime;            // 1: the painted anime look (preview)
 uniform sampler2D uMeadow;       // anime: painted grass blades (gl-anime-paint), R value, G warmth
 in vec3 vView;
 in vec3 vNormal;
+in vec3 vTa;
+in vec3 vTl;
 in float vD;
 in float vLat;
 in float vH;
@@ -292,6 +310,33 @@ vec2 meadowAt(vec2 q, vec2 lvl, vec2 fw) {
 // runs alike: the blades are stood up on the screen from it)
 vec2 gDx = vec2(0.0);
 vec2 gDy = vec2(1.0);
+/**
+ * The ground's change (lateral, along) per pixel across and up the screen, from the smooth
+ * surface: the pixel's ray met with the plane of the interpolated normal, the step split along
+ * the interpolated tangents. Not dFdx of the interpolated coordinates: those are constant over
+ * each facet of the ground's mesh and jump at its rows, which changed the meadow's scale and
+ * lean along straight lines across the screen.
+ */
+void groundSteps(out vec2 dx, out vec2 dy) {
+  vec3 p = vView;
+  vec3 r = p / p.z;
+  vec3 n = normalize(vNormal);
+  // (one pixel's turn of the ray: the ray's slope is linear on the screen, on any facet)
+  vec3 rx = vec3(dFdx(r.x), 0.0, 0.0);
+  vec3 ry = vec3(0.0, dFdy(r.y), 0.0);
+  float nr = dot(n, r);
+  nr = (nr < 0.0 ? -1.0 : 1.0) * max(abs(nr), 1e-4);
+  vec3 px = p.z * (rx - r * dot(n, rx) / nr);
+  vec3 py = p.z * (ry - r * dot(n, ry) / nr);
+  float aa = dot(vTa, vTa);
+  float ab = dot(vTa, vTl);
+  float bb = dot(vTl, vTl);
+  float det = max(aa * bb - ab * ab, 1e-8);
+  vec2 ux = vec2(dot(vTa, px), dot(vTl, px));
+  vec2 uy = vec2(dot(vTa, py), dot(vTl, py));
+  dx = vec2(aa * ux.y - ab * ux.x, bb * ux.x - ab * ux.y) / det;
+  dy = vec2(aa * uy.y - ab * uy.x, bb * uy.x - ab * uy.y) / det;
+}
 vec2 meadowSheared(vec2 g, float k, float sway) {
   // Sheared so that the tile's blades run along the ground's line that stands upright on the
   // screen here (k: lateral metres per metre away), not along the road's lines, which fan out
@@ -303,7 +348,9 @@ vec2 meadowSheared(vec2 g, float k, float sway) {
   vec2 l0 = floor(lv);
   vec2 t = smoothstep(0.25, 0.75, lv - l0);
   // (the tile's top is away from the lens: v runs against the distance)
-  vec2 q = vec2(g.x - k * g.y + sway * exp2(l0.x), -g.y);
+  // (the sway scaled by the continuous level, not its floor: a floor would jump at each level's
+  // edge and slide the blades sideways there, a seam across the meadow every few metres)
+  vec2 q = vec2(g.x - k * g.y + sway * exp2(lv.x), -g.y);
   vec2 a = meadowAt(q, l0, fw);
   vec2 b = meadowAt(q, l0 + vec2(1.0, 0.0), fw);
   vec2 c = meadowAt(q, l0 + vec2(0.0, 1.0), fw);
@@ -316,8 +363,12 @@ vec2 meadowPaint(vec2 g, vec2 fw, float sway) {
   float k = gDy.x / (abs(gDy.y) > 1e-6 ? gDy.y : 1e-6);
   float ks = clamp(k, -3.0, 3.0) * 16.0;
   float k0 = floor(ks);
-  // (clump by clump, not a cross-fade: two leans blended read as wavy strands)
-  float clump = noise(g / vec2(0.35, 0.5) + 17.0) * 0.7 + noise(g / vec2(1.4, 2.0)) * 0.3;
+  // (clump by clump, not a cross-fade: two leans blended read as wavy strands; the clumps'
+  // edges wander, from a noise hashed without sine, which on the ground's large coordinates
+  // repeats in strips and drew the clumps as rows of little rectangles)
+  vec2 cg = g / vec2(0.35, 0.5);
+  cg += (vec2(noiseH(cg * 0.45 + 3.0), noiseH(cg * 0.45 + 9.0)) - 0.5) * 1.6;
+  float clump = noiseH(cg + 17.0) * 0.7 + noiseH(g / vec2(1.4, 2.0)) * 0.3;
   float kt = smoothstep(-0.06, 0.06, ks - k0 - clump);
   if (kt < 0.001) return meadowSheared(g, k0 / 16.0, sway);
   if (kt > 0.999) return meadowSheared(g, (k0 + 1.0) / 16.0, sway);
@@ -463,9 +514,8 @@ void main() {
 
   bool water = p0.x != 0.0 && sgn == p0.x && al >= p0.y && (p0.z < 0.0 || al <= p0.z);
   // (the world size of a pixel, across and away: taken here, where every pixel runs alike)
-  vec2 fwG = max(fwidth(vec2(vLat, mod(dAbs, 2048.0))), vec2(1e-5));
-  gDx = dFdx(vec2(vLat, mod(dAbs, 2048.0)));
-  gDy = dFdy(vec2(vLat, mod(dAbs, 2048.0)));
+  groundSteps(gDx, gDy);
+  vec2 fwG = max(abs(gDx) + abs(gDy), vec2(1e-5));
   // Anime: how far the verge's grass reaches over the road's edge here (ragged bays), and the
   // painted blades there, the same as the verge's so the two run together.
   // (toward a town the grass gives way over some 30 m, never at a line across the road)
