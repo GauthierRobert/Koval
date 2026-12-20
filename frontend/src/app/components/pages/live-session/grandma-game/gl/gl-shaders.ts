@@ -551,11 +551,15 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
     col = mix(col, col * vec3(0.84, 0.82, 0.88), rut * 0.3);
     col *= 1.0 + 0.05 * rutAt(alR - 1.55, 0.22, rag) * rutOn * noise(vec2(dAbs / 5.0, sgn));
     // pebbles and dry clods near the lens
-    vec2 pc = vec2(dAbs / 0.25, al / 0.22);
-    float ph = fhash(floor(pc) + sgn * 13.0);
-    vec2 pf = fract(pc) - 0.5;
-    float stone = (1.0 - smoothstep(0.1, 0.16, length(pf * vec2(1.0, 1.4)))) * nearR;
-    if (ph < 0.025) col *= 1.0 + stone * (pf.x > 0.0 ? 0.1 : -0.14);
+    // (scattered, not in rows: each cell's stone set off its middle, most cells empty)
+    vec2 pc = vec2(dAbs / 0.25, al * sgn / 0.22);
+    vec2 pcell = floor(pc);
+    float ph = hashH(pcell + 13.0);
+    vec2 pf = fract(pc) - 0.5 - 0.5 * (vec2(hashH(pcell + 3.0), hashH(pcell + 5.0)) - 0.5);
+    float pr = 0.1 + 0.08 * hashH(pcell + 9.0);
+    float stone = (1.0 - smoothstep(pr * 0.7, pr, length(pf * vec2(1.0, 1.4))))
+      * (1.0 - smoothstep(5.0, 16.0, z));
+    if (ph < 0.02) col *= 1.0 + stone * (pf.x > 0.0 ? 0.08 : -0.12);
     // A white road (strade bianche, chalk): warmer, a cream in the sun.
     col = mix(col, col * vec3(1.04, 1.0, 0.9), smoothstep(0.6, 0.8, l));
   } else if (surface == 2) {

@@ -437,6 +437,8 @@ const BUNTING_ID = 9030;
 const BRIDGE_ID = 9010;
 /** A lantern's wooden post and cap. */
 const POST_ID = 9009;
+/** What stands in the middle of a square (and its water, its greenery). */
+const SQUARE_ID = 9011;
 /**
  * A house's id, from where it stands (not the order things were built), so a house keeps
  * its colour and look from one ride, or one rebuild, to the next.
@@ -889,6 +891,134 @@ function postLantern(b: SolidBuilder, d: number, lat: number, h: number): void {
   b.anchor = null;
 }
 
+/** A prism of `n` faces round (d, lat), narrowing from radius r0 to r1, capped on top. */
+function prism(
+  b: SolidBuilder,
+  d: number,
+  lat: number,
+  r0: number,
+  r1: number,
+  lo: number,
+  hi: number,
+  p: Paint,
+  n = 8,
+): void {
+  const at = (k: number, r: number): [number, number] => {
+    const a = (-3 * Math.PI) / 4 + (k * 2 * Math.PI) / n;
+    return [d + r * Math.cos(a), lat + r * Math.sin(a)];
+  };
+  const side = 2 * Math.max(r0, r1) * Math.sin(Math.PI / n);
+  for (let k = 0; k < n; k++) {
+    const [da0, la0] = at(k, r0);
+    const [db0, lb0] = at(k + 1, r0);
+    const [da1, la1] = at(k, r1);
+    const [db1, lb1] = at(k + 1, r1);
+    b.poly(
+      [
+        { d: da0, lat: la0, up: lo, u: k * side, v: 0 },
+        { d: db0, lat: lb0, up: lo, u: (k + 1) * side, v: 0 },
+        { d: db1, lat: lb1, up: hi, u: (k + 1) * side, v: hi - lo },
+        { d: da1, lat: la1, up: hi, u: k * side, v: hi - lo },
+      ],
+      p,
+    );
+  }
+  if (r1 > 0.005)
+    b.poly(
+      Array.from({ length: n }, (_, k) => at(k, r1)).map(([dd, l]) => ({ d: dd, lat: l, up: hi })),
+      p,
+    );
+}
+
+/**
+ * The square's middle, each country its own: a stone fountain, a wooden trough in the
+ * mountains, a well in the desert, a stone lantern in the east, a maypole in the north.
+ */
+function squarePiece(sb: SolidBuilder, t: Town): void {
+  if (t.style === 'hut') return;
+  const d = t.d + (hash2(t.seed, 31) - 0.5) * t.plazaHalf * 0.4;
+  // (near the street, where a rider sees it)
+  const lat = t.plazaSide * (t.front + (t.city ? 6 : 4.6));
+  // (heights below are over the square's ground, not the road's level)
+  const g = sb.ground(d, lat);
+  const b: SolidBuilder = Object.create(sb);
+  b.poly = (cs, p) =>
+    sb.poly(
+      cs.map((c) => ({ ...c, up: c.up + g })),
+      p,
+    );
+  sb.landPart = g;
+  sb.anchor = d;
+  const stone = { colour: PAL.masonry, id: SQUARE_ID, material: MATERIAL.masonry };
+  const water = { colour: PAL.river, id: SQUARE_ID + 1 };
+  const wood = { colour: PAL.timber, id: POST_ID };
+  if (t.style === 'chalet') {
+    // A long trough hewn from a trunk, its spout on a post, the water brimming.
+    const ld = 1.8;
+    const ll = 0.55;
+    box(b, d - ld, d + ld, lat - ll, lat + ll, -0.2, 0.7, wood);
+    box(b, d - ld + 0.12, d + ld - 0.12, lat - ll + 0.12, lat + ll - 0.12, 0.6, 0.64, water);
+    frustum(b, d - ld - 0.25, lat, 0.16, 0.13, -0.2, 1.5, wood);
+    frustum(b, d - ld + 0.1, lat, 0.04, 0.04, 1.15, 1.22, { colour: PAL.wire, id: LAMP_ID });
+  } else if (t.style === 'adobe') {
+    // A well: a round wall of stones, two posts, a beam with its pulley, a little roof.
+    prism(b, d, lat, 0.95, 0.9, -0.2, 0.85, stone, 10);
+    prism(b, d, lat, 0.72, 0.72, 0.6, 0.62, water, 10);
+    frustum(b, d - 0.85, lat, 0.08, 0.07, 0.8, 2.3, wood);
+    frustum(b, d + 0.85, lat, 0.08, 0.07, 0.8, 2.3, wood);
+    box(b, d - 1.0, d + 1.0, lat - 0.06, lat + 0.06, 2.1, 2.22, wood);
+    b.poly(
+      [
+        { d: d - 1.2, lat: lat - 0.7, up: 2.25 },
+        { d: d + 1.2, lat: lat - 0.7, up: 2.25 },
+        { d: d + 1.2, lat, up: 2.75 },
+        { d: d - 1.2, lat, up: 2.75 },
+      ],
+      { colour: PAL.roofs, id: SQUARE_ID },
+    );
+    b.poly(
+      [
+        { d: d - 1.2, lat, up: 2.75 },
+        { d: d + 1.2, lat, up: 2.75 },
+        { d: d + 1.2, lat: lat + 0.7, up: 2.25 },
+        { d: d - 1.2, lat: lat + 0.7, up: 2.25 },
+      ],
+      { colour: PAL.roofs, id: SQUARE_ID },
+    );
+  } else if (t.style === 'east') {
+    // A stone lantern on a bed of raked gravel: foot, shaft, the light's box, a wide cap.
+    prism(b, d, lat, 1.4, 1.4, -0.2, 0.05, { colour: PAL.pavement, id: SQUARE_ID }, 8);
+    prism(b, d, lat, 0.42, 0.34, 0.05, 0.35, stone, 6);
+    prism(b, d, lat, 0.16, 0.14, 0.35, 1.3, stone, 6);
+    prism(b, d, lat, 0.42, 0.36, 1.3, 1.45, stone, 6);
+    prism(b, d, lat, 0.3, 0.3, 1.45, 1.85, { colour: PAL.trim, id: LAMP_ID + 1, width: 0.4 }, 4);
+    prism(b, d, lat, 0.62, 0.08, 1.85, 2.25, stone, 6);
+    prism(b, d, lat, 0.08, 0.01, 2.25, 2.5, stone, 6);
+  } else if (t.style === 'nordic') {
+    // A maypole dressed in green, its crossbar hung with two rings of leaves.
+    const leaf = { colour: PAL.garden, id: SQUARE_ID + 2 };
+    frustum(b, d, lat, 0.12, 0.08, -0.2, 7.5, leaf);
+    box(b, d - 1.4, d + 1.4, lat - 0.07, lat + 0.07, 5.6, 5.75, leaf);
+    for (const e of [-1.25, 1.25]) {
+      prism(b, d + e, lat, 0.05, 0.05, 4.6, 5.6, wood, 4);
+      prism(b, d + e, lat, 0.42, 0.42, 4.35, 4.6, leaf, 10);
+    }
+  } else {
+    // A fountain: an eight-sided basin brimming, a column with its bowl and finial.
+    const r = t.city ? 2.6 : 2.0;
+    prism(b, d, lat, r + 0.25, r, -0.2, 0.25, stone);
+    prism(b, d, lat, r, r, 0.25, 0.65, stone);
+    prism(b, d, lat, r - 0.18, r - 0.18, 0.5, 0.56, water);
+    prism(b, d, lat, 0.3, 0.22, 0.56, 1.6, stone);
+    prism(b, d, lat, 0.2, 0.85, 1.55, 1.85, stone);
+    prism(b, d, lat, 0.75, 0.75, 1.8, 1.83, water);
+    prism(b, d, lat, 0.12, 0.09, 1.85, 2.55, stone);
+    prism(b, d, lat, 0.18, 0.02, 2.55, 2.85, stone);
+  }
+  sb.anchor = null;
+  sb.landPart = 0;
+}
+
 /**
  * Bunting across the street, from house front to house front: a sagging string, little
  * triangular flags hanging from it in four colours. Over a village's square, and all along
@@ -1109,6 +1239,7 @@ export function buildTowns(b: SolidBuilder, places: Places): void {
       }
     }
     bunting(b, t);
+    squarePiece(b, t);
     if (hasChurch)
       church(b, t, b.ground(t.d, t.plazaSide * (t.front + t.plazaDepth + 10)), {
         wall: t.style === 'brick' ? PAL.masonry : PAL.walls + 3,
