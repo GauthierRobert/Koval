@@ -108,7 +108,6 @@ function nextFrame(): Promise<void> {
   });
 }
 /** The flags strung over the towns' streets on a race day. */
-const BUNTING = ['#d9473b', '#f1c64a', '#3d74b8', '#f5f1e6'];
 /** With no sun (dusk, a veiled sky), the faces are shaded by a light from the upper left. */
 const SOFT_LIGHT = normalize([-0.55, 0.78, -0.3]);
 
@@ -1597,7 +1596,7 @@ export class GlSketchRenderer {
       cols[PAL.pavement] = town.pavement;
       cols[PAL.timber] = town.timber;
       cols[PAL.garden] = mixHex(town.garden, look.verge, 0.5);
-      fill(PAL.bunting, BUNTING, 4);
+      fill(PAL.bunting, town.bunting, 4);
       cols.forEach((c, i) => {
         // The sky in the water is already the hour's colour: not lit twice.
         const [r, g, b] = i === PAL.sky ? rgb(c) : rgb(lit(c, light));

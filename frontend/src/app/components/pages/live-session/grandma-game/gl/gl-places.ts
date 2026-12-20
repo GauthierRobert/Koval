@@ -74,6 +74,8 @@ export interface StyleColours {
   pavement: string;
   timber: string;
   garden: string;
+  /** The four colours of the flags strung across the street on a ride day. */
+  bunting: string[];
 }
 
 export const STYLE_COLOURS: Record<TownStyle, StyleColours> = {
@@ -88,6 +90,7 @@ export const STYLE_COLOURS: Record<TownStyle, StyleColours> = {
     pavement: '#c9bfb2',
     timber: '#4a3a30',
     garden: '#8fbf6a',
+    bunting: ['#e8742c', '#f6f1e4', '#c8352e', '#2f5d9e'],
   },
   stone: {
     walls: ['#a29d92', '#b7ae9e', '#8f8c86', '#c6bca8', '#9a9488', '#d2c8b4'],
@@ -100,6 +103,7 @@ export const STYLE_COLOURS: Record<TownStyle, StyleColours> = {
     pavement: '#b9b3a8',
     timber: '#5a4636',
     garden: '#86b46a',
+    bunting: ['#c9a33a', '#4f7a4a', '#f1e9d6', '#b2423a'],
   },
   south: {
     walls: ['#e6bd8c', '#d9a46e', '#f1d9ad', '#e9c79e', '#cf9466', '#f3e5c8'],
@@ -112,6 +116,7 @@ export const STYLE_COLOURS: Record<TownStyle, StyleColours> = {
     pavement: '#dccbb0',
     timber: '#7a5a40',
     garden: '#9fbd6a',
+    bunting: ['#f3d64a', '#2fa7a8', '#ec7a5c', '#f7f3ea'],
   },
   chalet: {
     walls: ['#f0ebe1', '#9c6c46', '#efe7d8', '#8e623f', '#f4efe6', '#a87650'],
@@ -124,6 +129,7 @@ export const STYLE_COLOURS: Record<TownStyle, StyleColours> = {
     pavement: '#c6c2ba',
     timber: '#7a5236',
     garden: '#93c070',
+    bunting: ['#c83a32', '#f7f4ec', '#3f7a4a', '#f7f4ec'],
   },
   nordic: {
     walls: ['#a8412f', '#d9b44a', '#efe8da', '#3f5f7a', '#b84a36', '#e3d9c4'],
@@ -136,6 +142,7 @@ export const STYLE_COLOURS: Record<TownStyle, StyleColours> = {
     pavement: '#b7b5b0',
     timber: '#5a4a3c',
     garden: '#86b06e',
+    bunting: ['#c4362f', '#f6f3ec', '#2d5c9a', '#f0c63e'],
   },
   adobe: {
     walls: ['#d8a97c', '#c98f63', '#e2c29c', '#d49a6a', '#e8cfae', '#c78a5c'],
@@ -148,6 +155,7 @@ export const STYLE_COLOURS: Record<TownStyle, StyleColours> = {
     pavement: '#d9bf9a',
     timber: '#6a4a30',
     garden: '#b9b07a',
+    bunting: ['#d63f8c', '#27a7b4', '#f08a2a', '#9cc43a'],
   },
   east: {
     walls: ['#f2ede2', '#ece4d4', '#f6f1e8', '#e8dfcc', '#f2ece0', '#e4dac8'],
@@ -160,6 +168,7 @@ export const STYLE_COLOURS: Record<TownStyle, StyleColours> = {
     pavement: '#c9c4ba',
     timber: '#5a4434',
     garden: '#a3c47e',
+    bunting: ['#d9473b', '#f5f1e6', '#d9473b', '#f5f1e6'],
   },
   hut: {
     walls: ['#c9a46a', '#b8915a', '#d2b07a', '#bf9a62', '#c4a06a', '#b08a56'],
@@ -172,6 +181,7 @@ export const STYLE_COLOURS: Record<TownStyle, StyleColours> = {
     pavement: '#b8a07a',
     timber: '#6a4a2a',
     garden: '#7fae5a',
+    bunting: ['#d9473b', '#f1c64a', '#3d74b8', '#f5f1e6'],
   },
 };
 
@@ -930,14 +940,30 @@ function bunting(b: SolidBuilder, t: Town): void {
         });
         continue;
       }
+      const flag = { colour: PAL.bunting + (((i >> 1) + k) % 4), id: BUNTING_ID + 1 };
+      if (t.style === 'adobe') {
+        // Paper banners, cut square, hanging straight.
+        b.poly(
+          [
+            { d, lat: l0 + 0.04, up: at(l0), v: 0 },
+            { d, lat: l1 - 0.04, up: at(l1), v: 0 },
+            { d, lat: l1 - 0.04, up: at(l1) - 0.42, v: 1 },
+            { d, lat: l0 + 0.04, up: at(l0) - 0.42, v: 1 },
+          ],
+          flag,
+        );
+        continue;
+      }
+      // (pennants: long and thin in the north, short elsewhere)
+      const drop = t.style === 'nordic' ? 0.85 : 0.5;
       b.poly(
         [
           // v: 0 on the string, 1 at the tip (it flaps in the wind: SOLID_VS).
           { d, lat: l0 + 0.04, up: at(l0), v: 0 },
           { d, lat: l1 - 0.04, up: at(l1), v: 0 },
-          { d, lat: m, up: at(m) - 0.5, v: 1 },
+          { d, lat: m, up: at(m) - drop, v: 1 },
         ],
-        { colour: PAL.bunting + (((i >> 1) + k) % 4), id: BUNTING_ID + 1 },
+        flag,
       );
     }
     b.anchor = null;
