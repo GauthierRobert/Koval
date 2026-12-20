@@ -516,7 +516,7 @@ void main() {
     } else if (surface == 2) {
       // Packed snow: blue ruts (anime: fainter, wandering as the wheels went).
       float alS = uAnime > 0.5 ? al + 0.22 * (noise(vec2(dAbs / 7.0, sgn * 3.0)) - 0.5) : al;
-      col = mix(col, pal(PAL_RUT), (uAnime > 0.5 ? 0.3 : 0.6) * lineAt(alS - 1.05, 0.3));
+      col = mix(col, pal(PAL_RUT), (uAnime > 0.5 ? 0.18 : 0.6) * lineAt(alS - 1.05, 0.3));
     } else {
       // Tarmac (or slabs): worn lanes, paint.
       col *= 1.0 - 0.04 * lineAt(al - 1.3, 0.45);
@@ -1747,6 +1747,14 @@ vec3 paintRange(float a, float e, float top, int which, vec3 st, vec3 base) {
   float gully = noise(vec2(a * (which == 0 ? 150.0 : 90.0), e * 2.5 + float(which) * 7.0));
   float face = -slope * sunSide + (gully - 0.5) * 0.35 + 0.05;
   float lit = smoothstep(-0.03, 0.03, face);
+  if (which >= 1) {
+    // (the nearer ranges in broad masses: the slope read over a wide span, so the ridge's
+    // small ripples do not throw stripes of shade down the face)
+    float wb = 0.035 + depth * 0.1;
+    float ab = a + depth * 0.06 * sunSide;
+    float slopeB = (rangeTop(ab + wb, which, st) - rangeTop(ab - wb, which, st)) / (2.0 * wb);
+    lit = smoothstep(-0.12, 0.12, -slopeB * sunSide + (gully - 0.5) * 0.2 + 0.05);
+  }
   // The foot sinks into the air: lighter, bluer.
   float foot = 1.0 - smoothstep(0.0, max(top, 0.05) * 0.9, e);
   vec3 col;
@@ -2059,11 +2067,11 @@ void main() {
   // of cloud, lit on the sun's side, a thin blue air round its rim.
   if (uAnime > 0.5 && uAirless > 0.5 && id == 0.0) {
     float sunSideE = uSun.z >= 0.0 ? sign(uSun.x - 0.5 + 1e-3) : 1.0;
-    float rE = uRes.y * 0.075;
+    float rE = uRes.y * 0.11;
     for (int j = 0; j < 1; j++) {
       // (on the screen, as the sun is: across the sky from it)
       float ex = uSun.z >= 0.0 && uSun.x > 0.5 ? 0.24 : 0.76;
-      vec2 q = (px - vec2(uRes.x * ex, hy * 0.32)) / rE;
+      vec2 q = (px - vec2(uRes.x * ex, max(hy * 0.42, rE * 1.3))) / rE;
       float rr = length(q);
       if (rr > 1.25) continue;
       if (rr < 1.0) {
@@ -2071,10 +2079,11 @@ void main() {
         float spin = uTime * 0.01 + float(j) * 2.0;
         vec2 geo = vec2(atan(nE.x, nE.z) + spin, asin(clamp(nE.y, -1.0, 1.0)));
         vec3 sea = mix(vec3(0.1, 0.32, 0.72), vec3(0.18, 0.46, 0.86), nE.z);
-        float landE = smoothstep(0.55, 0.6, fbm(geo * vec2(2.2, 2.6) + 7.0));
-        vec3 ground = mix(vec3(0.36, 0.56, 0.3), vec3(0.72, 0.6, 0.4), smoothstep(0.4, 0.7, fbm(geo * 4.0)));
+        // (a few broad continents, painted flat: no speckle at this size)
+        float landE = smoothstep(0.56, 0.62, noise(geo * vec2(1.3, 1.6) + 7.0) * 0.8 + noise(geo * 3.1 + 2.0) * 0.2);
+        vec3 ground = mix(vec3(0.36, 0.56, 0.3), vec3(0.72, 0.6, 0.4), smoothstep(0.4, 0.7, noise(geo * 1.8)));
         vec3 eCol = mix(sea, ground, landE);
-        float swirl = smoothstep(0.55, 0.68, fbm(vec2(geo.x * 3.0 + geo.y * 1.5, geo.y * 5.0) + 3.0));
+        float swirl = smoothstep(0.6, 0.72, noise(vec2(geo.x * 2.0 + geo.y * 1.5, geo.y * 3.5) + 3.0) * 0.75 + noise(geo * 5.0 + 9.0) * 0.25);
         eCol = mix(eCol, vec3(0.97, 0.98, 1.0), swirl * 0.85);
         eCol = mix(eCol, vec3(0.95), smoothstep(1.15, 1.4, abs(geo.y)));
         float litE = dot(nE, normalize(vec3(0.8 * sunSideE, 0.35, 0.5)));
