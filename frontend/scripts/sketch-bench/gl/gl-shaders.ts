@@ -417,10 +417,12 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
   // the other side a cooler grey.
   col *= mix(vec3(0.96, 0.98, 1.03), vec3(1.04, 1.02, 0.95), smoothstep(-ROAD_HALF, ROAD_HALF, sgn * al));
   // The shoulder: the tarmac's edge ragged, then worn sandy earth with pebbles.
-  float raw = 0.25 + 0.2 * noise(vec2(dAbs / 1.1, sgn + 30.0));
+  // (both fade with the grass's reach as a town nears)
+  float wild = smoothstep(0.0, 0.1, reach);
+  float raw = (0.25 + 0.2 * noise(vec2(dAbs / 1.1, sgn + 30.0))) * wild;
   if (!town && surface != 1 && edgeIn < raw) col = mix(col, shoulderEarth(col, w, z), 0.85);
   // The grass leaning over shades the road just under it.
-  if (!town) col *= 1.0 - 0.24 * (1.0 - smoothstep(reach * 0.6, reach + 0.3, edgeIn));
+  if (!town) col *= 1.0 - 0.24 * wild * (1.0 - smoothstep(reach * 0.6, reach + 0.3, edgeIn));
   return col;
 }
 
@@ -460,10 +462,15 @@ void main() {
   gDy = dFdy(vec2(vLat, mod(dAbs, 2048.0)));
   // Anime: how far the verge's grass reaches over the road's edge here (ragged bays), and the
   // painted blades there, the same as the verge's so the two run together.
-  bool inTown = false;
+  // (toward a town the grass gives way over some 30 m, never at a line across the road)
+  float townK = 0.0;
   for (int i = 0; i < 4; i++)
-    if (uTownA[i].y > uTownA[i].x && vD > uTownA[i].x - 15.0 && vD < uTownA[i].y + 15.0) inTown = true;
-  float reach = 0.12 + 0.42 * noise(vec2(dAbs / 1.9, sgn * 3.0 + 5.0)) + 0.18 * noise(vec2(dAbs / 0.45, sgn * 7.0));
+    if (uTownA[i].y > uTownA[i].x)
+      townK = max(townK, smoothstep(uTownA[i].x - 45.0, uTownA[i].x - 12.0, vD)
+        * (1.0 - smoothstep(uTownA[i].y + 12.0, uTownA[i].y + 45.0, vD)));
+  bool inTown = townK > 0.97;
+  float reach = (0.12 + 0.42 * noise(vec2(dAbs / 1.9, sgn * 3.0 + 5.0)) + 0.18 * noise(vec2(dAbs / 0.45, sgn * 7.0)))
+    * (1.0 - townK);
   float edgeIn = ROAD_HALF - al;
   vec2 edgeMp = vec2(0.6, 0.0);
   if (uAnime > 0.5 && !inTown && abs(edgeIn) < 1.2 && z < 400.0)
@@ -759,7 +766,7 @@ void main() {
       if (slope) col = mix(col, pal(PAL_SLOPES), 0.75);
       // At the road's very edge the grass is worn: the bare earth of the shoulder shows
       // between the blades.
-      float worn = (1.0 - smoothstep(0.0, 0.45, al - ROAD_HALF)) * step(0.0, al - ROAD_HALF);
+      float worn = (1.0 - smoothstep(0.0, 0.45, al - ROAD_HALF)) * step(0.0, al - ROAD_HALF) * (1.0 - townK);
       bool bare = !inTown && worn > 0.0 && edgeMp.x < 0.22 + 0.25 * worn;
       vec2 warp = vec2(noise(w / 9.0 + 4.0), noise(w / 9.0 + 31.0)) - 0.5;
       float big = fbm(w / vec2(70.0, 42.0) + 3.0);
