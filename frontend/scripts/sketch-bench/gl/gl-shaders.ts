@@ -1135,7 +1135,26 @@ void main() {
       vec3 own = pal(vColour);
       float lo = dot(own, vec3(0.3, 0.59, 0.11));
       float k = dot(col, vec3(0.3, 0.59, 0.11)) / max(lo, 0.05);
-      col = mix(col, paint * k * mix(vec3(1.0), own / max(lo, 0.05), 0.25), mix(0.25, 0.6, smoothstep(0.45, 0.75, lo)));
+      // (where the region's wall is dark, brick-brown or grey, many houses are still painted
+      // over in a light colour: a street of one dark wall reads as one block)
+      float over = fhash(vec2(vId, 21.0)) < 0.6 ? 0.9 : mix(0.25, 0.6, smoothstep(0.45, 0.75, lo));
+      col = mix(col, paint * k * mix(vec3(1.0), own / max(lo, 0.05), 0.25), over);
+    }
+    if (uAnime > 0.5 && mat == 4) {
+      // A brick street is not one wall: each house its own brick (red, plum-brown, buff
+      // yellow, dark), and a good part of them limewashed white, cream or a pale colour,
+      // as the old brick towns of the low countries are.
+      float hb = fhash(vec2(vId, 19.0));
+      float l = dot(col, vec3(0.3, 0.59, 0.11));
+      vec3 brick = hb < 0.18 ? col * vec3(1.06, 0.96, 0.92)
+        : hb < 0.32 ? l * vec3(1.05, 0.82, 0.78) * 0.92
+        : hb < 0.46 ? l * vec3(1.32, 1.18, 0.86) * 1.12
+        : hb < 0.56 ? l * vec3(1.0, 0.86, 0.8) * 0.78
+        : hb < 0.72 ? vec3(0.96, 0.94, 0.89) * lf
+        : hb < 0.84 ? vec3(0.97, 0.9, 0.74) * lf
+        : hb < 0.92 ? vec3(0.8, 0.86, 0.84) * lf
+        : vec3(0.95, 0.8, 0.74) * lf;
+      col = brick;
     }
     if (mat == 4 && uAnime < 0.5) ink = pxEvery(v, 0.24, 1.0) * 0.28 * near;
     float bays = max(1.0, floor(vWidth / 2.7));
@@ -1319,7 +1338,9 @@ void main() {
       } else {
         // Plaster painted warm: a grey wall becomes a sun-warmed cream, each its own.
         float l = dot(col, vec3(0.3, 0.59, 0.11));
-        col = mix(col, l * vec3(1.16, 1.03, 0.82) * (0.95 + 0.1 * seed), 0.5);
+        // (a house already painted its own colour keeps it: only greys are warmed)
+        float sat = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b));
+        col = mix(col, l * vec3(1.16, 1.03, 0.82) * (0.95 + 0.1 * seed), 0.5 * (1.0 - smoothstep(0.06, 0.22, sat / max(l, 0.1))));
         // ...and patched: the plaster laid on in broad strokes, lighter and darker.
         col *= 0.95 + 0.08 * noise(vec2(u * 0.9, v * 2.2) + seed * 5.0);
       }
