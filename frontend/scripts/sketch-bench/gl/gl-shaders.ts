@@ -499,7 +499,7 @@ void main() {
   float crownW = 0.28 + 0.14 * noise(vec2(dAbs * 1.3, 0.0));
   bool crownGrass = uAnime > 0.5 && track && !cobbled(vD) && p3.w < 0.5 && al < crownW + 0.15
     && edgeMp.x > 0.3 + 0.6 * smoothstep(crownW - 0.15, crownW + 0.15, al);
-  bool overhang = uAnime > 0.5 && !inTown && edgeIn > 0.0 && edgeIn < reach && !cobbled(vD) && p3.w < 0.5
+  bool overhang = uAnime > 0.5 && !inTown && edgeIn > 0.0 && edgeIn < reach && p3.w < 0.5
     && int(p3.x + 0.5) != 2 && edgeMp.x > 0.32 + 0.62 * edgeIn / reach;
   overhang = overhang || crownGrass;
   // (airless ground: no grass, but the grey dust drifts over the track's edge, ragged)
@@ -665,7 +665,10 @@ void main() {
     float rag = 0.0;
     if (uAnime > 0.5) {
       float endIn = min(vD - ta.x, ta.y - vD);
-      float bite = 1.0 + 2.2 * noise(vec2(al / 4.5, float(i) * 9.0 + 2.0)) + 0.6 * noise(vec2(al / 1.2, float(i) + 4.0));
+      // (across a pavement only some 3 m wide, so the bite must change within a metre or it
+      // reads as a ruled line across the road side; the finest term serrates it like blades)
+      float bite = 1.0 + 2.2 * noise(vec2(al / 4.5, float(i) * 9.0 + 2.0)) + 1.6 * noise(vec2(al / 0.9, float(i) + 4.0))
+        + 0.5 * noise(vec2(al / 0.25, float(i) + 13.0)) + 0.15 * noise(vec2(al / 0.07, float(i) + 17.0));
       float backIn = ta.w - al;
       float backBite = 0.8 + 2.0 * noise(vec2(dAbs / 5.0, float(i) * 5.0 + 11.0)) + 0.5 * noise(vec2(dAbs / 1.3, float(i) + 6.0));
       if (endIn < bite || backIn < backBite) continue;
@@ -695,7 +698,10 @@ void main() {
         + 0.12 * noise(vec2(dAbs / 0.13, sgn + 7.0));
       bool creepGrass = uAnime > 0.5 && outIn < creep && p3.w < 0.5;
       // Near the town's ragged edge, slabs missing: the grass grows where they were.
-      if (creepGrass || (rag > 0.0 && fhash(floor(vec2(dAbs / 1.2, al / 0.9)) + 17.0) < rag * 0.8)) {
+      // (anime: the missing slabs in drifts, not cell by cell)
+      float gone = noise(vec2(dAbs / 1.1, al / 0.8) + 23.0) * 0.8 + noise(vec2(dAbs / 0.3, al / 0.2)) * 0.2;
+      if (uAnime < 0.5) gone = fhash(floor(vec2(dAbs / 1.2, al / 0.9)) + 17.0);
+      if (creepGrass || (rag > 0.0 && gone < rag * 0.8)) {
         paved = false;
         col = pal(PAL_VERGE);
         grass = true;
