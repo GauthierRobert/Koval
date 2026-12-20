@@ -19,33 +19,16 @@
  * Left out for now: the start arch and signs (lettering), junction side roads, weather,
  * particles, the ghost and event actors.
  */
-import type { Ambiance } from '../../../src/app/components/pages/live-session/grandma-game/maps/ambiance';
-import {
-  Course,
-  headingAt,
-  lateralAt,
-  elevationAt,
-} from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-course';
+import type { Ambiance } from '../maps/ambiance';
+import { Course, headingAt, lateralAt, elevationAt } from '../sketch/sketch-course';
 import { bakeLeaves, bakeMeadow, paintTufts } from './gl-anime-paint';
-import { farGround } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-fields';
-import { INK } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-ink';
-import {
-  LIGHTS,
-  Light,
-  Look,
-  WHITE_DASHES,
-  lit,
-} from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-looks';
-import {
-  focalPx,
-  leanAt,
-} from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-projection';
-import { shadowFor } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-rider-art';
-import {
-  Season,
-  seasonColour,
-} from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-seasons';
-import type { WorldView } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-world';
+import { farGround } from '../sketch/sketch-fields';
+import { INK } from '../sketch/sketch-ink';
+import { LIGHTS, Light, Look, WHITE_DASHES, lit } from '../sketch/sketch-looks';
+import { focalPx, leanAt } from '../sketch/sketch-projection';
+import { shadowFor } from '../sketch/sketch-rider-art';
+import { Season, seasonColour } from '../sketch/sketch-seasons';
+import type { WorldView } from '../sketch/sketch-world';
 import { RIDER_PHASES, Sheet, bakeRiders, bakeScenery, bakeTufts, riderKey } from './gl-art';
 import { BakeCache } from './gl-cache';
 import { BirdCells, MAX_BIRDS, flyBirds } from './gl-flocks';

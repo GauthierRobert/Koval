@@ -93,7 +93,14 @@ const bundle = await build({
   logLevel: 'error',
 });
 const workerBundle = await build({
-  entryPoints: [path.join(here, 'gl', 'gl-stage-worker.ts')],
+  entryPoints: [
+    path.join(
+      here,
+      '..',
+      '..',
+      'src/app/components/pages/live-session/grandma-game/gl/gl-stage-worker.ts',
+    ),
+  ],
   bundle: true,
   write: false,
   format: 'iife',
@@ -278,7 +285,10 @@ if (args.art) {
             Buffer.from(frame.split(',')[1], 'base64'),
           );
         await writeFile(
-          path.join(dir, `${name}-${region}${base.feature ? `-${base.feature}${base.before ?? ''}` : ''}${suffix}.png`),
+          path.join(
+            dir,
+            `${name}-${region}${base.feature ? `-${base.feature}${base.before ?? ''}` : ''}${suffix}.png`,
+          ),
           Buffer.from(png.split(',')[1], 'base64'),
         );
       }

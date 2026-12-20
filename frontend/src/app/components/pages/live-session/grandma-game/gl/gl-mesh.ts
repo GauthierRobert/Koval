@@ -17,8 +17,8 @@ import {
   lateralAt,
   lookAt,
   terrainAt,
-} from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-course';
-import type { Look } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-looks';
+} from '../sketch/sketch-course';
+import type { Look } from '../sketch/sketch-looks';
 import type { ArtCell } from './gl-art';
 import { NO_PLACES, Places, groundAt, townStyle } from './gl-places';
 import { hash2, lookIndexAt } from './gl-solids';

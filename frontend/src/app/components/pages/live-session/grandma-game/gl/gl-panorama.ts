@@ -10,8 +10,8 @@
  *   village, cacti…) standing on the near range's crest.
  * The sky shader samples them by angle around the viewer, as it draws the ranges.
  */
-import { paintLandmarks } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-landmarks';
-import type { Look } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-looks';
+import { paintLandmarks } from '../sketch/sketch-landmarks';
+import type { Look } from '../sketch/sketch-looks';
 import type { Sheet } from './gl-art';
 import { MIRRORED, treeFor } from './gl-trees';
 

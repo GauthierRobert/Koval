@@ -18,10 +18,10 @@ import {
   elevationAt,
   lookAt,
   onSideRoad,
-} from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-course';
-import { landAt } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-land';
-import type { Look } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-looks';
-import type { SpriteKind } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-sprites';
+} from '../sketch/sketch-course';
+import { landAt } from '../sketch/sketch-land';
+import type { Look } from '../sketch/sketch-looks';
+import type { SpriteKind } from '../sketch/sketch-sprites';
 import { Corner, MATERIAL, PAL, Paint, SolidBuilder, hash2, hashText } from './gl-solids';
 
 export type TownStyle =

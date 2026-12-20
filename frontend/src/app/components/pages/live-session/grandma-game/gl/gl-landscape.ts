@@ -23,9 +23,9 @@ import {
   lookAt,
   onSideRoad,
   terrainAt,
-} from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-course';
-import type { Look } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-looks';
-import { POLE_ARM } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-sprites';
+} from '../sketch/sketch-course';
+import type { Look } from '../sketch/sketch-looks';
+import { POLE_ARM } from '../sketch/sketch-sprites';
 import type { ArtCell } from './gl-art';
 import { CARD_FLOATS, Cards } from './gl-mesh';
 import { Places, buildBridges, buildTowns, builtOver, groundAt, onBridge } from './gl-places';

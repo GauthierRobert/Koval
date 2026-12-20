@@ -3,11 +3,7 @@
  * the shaders repeat bit for bit, and `SolidBuilder`, which lays flat-coloured geometry
  * (hedges, fences, houses, bridges) in the road's own coordinates. Pure: no WebGL.
  */
-import {
-  Course,
-  elevationAt,
-  lateralAt,
-} from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-course';
+import { Course, elevationAt, lateralAt } from '../sketch/sketch-course';
 
 /** The palette's columns (one row per look), shared with the shaders (`PALETTE_GLSL`). */
 export const PAL = {

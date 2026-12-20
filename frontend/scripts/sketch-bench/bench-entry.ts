@@ -3,7 +3,7 @@
  * real renderer, frame after frame, and times each one. No game, no worker, no Angular: what
  * is measured is the picture alone.
  */
-import { placeWonders } from './gl/gl-wonders';
+import { placeWonders } from '../../src/app/components/pages/live-session/grandma-game/gl/gl-wonders';
 import { WorldRoute } from '../../src/app/components/pages/live-session/grandma-game/engine/world-route';
 import type { Ambiance } from '../../src/app/components/pages/live-session/grandma-game/maps/ambiance';
 import { REGION_STARTS } from '../../src/app/components/pages/live-session/grandma-game/maps/world/world-starts';
@@ -38,10 +38,20 @@ import {
 import { SketchRenderer } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-renderer';
 import { buildCourse } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-route';
 import { SketchWorld } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-world';
-import { findPlaces, townStyle } from './gl/gl-places';
-import { FLOCK_FLOATS, plantFlocks } from './gl/gl-flocks';
-import { BakeCache } from './gl/gl-cache';
-import { GlFrame, GlSketchRenderer, PrepareReport } from './gl/gl-renderer';
+import {
+  findPlaces,
+  townStyle,
+} from '../../src/app/components/pages/live-session/grandma-game/gl/gl-places';
+import {
+  FLOCK_FLOATS,
+  plantFlocks,
+} from '../../src/app/components/pages/live-session/grandma-game/gl/gl-flocks';
+import { BakeCache } from '../../src/app/components/pages/live-session/grandma-game/gl/gl-cache';
+import {
+  GlFrame,
+  GlSketchRenderer,
+  PrepareReport,
+} from '../../src/app/components/pages/live-session/grandma-game/gl/gl-renderer';
 import { showLoading } from './loading-screen';
 
 export interface BenchSpec {

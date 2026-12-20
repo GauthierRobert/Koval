@@ -12,7 +12,7 @@ import {
   lookAt,
   onSideRoad,
   terrainAt,
-} from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-course';
+} from '../sketch/sketch-course';
 import type { ArtCell } from './gl-art';
 import { wet } from './gl-landscape';
 import { CARD_FLOATS } from './gl-mesh';

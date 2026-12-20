@@ -8,22 +8,13 @@
  * Page only: it decodes SVG through an <img>, which a worker cannot do. A real renderer would
  * ship these sheets as images made at build time, so nothing is baked on the device at all.
  */
-import {
-  ART_FILES,
-  SpriteKind,
-} from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-sprites';
-import {
-  Season,
-  bakeColour,
-} from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-seasons';
+import { ART_FILES, SpriteKind } from '../sketch/sketch-sprites';
+import { Season, bakeColour } from '../sketch/sketch-seasons';
 import { MIRRORED, treeArt } from './gl-trees';
 import { ANCIENT, wonderArt } from './gl-wonders';
 import { BakeCache, fromPng, hashOf, toPng } from './gl-cache';
 import type { BirdCells } from './gl-flocks';
-import {
-  CastShadow,
-  paintRider,
-} from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-rider-art';
+import { CastShadow, paintRider } from '../sketch/sketch-rider-art';
 
 const INK = '#2a2622';
 /** One page of the scenery sheet (a layer of a texture array). */

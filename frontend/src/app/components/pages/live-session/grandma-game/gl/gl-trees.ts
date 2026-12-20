@@ -10,10 +10,7 @@
  * road from its kind and where it stands, the hand-drawn file staying among the choices (the
  * oak with its owl and swing only now and then).
  */
-import {
-  Season,
-  seasonColour,
-} from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-seasons';
+import { Season, seasonColour } from '../sketch/sketch-seasons';
 import { hash2 } from './gl-solids';
 
 type Rng = () => number;

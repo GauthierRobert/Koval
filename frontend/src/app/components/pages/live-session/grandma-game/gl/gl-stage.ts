@@ -8,7 +8,7 @@
  * Pure: no DOM, no GL. The same function runs on the page when no worker is available.
  */
 import { placeWonders } from './gl-wonders';
-import type { Course } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-course';
+import type { Course } from '../sketch/sketch-course';
 import type { ArtCell } from './gl-art';
 import { SOLID_FLOATS, SolidMesh, TuftCells, buildSolids, plantTufts } from './gl-landscape';
 import { Places, findPlaces, placeScenery } from './gl-places';

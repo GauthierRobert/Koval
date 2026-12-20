@@ -6,14 +6,8 @@
  * The drawings are original, drawn here as flat SVG like the hand-drawn files (foot at 0,0,
  * 100 units = `data-height-m` metres, y up negative) and baked on the scenery sheet with them.
  */
-import {
-  Course,
-  Terrain,
-  lookAt,
-  onSideRoad,
-  terrainAt,
-} from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-course';
-import type { Placed } from '../../../src/app/components/pages/live-session/grandma-game/sketch/sketch-course';
+import { Course, Terrain, lookAt, onSideRoad, terrainAt } from '../sketch/sketch-course';
+import type { Placed } from '../sketch/sketch-course';
 import { wet } from './gl-landscape';
 import { Places, builtOver } from './gl-places';
 import { hash2 } from './gl-solids';
