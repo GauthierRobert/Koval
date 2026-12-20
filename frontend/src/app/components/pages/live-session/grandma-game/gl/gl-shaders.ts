@@ -1996,9 +1996,18 @@ void main() {
     if (uAnime > 0.5) {
       // (painted: the glass a warm cream, the sky's blue caught at its top; held in a dark
       // iron frame, a bar at each corner and round its top and foot)
-      if (uLamps < 0.5) col = mix(vec3(0.98, 0.92, 0.74), pal(PAL_GLASS) * 1.15, smoothstep(0.25, 0.6, v) * 0.55);
-      float frame = max(1.0 - step(0.035, u), max(1.0 - step(0.05, v), step(0.56, v)));
-      col = mix(col, vec3(0.13, 0.19, 0.17), frame);
+      if (vWidth < 0.35) {
+        // A paper lantern on a string across the street: red ones and white ones banded in
+        // red, the light coming through them at dusk.
+        bool red = fhash(vec2(floor(vGround.y * 1.3), floor(vGround.x))) < 0.5;
+        vec3 paper = red ? vec3(0.86, 0.26, 0.2) : vec3(0.98, 0.95, 0.88);
+        if (!red && abs(v - 0.14) < 0.05) paper = vec3(0.86, 0.26, 0.2);
+        col = uLamps > 0.5 ? paper * vec3(1.15, 1.0, 0.8) + vec3(0.2, 0.12, 0.0) : paper * mix(0.82, 1.04, lit);
+      } else {
+        if (uLamps < 0.5) col = mix(vec3(0.98, 0.92, 0.74), pal(PAL_GLASS) * 1.15, smoothstep(0.25, 0.6, v) * 0.55);
+        float frame = max(1.0 - step(0.035, u), max(1.0 - step(0.05, v), step(0.56, v)));
+        col = mix(col, vec3(0.13, 0.19, 0.17), frame);
+      }
     }
     tone = 1.0;
   } else if (uAnime > 0.5 && abs(vId - 9007.0) < 0.5) {
