@@ -686,8 +686,9 @@ export class GlSketchRenderer {
   }
 
   setDetail(detail: GlDetail): void {
+    const rescale = detail.sceneScale !== this.detail.sceneScale;
     this.detail = detail;
-    this.resize(this.width, this.height, this.dpr);
+    if (rescale) this.resize(this.width, this.height, this.dpr);
   }
 
   resize(width: number, height: number, dpr: number): void {

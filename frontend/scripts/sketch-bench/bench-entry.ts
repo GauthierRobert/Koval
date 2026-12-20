@@ -1,7 +1,7 @@
 /**
- * Browser side of the sketch benchmark (see run.mjs): rides a real road of the world with the
- * real renderer, frame after frame, and times each one. No game, no worker, no Angular: what
- * is measured is the picture alone.
+ * Browser side of the ride game's benchmark (see run.mjs): rides a real road of the world with
+ * the game's WebGL2 renderer (gl/), frame after frame, and times each one. No game, no
+ * Angular: what is measured is the picture alone.
  */
 import { placeWonders } from '../../src/app/components/pages/live-session/grandma-game/gl/gl-wonders';
 import { WorldRoute } from '../../src/app/components/pages/live-session/grandma-game/engine/world-route';
@@ -35,7 +35,6 @@ import {
   QualityLevel,
   pixelRatioFor,
 } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-quality';
-import { SketchRenderer } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-renderer';
 import { buildCourse } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-route';
 import { SketchWorld } from '../../src/app/components/pages/live-session/grandma-game/sketch/sketch-world';
 import {
@@ -70,19 +69,8 @@ export interface BenchSpec {
   fps: number;
   /** Read a pixel back after each frame: the time then includes painting, not only recording. */
   raster: boolean;
-  /**
-   * Draw on a canvas that paints nothing: the time is the JavaScript of a frame alone
-   * (geometry, loops, garbage), which is what a machine with a GPU spends on the game's thread.
-   */
+  /** Time the JavaScript of a frame alone (the GL calls are only queued). */
   hollow?: boolean;
-  /** Count canvas calls instead of timing (counting slows the frames down). */
-  count: boolean;
-  /**
-   * Layers left out, to see what each costs: `sky`, `panorama`, `paper`, `skyline` (sun,
-   * clouds, birds and hills), `road` (ground, lines, verges and scenery), `items` (scenery
-   * alone), `actors` (riders).
-   */
-  skip?: string[];
   /** Hand the last frame back as a picture. */
   shot?: boolean;
   /** Draw the scenery this many times (see `load`): how much more the picture could hold. */
@@ -112,16 +100,9 @@ export interface BenchSpec {
 export interface BenchResult {
   /** Milliseconds per frame, in the order drawn. */
   ms: number[];
-  /** Canvas calls per frame, by method (when counting). */
-  calls: Record<string, number>;
   pixels: number;
   ratio: number;
   metres: number;
-  /**
-   * The sprite sheet at the end of the ride: its side (px), the drawings on it, how often it
-   * filled up and was tidied, and how fine the largest drawings are still inked (6: nothing given up for lack of room).
-   */
-  sheet: { side: number; drawings: number; tidies: number; levels: number };
   /** The last frame as a PNG data URL (when `shot`). */
   png?: string;
   /** The WebGL prototype's loading (`prepare`), when asked. */
@@ -133,18 +114,6 @@ export interface BenchResult {
 }
 
 const SLIDE_M = 2500;
-const COUNTED = [
-  'drawImage',
-  'fill',
-  'stroke',
-  'fillRect',
-  'fillText',
-  'clip',
-  'save',
-  'beginPath',
-  'createLinearGradient',
-] as const;
-
 /** More of everything that stands along the road: `times` copies, spread sideways. */
 function load(course: Course, times: number): Course {
   if (times <= 1) return course;
@@ -161,181 +130,7 @@ function load(course: Course, times: number): Course {
   return { ...course, scenery };
 }
 
-/**
- * A canvas whose context draws nothing: every method is empty, every property a plain field.
- * Only what the renderer reads back (text widths, gradients, patterns) is the real thing.
- */
-function hollowCanvas(real: HTMLCanvasElement): HTMLCanvasElement {
-  const ctx = real.getContext('2d') as CanvasRenderingContext2D;
-  const proto = CanvasRenderingContext2D.prototype;
-  const fake: Record<string, unknown> = {};
-  const kept = ['measureText', 'createLinearGradient', 'createRadialGradient', 'createPattern'];
-  for (const name of Object.getOwnPropertyNames(proto)) {
-    const d = Object.getOwnPropertyDescriptor(proto, name);
-    if (!d || name === 'constructor') continue;
-    if (typeof d.value === 'function')
-      fake[name] = kept.includes(name)
-        ? (...a: unknown[]) => (d.value as (...x: unknown[]) => unknown).apply(ctx, a)
-        : () => undefined;
-    else if (name !== 'canvas') fake[name] = (ctx as unknown as Record<string, unknown>)[name];
-  }
-  const canvas = {
-    width: 0,
-    height: 0,
-    getContext: () => fake,
-    addEventListener: () => undefined,
-  };
-  fake['canvas'] = canvas;
-  return canvas as unknown as HTMLCanvasElement;
-}
-
-/** The canvas whose calls are being counted, and the tally. */
-let counting: { canvas: HTMLCanvasElement; calls: Record<string, number> } | null = null;
-let wrapped = false;
-
-/** Wraps the canvas methods once: every later call on the counted canvas is tallied. */
-function countCalls(): void {
-  if (wrapped) return;
-  wrapped = true;
-  const proto = CanvasRenderingContext2D.prototype as unknown as Record<string, unknown>;
-  for (const name of COUNTED) {
-    const method = proto[name] as (...args: unknown[]) => unknown;
-    proto[name] = function (this: CanvasRenderingContext2D, ...args: unknown[]) {
-      if (counting && this.canvas === counting.canvas)
-        counting.calls[name] = (counting.calls[name] ?? 0) + 1;
-      return method.apply(this, args);
-    };
-  }
-}
-
-function sheetOf(renderer: Record<string, unknown>): BenchResult['sheet'] {
-  const atlas = renderer['atlas'] as { side: number; size: number; tidies: number };
-  const sprites = renderer['sprites'] as { detail: number };
-  return {
-    side: atlas.side,
-    drawings: atlas.size,
-    tidies: atlas.tidies,
-    levels: sprites.detail,
-  };
-}
-
-export function run(spec: BenchSpec): BenchResult {
-  const real = document.createElement('canvas');
-  document.body.replaceChildren(real);
-  const canvas = spec.hollow ? hollowCanvas(real) : real;
-  const renderer = new SketchRenderer(canvas);
-  const world = new SketchWorld();
-  const tier = QUALITY[spec.quality];
-  const ratio = pixelRatioFor(tier, spec.width, spec.height, spec.dpr);
-  const day = daylightAt(spec.ambiance, (spec.minutes ?? 0) * 60);
-  renderer.setLight(day.light, day.key);
-  renderer.setSeason(spec.season ?? 'summer');
-  renderer.resize(spec.width, spec.height, ratio);
-  renderer.setDetail({ drawM: tier.drawM, extras: tier.extras, rich: tier.rich });
-
-  const skip = new Set(spec.skip ?? []);
-  const inner = renderer as unknown as Record<string, unknown>;
-  const cloth = inner['backcloth'] as Record<string, unknown>;
-  const none = () => undefined;
-  if (skip.has('sky')) cloth['drawSky'] = none;
-  if (skip.has('panorama')) cloth['drawPanorama'] = none;
-  if (skip.has('paper')) cloth['drawPaper'] = none;
-  if (skip.has('skyline')) inner['drawSky'] = none;
-  if (skip.has('road')) inner['drawRoad'] = none;
-  if (skip.has('items')) inner['drawItem'] = none;
-  if (skip.has('actors')) inner['drawActors'] = none;
-
-  const calls: Record<string, number> = {};
-  counting = spec.count ? { canvas: real, calls } : null;
-  if (spec.count) countCalls();
-
-  const route = new WorldRoute({ node: spec.node ?? REGION_STARTS[spec.region] }, 7);
-  const id = `bench-${spec.region}`;
-  let riderD = 0;
-  if (spec.feature) {
-    // Ride ahead (without drawing) to the first one the road comes to.
-    const warm = (spec.warmup * spec.speed) / spec.fps;
-    for (let d = 0; d < 80000 && !riderD; d += 400) {
-      route.update(d);
-      for (const leg of route.heldLegs)
-        for (const f of leg.features)
-          if (f.kind === spec.feature && leg.start + f.from > d + 200 && !riderD)
-            riderD = Math.max(0, leg.start + f.from - (spec.before ?? 30) - warm);
-    }
-    route.update(riderD);
-  }
-  let version = -1;
-  let course: Course | null = null;
-  const ctx = real.getContext('2d') as CanvasRenderingContext2D;
-  const ms: number[] = [];
-  const total = spec.warmup + spec.frames;
-  // The renderer's own clock (which drawings were used lately, when to tidy the sheet) is
-  // the ride's, not the bench's: frames come faster or slower here than on a real ride, and
-  // the sheet would fill up as on no real ride. Frame times are still read off the real one.
-  const clock = performance.now.bind(performance);
-  let at = 0;
-  performance.now = () => at;
-  for (let i = 0; i < total; i++) {
-    at = 1_000_000 + (i * 1000) / spec.fps;
-    riderD += spec.speed / spec.fps;
-    route.update(riderD);
-    if (!course || route.version !== version || riderD - course.origin > SLIDE_M) {
-      course = load(buildCourse(id, route, riderD, { start: 'START' }, course), spec.load ?? 1);
-      version = route.version;
-      world.setCourse(course);
-    }
-    world.setState({
-      at,
-      riderD,
-      speed: spec.speed,
-      grandmaLead: 6 + Math.sin(i / 90) * 4,
-      leadRate: 0,
-      ghostGap: 14,
-      cadence: 88,
-      effort: spec.effort ? 1.3 : 1,
-      intensity: spec.effort ? 1.6 : 0,
-      boosting: false,
-      paused: false,
-      speech: null,
-      banner: spec.effort ? benchBanner(riderD) : null,
-      events: [
-        ...(spec.rain ? [{ id: 1, kind: 'rain' as const, progress: 0.5 }] : []),
-        ...(spec.effort ? [{ id: 2, kind: 'tailwind' as const, progress: 0.5 }] : []),
-      ],
-      surface: 1,
-    });
-    const view = world.view(at);
-    if (!view) continue;
-    if (i === spec.warmup) for (const k of Object.keys(calls)) delete calls[k];
-    const t0 = clock();
-    renderer.draw({
-      ...view,
-      boil: Math.floor((i / spec.fps) * 5) % 3,
-      worldBoil: 0,
-      outfits: 0,
-      calm: false,
-    });
-    if (spec.raster && !spec.hollow) ctx.getImageData(0, 0, 1, 1);
-    const t1 = clock();
-    if (i >= spec.warmup) ms.push(t1 - t0);
-  }
-  performance.now = clock;
-  counting = null;
-  for (const k of Object.keys(calls)) calls[k] = Math.round(calls[k] / spec.frames);
-  return {
-    ms,
-    calls,
-    pixels: canvas.width * canvas.height,
-    ratio,
-    metres: riderD,
-    sheet: sheetOf(inner),
-    png: spec.shot ? real.toDataURL('image/png') : undefined,
-  };
-}
-
-(globalThis as unknown as { sketchBench: typeof run }).sketchBench = run;
-
-/** The scene's share of the canvas's pixels in the WebGL prototype (see `GlDetail`). */
+/** The scene's share of the canvas's pixels (see `GlDetail`). */
 export interface GlBenchSpec extends BenchSpec {
   sceneScale?: number;
   /** Ride first to the next village, city or bridge (gl-places), `lead` metres before it. */
@@ -357,9 +152,9 @@ function stageWorker(): (() => Worker) | undefined {
 }
 
 /**
- * The same ride as `run`, drawn by the WebGL2 prototype (gl/gl-renderer.ts). `raster` waits
- * for the GPU after each frame (a one-pixel read), as `run` does for the canvas; `hollow`
- * times the JavaScript of a frame alone (the GL calls are only queued).
+ * A ride drawn by the game's renderer (gl/gl-renderer.ts). `raster` waits for the GPU after
+ * each frame (a one-pixel read); `hollow` times the JavaScript of a frame alone (the GL
+ * calls are only queued).
  */
 export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
   const canvas = document.createElement('canvas');
@@ -378,9 +173,21 @@ export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
     style: spec.style,
   });
 
-  const route = new WorldRoute({ node: REGION_STARTS[spec.region] }, 7);
+  const route = new WorldRoute({ node: spec.node ?? REGION_STARTS[spec.region] }, 7);
   const id = `bench-${spec.region}`;
   let riderD = 0;
+  if (spec.feature) {
+    // Ride ahead (without drawing) to the first one the road comes to.
+    const warm = (spec.warmup * spec.speed) / spec.fps;
+    for (let d = 0; d < 80000 && !riderD; d += 400) {
+      route.update(d);
+      for (const leg of route.heldLegs)
+        for (const f of leg.features)
+          if (f.kind === spec.feature && leg.start + f.from > d + 200 && !riderD)
+            riderD = Math.max(0, leg.start + f.from - (spec.before ?? 30) - warm);
+    }
+    route.update(riderD);
+  }
   let version = -1;
   let course: Course | null = null;
   const stateAt = (at: number, i: number) =>
@@ -392,21 +199,24 @@ export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
       leadRate: 0,
       ghostGap: 14,
       cadence: 88,
-      effort: 1,
-      intensity: 0,
+      effort: spec.effort ? 1.3 : 1,
+      intensity: spec.effort ? 1.6 : 0,
       boosting: false,
       paused: false,
       speech: null,
-      banner: null,
-      events: [],
+      banner: spec.effort ? benchBanner(riderD) : null,
+      events: [
+        ...(spec.rain ? [{ id: 1, kind: 'rain' as const, progress: 0.5 }] : []),
+        ...(spec.effort ? [{ id: 2, kind: 'tailwind' as const, progress: 0.5 }] : []),
+      ],
       surface: 1,
     });
   let prepared: PrepareReport | undefined;
   const film: string[] = [];
   if (spec.prepare) {
     // As a ride starts: the first course, then everything made behind the loading screen.
-    route.update(0);
-    course = load(buildCourse(id, route, 0, { start: 'START' }, null), spec.load ?? 1);
+    route.update(riderD);
+    course = load(buildCourse(id, route, riderD, { start: 'START' }, null), spec.load ?? 1);
     version = route.version;
     world.setCourse(course);
     const screen = showLoading(document.body);
@@ -505,11 +315,9 @@ export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
     film,
     waited,
     ms,
-    calls: {},
     pixels: canvas.width * canvas.height,
     ratio,
     metres: riderD,
-    sheet: { side: 0, drawings: 0, tidies: 0, levels: 0 },
     png,
   };
 }

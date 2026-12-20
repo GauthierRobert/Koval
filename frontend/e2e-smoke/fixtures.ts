@@ -95,7 +95,7 @@ export async function expectNoHorizontalOverflow(page: Page): Promise<void> {
 }
 
 /**
- * Waits until the live ride clock (`.total-progress`, "Total Elapsed: m:ss") reaches at least
+ * Waits until the ride clock in the game's HUD (`.stat.time`, "m:ss") reaches at least
  * `seconds`. The clock keeps ticking, so waiting for one exact value misses it on a slow runner.
  */
 export async function expectRideElapsedAtLeast(
@@ -106,7 +106,7 @@ export async function expectRideElapsedAtLeast(
   await expect
     .poll(
       async () => {
-        const text = (await page.locator('.total-progress').textContent()) ?? '';
+        const text = (await page.locator('.stat.time b').textContent()) ?? '';
         const parts =
           text
             .match(/(\d+(?::\d{2})+)/)?.[1]

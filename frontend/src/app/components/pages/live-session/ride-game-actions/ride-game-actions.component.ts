@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { IconComponent } from '../../../shared/icon/icon.component';
 
 /**
- * The ride's own actions in the game's toolbar: the data screen, the sensors, end the ride.
+ * The ride's own actions in the game's toolbar: the numbers in a picture-in-picture window,
+ * the sensors, end the ride.
  * Laid out by the toolbar row it is projected into (the host itself takes no box).
  */
 @Component({
@@ -13,13 +14,13 @@ import { IconComponent } from '../../../shared/icon/icon.component';
   template: `
     <button
       type="button"
-      class="game-action"
-      [title]="'LIVE_SESSION.VIEW_DATA' | translate"
-      [attr.aria-label]="'LIVE_SESSION.VIEW_DATA' | translate"
-      (click)="showData.emit()"
+      class="game-action icon-only"
+      [attr.aria-pressed]="pipActive"
+      [title]="pipLabel | translate"
+      [attr.aria-label]="pipLabel | translate"
+      (click)="togglePip.emit()"
     >
-      <svg appIcon="bar-chart" width="16" height="16" aria-hidden="true"></svg>
-      <span class="game-action-label">{{ 'LIVE_SESSION.VIEW_DATA' | translate }}</span>
+      <svg appIcon="external-link" width="16" height="16" aria-hidden="true"></svg>
     </button>
     <button
       type="button"
@@ -45,7 +46,13 @@ import { IconComponent } from '../../../shared/icon/icon.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RideGameActionsComponent {
-  @Output() showData = new EventEmitter<void>();
+  /** The numbers are shown in a picture-in-picture window. */
+  @Input() pipActive = false;
+  @Output() togglePip = new EventEmitter<void>();
   @Output() openDevices = new EventEmitter<void>();
   @Output() end = new EventEmitter<void>();
+
+  get pipLabel(): string {
+    return this.pipActive ? 'LIVE_SESSION.BTN_CLOSE_POP_OUT' : 'LIVE_SESSION.BTN_POP_OUT_METRICS';
+  }
 }

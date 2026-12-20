@@ -1,15 +1,16 @@
 /**
- * Runs the sketch view: takes what the ride reports, places the world and draws a frame on
- * every screen refresh. It only needs a canvas and messages, so the same engine runs in a
- * worker (sketch.worker.ts) or, where that is not possible, on the page (sketch-host.ts).
- * It also keeps the frame rate under its cap and makes the picture coarser on a machine
- * that cannot keep up.
+ * Runs the game's picture: takes what the ride reports, places the world and draws a frame
+ * on every screen refresh with the WebGL renderer (gl/). Before the first frame the renderer
+ * prepares the ride behind the loading screen (drawings, road, horizons), so nothing is
+ * baked during the ride. It also keeps the frame rate under its cap and makes the picture
+ * coarser on a machine that cannot keep up.
  */
+import { BakeCache } from '../gl/gl-cache';
+import { GlFrame, GlSketchRenderer } from '../gl/gl-renderer';
 import type { Ambiance } from '../maps/ambiance';
 import { ClockLink } from './clock-link';
 import { FramePacer } from './frame-pacer';
 import { Course, EMPTY_COURSE } from './sketch-course';
-import { Surface } from './sketch-ink';
 import { daylightAt } from './sketch-daylight';
 import type { Season } from './sketch-seasons';
 import {
@@ -24,17 +25,8 @@ import {
   lowerQuality,
   pixelRatioFor,
 } from './sketch-quality';
-import { SketchRenderer } from './sketch-renderer';
 import { BOIL_VARIANTS } from './sketch-sprites';
 import { RideState, SketchWorld } from './sketch-world';
-
-/** A font file to load where the page's fonts do not reach (a worker). */
-export interface FontSource {
-  family: string;
-  /** CSS `src` value, absolute URL. */
-  src: string;
-  descriptors: FontFaceDescriptors;
-}
 
 export interface SketchSettings {
   /** The light the ride starts under: it moves on as the ride goes (see `daylightAt`). */
@@ -82,28 +74,20 @@ export interface PerfReport {
   width: number;
   height: number;
   shrink: number;
-  /** True when the picture is drawn on its own thread. */
-  worker: boolean;
 }
 
 export type SketchMessage =
   | {
       type: 'init';
-      canvas: Surface;
+      canvas: HTMLCanvasElement;
       width: number;
       height: number;
       /** The screen's device pixels per CSS pixel. */
       dpr: number;
       reducedMotion: boolean;
-      fonts: FontSource[];
       settings: SketchSettings;
     }
   | { type: 'resize'; width: number; height: number; dpr: number }
-  /**
-   * How far down the cards over the picture reach at its top, CSS px: `top` where grandma
-   * speaks, `sky` where they span the whole width (a phone), 0 where the sky is open.
-   */
-  | { type: 'cover'; top: number; sky: number }
   | { type: 'course'; course: Course }
   /** `state.at` is on the page's frame clock (see `FrameClock`); the engine puts it on its own. */
   | { type: 'state'; state: RideState }
@@ -115,8 +99,12 @@ export type SketchMessage =
 
 /** What the engine tells the page. */
 export type SketchReply =
+  /** How far the ride's preparation has got, 0..1 (the loading screen's bar). */
+  | { type: 'progress'; done: number }
   /** The first frame of a course is on screen. */
   | { type: 'drawn'; courseId: string }
+  /** The picture cannot be drawn (the preparation failed, the graphics card was lost). */
+  | { type: 'failed' }
   /**
    * The engine changed to this tier: a lower one because frames were slow, or a higher one
    * again once they had come on time for a while. `paceMs`: coarser pictures were no faster,
@@ -128,8 +116,8 @@ export type SketchReply =
 
 /** How far the road is drawn once the picture had to shrink, metres. */
 const STRUGGLING_DRAW_M = 500;
-/** The first frame waits this long at most for the lettering font, ms. */
-const FONT_WAIT_MS = 1200;
+/** The preparation before the ride takes about this long at most, ms (see `prepare`). */
+export const PREPARE_BUDGET_MS = 9000;
 /** Back on screen, the first frame waits this long at most for the ride's report, ms. */
 const OWED_WAIT_MS = 250;
 /** The readout is sent this often, ms. */
@@ -165,12 +153,21 @@ export class FrameClock {
 type FrameScope = {
   requestAnimationFrame?: (cb: (now: number) => void) => number;
   cancelAnimationFrame?: (id: number) => void;
-  fonts?: FontFaceSet;
-  createImageBitmap?: (source: Surface) => Promise<ImageBitmap>;
+  createImageBitmap?: (source: HTMLCanvasElement) => Promise<ImageBitmap>;
 };
 
+/** The worker the renderer builds the road's geometry in. */
+function stageWorker(): Worker {
+  return new Worker(new URL('../gl/gl-stage-worker', import.meta.url), { type: 'module' });
+}
+
 export class SketchEngine {
-  private renderer?: SketchRenderer;
+  private renderer?: GlSketchRenderer;
+  /** The ride is being prepared (no frame is drawn); then it is ready. */
+  private preparing = false;
+  private ready = false;
+  /** Photos asked for: taken right after the next frame (the canvas is cleared after it). */
+  private captures: number[] = [];
   private readonly world = new SketchWorld();
   private readonly pacer = new FramePacer();
   private readonly watch = new FrameWatch();
@@ -195,8 +192,6 @@ export class SketchEngine {
   private owed = false;
   private owedAt = 0;
   private readonly link = new ClockLink();
-  /** Until then no frame is drawn: the lettering font is on its way (0: nothing awaited). */
-  private fontsBy = 0;
   /** Frames cannot come sooner than this on this screen, ms (0: not known to be capped). */
   private paceMs = 0;
   /** The readout's current second (see `measure`). */
@@ -205,23 +200,20 @@ export class SketchEngine {
   /** The light last handed to the renderer, by name (see `daylightAt`). */
   private lightKey = '';
 
-  constructor(private readonly reply: (msg: SketchReply, transfer?: Transferable[]) => void) {}
+  constructor(private readonly reply: (msg: SketchReply) => void) {}
 
   handle(msg: SketchMessage): void {
     switch (msg.type) {
       case 'init':
         this.reducedMotion = msg.reducedMotion;
         this.world.calm = msg.reducedMotion;
-        this.renderer = new SketchRenderer(msg.canvas);
-        // After a reset of the graphics memory the canvas and every baked drawing are blank.
-        (msg.canvas as Partial<EventTarget>).addEventListener?.('contextrestored', () =>
-          this.renderer?.restore(),
-        );
+        this.renderer = new GlSketchRenderer(msg.canvas, { worker: stageWorker });
+        // After a reset of the graphics memory every texture is gone: the game shows its map.
+        msg.canvas.addEventListener('webglcontextlost', () => this.fail());
         this.size = { width: msg.width, height: msg.height, dpr: msg.dpr };
         this.paceMs = msg.settings.paceMs ?? 0;
         this.ceiling = msg.settings.maxQuality ?? msg.settings.quality;
         this.apply(msg.settings);
-        this.loadFonts(msg.fonts);
         this.start();
         break;
       case 'resize':
@@ -233,13 +225,11 @@ export class SketchEngine {
         this.size = { width: msg.width, height: msg.height, dpr: msg.dpr };
         this.unfitted = true;
         break;
-      case 'cover':
-        this.renderer?.setCover(msg.top, msg.sky);
-        break;
       case 'course':
         if (msg.course.id !== this.course.id) this.watch.reset();
         this.course = msg.course;
         this.world.setCourse(msg.course);
+        if (!this.preparing && !this.ready && msg.course.length) void this.prepare();
         break;
       case 'state':
         this.world.setState({ ...msg.state, at: this.link.local(msg.state.at, FrameClock.now()) });
@@ -265,7 +255,8 @@ export class SketchEngine {
         this.reducedMotion = this.world.calm = msg.reduced;
         break;
       case 'capture':
-        this.capture(msg.id);
+        if (this.ready) this.captures.push(msg.id);
+        else this.reply({ type: 'capture', id: msg.id, bitmap: null });
         break;
       case 'dispose':
         this.stop();
@@ -282,7 +273,6 @@ export class SketchEngine {
       this.lightKey = day.key;
       this.renderer?.setLight(day.light, day.key);
     }
-    this.renderer?.setSeason(settings.season ?? 'summer');
     if (settings.quality !== before?.quality) {
       // A tier picked by hand starts at its full size again.
       if (before && !settings.autoQuality) this.shrink = 1;
@@ -305,11 +295,12 @@ export class SketchEngine {
     if (!renderer || !settings) return;
     const tier = QUALITY[settings.quality];
     const ratio = pixelRatioFor(tier, size.width, size.height, size.dpr) * this.shrink;
-    renderer.resize(size.width, size.height, ratio);
-    // A machine that had to shrink the picture also gets a shorter road: half the strips.
+    // A machine that had to shrink the picture also gets a shorter road.
     const drawM = this.shrink < 1 ? Math.min(tier.drawM, STRUGGLING_DRAW_M) : tier.drawM;
     // Nor the full landscape: it is the first thing a struggling machine gives up.
-    renderer.setDetail({ drawM, extras: tier.extras, rich: tier.rich && this.shrink >= 1 });
+    const rich = tier.rich && this.shrink >= 1;
+    renderer.setDetail({ drawM, rich, sceneScale: 1, style: 'anime' });
+    renderer.resize(size.width, size.height, ratio);
     this.unfitted = false;
     this.watch.reset();
   }
@@ -330,6 +321,44 @@ export class SketchEngine {
     else this.timer = setTimeout(() => loop(performance.now()), 16);
   }
 
+  /**
+   * Everything the ride needs before its first frame, behind the loading screen: the
+   * drawings (from the browser's cache after the first ride), the road, the horizons.
+   */
+  private async prepare(): Promise<void> {
+    const { renderer, settings } = this;
+    if (!renderer || !settings) return;
+    this.preparing = true;
+    this.fit();
+    try {
+      await renderer.prepare({
+        ambiance: settings.ambiance,
+        season: settings.season,
+        course: this.course,
+        cache: await BakeCache.open(),
+        budgetMs: PREPARE_BUDGET_MS,
+        onProgress: (done) => this.running && this.reply({ type: 'progress', done }),
+        warm: () => this.frameAt(FrameClock.now(), 0),
+      });
+    } catch {
+      return this.fail();
+    }
+    this.preparing = false;
+    this.ready = this.running;
+  }
+
+  /** The picture can no longer be drawn: the page shows the game's map instead. */
+  private fail(): void {
+    if (!this.running) return;
+    this.stop();
+    this.reply({ type: 'failed' });
+  }
+
+  private frameAt(at: number, boil: number): GlFrame | null {
+    const view = this.world.view(at);
+    return view && { ...view, boil };
+  }
+
   private stop(): void {
     this.running = false;
     this.scope.cancelAnimationFrame?.(this.frame);
@@ -339,29 +368,23 @@ export class SketchEngine {
   /** `owed`: drawn out of turn, on the ride's first report since the view came back. */
   private tick(now: number, owed = false): void {
     const { renderer, settings } = this;
-    if (!renderer || !settings || !settings.visible) return;
-    if (now < this.fontsBy) return;
+    if (!renderer || !settings || !settings.visible || !this.ready) return;
     if (owed ? !this.owed : this.owed && now - this.owedAt < OWED_WAIT_MS) return;
     if (!this.owed && !this.pacer.due(now, settings.maxFps)) return;
     this.owed = false;
-    const view = this.world.view(performance.timeOrigin + now);
+    const boil = this.reducedMotion ? 0 : Math.floor((now / 1000) * BOIL_FPS) % BOIL_VARIANTS;
+    const view = this.frameAt(performance.timeOrigin + now, boil);
     if (!view) return;
     if (this.unfitted) this.fit();
-    // The hour moves on with the ride, a small step now and then, taken softly.
+    // The hour moves on with the ride, a small step now and then.
     const day = daylightAt(settings.ambiance, view.time);
     if (day.key !== this.lightKey) {
       this.lightKey = day.key;
-      renderer.setLight(day.light, day.key, true);
+      renderer.setLight(day.light, day.key);
     }
-    const boil = this.reducedMotion ? 0 : Math.floor((now / 1000) * BOIL_FPS) % BOIL_VARIANTS;
     const began = performance.now();
-    renderer.draw({
-      ...view,
-      boil,
-      worldBoil: view.paused ? boil : 0,
-      outfits: settings.outfits,
-      calm: this.reducedMotion,
-    });
+    renderer.draw(view);
+    if (this.captures.length) this.capture();
     if (settings.perf) this.measure(now, performance.now() - began);
     if (this.drawnCourse !== this.course.id) {
       this.drawnCourse = this.course.id;
@@ -406,7 +429,6 @@ export class SketchEngine {
           width: canvas.width,
           height: canvas.height,
           shrink: this.shrink,
-          worker: typeof document === 'undefined',
         },
       });
     this.perf = { since: now, frames: 0, worst: 0, draws: 0, draw: 0, worstDraw: 0 };
@@ -467,35 +489,22 @@ export class SketchEngine {
     this.reply({ type: 'quality', level, paceMs: this.paceMs || undefined });
   }
 
-  /** The picture on screen, for the photo mode. */
-  private capture(id: number): void {
+  /**
+   * The picture on screen, for the photo mode: copied right after it was drawn, before the
+   * browser shows it and clears the canvas.
+   */
+  private capture(): void {
     const canvas = this.renderer?.canvas;
     const make = this.scope.createImageBitmap;
-    if (!canvas || !make) return this.reply({ type: 'capture', id, bitmap: null });
-    make(canvas).then(
-      (bitmap) => this.reply({ type: 'capture', id, bitmap }, [bitmap]),
-      () => this.reply({ type: 'capture', id, bitmap: null }),
-    );
-  }
-
-  /**
-   * In a worker the page's fonts are not there: load the lettering font. The first frame
-   * waits for it a moment, so nothing is baked with the wrong letters and baked again (a
-   * second warm-up, a stall right after the loading screen). A font that takes longer is
-   * not waited for: the drawings are baked again when it comes.
-   */
-  private loadFonts(sources: FontSource[]): void {
-    const fonts = this.scope.fonts;
-    if (!sources.length || !fonts || typeof FontFace === 'undefined') return;
-    const loads = sources.map((s) => {
-      const face = new FontFace(s.family, s.src, s.descriptors);
-      fonts.add(face);
-      return face.load();
-    });
-    this.fontsBy = performance.now() + FONT_WAIT_MS;
-    Promise.allSettled(loads).then(() => {
-      if (this.drawnCourse) this.renderer?.rebake();
-      this.fontsBy = 0;
-    });
+    for (const id of this.captures.splice(0)) {
+      if (!canvas || !make) {
+        this.reply({ type: 'capture', id, bitmap: null });
+        continue;
+      }
+      make(canvas).then(
+        (bitmap) => this.reply({ type: 'capture', id, bitmap }),
+        () => this.reply({ type: 'capture', id, bitmap: null }),
+      );
+    }
   }
 }
