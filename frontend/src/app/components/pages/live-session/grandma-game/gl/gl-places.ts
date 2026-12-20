@@ -425,6 +425,8 @@ float riverCentre(vec4 a, vec4 b, float lat) {
 const LAMP_ID = 9007;
 const BUNTING_ID = 9030;
 const BRIDGE_ID = 9010;
+/** A lantern's wooden post and cap. */
+const POST_ID = 9009;
 /**
  * A house's id, from where it stands (not the order things were built), so a house keeps
  * its colour and look from one ride, or one rebuild, to the next.
@@ -486,7 +488,7 @@ const MAX_FLOORS: Record<TownStyle, number> = {
   nordic: 3,
   adobe: 3,
   east: 2,
-  hut: 2,
+  hut: 1,
 };
 
 /** One house: walls (with their windows, drawn by the shader), roof, chimney. */
@@ -858,6 +860,19 @@ function lamp(b: SolidBuilder, d: number, lat: number): void {
 }
 
 /**
+ * A lantern on a wooden post (eastern and jungle towns): a paper lantern (lit at dusk like
+ * a street lamp's) under a small capping roof.
+ */
+function postLantern(b: SolidBuilder, d: number, lat: number, h: number): void {
+  b.anchor = d;
+  const wood = { colour: PAL.timber, id: POST_ID };
+  frustum(b, d, lat, 0.1, 0.085, -0.2, h, wood);
+  frustum(b, d, lat, 0.2, 0.2, h, h + 0.46, { colour: PAL.trim, id: LAMP_ID + 1, width: 0.4 });
+  frustum(b, d, lat, 0.34, 0.03, h + 0.46, h + 0.74, { colour: PAL.roofs, id: POST_ID });
+  b.anchor = null;
+}
+
+/**
  * Bunting across the street, from house front to house front: a sagging string, little
  * triangular flags hanging from it in four colours. Over a village's square, and all along
  * a city's centre.
@@ -1031,7 +1046,9 @@ export function buildTowns(b: SolidBuilder, places: Places): void {
           !onSideRoad(course, d, lat, 1.5) &&
           !places.rivers.some((r) => riverGap(r, d, lat) < BANK_M + 3)
         )
-          lamp(b, d + (s > 0 ? 11 : 0), lat);
+          if (t.style === 'east' || t.style === 'hut')
+            postLantern(b, d + (s > 0 ? 11 : 0), lat, t.style === 'east' ? 2.1 : 1.7);
+          else lamp(b, d + (s > 0 ? 11 : 0), lat);
       }
     }
     bunting(b, t);
