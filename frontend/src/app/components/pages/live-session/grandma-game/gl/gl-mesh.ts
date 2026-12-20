@@ -22,6 +22,7 @@ import type { Look } from '../sketch/sketch-looks';
 import type { ArtCell } from './gl-art';
 import { NO_PLACES, Places, groundAt, townStyle } from './gl-places';
 import { hash2, lookIndexAt } from './gl-solids';
+import { tunnelHill } from './gl-built';
 import { Climate, MIRRORED, treeFor } from './gl-trees';
 import { ANCIENT } from './gl-wonders';
 
@@ -118,7 +119,8 @@ export function buildGround(course: Course, places: Places = NO_PLACES): GroundM
       vertices[o++] = lat;
       vertices[o++] = groundAt(course, places, d, lat);
       vertices[o++] = look;
-      vertices[o++] = terrain;
+      // A tunnel's hill is a hillside, not fields.
+      vertices[o++] = terrain === 0 && tunnelHill(course, d, lat) > 1 ? 1 : terrain;
       vertices[o++] = 0;
       vertices[o++] = driftK;
       vertices[o++] = elevK;
@@ -257,7 +259,9 @@ export function buildScenery(
         cell.v0,
         flip ? cell.u0 : cell.u1,
         cell.v1,
-        groundAt(course, places, p.d, p.lateral) + (p.lift ?? 0),
+        groundAt(course, places, p.d, p.lateral) +
+          // (a tree on a tunnel's hill stands on it: the hill is in the land here)
+          (tunnelHill(course, p.d, p.lateral) > 0 ? 0 : (p.lift ?? 0)),
         10 + (i % 8000),
         0,
         // Never fades (1) + 2 × the sheet's page + 8 × how much the wind moves it.

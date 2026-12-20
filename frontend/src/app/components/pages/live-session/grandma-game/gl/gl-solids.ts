@@ -65,6 +65,8 @@ export const MATERIAL = {
   /** A front with shops on the ground floor (big windows under a striped awning). */
   shop: 6,
   shopShutters: 7,
+  /** Inside a tunnel: darker the deeper in (the vertex's `k`: metres from the nearer mouth). */
+  tunnel: 8,
 } as const;
 
 function mixu(x: number): number {
@@ -118,7 +120,7 @@ export function lookIndexAt(course: Course, d: number): number {
  * Floats per solid vertex: d, drift, elevation, lateral | height, look, colour, id |
  * u, v (metres across and up the surface), material, the surface's width (windows are
  * spread over it) | the land's part of the height (far off the land settles, what is built
- * on it keeps its own height), a house wall's height under the eaves, -, -.
+ * on it keeps its own height), a house wall's height under the eaves, metres into a tunnel, -.
  */
 export const SOLID_FLOATS = 16;
 
@@ -136,6 +138,8 @@ export interface Corner {
   v?: number;
   /** The land's part of `up` (default: the builder's `landPart`). */
   g?: number;
+  /** Metres into a tunnel from its nearer mouth (the tunnel material darkens with it). */
+  k?: number;
 }
 
 export interface Paint {
@@ -248,7 +252,7 @@ export class SolidBuilder {
       p.width ?? 0,
       c.g ?? this.landPart,
       p.eave ?? 0,
-      0,
+      c.k ?? 0,
       0,
     );
     return this.v.length / SOLID_FLOATS - 1;

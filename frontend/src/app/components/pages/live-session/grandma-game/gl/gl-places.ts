@@ -23,6 +23,7 @@ import { landAt } from '../sketch/sketch-land';
 import type { Look } from '../sketch/sketch-looks';
 import type { SpriteKind } from '../sketch/sketch-sprites';
 import { Corner, MATERIAL, PAL, Paint, SolidBuilder, hash2, hashText } from './gl-solids';
+import { Span, builtSpans, tunnelHill } from './gl-built';
 
 export type TownStyle =
   'brick' | 'stone' | 'south' | 'chalet' | 'nordic' | 'adobe' | 'east' | 'hut';
@@ -202,11 +203,15 @@ export interface River {
   /** How far its water lies under the road's level. */
   depth: number;
   canal: boolean;
+  /** Not water: another road, in a cutting under a flyover. */
+  dry?: boolean;
 }
 
 export interface Places {
   towns: Town[];
   rivers: River[];
+  /** Tunnels, viaducts, overpasses and gates (gl-built): nothing else stands in them. */
+  spans?: Span[];
 }
 
 export const NO_PLACES: Places = { towns: [], rivers: [] };
@@ -251,7 +256,7 @@ function townLevel(places: Places, d: number, lat: number): number {
  * the drawings have it: the game's `landAt`, levelled in the towns, cut by the rivers.
  */
 export function groundAt(course: Course, places: Places, d: number, lat: number): number {
-  let h = landAt(course, d, lat) * townLevel(places, d, lat);
+  let h = landAt(course, d, lat) * townLevel(places, d, lat) + tunnelHill(course, d, lat);
   if (Math.abs(lat) <= DECK_M + 0.1) return h;
   for (const r of places.rivers) {
     const gap = riverGap(r, d, lat);
@@ -271,6 +276,8 @@ export function townAt(places: Places, d: number): Town | null {
 export function builtOver(places: Places, d: number, lat: number, margin = 0): boolean {
   for (const t of places.towns)
     if (Math.abs(d - t.d) <= t.half + margin && Math.abs(lat) <= t.depth + margin) return true;
+  for (const s of places.spans ?? [])
+    if (d >= s.from - margin && d <= s.to + margin && Math.abs(lat) <= s.half + margin) return true;
   for (const r of places.rivers)
     if (Math.abs(lat) > ROAD_HALF_M && riverGap(r, d, lat) < BANK_M + margin) return true;
   return false;
@@ -335,6 +342,27 @@ export function findPlaces(
 
   towns.sort((a, b) => a.d - b.d);
   const rivers: River[] = kept(before?.rivers);
+  // Where the road design built a bridge: a river (a canal in the brick country) under it;
+  // under a flyover, the other road in its cutting.
+  for (const f of course.features ?? []) {
+    if (f.kind !== 'bridge' && f.kind !== 'flyover') continue;
+    const d = (f.from + f.to) / 2;
+    if (d < course.origin + 20 || d > course.length - 20) continue;
+    if (rivers.some((r) => Math.abs(r.d - d) < 40)) continue;
+    const dry = f.kind === 'flyover';
+    const canal = dry || townStyle(lookAt(course, d)) === 'brick';
+    const h = (k: number) => hash2(f.seed, 140 + k);
+    rivers.push({
+      d,
+      half: dry ? 4.2 : Math.min(14, Math.max(3.5, (f.to - f.from) / 2 - BANK_M - 2.5)),
+      amp: canal ? 0 : 6 + 8 * h(1),
+      wave: canal ? 0 : 1 / (40 + 50 * h(2)),
+      phase: h(3) * Math.PI * 2,
+      depth: dry ? 5.6 : canal ? 1.0 : 1.7 + 0.5 * h(4),
+      canal,
+      dry,
+    });
+  }
   const free = (d: number) =>
     d > course.origin + 60 &&
     d < course.length - 80 &&
@@ -378,7 +406,7 @@ export function findPlaces(
     if (free(d)) add(d, style === 'brick');
   }
   rivers.sort((a, b) => a.d - b.d);
-  return { towns, rivers, id: course.id };
+  return { towns, rivers, spans: builtSpans(course), id: course.id };
 }
 
 /** The river's line in GLSL, as `riverCentre` (rivers in uniforms: see the ground shader). */
@@ -1026,7 +1054,7 @@ export function placeScenery(
             lateral: L,
           });
         }
-    if (has('boat')) {
+    if (has('boat') && !r.dry) {
       const L = (hash2(Math.round(r.d), 9) < 0.5 ? -1 : 1) * (22 + 40 * hash2(Math.round(r.d), 10));
       put({ d: riverCentre(r, L) + 0.3 * r.half, kind: 'boat', size: 0.5, lateral: L });
     }

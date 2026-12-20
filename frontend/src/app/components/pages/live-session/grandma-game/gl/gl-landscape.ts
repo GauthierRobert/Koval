@@ -30,6 +30,7 @@ import type { ArtCell } from './gl-art';
 import { CARD_FLOATS, Cards } from './gl-mesh';
 import { Places, buildBridges, buildTowns, builtOver, groundAt, onBridge } from './gl-places';
 import { PAL, SolidBuilder, SolidMesh, castCanopies, hash2 } from './gl-solids';
+import { buildFeatures } from './gl-built';
 
 export { HASH_GLSL, PAL, PALETTE_GLSL, SOLID_FLOATS, hash2 } from './gl-solids';
 export type { SolidMesh } from './gl-solids';
@@ -346,6 +347,7 @@ export function buildSolids(
   stringWires(b, course, cells);
   buildTowns(b, places);
   buildBridges(b, places);
+  buildFeatures(b);
   if (sun) castCanopies(shadows, canopies, sun);
   return { solids: b.build(), shadows: shadows.build() };
 }

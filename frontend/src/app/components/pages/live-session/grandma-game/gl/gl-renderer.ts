@@ -20,7 +20,7 @@
  * particles, the ghost and event actors.
  */
 import type { Ambiance } from '../maps/ambiance';
-import { Course, headingAt, lateralAt, elevationAt } from '../sketch/sketch-course';
+import { Course, featureAt, headingAt, lateralAt, elevationAt } from '../sketch/sketch-course';
 import { bakeLeaves, bakeMeadow, paintTufts } from './gl-anime-paint';
 import { farGround } from '../sketch/sketch-fields';
 import { INK } from '../sketch/sketch-ink';
@@ -91,6 +91,11 @@ const WIND: [number, number] = [0.8, 0.75];
 const MAX_PANORAMAS = 5;
 /** A stage still draws while this much of its road is left ahead of the rider, metres. */
 const STAGE_AHEAD_M = 300;
+
+function smooth01(x: number): number {
+  const t = Math.min(1, Math.max(0, x));
+  return t * t * (3 - 2 * t);
+}
 
 /** Waits for the next frame (the loading screen gets painted between the steps). */
 function nextFrame(): Promise<void> {
@@ -781,7 +786,7 @@ export class GlSketchRenderer {
     const riverB = new Float32Array(16);
     rivers.forEach((r, i) => {
       riverA.set([r.d - origin, r.half, r.amp, r.wave], i * 4);
-      riverB.set([r.phase, r.depth, r.canal ? 1 : 0, 0], i * 4);
+      riverB.set([r.phase, r.depth, r.canal ? 1 : 0, r.dry ? 1 : 0], i * 4);
     });
     const cobbles = new Float32Array(16).fill(-1e9);
     [
@@ -873,6 +878,10 @@ export class GlSketchRenderer {
     const c0 = firstPast(cards.ds, camL + 1);
     const c1 = firstPast(cards.ds, camL + drawM);
     const riders = this.placeRiders(f, course, mesh);
+    // In a tunnel the riders are in its gloom, lit by its lamps.
+    const tunnel = featureAt(course, f.riderD, ['tunnel']);
+    const into = tunnel ? Math.min(f.riderD - tunnel.from, tunnel.to - f.riderD) : 0;
+    const riderDim = 1 - 0.62 * smooth01((into - 0.5) / 13.5);
     const haze = rgb(lit(here.haze, this.light));
     const wind = windNow;
     const tint = rgb(this.light.tint);
@@ -886,6 +895,7 @@ export class GlSketchRenderer {
         .f('uWind', ...wind)
         .f('uAnime', this.detail.style === 'anime' ? 1 : 0)
         .f('uSunSide', this.sunAt[2] >= 0 ? (this.sunAt[0] - 0.5) * 2 : -0.4)
+        .f('uDim', 1)
         .i('uTex', 0)
         .i('uLeaves', 3);
     const cardPass = (p: Program) => {
@@ -901,7 +911,9 @@ export class GlSketchRenderer {
       }
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.riderTex);
       gl.bindVertexArray(this.riderVao);
+      p.f('uDim', riderDim);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, riders);
+      p.f('uDim', 1);
     };
     cardPass(this.card);
 

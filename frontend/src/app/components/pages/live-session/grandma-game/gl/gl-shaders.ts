@@ -189,7 +189,7 @@ uniform float uTime;
 uniform float uSunny;            // 0 under a grey sky: no cloud shadows
 uniform vec4 uCobbles[4];        // cobbled stretches, ride distance from the origin: (a, b, a, b)
 uniform vec4 uRiverA[4];         // rivers (gl-places): middle, half-width, amplitude, wavenumber
-uniform vec4 uRiverB[4];         // phase, depth, canal, - (half-width < 0: none)
+uniform vec4 uRiverB[4];         // phase, depth, canal, dry (half-width < 0: none)
 uniform vec4 uTownA[4];          // towns: from, to (from the origin), house fronts, depth
 uniform vec4 uTownB[4];          // the square: middle, side, half-length, depth
 uniform float uAnime;            // 1: the painted anime look (preview)
@@ -934,7 +934,17 @@ void main() {
         detail = 0.4;
         break;
       }
-      if (gap < 0.0) {
+      if (gap < 0.0 && rb.w > 0.5) {
+        // Under a flyover: the other road in its cutting, its middle line dashed.
+        float across = vD - riverCentre(ra, rb, vLat);
+        col = pal(PAL_ROAD) * (0.9 + 0.08 * noise(vec2(vLat * 0.3, across * 0.6)));
+        float dash = step(0.5, fract(vLat / 6.0)) * (1.0 - smoothstep(0.08, 0.14, abs(across)));
+        col = mix(col, vec3(0.95, 0.94, 0.88), dash * (1.0 - smoothstep(30.0, 200.0, z)));
+        // The bridge's shade across it.
+        col *= mix(0.6, 1.0, smoothstep(3.6, 7.0, al));
+        ink = 0.0;
+        detail = 0.3;
+      } else if (gap < 0.0) {
         river = true;
         float fresnel = 0.2 + 0.55 * smoothstep(5.0, 300.0, z);
         col = mix(pal(PAL_RIVER), pal(PAL_SKY), fresnel);
@@ -965,8 +975,8 @@ void main() {
         ink = max(ink, pxLine(gap, 1.3) * 0.6 * (1.0 - smoothstep(60.0, 600.0, z)));
         detail = 0.0;
       } else {
-        // The banks: earth and stones, reeds drawn in near the lens.
-        col = mix(pal(PAL_SHORE), pal(PAL_VERGE), smoothstep(1.0, 4.5, gap));
+        // The banks: earth and stones, reeds drawn in near the lens (a cutting's: grass).
+        col = mix(rb.w > 0.5 ? pal(PAL_VERGE) * 0.85 : pal(PAL_SHORE), pal(PAL_VERGE), smoothstep(1.0, 4.5, gap));
         ink = rb.z > 0.5 ? pxEvery(gap, 0.5, 1.0) * 0.3 * near : 0.0;
       }
       break;
@@ -1270,6 +1280,7 @@ flat out float vId;
 flat out int vMat;
 flat out float vWidth;
 flat out float vEave;
+out float vInto;
 uniform float uTime;
 uniform vec2 uWind;
 void main() {
@@ -1293,6 +1304,7 @@ void main() {
   vMat = int(aC.z + 0.5);
   vWidth = aC.w;
   vEave = aD.y;
+  vInto = aD.z;
 }
 `;
 
@@ -1323,6 +1335,8 @@ flat in float vId;
 flat in int vMat;
 flat in float vWidth;
 flat in float vEave;
+in float vInto;
+in vec2 vGround;
 layout(location = 0) out vec4 oAlbedo;
 layout(location = 1) out vec4 oAux;
 layout(location = 2) out vec4 oInk;
@@ -1342,7 +1356,9 @@ void main() {
   // Hedges stop eight metres off (a slab of leaves would fill the screen's edge).
   // Thin things are not drawn right at the lens, where they would be bars across the screen:
   // wires, hedges, lamp posts, bunting.
-  if (z < 4.0 || (abs(vId - 9006.0) < 0.5 && z < 40.0) || (vId < 9001.5 && z < 8.0)
+  // (what the road goes through or under is kept: it is all round the lens there)
+  bool span = vId > 9049.5 && vId < 9069.5;
+  if ((z < 4.0 && !span) || (abs(vId - 9006.0) < 0.5 && z < 40.0) || (vId < 9001.5 && z < 8.0)
       || (vId > 9006.5 && vId < 9008.5 && z < 6.0) || (vId > 9029.5 && vId < 9031.5 && z < 7.0))
     discard;
   vec3 col = pal(vColour);
@@ -1380,7 +1396,7 @@ void main() {
     float m = noise(vLocal * vec2(2.6, 3.4) + 7.0);
     ink = smoothstep(0.66, 0.72, m) * (1.0 - smoothstep(0.74, 0.8, m)) * 0.55 * (1.0 - smoothstep(20.0, 90.0, z));
     tone = min(tone, 0.75 + 0.3 * n);
-  } else if ((vMat == 1 || vMat >= 4) && z < 600.0) {
+  } else if ((vMat == 1 || (vMat >= 4 && vMat <= 7)) && z < 600.0) {
     // A house front: bays of windows, floor by floor; a door or two on the ground floor
     // (past 600 m only its wash: the windows have faded into it).
     bool shop = vMat >= 6;
@@ -1655,6 +1671,28 @@ void main() {
     }
     ink = max(ink, pxEvery(u + 0.3 * mod(row, 2.0), 0.6, 0.9) * 0.18 * (1.0 - smoothstep(15.0, 45.0, z)));
     tone = min(tone, 0.9);
+  } else if (vMat == 8) {
+    // Inside a tunnel: the daylight dies a few metres in; then the lamps along its walls,
+    // a warm pool of light under each on the road. Stone courses on the walls.
+    float dark = mix(1.0, 0.07, smoothstep(0.5, 14.0, vInto));
+    float bay = mod(u, 24.0) - 12.0;
+    float lampGlow = exp(-bay * bay / 18.0);
+    if (v < 0.0) {
+      col *= dark;
+      col += vec3(1.0, 0.72, 0.38) * 0.16 * lampGlow * smoothstep(4.0, 12.0, vInto);
+      // The lane line down the middle.
+      col = mix(col, vec3(0.9, 0.88, 0.8) * max(dark, 0.3), step(0.5, fract(u / 6.0)) * 0.6 * (1.0 - smoothstep(0.06, 0.1, abs(vGround.y))));
+    } else {
+      float row = floor(v / 0.45);
+      float blk = floor((u + 0.4 * mod(row, 2.0)) / 0.8);
+      col *= (0.86 + 0.18 * fhash(vec2(row, blk))) * dark;
+      col += vec3(1.0, 0.74, 0.4) * 0.22 * lampGlow * smoothstep(4.0, 12.0, vInto) * exp(-pow(v - 3.6, 2.0) / 2.0);
+      // The lamp itself: a small warm light high on each wall.
+      float lamp = (1.0 - smoothstep(0.25, 0.4, abs(bay))) * (1.0 - smoothstep(0.12, 0.2, abs(v - 3.7)));
+      col = mix(col, vec3(1.0, 0.86, 0.55), lamp * smoothstep(4.0, 12.0, vInto));
+    }
+    tone = 1.0;
+    ink = 0.0;
   } else if (vMat == 3) {
     // Coursed stone: each block its own tint, the joints in pencil near the lens.
     float row = floor(v / 0.5);
@@ -1750,6 +1788,7 @@ uniform vec3 uHaze;
 uniform float uDrawM;
 uniform vec3 uTint;
 uniform float uTintAmount;
+uniform float uDim;     // the riders in a tunnel: the daylight left (1 outside)
 uniform float uAnime;   // 1: the painted anime look
 uniform float uSunSide; // where the sun is across the screen, -1 (left) .. 1 (right)
 uniform sampler2D uLeaves; // anime: painted leaf clumps (gl-anime-paint), R value, A cover
@@ -1829,7 +1868,7 @@ vec3 canopy(vec3 c) {
 }
 vec3 lit(vec3 c) {
   // As sketch-looks lit(): half a multiply by the light, half a mix toward it.
-  return clamp(c + (c * uTint - c) * uTintAmount + (uTint - c) * uTintAmount * 0.5, 0.0, 1.0);
+  return clamp(c + (c * uTint - c) * uTintAmount + (uTint - c) * uTintAmount * 0.5, 0.0, 1.0) * uDim;
 }
 float hazeAt(float z) { return smoothstep(uDrawM * 0.06, uDrawM * 0.95, z) * 0.88; }
 `;
