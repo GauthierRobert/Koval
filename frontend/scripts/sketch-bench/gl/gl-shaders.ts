@@ -238,6 +238,25 @@ float strokes(vec2 w, vec2 px, float seed) {
   return 0.5 + v / (k.x * k.y);
 }
 
+/**
+ * Dabs of paint no smaller than minCell (metres) nor than a few pixels: each axis at the octave
+ * its footprint fw asks for, the two nearest blended (as strokes(), from a given footprint).
+ */
+float dabsLod(vec2 w, vec2 fw, float minCell, float seed) {
+  vec2 lv = log2(max(fw * 3.0, vec2(minCell)));
+  vec2 l0 = floor(lv);
+  vec2 t = smoothstep(0.0, 1.0, lv - l0);
+  vec2 c0 = exp2(l0);
+  vec2 c1 = c0 * 2.0;
+  float a = noiseH(w / c0 + seed);
+  float b = noiseH(w / vec2(c1.x, c0.y) + seed + 3.1);
+  float c = noiseH(w / vec2(c0.x, c1.y) + seed + 7.7);
+  float d = noiseH(w / c1 + seed + 11.3);
+  float v = mix(mix(a, b, t.x), mix(c, d, t.x), t.y) - 0.5;
+  vec2 k = sqrt((1.0 - t) * (1.0 - t) + t * t);
+  return 0.5 + v / (k.x * k.y);
+}
+
 /** A wildflower in a grid of cells: its cover and which flower it is. */
 vec2 flowerAt(vec2 q, float seed, float density) {
   vec2 c = floor(q);
@@ -562,6 +581,12 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
   return col;
 }
 
+/** Anime: how far the verge's grass wanders into the field beside it (metres, +/- 1). */
+float vergeWob(float d, float sgn) {
+  return 1.2 * (noise(vec2(d / 2.9, sgn * 5.0 + 50.0)) - 0.5) + 0.5 * (noise(vec2(d / 0.45, sgn * 3.0 + 9.0)) - 0.5)
+    + 0.2 * (noise(vec2(d / 0.09, sgn + 4.0)) - 0.5);
+}
+
 bool cobbled(float d) {
   for (int i = 0; i < 4; i++) {
     vec4 c = uCobbles[i];
@@ -592,7 +617,12 @@ void main() {
   bool snowy = false;
 
   bool roadPx = false;
-  bool water = p0.x != 0.0 && sgn == p0.x && al >= p0.y && (p0.z < 0.0 || al <= p0.z);
+  // (anime: the bank is not ruled, the grass hangs over the water here and there)
+  float bankAt = p0.y;
+  if (uAnime > 0.5 && p0.x != 0.0 && sgn == p0.x)
+    bankAt += 0.5 * (noise(vec2(dAbs / 2.3, 3.0)) - 0.5) + 0.24 * (noise(vec2(dAbs / 0.3, 8.0)) - 0.5)
+      + 0.1 * (noise(vec2(dAbs / 0.06, 2.0)) - 0.5);
+  bool water = p0.x != 0.0 && sgn == p0.x && al >= bankAt && (p0.z < 0.0 || al <= p0.z);
   // (the world size of a pixel, across and away: taken here, where every pixel runs alike)
   groundSteps(gDx, gDy);
   vec2 fwG = max(abs(gDx) + abs(gDy), vec2(1e-5));
@@ -697,10 +727,25 @@ void main() {
     float along = abs(fract(dAbs / 4.0) - 0.5) * 4.0;
     ink = there * lineAt(fract(al / 1.1) - 0.5, 0.05) * (1.0 - smoothstep(0.7, 1.0, along))
       * 0.5 * (1.0 - smoothstep(40.0, 200.0, z));
-    float shore = 1.0 - smoothstep(0.0, 1.4, al - p0.y);
-    col = mix(col, pal(PAL_SHORE), shore);
+    if (uAnime > 0.5) {
+      // The bank as painted: its grass mirrored deep and cool in the water, the tips hanging
+      // down and trembling; a dark lip in the grass's shade; a thread of light at the waterline.
+      vec2 fwW = abs(gDx) + abs(gDy);
+      float pxW = max(fwW.x, fwW.y);
+      float off = al - bankAt;
+      float tremble = 0.05 * sin(dAbs * 1.7 + uTime * 2.0) + 0.03 * sin(dAbs * 4.1 - uTime * 3.1);
+      float tips = 0.45 + 0.6 * noise(vec2(dAbs / 1.6, 7.0)) + 0.3 * noise(vec2(dAbs / 0.11, 3.0));
+      float aw = max(0.04, pxW);
+      float refl = 1.0 - smoothstep(tips - aw, tips + aw, off + tremble);
+      col = mix(col, pal(PAL_VERGE) * vec3(0.4, 0.52, 0.6), refl * 0.85);
+      col *= mix(0.7, 1.0, smoothstep(0.0, max(0.12, pxW), off));
+      col = mix(col, vec3(0.88, 0.94, 1.0), fineLine(abs(off - 0.03), 0.025, pxW) * 0.55);
+    } else {
+      float shore = 1.0 - smoothstep(0.0, 1.4, al - p0.y);
+      col = mix(col, pal(PAL_SHORE), shore);
+    }
     detail = 0.0;
-  } else if (al < VERGE_END) {
+  } else if (al < VERGE_END + (uAnime > 0.5 ? vergeWob(dAbs, sgn) : 0.0)) {
     col = pal(PAL_VERGE);
     grass = true;
     // The grass is worn and darker along the road's edge.
@@ -770,10 +815,25 @@ void main() {
       float ditch = 1.0 - smoothstep(0.55, 0.75, edgeM);
       vec3 wet = mix(pal(PAL_HEDGE), pal(PAL_SKY), 0.35 * smoothstep(5.0, 200.0, z));
       if (uAnime > 0.5) {
-        // A ditch half hidden in its own grass: narrower, broken, a deep mirror of the bank.
+        // A ditch half hidden in its own grass: narrow, broken where the grass leans across,
+        // its water a deep mirror of the banks with a thread of sky down it; the grass along
+        // it deeper and lusher. Near enough, the water is painted as water, not as tinted
+        // grass; farther, where it is under a pixel, the field only darkens along it.
+        float pxD = max(fwG.x, fwG.y);
         float reeds = noise(vec2(dAbs / 1.3, al / 0.7) + 9.0);
-        ditch = 1.0 - smoothstep(0.3, 0.42, edgeM + 0.35 * reeds);
-        wet = mix(pal(PAL_HEDGE) * 0.95, pal(PAL_SKY), 0.3 + 0.2 * smoothstep(5.0, 200.0, z));
+        float tipsD = noise(vec2(dAbs / 0.12, al / 0.5) + 2.0);
+        // (some stretches lost under the grass altogether)
+        float e = edgeM + 0.3 * reeds + 0.08 * tipsD + 0.5 * smoothstep(0.55, 0.75, noise(vec2(dAbs / 6.0, al / 3.0) + 21.0));
+        ditch = 1.0 - smoothstep(0.36 - 0.5 * pxD, 0.36 + 0.5 * pxD, e);
+        float thread = (1.0 - smoothstep(0.03, 0.03 + max(0.06, pxD), abs(edgeM - 0.1 + 0.06 * (noise(vec2(dAbs / 2.0, 6.0)) - 0.5))))
+          * (0.45 + 0.55 * noise(vec2(dAbs / 3.0, 4.0)));
+        wet = mix(pal(PAL_HEDGE) * vec3(0.52, 0.68, 0.7), mix(pal(PAL_SKY), vec3(0.92, 0.96, 1.0), 0.3), 0.55 * thread);
+        wet = mix(wet, mix(pal(PAL_HEDGE) * 0.95, pal(PAL_SKY), 0.4), smoothstep(0.08, 0.3, pxD));
+        col *= mix(0.8, 1.0, smoothstep(0.36, 1.1, e));
+        if (ditch > 0.5 && pxD < 0.2) {
+          grass = false;
+          detail = 0.0;
+        }
       }
       col = mix(col, wet, ditch);
       ink = max(ink, pxLine(edgeM - 0.75, 1.4) * 0.45 * (1.0 - smoothstep(30.0, 260.0, z)));
@@ -917,7 +977,7 @@ void main() {
   float fade = 1.0 - smoothstep(60.0, 700.0, z);
   // (not in the anime look: there the grass runs over the edge, no line)
   if (uAnime < 0.5) ink = max(ink, pxLine(al - ROAD_HALF, 1.6) * 0.75 * fade);
-  if (p0.x != 0.0 && sgn == p0.x) ink = max(ink, pxLine(al - p0.y, 1.5) * 0.6 * fade);
+  if (p0.x != 0.0 && sgn == p0.x && uAnime < 0.5) ink = max(ink, pxLine(al - p0.y, 1.5) * 0.6 * fade);
 
   if (uAnime > 0.5) {
     vec2 w = vec2(mod(dAbs, 2048.0), vLat);
@@ -927,6 +987,7 @@ void main() {
       // hill), broad swells of deep cool green and warm sunlit green, then patches of paint
       // with soft-crisp edges, large ones and, near the lens, small flicks.
       if (slope) col = mix(col, pal(PAL_SLOPES), 0.75);
+      vec3 field0 = col;
       // At the road's very edge the grass is worn: the bare earth of the shoulder shows
       // between the blades.
       float worn = (1.0 - smoothstep(0.0, 0.45, al - ROAD_HALF)) * step(0.0, al - ROAD_HALF) * (1.0 - townK);
@@ -958,20 +1019,46 @@ void main() {
       float dab = noise(w / vec2(2.2, 7.0)) * 0.6 + noise(w / vec2(0.8, 2.4) + 3.0) * 0.4;
       float farV = 0.62 + (dab - 0.5) * 0.55 * (1.0 - smoothstep(220.0, 600.0, z));
       float v = mix(farV, mp.x, near2);
+      vec3 base0 = col;
       vec3 gap = col * vec3(0.46, 0.66, 0.6);
       vec3 light = col * vec3(1.12, 1.1, 0.84) + vec3(0.04, 0.04, 0.0);
       vec3 gc = mix(gap, col, smoothstep(0.22, 0.58, v));
       gc = mix(gc, light, smoothstep(0.66, 0.98, v));
       gc = mix(gc, gc * vec3(1.08, 1.05, 0.68) + vec3(0.06, 0.05, 0.0), mp.y * smoothstep(0.55, 0.95, v) * 0.7 * near2);
       col = gc;
-      col = mix(col, col * vec3(1.08, 1.1, 0.9) + vec3(0.04, 0.04, 0.01), bow * 0.4);
+      // Heather (a mauve or pink field): not blades but a low mat of small dabs, the bloom
+      // gathered in cushions over olive stems, its light tips in the sun.
+      // (judged on the field's own colour, before the meadow's cool greens are laid in)
+      // (mauve heather, lilac, pink carpets of flowers: red over green, blue not far under it)
+      float heath = smoothstep(0.03, 0.07, min(field0.r - field0.g, field0.b - field0.g + 0.04));
+      if (heath > 0.0) {
+        float lh = dot(field0, vec3(0.3, 0.59, 0.11));
+        // (the meadow's swells of light and shade kept, as a change of value only)
+        float swell = clamp(dot(base0, vec3(0.3, 0.59, 0.11)) / max(lh, 0.05), 0.6, 1.2);
+        vec3 bloomC = clamp(vec3(lh) + (field0 - vec3(lh)) * 1.9, 0.0, 1.0) * vec3(1.02, 0.92, 0.97) * swell;
+        float cu = noise(g / vec2(1.7, 1.2) + 13.0) * 0.65 + noise(g / vec2(0.55, 0.4) + 29.0) * 0.35;
+        // (the stems olive here, brown there; the bloom in three values: the mauve body, its
+        // bright tips, the dark between, each step soft as a loaded brush leaves it)
+        vec3 stems = mix(vec3(0.34, 0.38, 0.25), vec3(0.4, 0.33, 0.25), noise(g / 2.3 + 61.0));
+        stems = mix(stems, field0 * 0.6, 0.3) * swell;
+        vec3 body = mix(field0, bloomC, 0.55) * 0.92;
+        float dv = dabsLod(g, fwG, 0.07, 41.0);
+        float hv = dv * 0.55 + cu * 0.45;
+        vec3 hc = mix(stems, body, smoothstep(0.38, 0.48, hv));
+        hc = mix(hc, bloomC, smoothstep(0.52, 0.62, hv));
+        hc = mix(hc, bloomC * 1.12 + vec3(0.03), smoothstep(0.7, 0.82, dv) * smoothstep(0.5, 0.6, hv) * 0.6);
+        // (far off, the dabs are a calm mauve wash with the cushions' shade in it)
+        hc = mix(hc, mix(stems, bloomC, 0.62 + 0.25 * (cu - 0.5)), smoothstep(60.0, 260.0, z));
+        col = mix(col, hc, heath);
+      }
+      col = mix(col, col * vec3(1.08, 1.1, 0.9) + vec3(0.04, 0.04, 0.01), bow * 0.4 * (1.0 - heath));
       // Wildflowers flecked all over in drifts: pink, white, yellow, violet, a few red, and
       // the region's own blooms; small bright dots, larger near the lens.
       float drift2 = fbm(g / vec2(34.0, 22.0) + 91.0);
       // (fewer in dry country: the verge's own green says how lush the land is)
       vec3 vg = pal(PAL_VERGE);
       float lush = 0.25 + 0.75 * smoothstep(0.0, 0.12, vg.g - vg.r);
-      float dens = (0.03 + 0.62 * smoothstep(0.4, 0.66, drift2)) * lush;
+      float dens = (0.03 + 0.62 * smoothstep(0.4, 0.66, drift2)) * lush * (1.0 - 0.8 * heath);
       float farF = 1.0 - smoothstep(70.0, 260.0, z);
       if (farF > 0.0) {
         vec2 fl = flowersLod(g, fwG, 5.0, dens);
