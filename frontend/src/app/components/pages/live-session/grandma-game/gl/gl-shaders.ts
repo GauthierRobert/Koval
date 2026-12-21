@@ -2857,9 +2857,10 @@ vec3 character(vec3 c) {
 float chash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 /** A tree in blossom (its id raised by BLOOM_ID in gl-mesh) and this colour part of its crown. */
 bool bloom(vec3 c) {
-  return uAnime > 0.5 && vId > 9999.5 && vLocal.y > 0.35 && c.r > 0.5 && c.r > c.g * 1.04 && c.b > c.g * 0.98;
+  return uAnime > 0.5 && vId > 9999.5 && vId < 19999.5 && vLocal.y > 0.35 && c.r > 0.5 && c.r > c.g * 1.04 && c.b > c.g * 0.98;
 }
-bool leafy(vec3 c) { return uAnime > 0.5 && vId != 7.0 && vId != 8.0 && ((c.g > c.r * 1.04 && c.g > c.b) || bloom(c)); }
+/** (a drawing whose leaves are drawn one by one, its id raised by OWN_ID in gl-mesh, keeps them) */
+bool leafy(vec3 c) { return uAnime > 0.5 && vId != 7.0 && vId != 8.0 && vId < 19999.5 && ((c.g > c.r * 1.04 && c.g > c.b) || bloom(c)); }
 /** Where the painted leaf clumps (gl-anime-paint) lie on this crown: about a metre each. */
 vec4 leaves() {
   float tile = clamp(vSize.y * 0.55, 2.2, 6.5);
