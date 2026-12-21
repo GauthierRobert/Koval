@@ -536,7 +536,7 @@ vec3 ashField(vec3 base, vec2 w, float z) {
   c *= 1.0 - 0.55 * crack * rock * fine;
   float rope = sin(w.x * 2.6 + 4.0 * noise(w / 3.0) + w.y * 0.7);
   c *= 1.0 + 0.18 * smoothstep(0.6, 1.0, rope) * rock * fine * (1.0 - crack);
-  float hotZone = smoothstep(0.76, 0.8, noise(w / 27.0 + 4.0)) * rock;
+  float hotZone = smoothstep(0.6, 0.72, noise(w / 27.0 + 4.0)) * rock;
   c = mix(c, vec3(0.62, 0.22, 0.1), (1.0 - smoothstep(0.0, 0.06, cr)) * hotZone * 0.35);
   c = mix(c, vec3(1.0, 0.5, 0.14), (1.0 - smoothstep(0.004, 0.014, cr)) * hotZone * fine);
   return c;
