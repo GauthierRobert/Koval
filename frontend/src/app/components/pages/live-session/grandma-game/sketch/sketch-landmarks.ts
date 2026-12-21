@@ -91,7 +91,7 @@ export function paintLandmarks(
 const SIZE: Partial<Record<Landmark, number>> = {
   windmill: 0.8,
   skycastle: 0.82,
-  cone: 0.8,
+  cone: 0.74,
   wreck: 0.8,
   castle: 0.85,
   belfry: 0.95,
@@ -1220,55 +1220,118 @@ const DRAW: Record<Landmark, Draw> = {
     }
   },
   cone(ctx, x, y, u, p) {
+    // A volcano: flanks that sweep up concave to a notched crater, gullies running down them
+    // (lit on the left, in shade on the right), a winding tongue of lava glowing in its own
+    // halo, and a plume billowing up and leaning with the wind, lit on the sun's side.
     const rock = p.far('#5a4f4d');
-    const shade = p.far('#463c3b');
-    const pts = [
-      x - u * 1.1,
-      y,
-      x - u * 0.22,
-      y - u * 0.82,
-      x + u * 0.22,
-      y - u * 0.82,
-      x + u * 1.05,
-      y,
+    const shade = p.far('#433a3a');
+    const lit = p.far('#76696a');
+    const top = y - u * 0.82;
+    const outline = () => {
+      ctx.beginPath();
+      ctx.moveTo(x - u * 1.15, y);
+      ctx.quadraticCurveTo(x - u * 0.5, y - u * 0.32, x - u * 0.2, top);
+      ctx.lineTo(x - u * 0.1, top + u * 0.03);
+      ctx.lineTo(x + u * 0.04, top + u * 0.01);
+      ctx.lineTo(x + u * 0.2, top);
+      ctx.quadraticCurveTo(x + u * 0.52, y - u * 0.3, x + u * 1.1, y);
+      ctx.closePath();
+    };
+    outline();
+    ctx.fillStyle = rock;
+    ctx.fill();
+    ctx.save();
+    outline();
+    ctx.clip();
+    // (the shaded side, then the lit one: each a sweep from the crest down)
+    ctx.beginPath();
+    ctx.moveTo(x + u * 0.04, top);
+    ctx.quadraticCurveTo(x + u * 0.12, y - u * 0.4, x + u * 0.36, y);
+    ctx.lineTo(x + u * 1.2, y);
+    ctx.lineTo(x + u * 0.3, top - u * 0.1);
+    ctx.closePath();
+    ctx.fillStyle = shade;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(x - u * 0.2, top);
+    ctx.quadraticCurveTo(x - u * 0.34, y - u * 0.35, x - u * 0.72, y);
+    ctx.lineTo(x - u * 1.2, y);
+    ctx.lineTo(x - u * 0.3, top - u * 0.1);
+    ctx.closePath();
+    ctx.fillStyle = lit;
+    ctx.globalAlpha = 0.55;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    // Gullies: thin dark grooves fanning down, a light lip beside each on the lit side.
+    const gullies: [number, number][] = [
+      [-0.16, -0.95],
+      [-0.08, -0.62],
+      [0.0, -0.3],
+      [0.08, 0.15],
+      [0.13, 0.5],
+      [0.17, 0.85],
     ];
-    shape(ctx, pts, rock, null);
-    shape(
-      ctx,
-      [x + u * 0.05, y - u * 0.82, x + u * 0.22, y - u * 0.82, x + u * 1.05, y, x + u * 0.3, y],
-      shade,
-      null,
-    );
-    // A tongue of lava down its flank, glowing.
-    shape(
-      ctx,
-      [
-        x - u * 0.12,
-        y - u * 0.8,
+    for (const [g0, g1] of gullies) {
+      const x0 = x + u * g0;
+      const x1 = x + u * g1;
+      ctx.beginPath();
+      ctx.moveTo(x0, top + u * 0.04);
+      ctx.quadraticCurveTo(x0 + (x1 - x0) * 0.35, y - u * 0.35, x1, y);
+      ctx.strokeStyle = shade;
+      ctx.lineWidth = u * 0.025;
+      ctx.stroke();
+      if (g1 < 0) {
+        ctx.beginPath();
+        ctx.moveTo(x0 - u * 0.02, top + u * 0.06);
+        ctx.quadraticCurveTo(x0 + (x1 - x0) * 0.35 - u * 0.025, y - u * 0.35, x1 - u * 0.03, y);
+        ctx.strokeStyle = p.far('#8d8182');
+        ctx.lineWidth = u * 0.012;
+        ctx.stroke();
+      }
+    }
+    // The lava: a glow on the rock round it, then the tongue, then its bright core.
+    const lava = (w: number) => {
+      ctx.beginPath();
+      ctx.moveTo(x - u * 0.06, top + u * 0.02);
+      ctx.bezierCurveTo(
         x - u * 0.02,
-        y - u * 0.8,
-        x - u * 0.12,
+        y - u * 0.55,
+        x - u * 0.24,
         y - u * 0.45,
-        x - u * 0.32,
-        y - u * 0.1,
-        x - u * 0.42,
-        y - u * 0.1,
         x - u * 0.2,
-        y - u * 0.45,
-      ],
-      '#f07a32',
-      null,
-    );
-    shape(ctx, pts, null, p.ink, 0.9);
-    // The plume, leaning with the wind.
-    for (let k = 0; k < 6; k++)
-      disc(
-        ctx,
-        x + k * u * 0.12,
-        y - u * (0.92 + k * 0.035),
-        u * (0.07 + k * 0.02),
-        `rgba(90,80,82,${0.55 - k * 0.07})`,
+        y - u * 0.28,
       );
+      ctx.bezierCurveTo(x - u * 0.16, y - u * 0.14, x - u * 0.36, y - u * 0.08, x - u * 0.42, y);
+      ctx.lineWidth = u * w;
+      ctx.stroke();
+    };
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(240,110,50,0.22)';
+    lava(0.16);
+    ctx.strokeStyle = '#e8642c';
+    lava(0.06);
+    ctx.strokeStyle = '#ffc46a';
+    lava(0.022);
+    ctx.lineCap = 'butt';
+    ctx.restore();
+    outline();
+    ctx.strokeStyle = p.ink;
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+    // A warm glow over the crater, from the fire inside.
+    disc(ctx, x - u * 0.06, top, u * 0.14, 'rgba(255,140,70,0.25)');
+    // The plume: billows rising and leaning, each grey with a lit cap on the sun's side.
+    // (straight up out of the crater first, then bent over by the wind; billows of their own
+    // sizes, set off to either side of the column)
+    for (let k = 0; k < 7; k++) {
+      const bend = k * k * 0.009;
+      const bx = x - u * 0.04 + u * (bend + (k % 2 ? 0.035 : -0.03));
+      const by = top - u * (0.07 + k * 0.065 - bend * 0.25);
+      const r = u * (0.07 + k * 0.016) * (k % 3 === 1 ? 1.15 : 1);
+      const a = 0.85 - k * 0.08;
+      disc(ctx, bx, by, r, `rgba(84,74,76,${a})`);
+      disc(ctx, bx - r * 0.3, by - r * 0.3, r * 0.62, `rgba(150,138,140,${a * 0.7})`);
+    }
   },
   earth(ctx, x, y, u, p) {
     // The Earth hanging over the lunar hills: a blue disc, clouds and land, night on one side.
