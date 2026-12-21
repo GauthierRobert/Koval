@@ -1347,9 +1347,13 @@ void main() {
         // bright tips, the dark between, each step soft as a loaded brush leaves it)
         vec3 stems = mix(vec3(0.34, 0.38, 0.25), vec3(0.4, 0.33, 0.25), noise(g / 2.3 + 61.0));
         stems = mix(stems, field0 * 0.6, 0.3) * swell;
+        // (a pale pink field is blossom fallen on fresh grass: green between the petals, and
+        // less of it; heather's dark stems are for the mauve moors)
+        float paleK = smoothstep(0.66, 0.8, lh);
+        stems = mix(stems, pal(PAL_VERGE) * vec3(0.66, 0.84, 0.7) * swell, paleK * 0.9);
         vec3 body = mix(field0, bloomC, 0.55) * 0.92;
         float dv = dabsLod(g, fwG, 0.07, 41.0);
-        float hv = dv * 0.55 + cu * 0.45;
+        float hv = dv * 0.55 + cu * 0.45 + 0.07 * paleK;
         vec3 hc = mix(stems, body, smoothstep(0.38, 0.48, hv));
         hc = mix(hc, bloomC, smoothstep(0.52, 0.62, hv));
         hc = mix(hc, bloomC * 1.12 + vec3(0.03), smoothstep(0.7, 0.82, dv) * smoothstep(0.5, 0.6, hv) * 0.6);
