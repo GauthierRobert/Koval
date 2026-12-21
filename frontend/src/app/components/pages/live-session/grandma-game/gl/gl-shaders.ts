@@ -3260,6 +3260,13 @@ void main() {
   // The air: the ranges sink into the haze toward their feet.
   float air = id == 1.0 ? 0.3 : id == 2.0 ? 0.18 : id == 9.0 ? 0.15 : 0.1;
   if (id >= 1.0 && id <= 3.0 || id == 9.0) col = mix(col, uHaze, air * (0.5 + 0.5 * smoothstep(0.9, 0.0, e)) * (1.0 - uAirless));
+  // (anime: and the hour's own air, as much as it has its own sky: the ranges turn peach on a
+  // golden evening, mauve at dusk, grey under a grey sky; the far ones most)
+  if (uAnime > 0.5 && (id >= 1.0 && id <= 3.0 || id == 9.0)) {
+    float hourAir = (id == 1.0 ? 0.62 : id == 2.0 ? 0.45 : id == 9.0 ? 0.5 : 0.3)
+      * clamp((uSkyOwn - 0.3) * 1.6, 0.0, 1.0) * (1.0 - uAirless);
+    col = mix(col, mix(uSky1, uSky2, 0.55), hourAir);
+  }
   oAlbedo = vec4(col, tone);
   oAux = aux(id, 1e5);
   float pencil = id < 1.0 || id == 4.0 || id == 5.0 ? birds(px) : 0.0;
