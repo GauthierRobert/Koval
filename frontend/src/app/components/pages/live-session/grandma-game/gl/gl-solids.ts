@@ -345,7 +345,9 @@ export class SolidBuilder {
     if (!shadow || p.id === WIRE_ID || p.id === BUNTING_ID || p.id === BUNTING_ID + 1) return;
     const [lx, ly, lz] = this.sun;
     const out = corners.map((c): Corner => {
-      const k = Math.max(0, c.up - (c.g ?? this.landPart)) / ly;
+      // (never longer than a long evening shadow: a tall thing over a valley, or a low sun,
+      // would throw it hundreds of metres, a dark wedge to the horizon)
+      const k = Math.min(60, Math.max(0, c.up - (c.g ?? this.landPart)) / ly);
       const d = c.d - lz * k;
       const lat = c.lat - lx * k;
       const up = this.ground(d, lat) + SHADOW_LIFT_M;

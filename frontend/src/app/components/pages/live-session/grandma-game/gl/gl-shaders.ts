@@ -3553,6 +3553,8 @@ void main() {
     + 0.25 * texture(uInkTex, uv + jit + vec2(2.5, 0.0) / uOutRes).b
     + 0.25 * texture(uInkTex, uv + jit - vec2(0.0, 2.5) / uOutRes).b;
   float shK = smoothstep(0.16, 0.36, shB) * mix(0.72, 0.9, uAirless);
+  // (nothing casts a shadow on the sky or the far ranges)
+  if (sky || range) shK = 0.0;
   // On the land a deep cool green-blue that keeps the grass's colour; elsewhere blue-violet.
   // (on the moon, nothing lights the shade but the Earth: near black, a little blue)
   vec3 shTint = mix(ground ? vec3(0.56, 0.7, 0.86) : vec3(0.6, 0.67, 0.88), vec3(0.2, 0.22, 0.34), uAirless);
