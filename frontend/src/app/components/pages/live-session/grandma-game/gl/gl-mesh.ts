@@ -184,6 +184,11 @@ export function groundRange(mesh: GroundMesh, from: number, to: number): [number
   return [r0 * per, Math.max(0, r1 - r0) * per];
 }
 
+/** Added to a card's id when its drawing is a tree in blossom (see CARD_COMMON's `bloom`). */
+export const BLOOM_ID = 10000;
+/** The drawings whose crowns are blossom, not leaves. */
+const BLOOMING = new Set(['cherry']);
+
 /** Floats per card: place (4), rect (4), uv (4), misc (4). */
 export const CARD_FLOATS = 16;
 
@@ -277,7 +282,8 @@ export function buildScenery(
         groundAt(course, places, p.d, p.lateral) +
           // (a tree on a tunnel's hill stands on it: the hill is in the land here)
           (tunnelHill(course, p.d, p.lateral) > 0 ? 0 : (p.lift ?? 0)),
-        10 + (i % 8000),
+        // (+ BLOOM_ID: a tree in blossom, its crown painted in clumps of flowers)
+        10 + (i % 8000) + (BLOOMING.has(key) ? BLOOM_ID : 0),
         0,
         // Never fades (1) + 2 × the sheet's page + 8 × how much the wind moves it.
         2 * cell.page + 8 * swayOf(p.kind, key),

@@ -2844,7 +2844,11 @@ vec3 character(vec3 c) {
   return mix(vec3(g), col, 1.12);
 }
 float chash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-bool leafy(vec3 c) { return uAnime > 0.5 && vId != 7.0 && vId != 8.0 && c.g > c.r * 1.04 && c.g > c.b; }
+/** A tree in blossom (its id raised by BLOOM_ID in gl-mesh) and this colour part of its crown. */
+bool bloom(vec3 c) {
+  return uAnime > 0.5 && vId > 9999.5 && vLocal.y > 0.35 && c.r > 0.5 && c.r > c.g * 1.04 && c.b > c.g * 0.98;
+}
+bool leafy(vec3 c) { return uAnime > 0.5 && vId != 7.0 && vId != 8.0 && ((c.g > c.r * 1.04 && c.g > c.b) || bloom(c)); }
 /** Where the painted leaf clumps (gl-anime-paint) lie on this crown: about a metre each. */
 vec4 leaves() {
   float tile = clamp(vSize.y * 0.55, 2.2, 6.5);
@@ -2867,8 +2871,12 @@ vec3 canopy(vec3 c) {
     else if (r.a > 0.5 && leafy(r.rgb)) c = r.rgb;
   }
   if (!leafy(c)) return c;
+  bool flowers = bloom(c);
+  // (blossom: one pink for the whole crown, the stamped flowers and light patches of the
+  // drawing painted over by the clumps)
+  if (flowers) c = vec3(0.93, 0.66, 0.76);
   float lc = dot(c, vec3(0.3, 0.59, 0.11));
-  c = mix(vec3(lc), c, 1.35);
+  c = mix(vec3(lc), c, flowers ? 1.0 : 1.35);
   vec3 L = normalize(vec3(0.55 * uSunSide, 0.85, 0.55));
   // The crown as one mass (its "aggregate normal": a ball round the drawing)...
   vec2 q0 = (vLocal - vec2(0.5, 0.64)) / vec2(0.5, 0.42);
@@ -2883,6 +2891,14 @@ vec3 canopy(vec3 c) {
   vec3 midC = c * vec3(0.86, 0.95, 0.88);
   vec3 sun = c * vec3(1.14, 1.12, 0.8) + vec3(0.06, 0.06, 0.0);
   vec3 touch = sun * 1.1 + vec3(0.08, 0.07, 0.02);
+  if (flowers) {
+    // Blossom: dusky mauve in the hollows, the petals' pink, a creamy sunlit pink, near
+    // white on the tops.
+    deep = c * vec3(0.76, 0.62, 0.72);
+    midC = c * vec3(0.97, 0.94, 0.98);
+    sun = mix(c, vec3(1.0, 0.93, 0.9), 0.5);
+    touch = vec3(1.0, 0.97, 0.95);
+  }
   vec3 col = mix(deep, midC, smoothstep(0.08, 0.14, lit));
   col = mix(col, sun, smoothstep(0.5, 0.56, lit));
   col = mix(col, touch, smoothstep(0.86, 0.9, lit));
