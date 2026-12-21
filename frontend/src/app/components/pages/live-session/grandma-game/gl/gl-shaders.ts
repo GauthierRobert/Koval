@@ -1331,20 +1331,22 @@ void main() {
       float lush = 0.25 + 0.75 * smoothstep(0.0, 0.12, vg.g - vg.r);
       // (none on a frosted or cloud-white verge: flowers there read as confetti on the ice)
       lush *= 1.0 - smoothstep(0.78, 0.88, dot(vg, vec3(0.3, 0.59, 0.11)));
-      float dens = (0.03 + 0.62 * smoothstep(0.4, 0.66, drift2)) * lush * (1.0 - 0.8 * heath);
+      // (most of the grass plain; the flowers gathered in drifts, each mostly one kind)
+      float dens = (0.008 + 0.68 * smoothstep(0.46, 0.68, drift2)) * lush * (1.0 - 0.8 * heath);
       // (the wheels' crown is cropped grass: a flower there now and then, no more)
       if (crownGrass) dens *= 0.1;
       float farF = 1.0 - smoothstep(70.0, 260.0, z);
       if (farF > 0.0) {
         vec2 fl = flowersLod(g, fwG, 5.0, dens);
         int blooms = int(p3.z + 0.5);
-        int k = int(fl.y * 7.0);
+        int kDrift = int(fhash(floor(g / vec2(26.0, 17.0) + 0.35 * vec2(noise(g / 9.0), noise(g / 9.0 + 4.0)))) * 7.0);
+        int k = fl.y < 0.75 ? kDrift : int(fract(fl.y * 4.0) * 7.0);
         vec3 fc = k == 0 ? vec3(0.96, 0.56, 0.72)
           : k == 1 ? vec3(0.98, 0.97, 0.93)
           : k == 2 ? vec3(0.99, 0.86, 0.3)
           : k == 3 ? vec3(0.66, 0.52, 0.92)
           : k == 4 ? vec3(0.9, 0.3, 0.28)
-          : blooms > 0 ? pal(PAL_BLOOMS + int(fract(fl.y * 13.7) * float(blooms)) % blooms)
+          : blooms > 0 ? pal(PAL_BLOOMS + int(fract(fl.y * 13.7 + float(kDrift) * 0.31) * float(blooms)) % blooms)
           : vec3(0.98, 0.97, 0.93);
         col = mix(col, fc, fl.x * farF);
       }
