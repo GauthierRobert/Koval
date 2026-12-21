@@ -378,6 +378,12 @@ function clear(course: Course, places: Places, d: number, side: number, from: nu
   return true;
 }
 
+/** A frosted or cloud-white country, by its verge: no great green tree there. */
+function frosty(course: Course, d: number): boolean {
+  const v = parseInt(lookAt(course, d).verge.slice(1), 16);
+  return 0.3 * (v >> 16) + 0.59 * ((v >> 8) & 255) + 0.11 * (v & 255) > 0.8 * 255;
+}
+
 /** The wonders of the stretch of `course` it covers. */
 export function placeWonders(
   course: Course,
@@ -426,7 +432,7 @@ export function placeWonders(
                 : DOVECOTE;
       put({ d: d + 2, kind, size: 1, lateral: s * (kind === WAYSIDE_CROSS ? 8 : 11) });
       if (kind !== SHELTER) put({ d: d + 12, kind: 'bench', size: 1, lateral: s * 15 });
-      put({ d: d + 14, kind: ANCIENT_WEST, size, lateral: s * 22 });
+      if (!frosty(course, d)) put({ d: d + 14, kind: ANCIENT_WEST, size, lateral: s * 22 });
     }
   }
   // A lone ancient tree in the fields, now and then.
@@ -436,7 +442,7 @@ export function placeWonders(
     const d = (c + 0.2 + 0.6 * hash2(c, 4502)) * LONE_M;
     const s = hash2(c, 4503) < 0.5 ? -1 : 1;
     const lat = 26 + 40 * hash2(c, 4504);
-    if (!clear(course, places, d, s, lat - 12, lat + 12)) continue;
+    if (!clear(course, places, d, s, lat - 12, lat + 12) || frosty(course, d)) continue;
     const east = townStyle(lookAt(course, d)) === 'east';
     put({
       d,

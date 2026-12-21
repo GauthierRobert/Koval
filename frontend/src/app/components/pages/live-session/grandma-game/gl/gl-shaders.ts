@@ -1286,6 +1286,8 @@ void main() {
       // (fewer in dry country: the verge's own green says how lush the land is)
       vec3 vg = pal(PAL_VERGE);
       float lush = 0.25 + 0.75 * smoothstep(0.0, 0.12, vg.g - vg.r);
+      // (none on a frosted or cloud-white verge: flowers there read as confetti on the ice)
+      lush *= 1.0 - smoothstep(0.78, 0.88, dot(vg, vec3(0.3, 0.59, 0.11)));
       float dens = (0.03 + 0.62 * smoothstep(0.4, 0.66, drift2)) * lush * (1.0 - 0.8 * heath);
       float farF = 1.0 - smoothstep(70.0, 260.0, z);
       if (farF > 0.0) {
