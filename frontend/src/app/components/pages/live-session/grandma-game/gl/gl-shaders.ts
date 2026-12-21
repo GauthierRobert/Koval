@@ -625,11 +625,22 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
         - 0.45 * (1.0 - rutOn) - 0.3 * (1.0 - lushP);
       float pud = smoothstep(0.0, 0.02, pv) * (1.0 - smoothstep(40.0, 90.0, z));
       float rim = smoothstep(-0.07, 0.0, pv) * (1.0 - smoothstep(40.0, 90.0, z));
+      // (the earth round a puddle darkened by the wet, wider than the water, soft outside)
+      float wet = smoothstep(-0.16, -0.02, pv) * (1.0 - smoothstep(40.0, 90.0, z));
+      col = mix(col, col * vec3(0.66, 0.62, 0.64), wet * 0.45);
       col = mix(col, col * vec3(0.8, 0.78, 0.8), rim * 0.55);
       // (the sky's own blue, deep, a white cloud drifting through some of them)
       vec3 skyIn = mix(pal(PAL_SKY), vec3(0.3, 0.55, 0.88), 0.45);
       skyIn = mix(skyIn, vec3(0.94, 0.97, 1.0), smoothstep(0.55, 0.62, noise(vec2(dAbs / 3.0, al / 1.2) + 5.0)) * 0.85);
       skyIn *= 0.92 + 0.08 * sin(dAbs * 9.0 + uTime * 2.0) * (1.0 - smoothstep(4.0, 12.0, z));
+      // (looking down into it, the water holds the sky overhead near the lens, a deeper blue,
+      // and the far bank's grass along its far edge, a dark green, in a ragged band)
+      float pvFar = noise(vec2((dAbs + 0.45) / 2.2, sgn * 3.0 + 44.0))
+        + 0.25 * noise(vec2((dAbs + 0.45) / 0.5, sgn + 9.0))
+        - 0.6 - 0.3 * px0 * px0 - 0.45 * (1.0 - rutOn) - 0.3 * (1.0 - lushP);
+      skyIn = mix(skyIn, skyIn * vec3(0.72, 0.82, 0.98), smoothstep(0.02, 0.2, pv) * 0.6);
+      float bank = 1.0 - smoothstep(-0.03, 0.05 + 0.04 * noise(vec2(al / 0.12, dAbs / 0.4) + 61.0), pvFar);
+      skyIn = mix(skyIn, vgP * vec3(0.42, 0.5, 0.44), bank * 0.85);
       col = mix(col, skyIn, pud);
       col = mix(col, vec3(0.97, 0.99, 1.0), pud * (1.0 - smoothstep(0.0, 0.035, pv)) * 0.6);
       // (the crown between the ruts: a few tufts of green where the wheels never go)
