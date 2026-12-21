@@ -237,10 +237,7 @@ export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
       },
     });
     screen.close();
-  } else {
-    await renderer.load(spec.ambiance, spec.season ?? 'summer');
-    await renderer.whenLinked();
-  }
+  } else await renderer.load(spec.ambiance, spec.season ?? 'summer');
   const ms: number[] = [];
   const total = spec.warmup + spec.frames;
   const clock = performance.now.bind(performance);

@@ -121,22 +121,34 @@ if (args.page) {
   process.exit(0);
 }
 
-const browser = await chromium.launch({
+const launch = {
   executablePath: process.env.PW_CHROMIUM_PATH || undefined,
   headless: !args.headed,
   // Headless Chromium no longer falls back to software WebGL by itself.
   args: args.headed
     ? (process.env.CHROME_ARGS?.split(' ').filter(Boolean) ?? [])
     : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
-});
+};
+// BENCH_USER_DATA=dir keeps the browser's profile between runs, as a rider's browser does
+// (its GPU program cache too), and serves the page from a real local server.
+const userData = process.env.BENCH_USER_DATA;
+const browser = userData
+  ? await chromium.launchPersistentContext(path.resolve(userData), launch)
+  : await chromium.launch(launch);
 const page = await browser.newPage();
 page.on('pageerror', (e) => console.error('page error:', e.message));
 if (process.env.GL_DEBUG) page.on('console', (m) => console.log('page:', m.text()));
 // A real origin (served here, nothing listens on it), so the page has the browser's storage.
 const ORIGIN = 'http://localhost:4790/';
-await page.route(`${ORIGIN}**`, (r) =>
-  r.fulfill({ contentType: 'text/html', body: '<!doctype html><body style="margin:0"></body>' }),
-);
+const BLANK = '<!doctype html><body style="margin:0"></body>';
+let server;
+if (userData) {
+  const http = await import('node:http');
+  server = http.createServer((_, res) =>
+    res.writeHead(200, { 'content-type': 'text/html' }).end(BLANK),
+  );
+  await new Promise((r) => server.listen(4790, r));
+} else await page.route(`${ORIGIN}**`, (r) => r.fulfill({ contentType: 'text/html', body: BLANK }));
 /** A fresh page (a new JavaScript world; the browser's storage stays). */
 const openPage = async () => {
   await page.goto(ORIGIN);
@@ -321,3 +333,4 @@ if (args.art) {
   }
 }
 await browser.close();
+server?.close();

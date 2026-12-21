@@ -248,47 +248,34 @@ type GL = WebGL2RenderingContext;
 /** The real clock (the bench replaces performance.now with a fake one while it rides). */
 const realNow = performance.now.bind(performance);
 
-/** A program being compiled and linked: its shaders and sources, kept to report a failure. */
-interface Linking {
-  program: WebGLProgram;
-  shaders: [WebGLShader, string][];
-}
-
 /**
- * Starts compiling and linking a program without waiting for it (see `linked`). The driver
- * may do it on its own threads: on Windows, Direct3D's compiler takes most of a minute over
- * the ground's shader on an integrated GPU, and done on the GPU's main thread that is long
- * enough for the browser to kill the GPU process.
+ * Compiles and links a program, waiting for it. Kept synchronous on purpose: Chrome stores a
+ * program in its GPU disk cache only when the page waits for the link; linked in the
+ * background (KHR_parallel_shader_compile, polled), it is never stored. On a Windows
+ * integrated GPU the ground's shader costs about 50 s to compile and as much again at its
+ * first draw: synchronously, the first two starts pay it, then a start takes about 2 s.
  */
-function startCompile(gl: GL, vs: string, fs: string): Linking {
-  const p = gl.createProgram()!;
-  const shaders: [WebGLShader, string][] = [];
-  for (const [type, src] of [
-    [gl.VERTEX_SHADER, vs],
-    [gl.FRAGMENT_SHADER, fs],
-  ] as const) {
+function compile(gl: GL, vs: string, fs: string): WebGLProgram {
+  const shader = (type: number, src: string) => {
     const s = gl.createShader(type)!;
     gl.shaderSource(s, src);
     gl.compileShader(s);
-    gl.attachShader(p, s);
-    shaders.push([s, src]);
-  }
-  gl.linkProgram(p);
-  return { program: p, shaders };
-}
-
-/** Throws with the driver's log if the program did not compile or link (this waits for it). */
-function checkLinked(gl: GL, l: Linking): void {
-  if (gl.getProgramParameter(l.program, gl.LINK_STATUS)) return;
-  for (const [s, src] of l.shaders)
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
       throw new Error(
         `shader: ${gl.getShaderInfoLog(s)}\n${src
           .split('\n')
-          .map((line, i) => `${i + 1} ${line}`)
+          .map((l, i) => `${i + 1} ${l}`)
           .join('\n')}`,
       );
-  throw new Error(`link: ${gl.getProgramInfoLog(l.program)}`);
+    return s;
+  };
+  const p = gl.createProgram()!;
+  gl.attachShader(p, shader(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS))
+    throw new Error(`link: ${gl.getProgramInfoLog(p)}`);
+  return p;
 }
 
 /** A program and its uniform locations, looked up once. */
@@ -392,9 +379,6 @@ export class GlSketchRenderer {
   private readonly seasonLooks = new Map<string, Look>();
   private lightKey = 'day';
 
-  /** Programs not yet known to be linked (emptied by `checkPrograms`). */
-  private linking: Linking[] = [];
-  private readonly parallel: { COMPLETION_STATUS_KHR: number } | null;
   private readonly ground: Program;
   private readonly card: Program;
   private readonly soft: Program;
@@ -514,31 +498,19 @@ export class GlSketchRenderer {
     });
     if (!gl) throw new Error('WebGL2 is not available');
     this.gl = gl;
-    // All the programs are started at once; with KHR_parallel_shader_compile the driver
-    // compiles them in the background while prepare() bakes the drawings (`whenLinked`).
-    this.parallel = gl.getExtension('KHR_parallel_shader_compile') as {
-      COMPLETION_STATUS_KHR: number;
-    } | null;
-    const program = (vs: string, fs: string) => {
-      const l = startCompile(gl, vs, fs);
-      this.linking.push(l);
-      return new Program(gl, l.program);
-    };
-    this.ground = program(GROUND_VS, GROUND_FS);
-    this.card = program(CARD_VS, CARD_FS);
-    this.soft = program(CARD_VS, CARD_SOFT_FS);
-    this.sky = program(FULLSCREEN_VS, SKY_FS);
-    this.style = program(FULLSCREEN_VS, STYLE_FS);
-    this.anime = program(FULLSCREEN_VS, ANIME_STYLE_FS);
-    this.fxaa = program(FULLSCREEN_VS, FXAA_FS);
-    this.paint = program(FULLSCREEN_VS, PAINT_FS);
-    this.tensor = program(FULLSCREEN_VS, TENSOR_FS);
-    this.solid = program(SOLID_VS, SOLID_FS);
-    this.shadow = program(SOLID_VS, SHADOW_FS);
-    this.tuft = program(CARD_VS, TUFT_FS);
-    this.tuftPaint = program(CARD_VS, TUFT_PAINT_FS);
-    // Without the extension, waiting is all the driver can do: fail here, as before.
-    if (!this.parallel) this.checkPrograms();
+    this.ground = new Program(gl, compile(gl, GROUND_VS, GROUND_FS));
+    this.card = new Program(gl, compile(gl, CARD_VS, CARD_FS));
+    this.soft = new Program(gl, compile(gl, CARD_VS, CARD_SOFT_FS));
+    this.sky = new Program(gl, compile(gl, FULLSCREEN_VS, SKY_FS));
+    this.style = new Program(gl, compile(gl, FULLSCREEN_VS, STYLE_FS));
+    this.anime = new Program(gl, compile(gl, FULLSCREEN_VS, ANIME_STYLE_FS));
+    this.fxaa = new Program(gl, compile(gl, FULLSCREEN_VS, FXAA_FS));
+    this.paint = new Program(gl, compile(gl, FULLSCREEN_VS, PAINT_FS));
+    this.tensor = new Program(gl, compile(gl, FULLSCREEN_VS, TENSOR_FS));
+    this.solid = new Program(gl, compile(gl, SOLID_VS, SOLID_FS));
+    this.shadow = new Program(gl, compile(gl, SOLID_VS, SHADOW_FS));
+    this.tuft = new Program(gl, compile(gl, CARD_VS, TUFT_FS));
+    this.tuftPaint = new Program(gl, compile(gl, CARD_VS, TUFT_PAINT_FS));
 
     this.quad = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
@@ -694,30 +666,6 @@ export class GlSketchRenderer {
    * After it, nothing is baked or built on a frame: the next courses and horizons are made
    * in the worker or between frames while the current ones are still drawn.
    */
-  /** Throws if a program did not compile or link (waits for those still being linked). */
-  private checkPrograms(): void {
-    for (const l of this.linking) checkLinked(this.gl, l);
-    this.linking = [];
-  }
-
-  /**
-   * Waits, frame by frame, until the driver has linked every program (in the background
-   * with KHR_parallel_shader_compile), then checks them. The first ride on a cold shader
-   * cache can wait here a while; the browser keeps the compiled programs for the next ones.
-   */
-  async whenLinked(): Promise<void> {
-    const gl = this.gl;
-    const ext = this.parallel;
-    if (ext)
-      while (
-        this.linking.some((l) => !gl.getProgramParameter(l.program, ext.COMPLETION_STATUS_KHR)) &&
-        !gl.isContextLost()
-      )
-        await new Promise((r) => setTimeout(r, 50));
-    if (gl.isContextLost()) throw new Error('WebGL context lost while linking');
-    this.checkPrograms();
-  }
-
   async prepare(o: PrepareOptions): Promise<PrepareReport> {
     const t0 = realNow();
     const budget = o.budgetMs ?? 10_000;
@@ -742,8 +690,6 @@ export class GlSketchRenderer {
       while ((this.panoramaQueue.length || this.panoramaJob) && realNow() - t0 < budget - 1000)
         this.stepPanorama(realNow(), Infinity);
     });
-    // (compiled in the background since the constructor, while the steps above ran)
-    await step('shaders', 'Mixing the paints', 0.85, () => this.whenLinked());
     await step('warm', 'Ready', 0.9, () => {
       for (let i = 0; i < 2; i++) {
         const f = o.warm?.();
