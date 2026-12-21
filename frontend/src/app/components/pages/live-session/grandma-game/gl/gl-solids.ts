@@ -46,6 +46,13 @@ export const PAL = {
   width: 64,
 } as const;
 
+/**
+ * A creeper (over a wall, up a house front): painted as a hedge, kept to the lens (it is
+ * low). Its material says what flowers on it (`BLOSSOM`; 0: leaves only).
+ */
+export const CREEPER_ID = 9000;
+export const BLOSSOM = { bougainvillea: 1, wisteria: 2, roses: 3 } as const;
+
 export const PALETTE_GLSL = Object.entries(PAL)
   .map(([k, v]) => `const int PAL_${k.toUpperCase()} = ${v};`)
   .join('\n');
@@ -67,6 +74,20 @@ export const MATERIAL = {
   shopShutters: 7,
   /** Inside a tunnel: darker the deeper in (the vertex's `k`: metres from the nearer mouth). */
   tunnel: 8,
+  /** East: a frame of dark wood over white plaster, lattices below and paper screens above. */
+  frame: 9,
+  /** Earth plaster: few small deep windows, rounded doors. */
+  adobe: 10,
+  /** Woven cane walls, open windows without glass. */
+  cane: 11,
+  /** A thatched roof, its eave a shaggy fringe. */
+  thatch: 12,
+  /** Brick, each house its own, many limewashed (the Low Countries). */
+  brick: 13,
+  /** A brick front with shops on the ground floor. */
+  shopBrick: 14,
+  /** A chalet: white plaster on the ground floor, dark boards above. */
+  chalet: 15,
 } as const;
 
 function mixu(x: number): number {
@@ -331,7 +352,9 @@ export class SolidBuilder {
     if (!shadow || p.id === WIRE_ID || p.id === BUNTING_ID || p.id === BUNTING_ID + 1) return;
     const [lx, ly, lz] = this.sun;
     const out = corners.map((c): Corner => {
-      const k = Math.max(0, c.up - (c.g ?? this.landPart)) / ly;
+      // (never longer than a long evening shadow: a tall thing over a valley, or a low sun,
+      // would throw it hundreds of metres, a dark wedge to the horizon)
+      const k = Math.min(60, Math.max(0, c.up - (c.g ?? this.landPart)) / ly);
       const d = c.d - lz * k;
       const lat = c.lat - lx * k;
       const up = this.ground(d, lat) + SHADOW_LIFT_M;

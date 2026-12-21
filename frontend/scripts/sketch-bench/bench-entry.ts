@@ -3,7 +3,7 @@
  * the game's WebGL2 renderer (gl/), frame after frame, and times each one. No game, no
  * Angular: what is measured is the picture alone.
  */
-import { placeWonders } from '../../src/app/components/pages/live-session/grandma-game/gl/gl-wonders';
+import { GROVE_KINDS, placeWonders } from '../../src/app/components/pages/live-session/grandma-game/gl/gl-wonders';
 import { WorldRoute } from '../../src/app/components/pages/live-session/grandma-game/engine/world-route';
 import type { Ambiance } from '../../src/app/components/pages/live-session/grandma-game/maps/ambiance';
 import { REGION_STARTS } from '../../src/app/components/pages/live-session/grandma-game/maps/world/world-starts';
@@ -264,7 +264,7 @@ export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
             ? [...plantFlocks(course, places)].filter((_, k) => k % FLOCK_FLOATS === 0)
             : spec.goto === 'grove'
               ? placeWonders(course, places, () => true)
-                  .filter((p) => (p.kind as string) === 'w-shrine')
+                  .filter((p) => GROVE_KINDS.includes(p.kind as string))
                   .map((p) => p.d)
               : spec.goto === 'bridge'
                 ? places.rivers.map((r) => r.d)

@@ -108,7 +108,6 @@ function nextFrame(): Promise<void> {
   });
 }
 /** The flags strung over the towns' streets on a race day. */
-const BUNTING = ['#d9473b', '#f1c64a', '#3d74b8', '#f5f1e6'];
 /** With no sun (dusk, a veiled sky), the faces are shaded by a light from the upper left. */
 const SOFT_LIGHT = normalize([-0.55, 0.78, -0.3]);
 
@@ -214,6 +213,18 @@ function rgb(hex: string): [number, number, number] {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
+/**
+ * Anime: how much of the hour's own sky shows over the painted cobalt: a little by day, most
+ * of it when its horizon is warm (morning, the golden hour, dusk) or its sky grey (overcast).
+ */
+export function skyOwn(light: Light): number {
+  const [r0, g0, b0] = rgb(light.sky[0]);
+  const [r2, , b2] = rgb(light.sky[2]);
+  const warm = Math.max(0, r2 - b2 - 0.05);
+  const hi = Math.max(r0, g0, b0);
+  const sat = hi > 0 ? (hi - Math.min(r0, g0, b0)) / hi : 0;
+  return Math.min(0.9, 0.3 + 1.3 * warm + 2.5 * Math.max(0, 0.3 - sat));
+}
 function rgba(css: string): [number, number, number, number] {
   const m = css.match(/rgba?\(([^)]+)\)/);
   if (!m) return [...rgb(css), 1];
@@ -374,8 +385,13 @@ export class GlSketchRenderer {
   private sunLight: [number, number, number] = [1, 1, 1];
   /** Seed fluff and motes in the air (the anime look, not in the rain, on the Moon...). */
   private motes = false;
-  /** The region has no air (the moon): a night sky over it, the land dark. */
-  private airless = false;
+  /**
+   * How far the region has no air (the Moon: a night sky, the land dark) and how far the sky
+   * has turned to water (the reef), 0..1 each, eased over a few seconds at their borders.
+   */
+  private airK = 0;
+  private seaK = 0;
+  private skyAt: number | null = null;
   private readonly solid: Program;
   private readonly shadow: Program;
   private readonly tuft: Program;
@@ -780,7 +796,10 @@ export class GlSketchRenderer {
     const townB = new Float32Array(16);
     towns.forEach((t, i) => {
       townA.set([t.d - t.half - origin, t.d + t.half - origin, t.front, t.depth], i * 4);
-      townB.set([t.d - origin, t.plazaSide, t.plazaHalf, t.plazaDepth], i * 4);
+      // (the square's side doubled: a forest or desert village, its pavements beaten earth)
+      // (tripled: a desert one, where no leaves fall)
+      const earth = t.style === 'adobe' ? 3 : t.style === 'hut' ? 2 : 1;
+      townB.set([t.d - origin, t.plazaSide * earth, t.plazaHalf, t.plazaDepth], i * 4);
     });
     const riverA = new Float32Array(16);
     const riverB = new Float32Array(16);
@@ -990,7 +1009,8 @@ export class GlSketchRenderer {
       .f('uSunLight', ...this.sunLight)
       .f('uTime', f.time)
       .f('uMotes', this.motes ? 1 : 0)
-      .f('uAirless', this.airless ? 1 : 0)
+      .f('uHour', ...(this.light.paper ? rgba(this.light.paper) : ([1, 1, 1, 0] as const)))
+      .f('uAirless', this.airK)
 
       .i('uAlbedo', 0)
       .i('uAux', 1)
@@ -1095,7 +1115,6 @@ export class GlSketchRenderer {
     const glow = rgba(light.glow);
     this.sunAt = [light.sun?.x ?? 0, light.sun?.y ?? 0, light.sun ? 0 : -1];
     this.motes = !here.airless && light.clouds < 1.5;
-    this.airless = !!land.airless;
     this.sunLight = rgb(light.sunColor) as [number, number, number];
     const F = focalPx(this.width, this.height);
     // The horizon of this region, baked ahead; the last one stands in until it is ready.
@@ -1106,7 +1125,19 @@ export class GlSketchRenderer {
       this.panoramaShown = this.timed('panorama (waited)', () => this.bakePanoramaNow(land));
     else this.queuePanorama(land, true);
     const st = ridgeStyle(land);
-    const birds = land.airless ? 0 : land.birds === 'soaring' ? 2 : land.birds === 'flock' ? 1 : 0;
+    // (the water, or space, closes over the sky or opens over a few seconds, never in one
+    // frame; a jump in time, a new ride, snaps it)
+    const dt = this.skyAt === null ? 1e9 : f.time - this.skyAt;
+    this.skyAt = f.time;
+    const ease = (k: number, goal: number) =>
+      dt < 0 || dt > 5 ? goal : k + Math.sign(goal - k) * Math.min(Math.abs(goal - k), dt / 2.5);
+    this.seaK = ease(this.seaK, land.seabed ? 1 : 0);
+    this.airK = ease(this.airK, land.airless ? 1 : 0);
+    const seaK = this.seaK;
+    const airK = this.airK;
+    const clouds = airK + seaK >= 0.5 ? -20 : (land.cloudiness ?? 1) * light.clouds * 0.4;
+    const birds =
+      airK > 0 || seaK > 0 ? 0 : land.birds === 'soaring' ? 2 : land.birds === 'flock' ? 1 : 0;
     this.sky
       .use()
       .f('uRes', this.width, this.height)
@@ -1117,11 +1148,12 @@ export class GlSketchRenderer {
       .f('uSky0', ...rgb(skyCols[0]))
       .f('uSky1', ...rgb(skyCols[1]))
       .f('uSky2', ...rgb(skyCols[2]))
+      .f('uSkyOwn', skyOwn(light))
       .f('uSun', ...this.sunAt)
       .f('uSunColor', ...rgb(light.sunColor))
       .f('uGlow', ...glow)
       .f('uCloud', ...rgb(light.cloudTint))
-      .f('uClouds', land.airless ? -20 : (land.cloudiness ?? 1) * light.clouds * 0.4)
+      .f('uClouds', clouds)
       .f('uHillFar', ...L(land.hills.far))
       .f('uHillMid', ...L(land.hills.mid))
       .f('uHillNear', ...L(land.hills.near))
@@ -1132,7 +1164,8 @@ export class GlSketchRenderer {
       .f('uLayers_on', this.panoramaShown ? 1 : 0)
       .f('uBirds', birds)
       .f('uAnime', this.detail.style === 'anime' ? 1 : 0)
-      .f('uAirless', land.airless ? 1 : 0)
+      .f('uAirless', airK)
+      .f('uSea', seaK)
       .f('uFarGround', ...L(farGround(land)))
       .f('uHaze', ...L(land.haze))
       .i('uLayers', 0);
@@ -1578,7 +1611,7 @@ export class GlSketchRenderer {
       cols[PAL.pavement] = town.pavement;
       cols[PAL.timber] = town.timber;
       cols[PAL.garden] = mixHex(town.garden, look.verge, 0.5);
-      fill(PAL.bunting, BUNTING, 4);
+      fill(PAL.bunting, town.bunting, 4);
       cols.forEach((c, i) => {
         // The sky in the water is already the hour's colour: not lit twice.
         const [r, g, b] = i === PAL.sky ? rgb(c) : rgb(lit(c, light));
@@ -1605,9 +1638,9 @@ export class GlSketchRenderer {
           look.hedge ? 1 : 0,
           look.furrows ? 1 : 0,
           ['paved', 'track', 'snow', 'slabs'].indexOf(surface),
-          look.ditches ? 1 : 0,
+          (look.ditches ? 1 : 0) + (look.gutter ? 2 : 0),
           Math.min(4, blooms.length),
-          look.airless ? 1 : 0,
+          look.airless ? 1 : look.seabed ? 2 : 0,
         ],
         p,
       );

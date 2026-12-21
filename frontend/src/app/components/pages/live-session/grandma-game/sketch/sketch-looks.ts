@@ -85,6 +85,8 @@ export interface Look {
   hedge: string | null;
   /** The fields are parted by ditches of water (in `hedge`'s colour), not by bushes. */
   ditches?: boolean;
+  /** A gutter of water runs along the road beyond its shoulder (a concrete channel). */
+  gutter?: boolean;
   /** Ploughed fields with furrows, a fence and telegraph poles along the open stretches. */
   furrows: boolean;
   fence: boolean;
@@ -93,6 +95,8 @@ export interface Look {
   sky?: { colors: [string, string, string]; amount: number };
   /** No air: neither clouds nor birds, and a sky with no wash of cloud in it (the Moon). */
   airless?: boolean;
+  /** Under the sea: the land is rippled sand and sea grass, not a meadow. */
+  seabed?: boolean;
   /** How much the sun is hidden (0: not at all, 1: gone). */
   sunVeil?: number;
   /** Shafts of light from above (under the sea), 0 to 1. */
@@ -172,6 +176,7 @@ export const LOOKS: Record<RegionId, Look> = {
     rows: { share: 0.6, colors: ['#e2574a', '#f2c94c', '#ec9fbe', '#f08a3c', '#f7f1e3'] },
     hedge: '#7db3cb',
     ditches: true,
+    gutter: true,
     furrows: false,
     fence: false,
   },
@@ -417,6 +422,7 @@ export const LOOKS: Record<RegionId, Look> = {
     ...BASE,
     key: 'reef',
     landmark: 'wreck',
+    seabed: true,
     surface: 'track',
     markings: NO_LINES,
     tufts: 'none',
@@ -546,6 +552,8 @@ export const LOOKS: Record<RegionId, Look> = {
     cloudiness: 0.8,
     rolling: 7,
     blooms: ['#fffaf0', '#f7c6d4', '#f29bb5'],
+    // (the paddies' water carried along the road in a concrete gutter)
+    gutter: true,
     open: ['#a9d08c', '#bcd996', '#9cc884', '#f0d3dc', '#c9dfa3'],
     slopes: ['#94c082', '#86b578', '#a3ca90', '#e6c3cf'],
     verge: '#a3c882',
@@ -880,6 +888,7 @@ export function blendLook(a: Look, b: Look, t: number): Look {
     blooms: fields.blooms,
     hedge: a.hedge && b.hedge ? m(a.hedge, b.hedge) : hedges.hedge,
     ditches: hedges.ditches,
+    gutter: roadside.gutter,
     furrows: hedges.furrows,
     poles: hedges.poles,
     fence: roadside.fence,
