@@ -1337,7 +1337,9 @@ export function buildTowns(b: SolidBuilder, places: Places): void {
   const course = b.course;
   for (const t of places.towns) {
     const hasChurch = t.style !== 'east' && t.style !== 'hut';
-    for (const h of townHouses(course, places, t, b.ground)) house(b, h);
+    const houses = townHouses(course, places, t, b.ground);
+    for (const h of houses) house(b, h);
+    laundry(b, t, houses);
     for (const s of [-1, 1]) {
       // Lamps along the pavement.
       for (let d = t.d - t.half + 8; d < t.d + t.half; d += t.city ? 22 : 30) {
@@ -1362,6 +1364,145 @@ export function buildTowns(b: SolidBuilder, places: Places): void {
       church(b, t, b.ground(t.d, t.plazaSide * (t.front + t.plazaDepth + 10)), {
         wall: t.style === 'brick' ? PAL.masonry : PAL.walls + 3,
       });
+  }
+}
+
+/**
+ * A washing line at `d` from lateral L0 to L1 (tops `top0`, `top1` over the road's level),
+ * sagging, sheets, shirts, towels and trousers pegged along it, white and in the town's
+ * colours, flapping in the wind as the bunting's flags do. `clear`: metres kept bare at the
+ * middle of the line (over the road, where the riders pass under it).
+ */
+function washingLine(
+  b: SolidBuilder,
+  d: number,
+  L0: number,
+  L1: number,
+  top0: number,
+  top1: number,
+  k: number,
+  clear: number,
+): void {
+  const len = Math.abs(L1 - L0);
+  const sag = Math.min(0.6, 0.06 * len) * (0.7 + 0.6 * hash2(k, 45));
+  const at = (u: number) => top0 + (top1 - top0) * u - sag * (1 - (2 * u - 1) ** 2);
+  const latAt = (u: number) => L0 + (L1 - L0) * u;
+  b.anchor = d;
+  const segs = Math.ceil(len / 0.5);
+  for (let j = 0; j < segs; j++) {
+    const u0 = j / segs;
+    const u1 = (j + 1) / segs;
+    b.poly(
+      [
+        { d, lat: latAt(u0), up: at(u0) },
+        { d, lat: latAt(u1), up: at(u1) },
+        { d, lat: latAt(u1), up: at(u1) + 0.03 },
+        { d, lat: latAt(u0), up: at(u0) + 0.03 },
+      ],
+      { colour: PAL.wire, id: BUNTING_ID },
+    );
+  }
+  // (a rectangle of cloth from m0 to m1 metres along the line: v 0 at the line, 1 at its
+  // hem, so it flaps)
+  const cloth = (c: number, m0: number, m1: number, from: number, to: number, drop: number) => {
+    const u0 = m0 / len;
+    const u1 = m1 / len;
+    b.poly(
+      [
+        { d, lat: latAt(u0), up: at(u0) - from, v: from / drop },
+        { d, lat: latAt(u1), up: at(u1) - from, v: from / drop },
+        { d, lat: latAt(u1), up: at(u1) - to, v: to / drop },
+        { d, lat: latAt(u0), up: at(u0) - to, v: to / drop },
+      ],
+      { colour: c, id: BUNTING_ID + 1 },
+    );
+  };
+  const spans: [number, number][] =
+    clear > 0
+      ? [
+          [0.4, len / 2 - clear / 2],
+          [len / 2 + clear / 2, len - 0.4],
+        ]
+      : [[0.35, len - 0.35]];
+  let q = 0;
+  for (const [m0, m1] of spans) {
+    let m = m0;
+    while (m < m1 - 0.4) {
+      const h = hash2(k + q * 13, 46);
+      const c = hash2(k + q, 47) < 0.45 ? PAL.trim : PAL.bunting + Math.floor(hash2(k + q, 48) * 4);
+      q++;
+      if (h < 0.25 && m1 - m > 1.2) {
+        // A sheet.
+        const w = 0.85 + 0.25 * hash2(k + q, 49);
+        cloth(c, m, m + w, 0, 0.95, 0.95);
+        m += w + 0.15;
+      } else if (h < 0.55) {
+        // A shirt: its sleeves out, its body below.
+        cloth(c, m, m + 0.56, 0, 0.22, 0.62);
+        cloth(c, m + 0.11, m + 0.45, 0.22, 0.62, 0.62);
+        m += 0.7;
+      } else if (h < 0.8) {
+        // Trousers: the waistband, two legs.
+        cloth(c, m, m + 0.42, 0, 0.14, 0.9);
+        cloth(c, m, m + 0.19, 0.14, 0.9, 0.9);
+        cloth(c, m + 0.23, m + 0.42, 0.14, 0.9, 0.9);
+        m += 0.58;
+      } else {
+        // A towel.
+        cloth(c, m, m + 0.42, 0, 0.6, 0.6);
+        m += 0.56;
+      }
+    }
+  }
+  b.anchor = null;
+}
+
+/**
+ * Washing hung out: across the street from window to window between two facing houses,
+ * away from the square (whose bunting is there), most in the south, now and then in the
+ * old stone and brick towns; and anywhere, in a deep yard before a house, on a line from
+ * its wall out toward the road on two posts, so the washing faces the street.
+ */
+function laundry(b: SolidBuilder, t: Town, houses: House[]): void {
+  if (t.style === 'hut') return;
+  const odds = t.style === 'south' ? 0.6 : t.style === 'stone' || t.style === 'brick' ? 0.3 : 0;
+  const reach = t.city ? 80 : t.plazaHalf + 14;
+  const front = (s: number, d: number) =>
+    houses.find((h) => h.s === s && h.d0 + 1 < d && h.d1 - 1 > d && h.near < t.front + 1.5);
+  if (odds > 0)
+    for (let d = t.d - t.half + 12; d < t.d + t.half - 12; d += 17) {
+      const k = Math.round(d * 3) + t.seed;
+      if (Math.abs(d - t.d) < reach + 6 || hash2(k, 41) > odds) continue;
+      const dl = d + 6 * (hash2(k, 42) - 0.5);
+      const left = front(-1, dl);
+      const right = front(1, dl);
+      if (!left || !right) continue;
+      washingLine(
+        b,
+        dl,
+        -(left.near - 0.1),
+        right.near - 0.1,
+        left.base + 3.9 + 0.4 * hash2(k, 43),
+        right.base + 3.9 + 0.4 * hash2(k, 44),
+        k,
+        3.2,
+      );
+    }
+  // In the yards.
+  for (const h of houses) {
+    const yard = h.near - t.front;
+    const k = Math.round(h.d0 * 5) + t.seed;
+    if (yard < 5 || h.stilts || hash2(k, 51) > 0.45) continue;
+    const d = hash2(k, 52) < 0.5 ? h.d0 + 1.2 : h.d1 - 1.2;
+    const len = Math.min(6, yard - 2.5);
+    const L0 = h.s * (h.near - 0.6);
+    const L1 = h.s * (h.near - 0.6 - len);
+    const g0 = b.ground(d, L0);
+    const g1 = b.ground(d, L1);
+    const post = { colour: PAL.wood, id: BUNTING_ID };
+    frustum(b, d, L0, 0.05, 0.04, g0 - 0.2, g0 + 2.15, post);
+    frustum(b, d, L1, 0.05, 0.04, g1 - 0.2, g1 + 2.15, post);
+    washingLine(b, d, L0, L1, g0 + 2.05, g1 + 2.05, k, 0);
   }
 }
 
