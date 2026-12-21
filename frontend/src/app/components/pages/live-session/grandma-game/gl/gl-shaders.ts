@@ -14,6 +14,7 @@
  * Every pixel of every drawing goes through the same pass, so the line weight, the wobble and
  * the paper are the same on the road, the hedges, the hills and the riders.
  */
+import { ISLES, ISLE_BOX, ISLE_FALL_X } from './gl-anime-paint';
 import { BANDS_GLSL, HASH_GLSL, PALETTE_GLSL } from './gl-landscape';
 import { RIDGE_GLSL } from './gl-panorama';
 import { PLACES_GLSL } from './gl-places';
@@ -3032,6 +3033,9 @@ uniform vec3 uHaze;
 uniform float uAnime;       // 1: the painted anime look (preview), 0: the pencil sketch
 uniform float uAirless;     // 1: no air (the moon): a black sky with stars, no haze
 uniform float uSea;         // 1: under the sea: the water seen from below for a sky
+uniform sampler2D uIsles;   // anime: the painted floating islands (gl-anime-paint), premultiplied
+uniform float uIslesTexelsPerUnit;
+const float ISLE_FALL_X[${ISLES}] = float[${ISLES}](${ISLE_FALL_X.map((x) => x.toFixed(3)).join(', ')});
 in vec2 vUv;
 layout(location = 0) out vec4 oAlbedo;
 layout(location = 1) out vec4 oAux;
@@ -3286,10 +3290,11 @@ vec3 paintRange(float a, float e, float top, int which, vec3 st, vec3 base) {
 }
 
 /**
- * Anime look, fantasy: an island afloat in the sky (a few around a turn of the sky). A grassy
- * cap with round trees, a rock beneath tapering to a point, roots hanging from it, and a
- * waterfall pouring off its edge into a trail of mist. Lit from the sun's side; the air pales
- * it like the far hills. p: sky px (x round the turn), hy: the horizon; 1 inside.
+ * Anime look, fantasy: an island afloat in the sky (a few around a turn of the sky), painted
+ * before the ride (gl-anime-paint bakeIsles: a grassy cap and its grove, a rock in strata
+ * tapering to a point, moss and roots hanging from it), lit from the sun's side by mirroring
+ * the painting; a waterfall pours off its edge into a trail of mist; the air pales it like the
+ * far hills. p: sky px (x round the turn), hy: the horizon; 1 inside.
  */
 float island(vec2 p, float hy, float sunSide, vec3 sky, out vec3 col) {
   col = sky;
@@ -3305,16 +3310,15 @@ float island(vec2 p, float hy, float sunSide, vec3 sky, out vec3 col) {
     float cy = hy * (0.26 + 0.3 * fract(h * 19.1)) + sin(uTime * 0.3 + h * 30.0) * 2.5 * unit;
     vec2 q = vec2((p.x - cx) / W, (cy - p.y) / W);
     if (abs(q.x) > 1.4 || q.y > 1.2 || q.y < -4.0) continue;
-    float ax = abs(q.x);
-    float top = 0.1 * sqrt(max(0.0, 1.0 - ax * ax)) + 0.05 * (noise(vec2(q.x * 5.0 + h * 50.0, 1.0)) - 0.5);
-    float depth = (1.4 + 0.7 * fract(h * 9.1)) * (0.85 + 0.3 * noise(vec2(q.x * 5.0, h * 9.0)));
-    float bot = top - depth * pow(max(0.0, 1.0 - ax), 1.25) - 0.06;
-    float lit = q.x * sunSide; // > 0: the side toward the sun
+    int v = int(fract(h * 13.7) * ${ISLES}.0);
     bool found = false;
-    // The waterfall, off one edge, white water streaming down, thinning into mist.
-    float wx = sign(fract(h * 91.3) - 0.5) * (0.55 + 0.2 * fract(h * 7.7));
-    float fallTop = 0.1 * sqrt(max(0.0, 1.0 - wx * wx));
-    float spread = 0.05 + 0.035 * max(0.0, fallTop - q.y);
+    // The waterfall, off the edge where the spring spills, white water streaming down,
+    // thinning into mist.
+    // (the painting, lit from its right, turned to face the sun)
+    float m = sunSide;
+    float wx = ISLE_FALL_X[v] * m;
+    float fallTop = 0.1 * sqrt(max(0.0, 1.0 - wx * wx)) - 0.2;
+    float spread = 0.04 + 0.035 * max(0.0, fallTop - q.y);
     if (abs(q.x - wx) < spread && q.y < fallTop && q.y > -3.6) {
       float streak = fract((q.y + uTime * 0.9) * 3.0 + noise(vec2(q.x * 40.0, 0.0)) * 0.8);
       vec3 water = mix(vec3(0.82, 0.92, 0.98), vec3(1.0), smoothstep(0.5, 0.9, streak));
@@ -3325,51 +3329,16 @@ float island(vec2 p, float hy, float sunSide, vec3 sky, out vec3 col) {
     // Mist where the water gives out.
     float mist = exp(-pow(length((q - vec2(wx, -3.0)) * vec2(1.6, 1.0)), 2.0) * 1.2);
     if (!found && mist > 0.05) { col = mix(sky, vec3(0.96, 0.98, 1.0), mist * 0.6); found = true; }
-    // Round trees on the cap.
-    // (a grove on the cap: crowns of every size, overlapping, their rims leafy, painted in
-    // clumps lit from the sun's side; a dark one now and then, a conifer or two)
-    for (int t = 0; t < 11; t++) {
-      float ft = float(t);
-      float tx = (fract(h * (3.3 + ft * 1.7)) - 0.5) * 1.7;
-      if (abs(tx) > 0.9) continue;
-      float tr = 0.07 + 0.11 * fract(h * (7.1 + ft)) * (1.0 - 0.5 * abs(tx));
-      bool pine = fract(h * (5.3 + ft * 2.9)) < 0.2;
-      vec2 tc = vec2(tx, 0.1 * sqrt(max(0.0, 1.0 - tx * tx)) + tr * (pine ? 1.6 : 0.85));
-      vec2 dq = (q - tc) / tr;
-      if (pine) dq.x *= 1.9 + dq.y * 0.9;
-      float ang = atan(dq.y, dq.x);
-      float rim = 1.0 + 0.09 * sin(ang * 7.0 + ft * 2.0) + 0.05 * sin(ang * 13.0 + h * 9.0);
-      if (dot(dq, dq) < rim * rim * (pine ? 2.2 : 1.0) && dq.y > -1.0) {
-        vec2 d1 = dq / max(rim, 0.01);
-        float l = dot(normalize(vec3(d1, sqrt(max(0.0, 1.0 - min(dot(d1, d1), 1.0))))), normalize(vec3(0.6 * sunSide, 0.8, 0.5)));
-        l += (noise(q * 55.0 + ft * 7.0) - 0.5) * 0.45;
-        vec3 leaf = fract(h * (2.1 + ft)) < 0.25 ? vec3(0.16, 0.36, 0.3) : vec3(0.3, 0.55, 0.3);
-        col = mix(leaf * 0.62, leaf, smoothstep(0.12, 0.18, l));
-        col = mix(col, leaf * vec3(1.6, 1.45, 1.1) + vec3(0.06, 0.06, 0.0), smoothstep(0.62, 0.68, l));
-        found = true;
-      }
-    }
-    if (ax < 1.0 && q.y < top && q.y > bot) {
-      if (q.y > top - 0.08) {
-        // The grassy cap, its lip catching the light.
-        col = mix(vec3(0.42, 0.66, 0.32), vec3(0.62, 0.8, 0.4), smoothstep(-0.2, 0.4, lit));
-      } else {
-        // Rock and earth in strata, lit on the sun's side, cool and dark toward the point.
-        float strata = noise(vec2(q.x * 3.0, q.y * 9.0 + h * 20.0));
-        vec3 rock = mix(vec3(0.56, 0.47, 0.38), vec3(0.66, 0.57, 0.46), smoothstep(0.4, 0.6, strata));
-        float under = smoothstep(top - 0.1, bot + 0.1, q.y);
-        rock = mix(rock, rock * vec3(0.62, 0.66, 0.86), smoothstep(0.1, -0.15, lit) * 0.9);
-        col = mix(rock * vec3(0.6, 0.64, 0.82), rock, under);
-        // A lip of moss and grass hanging over the top of the rock.
-        col = mix(col, vec3(0.36, 0.56, 0.3), (1.0 - smoothstep(0.0, 0.08, top - 0.08 - q.y)) * 0.8);
-      }
-      found = true;
-    } else if (q.y < bot && q.y > bot - 0.5 && ax < 0.9) {
-      // Roots hanging from the underside.
-      float rx = fract(q.x * 7.0 + h * 3.0);
-      float len = 0.15 + 0.35 * fhash(vec2(floor(q.x * 7.0 + h * 3.0), h));
-      if (abs(rx - 0.5) < 0.06 && q.y > bot - len) {
-        col = vec3(0.4, 0.32, 0.27);
+    // The painting over them (premultiplied: its edge filters cleanly, a pixel wide).
+    if (abs(q.x) < ${ISLE_BOX.x.toFixed(2)} && q.y < ${ISLE_BOX.top.toFixed(2)} && q.y > ${ISLE_BOX.bottom.toFixed(2)}) {
+      vec2 uv = vec2(
+        (float(v) + (q.x * m + ${ISLE_BOX.x.toFixed(2)}) / ${(2 * ISLE_BOX.x).toFixed(2)}) / ${ISLES}.0,
+        (${ISLE_BOX.top.toFixed(2)} - q.y) / ${(ISLE_BOX.top - ISLE_BOX.bottom).toFixed(2)}
+      );
+      float lod = max(0.0, log2(uIslesTexelsPerUnit / W));
+      vec4 s = textureLod(uIsles, uv, lod);
+      if (s.a > 0.03) {
+        col = mix(col, s.rgb / s.a, smoothstep(0.15, 0.6, s.a));
         found = true;
       }
     }

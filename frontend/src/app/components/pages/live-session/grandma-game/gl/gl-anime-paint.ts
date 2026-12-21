@@ -222,3 +222,273 @@ export function paintTufts(px = 160): HTMLCanvasElement {
   }
   return c;
 }
+
+/** Floating islands: how many are painted side by side on the sheet. */
+export const ISLES = 3;
+/** Each island's cell, in island units (its half-width is 1): x from -1.2 to 1.2, y from 0.8 down to -2.6. */
+export const ISLE_BOX = { x: 1.2, top: 0.8, bottom: -2.6 };
+/** Where each island's spring spills over its edge (x, island units, on the sun's side). */
+export const ISLE_FALL_X = [0.76, 0.82, 0.72];
+
+/**
+ * Floating islands painted in gouache, lit from the right (+x; the sky shader mirrors them
+ * when the sun is on the left): a grassy cap with a grove, a tapering rock in warm strata turning
+ * cool and violet toward its point, a lip of moss hanging over it, roots trailing below, a spring
+ * and a little spill of water at the edge where the shader's waterfall pours. RGBA premultiplied,
+ * `ISLES` cells side by side of `cell` x 1.5 `cell` px, transparent around each island.
+ */
+export function bakeIsles(cell = 682): { px: Uint8Array; width: number; height: number } {
+  const width = cell * ISLES;
+  const height = Math.round((cell * (ISLE_BOX.top - ISLE_BOX.bottom)) / (2 * ISLE_BOX.x));
+  const c = document.createElement('canvas');
+  c.width = width;
+  c.height = height;
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  const S = cell / (2 * ISLE_BOX.x);
+  for (let v = 0; v < ISLES; v++) {
+    const rand = rng(101 + v * 17);
+    const X = (x: number) => v * cell + (x + ISLE_BOX.x) * S;
+    const Y = (y: number) => (ISLE_BOX.top - y) * S;
+    const top = (x: number) => 0.1 * Math.sqrt(Math.max(0, 1 - x * x));
+    const depth = 1.55 + 0.45 * rand();
+    // The underside, ragged: a slow wander and a few crags.
+    const N = 90;
+    const bot: number[] = [];
+    let walk = 0;
+    for (let i = 0; i <= N; i++) {
+      const x = -1 + (2 * i) / N;
+      walk = walk * 0.85 + (rand() - 0.5) * 0.09;
+      bot.push(top(x) - depth * Math.pow(Math.max(0, 1 - Math.abs(x)), 1.25) * (1 + walk) - 0.06);
+    }
+    const xs = (i: number) => -1 + (2 * i) / N;
+    const outline = () => {
+      g.beginPath();
+      for (let i = 0; i <= N; i++) g.lineTo(X(xs(i)), Y(top(xs(i)) - 0.02));
+      for (let i = N; i >= 0; i--) g.lineTo(X(xs(i)), Y(bot[i]));
+      g.closePath();
+    };
+    const tip = Math.min(...bot);
+    // Roots trailing from the underside, behind the rock's edge.
+    for (let r = 0; r < 18; r++) {
+      const i = 8 + Math.floor(rand() * (N - 16));
+      const x0 = xs(i);
+      const len = 0.07 + rand() * 0.22 * (1 - Math.abs(x0));
+      const sway = (rand() - 0.5) * 0.16;
+      g.strokeStyle = rand() < 0.5 ? '#5a4436' : '#6e5442';
+      g.lineCap = 'round';
+      for (const [w, k] of [
+        [4.5, 0.55],
+        [2.6, 1],
+      ] as const) {
+        g.lineWidth = w;
+        g.beginPath();
+        g.moveTo(X(x0), Y(bot[i] + 0.04));
+        g.quadraticCurveTo(
+          X(x0 + sway),
+          Y(bot[i] - len * 0.5),
+          X(x0 + sway * 0.4),
+          Y(bot[i] - len * k),
+        );
+        g.stroke();
+      }
+      if (rand() < 0.4) {
+        g.fillStyle = '#5f8a4a';
+        g.beginPath();
+        g.ellipse(X(x0 + sway * 0.4), Y(bot[i] - len * 0.6), 4, 2.5, 0.6, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    // The rock: a warm earth base, strata laid across in loaded strokes.
+    g.save();
+    outline();
+    g.fillStyle = '#9c8468';
+    g.fill();
+    g.clip();
+    const earths = ['#b19674', '#8d7459', '#a6886a', '#c2a582', '#7d6a5c', '#9b7d63'];
+    for (let s = 0; s < 70; s++) {
+      const y = 0.05 - rand() * (depth + 0.1);
+      const x = -1.1 + rand() * 2.2;
+      g.strokeStyle = earths[Math.floor(rand() * earths.length)];
+      g.globalAlpha = 0.35 + rand() * 0.35;
+      g.lineWidth = 5 + rand() * 16;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(X(x), Y(y));
+      g.quadraticCurveTo(
+        X(x + 0.2),
+        Y(y + (rand() - 0.5) * 0.06),
+        X(x + 0.25 + rand() * 0.35),
+        Y(y + (rand() - 0.5) * 0.08),
+      );
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    // Cracks, dark and short, following the strata.
+    g.strokeStyle = 'rgba(70,52,46,0.55)';
+    g.lineWidth = 1.6;
+    for (let s = 0; s < 22; s++) {
+      const x = -0.8 + rand() * 1.6;
+      const y = -0.1 - rand() * depth * 0.7;
+      g.beginPath();
+      g.moveTo(X(x), Y(y));
+      g.lineTo(X(x + 0.06 + rand() * 0.1), Y(y - 0.02 - rand() * 0.08));
+      g.lineTo(X(x + 0.1 + rand() * 0.12), Y(y - 0.1 - rand() * 0.1));
+      g.stroke();
+    }
+    // The side away from the sun in cool shade; the point deep violet.
+    let gr = g.createLinearGradient(X(-1), 0, X(0.45), 0);
+    gr.addColorStop(0, 'rgba(66,70,122,0.55)');
+    gr.addColorStop(1, 'rgba(66,70,122,0)');
+    g.fillStyle = gr;
+    g.fillRect(v * cell, 0, cell, height);
+    gr = g.createLinearGradient(0, Y(-0.05), 0, Y(tip));
+    gr.addColorStop(0, 'rgba(80,84,140,0)');
+    gr.addColorStop(0.55, 'rgba(84,76,118,0.3)');
+    gr.addColorStop(1, 'rgba(78,62,92,0.5)');
+    g.fillStyle = gr;
+    g.fillRect(v * cell, 0, cell, height);
+    // Warm light on the sunward flank.
+    gr = g.createLinearGradient(X(0.35), 0, X(1), 0);
+    gr.addColorStop(0, 'rgba(255,214,160,0)');
+    gr.addColorStop(1, 'rgba(255,214,160,0.4)');
+    g.fillStyle = gr;
+    g.fillRect(v * cell, 0, cell, height);
+    g.restore();
+    // A thin painted edge round the rock, lit on the sun's side.
+    outline();
+    g.strokeStyle = 'rgba(64,50,58,0.55)';
+    g.lineWidth = 2;
+    g.stroke();
+    // The lip of moss and grass hanging over the rock, in drips.
+    g.fillStyle = '#4f7a3c';
+    g.beginPath();
+    for (let i = 0; i <= N; i++) g.lineTo(X(xs(i)), Y(top(xs(i)) + 0.005));
+    for (let i = N; i >= 0; i--) {
+      const x = xs(i);
+      const drip = rand() < 0.18 ? 0.03 + rand() * 0.09 : 0.02 + rand() * 0.02;
+      g.lineTo(X(x), Y(top(x) - 0.07 - drip * (1 - x * x)));
+    }
+    g.closePath();
+    g.fill();
+    // The grassy cap, lit toward the sun.
+    gr = g.createLinearGradient(X(-1), 0, X(1), 0);
+    gr.addColorStop(0, '#5f8c44');
+    gr.addColorStop(1, '#a6c862');
+    g.fillStyle = gr;
+    g.beginPath();
+    for (let i = 0; i <= N; i++) g.lineTo(X(xs(i)), Y(top(xs(i)) + 0.025));
+    for (let i = N; i >= 0; i--) g.lineTo(X(xs(i)), Y(top(xs(i)) - 0.045));
+    g.closePath();
+    g.fill();
+    // The spring at the edge and its spill over the lip (the shader pours the fall from there).
+    const fx = ISLE_FALL_X[v];
+    g.fillStyle = '#8fc6e0';
+    g.beginPath();
+    g.ellipse(X(fx + 0.06), Y(top(fx) - 0.005), 0.1 * S, 0.018 * S, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = 'rgba(244,250,255,0.95)';
+    for (let k = 0; k < 7; k++) {
+      g.beginPath();
+      g.ellipse(
+        X(fx + (rand() - 0.5) * 0.06),
+        Y(top(fx) - 0.04 - rand() * 0.06),
+        2.5 + rand() * 3,
+        1.8 + rand() * 2,
+        0,
+        0,
+        Math.PI * 2,
+      );
+      g.fill();
+    }
+    // The grove: crowns heaped up, dark dabs under, mid, lit dabs on the sun's side.
+    const trees: { x: number; r: number; pine: boolean; deep: boolean }[] = [];
+    for (let t = 0; t < 15 + 2 * v; t++) {
+      const x = (rand() - 0.5) * 1.6;
+      if (Math.abs(x - fx) < 0.12) continue;
+      trees.push({
+        x,
+        r: (0.1 + 0.15 * rand()) * (1 - 0.45 * Math.abs(x)),
+        pine: rand() < 0.2,
+        deep: rand() < 0.3,
+      });
+    }
+    trees.sort((a, b) => b.r - a.r);
+    for (const t of trees) {
+      const base = top(t.x);
+      const cy = base + t.r * (t.pine ? 1.5 : 0.95);
+      g.strokeStyle = '#5b4232';
+      g.lineWidth = Math.max(2, t.r * S * 0.18);
+      g.beginPath();
+      g.moveTo(X(t.x), Y(base));
+      g.lineTo(X(t.x), Y(cy - t.r * 0.3));
+      g.stroke();
+      const [dark, mid, lit] = t.deep
+        ? ['#22493f', '#2f6552', '#5c9670']
+        : ['#2e5a32', '#4e8a3e', '#9cc861'];
+      if (t.pine) {
+        for (let k = 0; k < 4; k++) {
+          const yb = base + t.r * (0.3 + k * 0.55);
+          const hw = t.r * (0.75 - k * 0.15);
+          for (const [col, dx] of [
+            [dark, 0],
+            [lit, 0.35],
+          ] as const) {
+            g.fillStyle = col;
+            g.beginPath();
+            g.moveTo(X(t.x + (dx ? 0 : -hw)), Y(yb));
+            g.lineTo(X(t.x + (dx ? hw : 0)), Y(yb));
+            g.lineTo(X(t.x), Y(yb + t.r * 0.9));
+            g.closePath();
+            g.fill();
+          }
+        }
+        continue;
+      }
+      const dab = (
+        col: string,
+        n: number,
+        ox: number,
+        oy: number,
+        spread: number,
+        size: number,
+      ) => {
+        g.fillStyle = col;
+        for (let i = 0; i < n; i++) {
+          const a = rand() * Math.PI * 2;
+          const d = Math.sqrt(rand()) * spread;
+          g.beginPath();
+          g.ellipse(
+            X(t.x + ox * t.r + Math.cos(a) * d * t.r),
+            Y(cy + oy * t.r + Math.sin(a) * d * t.r * 0.85),
+            t.r * S * size * (0.7 + rand() * 0.5),
+            t.r * S * size * (0.55 + rand() * 0.35),
+            rand() * Math.PI,
+            0,
+            Math.PI * 2,
+          );
+          g.fill();
+        }
+      };
+      dab(dark, 14, -0.08, -0.08, 0.85, 0.42);
+      dab(mid, 12, 0.12, 0.1, 0.65, 0.36);
+      dab(lit, 9, 0.35, 0.32, 0.38, 0.26);
+    }
+    // Flowers in the grass: a few pale and pink specks.
+    for (let f = 0; f < 26; f++) {
+      const x = (rand() - 0.5) * 1.8;
+      g.fillStyle = rand() < 0.5 ? '#f6efe0' : '#f1a6b8';
+      g.beginPath();
+      g.arc(X(x), Y(top(x) - 0.01 + rand() * 0.02), 1.8 + rand() * 1.2, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  const px = new Uint8Array(g.getImageData(0, 0, width, height).data.buffer.slice(0));
+  // (premultiplied, so the texture filters cleanly at the island's edge)
+  for (let i = 0; i < px.length; i += 4) {
+    const a = px[i + 3] / 255;
+    px[i] = Math.round(px[i] * a);
+    px[i + 1] = Math.round(px[i + 1] * a);
+    px[i + 2] = Math.round(px[i + 2] * a);
+  }
+  return { px, width, height };
+}

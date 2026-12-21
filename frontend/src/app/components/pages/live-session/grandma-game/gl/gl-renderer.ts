@@ -21,7 +21,7 @@
  */
 import type { Ambiance } from '../maps/ambiance';
 import { Course, featureAt, headingAt, lateralAt, elevationAt } from '../sketch/sketch-course';
-import { bakeLeaves, bakeMeadow, paintTufts } from './gl-anime-paint';
+import { ISLES, ISLE_BOX, bakeIsles, bakeLeaves, bakeMeadow, paintTufts } from './gl-anime-paint';
 import { farGround } from '../sketch/sketch-fields';
 import { INK } from '../sketch/sketch-ink';
 import { LIGHTS, Light, Look, WHITE_DASHES, lit } from '../sketch/sketch-looks';
@@ -445,6 +445,9 @@ export class GlSketchRenderer {
   private paper: WebGLTexture;
   /** The anime look's painted textures (gl-anime-paint): grass blades, leaf clumps. */
   private meadowTex: WebGLTexture;
+  /** The anime look's floating islands, painted once (gl-anime-paint bakeIsles). */
+  private islesTex: WebGLTexture;
+  private islesTexelsPerUnit = 1;
   private leavesTex: WebGLTexture;
   private palette: WebGLTexture;
   private params: WebGLTexture;
@@ -575,6 +578,20 @@ export class GlSketchRenderer {
     };
     this.meadowTex = painted(bakeMeadow(512));
     this.leavesTex = painted(bakeLeaves(512));
+    const isles = bakeIsles();
+    this.islesTexelsPerUnit = isles.width / ISLES / (2 * ISLE_BOX.x);
+    this.islesTex = this.texture(
+      gl.RGBA8,
+      isles.width,
+      isles.height,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      isles.px,
+      gl.CLAMP_TO_EDGE,
+      gl.LINEAR,
+    );
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
   }
 
   /** Draws the drawings' sheets and puts them on the GPU: before the ride, not timed. */
@@ -1186,7 +1203,11 @@ export class GlSketchRenderer {
       .f('uSea', seaK)
       .f('uFarGround', ...L(farGround(land)))
       .f('uHaze', ...L(land.haze))
-      .i('uLayers', 0);
+      .f('uIslesTexelsPerUnit', this.islesTexelsPerUnit)
+      .i('uLayers', 0)
+      .i('uIsles', 1);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.islesTex);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.panoramaShown ?? this.paper);
     gl.bindVertexArray(this.emptyVao);
