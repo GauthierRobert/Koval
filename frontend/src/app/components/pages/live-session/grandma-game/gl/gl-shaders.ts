@@ -326,7 +326,9 @@ vec3 animeWater(vec3 col, vec2 w, float z, float off) {
   vec3 farB = vec3(0.42, 0.63, 0.88);
   vec3 c = mix(deep, farB, fr * 0.85);
   float cl = fbm(w / vec2(70.0, 26.0) + vec2(-uTime * 0.02, 0.0) + 17.0);
-  float cloudIn = smoothstep(0.5, 0.56, cl + (noise(w / vec2(9.0, 3.0)) - 0.5) * 0.12);
+  // (the clouds' reflections few and soft-edged, as few as the clouds in the sky: a wide pale
+  // sheet over most of the sea read as ice, its narrow edge drawn in steps)
+  float cloudIn = smoothstep(0.58, 0.7, cl + (noise(w / vec2(9.0, 3.0)) - 0.5) * 0.12);
   c = mix(c, vec3(0.86, 0.91, 0.98), cloudIn * (0.5 - 0.2 * fr));
   // Ripples: thin lighter streaks across, where the water takes the sky.
   float rip = noise(vec2(w.x / 1.4, w.y / 9.0) + 5.0);
