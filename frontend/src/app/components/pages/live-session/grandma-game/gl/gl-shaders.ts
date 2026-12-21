@@ -2880,6 +2880,11 @@ void main() {
       col = mix(col, mossC, moss * 0.75);
       ink *= 1.0 - moss;
       if (!via) col *= mix(0.8, 1.0, smoothstep(0.0, 1.5, v));
+      if (via) {
+        // (a viaduct of old honey-coloured stone: the sunlit faces warm, the faces and the
+        // undersides of the arches turned away a cool lilac, as the hills' shade)
+        col = mix(col * vec3(0.92, 0.93, 1.06) + vec3(0.02, 0.02, 0.04), col * vec3(1.18, 1.05, 0.84) + vec3(0.06, 0.04, 0.0), lit);
+      }
     }
   }
   if (abs(vId - 9008.0) < 0.5) {
