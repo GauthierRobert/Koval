@@ -91,7 +91,6 @@ tbody tr.selected {
   color: var(--on-accent-color);
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-wide);
 }
 
 .ratio {

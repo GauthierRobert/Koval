@@ -53,19 +53,16 @@
 .totals-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm);
+  gap: var(--space-md) var(--space-xl);
 }
 
 .sport-card {
-  flex: 1 1 220px;
+  flex: 1 1 260px;
   min-width: 0;
-  max-width: 360px;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-lg);
-  background: var(--overlay-5);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-lg);
 }
 
 .sport-head {
@@ -110,8 +107,8 @@
 
 .metric dd {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
+  font-family: var(--font-figures);
+  font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

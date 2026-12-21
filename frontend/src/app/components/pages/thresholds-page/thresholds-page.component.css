@@ -32,7 +32,7 @@
 }
 
 .values {
-  gap: var(--space-lg);
+  gap: var(--space-md);
 }
 
 .field-group {
@@ -119,4 +119,16 @@
   .thresholds-grid {
     gap: var(--panel-gap);
   }
+}
+
+/* Folded sections close up: a hairline each, no empty band between them. */
+.values > app-cp-test,
+.values > app-heart-rate-fields,
+.values > .ui-fold,
+.values > .custom {
+  border-top: 1px solid var(--overlay-8);
+}
+
+.values > app-cp-test + app-heart-rate-fields {
+  margin-top: calc(var(--space-md) * -1);
 }

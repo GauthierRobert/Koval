@@ -14,11 +14,10 @@
   justify-items: center;
   padding: var(--space-lg) var(--space-lg) var(--space-xl);
   overflow: hidden;
-  background: var(--bg-color);
-  color: var(--text-color);
+  border-radius: 0;
 }
 
-/* ---------- Ambient backdrop ---------- */
+/* ---------- Race profile ---------- */
 
 .backdrop {
   position: absolute;
@@ -26,29 +25,6 @@
   z-index: -1;
   pointer-events: none;
   color: var(--accent-color);
-}
-
-.glow {
-  position: absolute;
-  border-radius: var(--radius-circle);
-  filter: blur(80px);
-}
-
-.glow-a {
-  width: 640px;
-  height: 420px;
-  top: -260px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: color-mix(in srgb, var(--accent-color) 16%, transparent);
-}
-
-.glow-b {
-  width: 420px;
-  height: 420px;
-  bottom: -200px;
-  right: -120px;
-  background: color-mix(in srgb, var(--accent-color) 7%, transparent);
 }
 
 .profile {
@@ -59,6 +35,10 @@
   width: 100%;
   height: 38vh;
   min-height: 180px;
+}
+
+.profile-fill {
+  fill: color-mix(in srgb, var(--accent-color) 14%, transparent);
 }
 
 .profile-line {
@@ -111,47 +91,40 @@
 
 /* ---------- Panel ---------- */
 
+/* The welcome line on the left, the ways in on the right. */
 .panel {
   align-self: center;
   width: 100%;
-  max-width: 400px;
-  display: flex;
-  flex-direction: column;
+  max-width: 1120px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
   align-items: center;
-  text-align: center;
-  padding: var(--space-2xl) var(--space-xl) var(--space-xl);
+  gap: var(--space-2xl);
   margin: var(--space-xl) 0;
-  background: var(--card-bg);
-  border: none;
-  border-radius: var(--card-radius);
-  box-shadow: var(--shadow-elevated);
-  backdrop-filter: var(--card-backdrop-filter);
-  -webkit-backdrop-filter: var(--card-backdrop-filter);
-  animation: fadeInUp 0.5s var(--ease-out-expo) backwards;
 }
 
-.hero-mark {
-  width: 56px;
-  height: 56px;
-  margin-bottom: var(--space-md);
-  filter: drop-shadow(0 8px 24px color-mix(in srgb, var(--accent-color) 45%, transparent));
+.box {
+  padding: var(--space-lg);
+  border-radius: var(--card-radius);
+  background: color-mix(in srgb, var(--surface-color) 92%, transparent);
+  text-align: center;
 }
 
 .title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: var(--text-3xl);
-  font-weight: var(--weight-bold);
-  line-height: var(--leading-snug);
+  font-size: clamp(var(--text-4xl), 6vw, 5.5rem);
+  font-weight: var(--weight-extrabold);
+  line-height: 1;
   letter-spacing: var(--tracking-tight);
-  color: var(--text-color);
+  text-wrap: balance;
 }
 
 .subtitle {
-  margin: var(--space-sm) 0 0;
-  max-width: 300px;
-  font-size: var(--text-base);
-  line-height: 1.5;
+  margin: var(--space-lg) 0 0;
+  max-width: 32ch;
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug);
   color: var(--text-muted);
 }
 
@@ -162,7 +135,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  margin-top: var(--space-xl);
 }
 
 .provider {
@@ -176,7 +148,7 @@
   padding: 0 48px;
   border: 1px solid transparent;
   border-radius: var(--radius-md);
-  background: var(--surface-color);
+  background: var(--overlay-10);
   color: var(--text-color);
   font-family: var(--font-body);
   font-size: var(--text-base);
@@ -230,7 +202,6 @@
   border-color: var(--strava-orange);
   /* Fixed white label: Strava brand guidelines, not theme-dependent. */
   color: white;
-  box-shadow: 0 6px 20px -8px color-mix(in srgb, var(--strava-orange) 70%, transparent);
 }
 
 .provider.strava:hover:not(:disabled) {
@@ -318,6 +289,18 @@
 
 /* ---------- Responsive ---------- */
 
+@media (max-width: 900px) {
+  .panel {
+    grid-template-columns: minmax(0, 440px);
+    justify-content: center;
+    gap: var(--space-xl);
+  }
+
+  .subtitle {
+    font-size: var(--text-lg);
+  }
+}
+
 @media (max-width: 768px) {
   .profile {
     height: 16vh;
@@ -333,21 +316,15 @@
 
   .panel {
     margin: var(--space-lg) 0;
-    padding: var(--space-xl) var(--space-lg) var(--space-lg);
-    background: transparent;
-    border-color: transparent;
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 
-  .title {
-    font-size: var(--text-2xl);
+  .box {
+    padding: 0;
+    background: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .panel,
   .profile-line {
     animation: none;
   }

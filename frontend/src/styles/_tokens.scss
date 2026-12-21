@@ -20,12 +20,12 @@
 
 :root {
   // ── 1. Color hues ────────────────────────────────────────────
-  --primary-color: oklch(0.75 0.18 65);
-  --secondary-color: oklch(0.65 0.15 230);
-  --success-color: oklch(0.75 0.17 160);
-  --danger-color: oklch(0.65 0.2 25);
-  --info-color: oklch(0.65 0.22 295);
-  --info-text: oklch(0.72 0.18 295);
+  --primary-color: #ff6b2c;
+  --secondary-color: #4aa8e0;
+  --success-color: #3fcf8e;
+  --danger-color: #ff5d6c;
+  --info-color: #4aa8e0;
+  --info-text: #7cc4ee;
 
   --accent-color: var(--primary-color);
   /* Accent used as text colour; light themes darken it below so it stays readable (AA). */
@@ -44,45 +44,45 @@
     var(--danger-color) var(--text-tint-mix),
     var(--text-tint-target)
   );
-  --accent-color-2: oklch(0.6 0.18 45); // second stop in gradient
-  --accent-glow: oklch(0.75 0.18 65 / 0.3); // for glow shadows
-  --accent-glow-soft: oklch(0.75 0.18 65 / 0.08);
+  --accent-color-2: #e8481c; // second stop in gradient
+  --accent-glow: rgba(255, 107, 44, 0.28); // for glow shadows
+  --accent-glow-soft: rgba(255, 107, 44, 0.08);
 
-  --on-primary-color: black;
+  --on-primary-color: #1c0a02;
   --on-secondary-color: white;
-  --on-accent-color: black;
+  --on-accent-color: #1c0a02;
 
   // Sentiment tints (derived)
-  --accent-subtle: color-mix(in oklch, var(--accent-color) 8%, transparent);
+  --accent-subtle: color-mix(in srgb, var(--accent-color) 13%, transparent);
   --accent-border: color-mix(in oklch, var(--accent-color) 25%, transparent);
   --accent-hover: color-mix(in oklch, var(--accent-color) 15%, transparent);
 
-  --success-subtle: color-mix(in oklch, var(--success-color) 8%, transparent);
+  --success-subtle: color-mix(in srgb, var(--success-color) 13%, transparent);
   --success-border: color-mix(in oklch, var(--success-color) 22%, transparent);
   --success-hover: color-mix(in oklch, var(--success-color) 15%, transparent);
 
-  --danger-subtle: color-mix(in oklch, var(--danger-color) 8%, transparent);
+  --danger-subtle: color-mix(in srgb, var(--danger-color) 13%, transparent);
   --danger-border: color-mix(in oklch, var(--danger-color) 25%, transparent);
   --danger-hover: color-mix(in oklch, var(--danger-color) 15%, transparent);
 
-  --info-subtle: color-mix(in oklch, var(--info-color) 8%, transparent);
+  --info-subtle: color-mix(in srgb, var(--info-color) 13%, transparent);
   --info-border: color-mix(in oklch, var(--info-color) 25%, transparent);
   --info-hover: color-mix(in oklch, var(--info-color) 15%, transparent);
 
   // ── 2. Surfaces (dark by default) ────────────────────────────
-  --bg-color: #0b0b0f;
-  --surface-color: #15151c;
-  --surface-card: rgba(16, 16, 22, 0.92);
-  --surface-hover: rgba(255, 255, 255, 0.06);
-  --surface-elevated: rgba(255, 255, 255, 0.04);
-  --surface-raised: rgba(255, 255, 255, 0.03);
-  --sidebar-color: #0e0e13;
-  --glass-bg: rgba(24, 24, 33, 0.89);
+  --bg-color: #0e191d;
+  --surface-color: #1a2a30;
+  --surface-card: #16252a;
+  --surface-hover: rgba(214, 236, 240, 0.07);
+  --surface-elevated: rgba(214, 236, 240, 0.045);
+  --surface-raised: rgba(214, 236, 240, 0.03);
+  --sidebar-color: #0a1316;
+  --glass-bg: #16252a;
 
-  --text-color: #ececf1;
+  --text-color: #edf3f2;
   /* Muted/dim meet WCAG AA (4.5:1) on every dark surface while staying below --text-color. */
-  --text-muted: #a3a3b4;
-  --text-dim: #85859a;
+  --text-muted: #a9bcbf;
+  --text-dim: #8aa0a4;
 
   // Generic monochrome stops (kept for legacy refs)
   --color-black: #000;
@@ -92,7 +92,7 @@
   --color-very-dark: #1e272e;
 
   // Overlay scale (themes pick the channel polarity)
-  --overlay-channel: 255, 255, 255;
+  --overlay-channel: 214, 236, 240;
   --overlay-3: rgba(var(--overlay-channel), 0.03);
   --overlay-5: rgba(var(--overlay-channel), 0.05);
   --overlay-8: rgba(var(--overlay-channel), 0.08);
@@ -102,9 +102,9 @@
   --overlay-20: rgba(var(--overlay-channel), 0.2);
   --overlay-25: rgba(var(--overlay-channel), 0.25);
   --overlay-30: rgba(var(--overlay-channel), 0.3);
-  --overlay-backdrop: rgba(0, 0, 0, 0.85);
+  --overlay-backdrop: rgba(4, 10, 12, 0.72);
 
-  --text-channel: 255, 255, 255;
+  --text-channel: 237, 243, 242;
   --text-30: rgba(var(--text-channel), 0.3);
   --text-35: rgba(var(--text-channel), 0.35);
   --text-40: rgba(var(--text-channel), 0.4);
@@ -123,54 +123,64 @@
   --border-width: 1px;
   --border-width-strong: 2px;
   --border-style: solid;
-  --border-color: rgba(255, 255, 255, 0.1);
-  --border-color-strong: rgba(255, 255, 255, 0.2);
+  --border-color: rgba(214, 236, 240, 0.12);
+  --border-color-strong: rgba(214, 236, 240, 0.24);
   --glass-border: var(--border-color);
 
   // Radius scale
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
   --radius-pill: 100px;
   --radius-circle: 50%;
 
   // ── 4. Typography ────────────────────────────────────────────
-  --font-display: 'Space Grotesk', sans-serif;
-  --font-body: 'Inter', sans-serif;
-  --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+  --font-display: 'Archivo Wide', 'Archivo', sans-serif;
+  --font-body: 'Archivo', sans-serif;
+  // Numbers: the same family in its condensed width, so big metrics stay compact.
+  --font-figures: 'Archivo Narrow', 'Archivo', sans-serif;
+  // Code and URLs only — data uses --font-figures.
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
-  // ~90% of the former 11/12/14/16/20/24/32/44/56px ramp.
-  --text-xs: 0.625rem; // 10px — smallest legible size
-  --text-sm: 0.6875rem; // 11px
-  --text-base: 0.8125rem; // 13px
-  --text-lg: 0.875rem; // 14px
-  --text-xl: 1.125rem; // 18px
-  --text-2xl: 1.375rem; // 22px
-  --text-3xl: 1.75rem; // 28px
-  --text-4xl: 2.5rem; // 40px
-  --text-5xl: 3.125rem; // 50px
+  --text-xs: 0.75rem; // 12px — smallest size in the app
+  --text-sm: 0.8125rem; // 13px
+  --text-base: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.625rem;
+  --text-3xl: 2.125rem;
+  --text-4xl: 2.875rem;
+  --text-5xl: 3.75rem;
   // Text with no explicit size (was the browser default, 16px).
-  --text-body: 0.875rem; // 14px
+  --text-body: 0.9375rem;
 
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
   --weight-bold: 700;
   --weight-extrabold: 800;
-  --weight-display: 700;
+  --weight-display: 680;
 
-  --tracking-tight: -0.02em;
+  --tracking-tight: -0.015em;
   --tracking-snug: -0.01em;
   --tracking-normal: 0;
-  --tracking-wide: 0.04em;
-  --tracking-wider: 0.06em;
-  --tracking-widest: 0.08em;
+  --tracking-wide: 0.01em;
+  --tracking-wider: 0.01em;
+  --tracking-widest: 0.02em;
 
   --leading-tight: 1.1;
   --leading-snug: 1.25;
   --leading-normal: 1.4;
   --leading-relaxed: 1.6;
+
+  // Panel and group labels (.section-label)
+  --label-size: var(--text-base);
+  --label-weight: var(--weight-semibold);
+  --label-tracking: 0;
+  --label-transform: none;
+  --label-color: var(--text-color);
+  --page-title-size: clamp(1.75rem, 3cqi, 2.375rem);
 
   // Display heading style
   --display-transform: none; // themes can set 'uppercase'
@@ -184,12 +194,11 @@
   --space-2xl: 48px;
   --space-3xl: 64px;
 
-  // Space between panels (cards) on a page: half the section rhythm. 8px on phones.
-  --panel-gap: calc(var(--space-lg) / 2);
-  // Page margins use the same value, so edges and gaps line up.
-  --page-padding: var(--panel-gap);
+  // Space between panels (cards) on a page: 16px, 12px on phones.
+  --panel-gap: var(--space-md);
+  --page-padding: var(--space-xl);
   --page-max-width: 100%;
-  --sidebar-width: 248px;
+  --sidebar-width: 232px;
   --topbar-height: 0px; // legacy: desktop shell has no top bar any more
   --mobile-header-height: 56px;
   --mobile-tabbar-height: 60px;
@@ -198,33 +207,33 @@
   --touch-target-min: 44px;
 
   // ── 6. Shadow / Elevation ────────────────────────────────────
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 8px 20px rgba(0, 0, 0, 0.5);
-  --shadow-glass: 0 1px 4px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
-  --shadow-elevated: 0 2px 8px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.3);
-  --shadow-inner-light: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --shadow-accent-glow: 0 4px 20px var(--accent-glow);
+  --shadow-sm: 0 1px 2px rgba(3, 10, 12, 0.35);
+  --shadow-md: 0 4px 14px rgba(3, 10, 12, 0.4);
+  --shadow-lg: 0 16px 40px rgba(3, 10, 12, 0.5);
+  --shadow-glass: none;
+  --shadow-elevated: 0 12px 36px rgba(3, 10, 12, 0.45);
+  --shadow-inner-light: none;
+  --shadow-accent-glow: none;
 
   // ── 7. Glass / Blur ──────────────────────────────────────────
-  --glass-blur: 16px;
+  --glass-blur: 0px;
   --glass-saturation: 1.4;
-  --glass-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  --glass-filter: none;
 
   // ── 8. Atmosphere ────────────────────────────────────────────
   --noise-opacity: 0; // grain disabled by default (packs may opt in)
   --noise-blend-mode: overlay;
   --noise-enabled: 1; // 0 disables grain via opacity
 
-  --orb-opacity: 0.07;
+  --orb-opacity: 0;
   --orb-blur: 80px;
   --orb-1-color: var(--accent-color);
   --orb-2-color: var(--secondary-color);
   --orb-3-color: oklch(0.5 0.1 300);
 
-  --mesh-stop-1: oklch(0.2 0.06 65 / 0.5);
-  --mesh-stop-2: oklch(0.18 0.05 230 / 0.35);
-  --mesh-stop-3: oklch(0.15 0.02 300 / 0.15);
+  --mesh-stop-1: transparent;
+  --mesh-stop-2: transparent;
+  --mesh-stop-3: transparent;
 
   --gradient-angle: 135deg;
   --accent-gradient: linear-gradient(
@@ -249,14 +258,14 @@
   // Cards and panels have no border: the fill separates them from the page.
   --card-border: 0 none transparent;
   --card-bg: var(--glass-bg);
-  --card-backdrop-filter: var(--glass-filter);
+  --card-backdrop-filter: none;
 
   // Button
-  --btn-radius: var(--radius-pill);
+  --btn-radius: var(--radius-md);
   --btn-radius-square: var(--radius-md);
-  --btn-padding-y: 7px;
+  --btn-padding-y: 8px;
   --btn-padding-x: 16px;
-  --btn-font-size: 12px;
+  --btn-font-size: var(--text-base);
   --btn-font-weight: var(--weight-semibold);
   --btn-letter-spacing: 0;
   --btn-text-transform: none;
@@ -267,9 +276,9 @@
   --focus-ring-offset: 2px;
 
   // Scrollbar
-  --scrollbar-size: 6px;
-  --scrollbar-thumb: rgba(255, 255, 255, 0.1);
-  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.2);
+  --scrollbar-size: 8px;
+  --scrollbar-thumb: rgba(214, 236, 240, 0.16);
+  --scrollbar-thumb-hover: rgba(214, 236, 240, 0.28);
 
   // Skeleton
   --skeleton-base: var(--overlay-8);
@@ -283,50 +292,53 @@
   --google-border: transparent;
 
   // Positive / negative sentiment (legacy aliases)
-  --positive-color: #2ecc71;
+  --positive-color: var(--success-color);
   --positive-alt: var(--success-color);
-  --negative-color: #e74c3c;
+  --negative-color: var(--danger-color);
 
   // Chart / metric semantic
-  --metric-fitness: var(--secondary-color);
-  --metric-fatigue: var(--danger-color);
+  --metric-fitness: #4aa8e0;
+  --metric-fatigue: #e88fa8;
   --metric-form-positive: var(--success-color);
   --metric-form-negative: var(--danger-color);
   --metric-power: var(--accent-color);
-  --metric-heartrate: #e74c3c;
+  --metric-heartrate: #ff5d6c;
   --metric-cadence: var(--secondary-color);
 
   // AI indigo accent
-  --ai-color: #818cf8;
-  --ai-color-strong: #a5b4fc;
+  --ai-color: #8f9bf5;
+  --ai-color-strong: #b4bcfa;
   --ai-color-hover: #c7d2fe;
   --ai-subtle: rgba(99, 102, 241, 0.08);
   --ai-subtle-strong: rgba(99, 102, 241, 0.15);
   --ai-border: rgba(99, 102, 241, 0.25);
   --ai-border-strong: rgba(99, 102, 241, 0.45);
 
+  // Hero panel (.ui-hero): the one dark, high-contrast surface of a page
+  --hero-bg: #14363f;
+
   // Sport identity
-  --sport-cycling: var(--success-color);
-  --sport-swimming: var(--info-text);
-  --sport-running: #fb923c;
-  --sport-triathlon: var(--accent-color);
-  --sport-running-subtle: rgba(251, 146, 60, 0.15);
-  --sport-cycling-subtle: rgba(52, 211, 153, 0.15);
-  --sport-swimming-subtle: rgba(56, 189, 248, 0.15);
+  --sport-cycling: #3fcf8e;
+  --sport-swimming: #4aa8e0;
+  --sport-running: #f5b83d;
+  --sport-triathlon: #b48cf2;
+  --sport-running-subtle: rgba(245, 184, 61, 0.14);
+  --sport-cycling-subtle: rgba(63, 207, 142, 0.14);
+  --sport-swimming-subtle: rgba(74, 168, 224, 0.14);
 
   // Workout block type colors
   --block-warmup: var(--secondary-color);
-  --block-cooldown: #6c5ce7;
-  --block-interval: #e74c3c;
-  --block-steady: #9b59b6;
-  --block-ramp: #f1c40f;
-  --block-free: #95a5a6;
+  --block-cooldown: #7d8cf0;
+  --block-interval: #ff5d6c;
+  --block-steady: #3fcf8e;
+  --block-ramp: #f5b83d;
+  --block-free: #8aa0a4;
 
   // Chart colors
-  --chart-tsb-positive: #3b82f6;
-  --chart-tsb-negative: #e74c3c;
+  --chart-tsb-positive: #4aa8e0;
+  --chart-tsb-negative: #ff5d6c;
   --chart-warmup: var(--secondary-color);
-  --chart-cooldown: #6c5ce7;
+  --chart-cooldown: #7d8cf0;
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -335,7 +347,7 @@
 // their pack file using `&[data-theme='light']`.
 // ═══════════════════════════════════════════════════════════════
 [data-theme='light'] {
-  --accent-text: color-mix(in srgb, var(--accent-color) 62%, black);
+  --accent-text: #b83a08;
   --text-tint-mix: 62%;
   --text-tint-target: black;
   --ai-color-strong: #4f46e5;
@@ -343,44 +355,106 @@
   --text-45: rgba(var(--text-channel), 0.6);
   --text-50: rgba(var(--text-channel), 0.6);
   --text-55: rgba(var(--text-channel), 0.62);
-  --bg-color: #f8f8fc;
+  --bg-color: #e9efef;
   --surface-color: #ffffff;
-  --surface-card: rgba(255, 255, 255, 0.95);
-  --surface-hover: rgba(0, 0, 0, 0.04);
-  --surface-elevated: rgba(0, 0, 0, 0.02);
-  --surface-raised: rgba(0, 0, 0, 0.015);
-  --sidebar-color: #f3f3f8;
-  --glass-bg: rgba(255, 255, 255, 0.88);
+  --surface-card: #ffffff;
+  --surface-hover: rgba(16, 48, 56, 0.05);
+  --surface-elevated: rgba(16, 48, 56, 0.035);
+  --surface-raised: rgba(16, 48, 56, 0.025);
+  --sidebar-color: #12303a;
+  --glass-bg: #ffffff;
 
-  --text-color: #1a1a2e;
+  --text-color: #10262d;
   /* Muted/dim meet WCAG AA (4.5:1) on every light surface while staying below --text-color. */
-  --text-muted: #4f4f63;
-  --text-dim: #68687c;
+  --text-muted: #445c64;
+  --text-dim: #5b727a;
 
-  --border-color: rgba(0, 0, 0, 0.07);
-  --border-color-strong: rgba(0, 0, 0, 0.15);
+  --border-color: rgba(16, 48, 56, 0.13);
+  --border-color-strong: rgba(16, 48, 56, 0.26);
 
-  --overlay-channel: 0, 0, 0;
-  --text-channel: 0, 0, 0;
-  --overlay-backdrop: rgba(0, 0, 0, 0.5);
+  --overlay-channel: 16, 48, 56;
+  --text-channel: 16, 38, 45;
+  --overlay-backdrop: rgba(10, 28, 34, 0.5);
 
   --google-border: #dadce0;
 
   --noise-opacity: 0;
-  --orb-opacity: 0.06;
+  --orb-opacity: 0;
   --orb-blur: 100px;
 
-  --mesh-stop-1: oklch(0.92 0.03 65 / 0.5);
-  --mesh-stop-2: oklch(0.9 0.03 230 / 0.3);
+  --mesh-stop-1: transparent;
+  --mesh-stop-2: transparent;
   --mesh-stop-3: transparent;
 
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 8px 10px rgba(0, 0, 0, 0.1);
-  --shadow-glass: 0 1px 4px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.04);
-  --shadow-elevated: 0 2px 8px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.06);
-  --shadow-inner-light: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  --shadow-sm: 0 1px 2px rgba(16, 48, 56, 0.1);
+  --shadow-md: 0 4px 14px rgba(16, 48, 56, 0.12);
+  --shadow-lg: 0 16px 40px rgba(16, 48, 56, 0.16);
+  --shadow-glass: 0 1px 2px rgba(16, 48, 56, 0.06);
+  --shadow-elevated: 0 12px 36px rgba(16, 48, 56, 0.16);
+  --shadow-inner-light: none;
 
-  --scrollbar-thumb: rgba(0, 0, 0, 0.15);
-  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.25);
+  --scrollbar-thumb: rgba(16, 48, 56, 0.2);
+  --scrollbar-thumb-hover: rgba(16, 48, 56, 0.32);
+
+  /* Mid-tone hues: readable as fills and strokes on white. */
+  --primary-color: #f2571a;
+  --success-color: #0f9d63;
+  --danger-color: #d93848;
+  --info-color: #1c7fbd;
+  --info-text: #14659a;
+  --secondary-color: #1c7fbd;
+  --on-secondary-color: #fff;
+  --sport-running: #d08a00;
+  --sport-triathlon: #7a4fd0;
+  --metric-fitness: #1c7fbd;
+  --metric-fatigue: #cc5478;
+  --metric-heartrate: #d93848;
+  --block-interval: #e0485a;
+  --block-steady: #17a86c;
+  --block-ramp: #dd9a10;
+  --block-cooldown: #5f6fe0;
+  --block-free: #7f959b;
+}
+
+// Petrol surfaces: the navigation and the hero panel stay dark on both schemes of the default
+// look, so they carry the light-on-dark tokens whatever the page around them uses. Theme packs
+// colour both through --sidebar-color / --hero-bg and their normal text tokens.
+:root[data-theme='light']:not([data-theme-pack]) :is(app-nav .sidenav, .ui-hero) {
+  color-scheme: dark;
+
+  --text-color: #edf3f2;
+  --label-color: #edf3f2;
+  --text-muted: #b5c8cc;
+  --text-dim: #93abb1;
+  --accent-color: #ff6b2c;
+  --primary-color: #ff6b2c;
+  --accent-text: #ff9060;
+  --accent-subtle: rgba(255, 107, 44, 0.18);
+  --success-color: #3fcf8e;
+  --danger-color: #ff5d6c;
+  --secondary-color: #6cbdea;
+  --info-color: #6cbdea;
+  --info-subtle: rgba(108, 189, 234, 0.16);
+  --danger-subtle: rgba(255, 93, 108, 0.16);
+  --success-subtle: rgba(63, 207, 142, 0.16);
+  --sport-cycling: #3fcf8e;
+  --sport-swimming: #4aa8e0;
+  --sport-running: #f5b83d;
+  --sport-triathlon: #b48cf2;
+  --overlay-channel: 214, 236, 240;
+  --overlay-3: rgba(214, 236, 240, 0.05);
+  --overlay-5: rgba(214, 236, 240, 0.08);
+  --overlay-8: rgba(214, 236, 240, 0.12);
+  --overlay-10: rgba(214, 236, 240, 0.14);
+  --overlay-15: rgba(214, 236, 240, 0.18);
+  --overlay-20: rgba(214, 236, 240, 0.24);
+  --surface-hover: rgba(214, 236, 240, 0.12);
+  --surface-elevated: rgba(214, 236, 240, 0.07);
+  --border-color: rgba(214, 236, 240, 0.16);
+  --border-color-strong: rgba(214, 236, 240, 0.28);
+  --surface-color: #1d4450;
+}
+
+[data-theme-pack] {
+  --hero-bg: var(--glass-bg);
 }

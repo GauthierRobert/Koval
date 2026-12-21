@@ -9,7 +9,7 @@
    Done / recorded / going = sport-tinted fill, the chip turns solid, numbers stand out.
    Missed = faint red fill. Skipped / cancelled = almost transparent, struck through. */
 .card {
-  --card-fill: var(--overlay-5);
+  --card-fill: var(--card-rest, var(--overlay-5));
   position: relative;
   /* Nested in a day card: none of the global .card glass frame. */
   padding: 0;
@@ -298,7 +298,7 @@
 .card-rsvp {
   height: 24px;
   padding: 0 var(--space-sm);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   border: 0;
   background: var(--overlay-8);
   color: var(--text-muted);
@@ -490,5 +490,12 @@
     content: '';
     position: absolute;
     inset: -8px;
+  }
+}
+
+/* Phones: the day list has no board behind it, so entries are cards on the page. */
+@media (max-width: 768px) {
+  :host {
+    --card-rest: var(--card-bg);
   }
 }

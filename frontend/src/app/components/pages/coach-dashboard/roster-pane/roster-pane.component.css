@@ -29,7 +29,7 @@
 }
 
 .roster-count {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }

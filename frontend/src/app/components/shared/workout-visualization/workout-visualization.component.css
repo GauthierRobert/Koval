@@ -68,7 +68,6 @@
 .sport-pill {
   font-size: var(--text-xs);
   font-weight: var(--weight-extrabold);
-  letter-spacing: 0.08em;
   padding: var(--space-xs) var(--space-sm);
   border-radius: var(--radius-pill);
   text-transform: none;
@@ -85,13 +84,13 @@
 }
 
 .sport-pill-bullet {
-  font-size: 8px;
+  font-size: var(--text-xs);
   opacity: 0.85;
 }
 
 .hero-title {
   font-family: var(--font-display);
-  font-size: var(--text-2xl);
+  font-size: var(--text-3xl);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-tight);
   margin: 0;
@@ -155,52 +154,6 @@
 
 .unit-switch__btn {
   min-width: 36px;
-}
-
-/* ── Summary metrics ───────────────────────────────────── */
-
-.summary-row {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-sm);
-  margin: 0;
-}
-
-.summary-row .s {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  padding: var(--space-sm) var(--space-md);
-  background: var(--overlay-5);
-  border-radius: var(--radius-lg);
-  min-width: 0;
-}
-
-.summary-row dt {
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-dim);
-}
-
-.summary-row dd {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-  color: var(--text-color);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.summary-row dd.estimated {
-  font-style: italic;
-  color: var(--text-muted);
 }
 
 /* ── Zone distribution ─────────────────────────────────── */
@@ -289,7 +242,6 @@
 .stat .label {
   font-size: var(--text-sm);
   color: var(--text-muted);
-  text-transform: uppercase;
 }
 
 .stat .value {
@@ -305,8 +257,6 @@
 .zone-repartition .panel-header {
   font-size: var(--text-sm);
   font-weight: var(--weight-extrabold);
-  text-transform: uppercase;
-  letter-spacing: 1px;
   color: var(--text-muted);
   padding: 0 var(--space-xs) var(--space-xs);
 }
@@ -349,7 +299,7 @@
   color: var(--text-muted);
   min-width: 48px;
   text-align: right;
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
 }
 
 .zone-pct {
@@ -448,24 +398,10 @@
 }
 
 @media (max-width: 768px) {
-  .summary-row dd {
-    font-size: var(--text-lg);
-  }
-
-  .summary-row .s {
-    padding: var(--space-sm);
-  }
-
   .chart-heading {
     flex-direction: column;
     align-items: flex-start;
     gap: 2px;
-  }
-}
-
-@container viz (max-width: 440px) {
-  .summary-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

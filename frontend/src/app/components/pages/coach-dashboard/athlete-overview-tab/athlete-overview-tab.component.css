@@ -101,7 +101,7 @@
 }
 
 .session-tss {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-lg);
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;

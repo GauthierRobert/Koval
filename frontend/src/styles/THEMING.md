@@ -9,6 +9,7 @@ of overriding those tokens — no component CSS needs to change.
 ```
 src/styles/
 ├── _tokens.scss        ← canonical token surface (default = dark)
+├── _ride-tokens.scss   ← the ride screen's own frozen values (game untouched by _tokens.scss)
 ├── _buttons.scss       ← button system (consumes tokens only)
 ├── _forms.scss         ← form controls (consumes tokens only)
 ├── _mixins.scss
@@ -37,16 +38,22 @@ global utility classes on top.
 | `data-theme-pack`  | a slug from `THEME_PACKS` (`btc`, `pain-cave`, …) \| `custom`  |
 | _(no attribute)_   | default pack                                                    |
 
+Each pack also targets the ride screen, which would otherwise keep its frozen default values.
 Packs may declare their own light variant inside their file:
 
 ```scss
-[data-theme-pack='btc'] {
+[data-theme-pack='btc'],
+[data-theme-pack='btc'] app-live-dashboard {
   // dark variant tokens
-  &[data-theme='light'] {
+  @at-root [data-theme-pack='btc'][data-theme='light'],
+    [data-theme-pack='btc'][data-theme='light'] app-live-dashboard {
     // light variant tokens
   }
 }
 ```
+
+`.ui-hero` (one dark panel per page) and the sidebar get light-on-dark tokens in the default light
+scheme only; packs draw the hero with their own `--glass-bg` unless they set `--hero-bg`.
 
 ## Token surface
 
@@ -58,7 +65,7 @@ the prefix; see `_tokens.scss` for the exhaustive list.
 | Color          | `--primary-color`, `--accent-color`, `--accent-glow`         |
 | Surface        | `--bg-color`, `--surface-card`, `--glass-bg`                 |
 | Border         | `--border-width`, `--border-color`, `--radius-*`             |
-| Typography     | `--font-display`, `--weight-display`, `--tracking-display`   |
+| Typography     | `--font-display`, `--font-figures`, `--label-*`, `--tracking-display` |
 | Spacing        | `--space-xs..3xl`, `--page-padding`, `--card-padding`        |
 | Shadow         | `--shadow-sm..lg`, `--shadow-glass`, `--shadow-accent-glow`  |
 | Glass          | `--glass-blur`, `--glass-saturation`, `--glass-filter`       |

@@ -29,7 +29,7 @@ Editing code in this repo is governed by the developer setup in `.claude/` (over
 
 - **`spring-boot-development`** — Java backend code. Feature-first packaging, constructor injection, record DTOs, service-level authorization, domain exceptions, Cloud Run / lazy-init rules, MongoDB practices.
 - **`angular-development`** — frontend components/services/templates. Zoneless OnPush, service observables + `| async`, signals for local state, `input()`/`output()`, file size limits.
-- **`ui-ux-design`** — HTML/SCSS. Token-driven dark-first glassmorphism, spacing rhythm, 320px layouts, accessibility.
+- **`ui-ux-design`** — HTML/SCSS. Token-driven petrol-and-orange look (flat panels, one dark `.ui-hero` per page, training drawn as profiles; the ride screen keeps its own `styles/_ride-tokens.scss`), spacing rhythm, 320px layouts, accessibility.
 - **`mcp-server-development`** — `mcp/`, `oauth/`, MCP tool descriptions and registration checklist.
 - **`i18n-keys`**, **`openapi-contract`**, **`native-image-safety`**, **`testing-standards`** — locale parity, REST spec sync, GraalVM reflection hints, test harnesses.
 - **`verify-change`** — run before calling a change done: maps the changed files to the CI checks they need. `/ship-main` (user-invoked) commits dev, merges to main and drives the pipeline to green.

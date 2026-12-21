@@ -122,3 +122,79 @@ function sportRank(sport: string): number {
   const i = SPORT_ORDER.indexOf(sport);
   return i < 0 ? SPORT_ORDER.length : i;
 }
+
+/** One day of the week profile: its summit, in the profile's own coordinates. */
+export interface ProfilePeak {
+  key: string;
+  x: number;
+  y: number;
+  seconds: number;
+}
+
+export interface WeekProfile {
+  width: number;
+  height: number;
+  /** Closed areas: everything the week holds, and the part already done. */
+  planned: string;
+  done: string;
+  peaks: ProfilePeak[];
+}
+
+const COLUMN = 100;
+const PROFILE_HEIGHT = 100;
+/** Headroom above the hardest day, for its duration label. */
+const SUMMIT = 8;
+/** Valley between two days, as a share of the lower one. */
+const VALLEY = 0.3;
+
+/**
+ * The week drawn like a stage profile: one climb per day, as high as the day is long. Rest days
+ * are flat road. Skipped workouts do not count; a missed one does (it was on the route).
+ */
+export function buildWeekProfile(days: WeekDay[]): WeekProfile {
+  const total = days.map((d) => sumSeconds(d.items.filter((i) => i.kind !== 'skipped')));
+  const done = days.map((d) =>
+    sumSeconds(d.items.filter((i) => i.kind === 'done' || i.kind === 'unplanned')),
+  );
+  const max = Math.max(...total, 1);
+  const y = (seconds: number) => PROFILE_HEIGHT - (seconds / max) * (PROFILE_HEIGHT - SUMMIT);
+  return {
+    width: days.length * COLUMN,
+    height: PROFILE_HEIGHT,
+    planned: ridge(total.map(y)),
+    done: ridge(done.map(y)),
+    peaks: days.map((d, i) => ({
+      key: d.key,
+      x: i * COLUMN + COLUMN / 2,
+      y: y(total[i]),
+      seconds: total[i],
+    })),
+  };
+}
+
+function sumSeconds(items: WeekItem[]): number {
+  return items.reduce((sum, i) => sum + i.seconds, 0);
+}
+
+/** Closed path through a summit at each column centre and a valley at each column edge. */
+function ridge(summits: number[]): string {
+  const base = PROFILE_HEIGHT;
+  const valley = (a: number, b: number) => base - (base - Math.max(a, b)) * VALLEY;
+  let path = `M0 ${base}`;
+  let [px, py] = [0, base];
+  const climb = (x: number, y: number) => {
+    const mid = (px + x) / 2;
+    path += ` C${mid} ${round(py)} ${mid} ${round(y)} ${x} ${round(y)}`;
+    [px, py] = [x, y];
+  };
+  summits.forEach((summit, i) => {
+    climb(i * COLUMN + COLUMN / 2, summit);
+    const next = summits[i + 1];
+    climb((i + 1) * COLUMN, next === undefined ? base : valley(summit, next));
+  });
+  return `${path} Z`;
+}
+
+function round(v: number): number {
+  return Math.round(v * 10) / 10;
+}

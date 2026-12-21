@@ -51,7 +51,7 @@ h2 {
 }
 
 .leg__distance {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);
   color: var(--text-color);

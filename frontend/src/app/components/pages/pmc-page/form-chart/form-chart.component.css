@@ -228,3 +228,8 @@ svg {
 .tick:first-child {
   transform: none;
 }
+
+/* Every other race one line down: neighbouring names do not cover each other. */
+.goal.lower .vline-label {
+  top: 38px;
+}

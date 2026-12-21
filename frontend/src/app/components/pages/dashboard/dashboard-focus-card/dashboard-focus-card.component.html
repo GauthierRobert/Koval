@@ -1,5 +1,9 @@
 @let w = workout();
-<section class="fc glass" [style.--fc-sport]="sportColor(w?.sportType)" aria-labelledby="fc-title">
+<section
+  class="fc ui-hero"
+  [style.--fc-sport]="sportColor(w?.sportType)"
+  aria-labelledby="fc-title"
+>
   <header class="fc-head">
     <h2 class="section-label fc-label">{{ 'DASHBOARD.CARD_TODAYS_FOCUS' | translate }}</h2>
     @if (w) {
@@ -21,7 +25,7 @@
     </div>
 
     @if (training()?.blocks?.length) {
-      <div class="workout-profile--mini" aria-hidden="true">
+      <div class="fc-profile workout-profile--mini" aria-hidden="true">
         <app-workout-chart-bar
           [blocks]="training()!.blocks!"
           [training]="training()"
@@ -32,31 +36,31 @@
       </div>
     }
 
-    <dl class="fc-stats">
+    <dl class="fc-stats ui-figures">
       <div>
         <dt>{{ 'DASHBOARD.RAIL_DURATION' | translate }}</dt>
-        <dd class="mono">{{ duration(w) }}</dd>
+        <dd>{{ duration(w) }}</dd>
       </div>
       @if (distance(w); as dist) {
         <div>
           <dt>{{ 'DASHBOARD.STATS_DISTANCE' | translate }}</dt>
-          <dd class="mono">{{ dist }}</dd>
+          <dd>{{ dist }}</dd>
         </div>
       }
       <div>
         <dt>{{ 'DASHBOARD.RAIL_TSS' | translate }}</dt>
-        <dd class="mono">{{ w.tss ? (w.tss | number: '1.0-0') : '—' }}</dd>
+        <dd>{{ w.tss ? (w.tss | number: '1.0-0') : '—' }}</dd>
       </div>
       <div>
         <dt>{{ 'DASHBOARD.RAIL_IF' | translate }}</dt>
-        <dd class="mono">
+        <dd>
           {{ intensityFactor() !== null ? (intensityFactor() | number: '1.2-2') : '—' }}
         </dd>
       </div>
       @if (powerTarget(); as p) {
         <div>
           <dt>{{ 'DASHBOARD.RAIL_TARGET_POWER' | translate }}</dt>
-          <dd class="mono">{{ p.min }}–{{ p.max }}<small> W</small></dd>
+          <dd>{{ p.min }}–{{ p.max }}<small> W</small></dd>
         </div>
       }
     </dl>

@@ -22,7 +22,7 @@
 }
 
 .la-date {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-sm);
   color: var(--text-dim);
 }
@@ -65,34 +65,32 @@
 .la-stats {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: var(--space-sm);
+  gap: var(--space-md) var(--space-sm);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--border-color);
   margin: 0;
 }
 
 .la-stat {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: 2px;
   min-width: 0;
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-lg);
-  background: var(--overlay-5);
 }
 
 .la-stat dt {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: var(--text-xs);
-  color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 
 .la-stat dd {
   margin: 0;
   white-space: nowrap;
-  font-size: var(--text-lg);
+  font-family: var(--font-figures);
+  font-size: var(--text-xl);
   font-weight: var(--weight-semibold);
   color: var(--text-color);
 }

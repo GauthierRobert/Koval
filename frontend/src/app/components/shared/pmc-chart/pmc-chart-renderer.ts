@@ -32,12 +32,12 @@ export interface PmcRenderInput {
   locale: string;
 }
 
-const FONT = '11px Inter, system-ui, sans-serif';
-const FONT_SM = '10px Inter, system-ui, sans-serif';
-const FONT_XS = '9px Inter, system-ui, sans-serif';
+const FONT = '12px Archivo, system-ui, sans-serif';
+const FONT_SM = '12px Archivo, system-ui, sans-serif';
+const FONT_XS = '11px Archivo, system-ui, sans-serif';
 
 const CTL_COLOR = '#f5a623'; // Fitness — warm gold
-const ATL_COLOR = '#e74c3c'; // Fatigue — red
+const ATL_COLOR = '#e88fa8'; // Fatigue — rose
 const TSB_COLOR = '#3b82f6'; // Form — blue
 const TSB_NEG_COLOR = '#f87171';
 

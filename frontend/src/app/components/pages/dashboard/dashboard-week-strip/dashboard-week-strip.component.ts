@@ -12,7 +12,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ScheduledWorkout } from '../../../../services/coach.service';
 import { sportMeta } from '../../../../models/sport.registry';
 import { formatTrainingDuration } from '../../../shared/format/format.utils';
-import { WeekItem, WeekView } from './week-strip.utils';
+import { buildWeekProfile, WeekItem, WeekProfile, WeekView } from './week-strip.utils';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
 
@@ -28,7 +28,17 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 export class DashboardWeekStripComponent {
   private readonly router = inject(Router);
 
-  @Input({ required: true }) view!: WeekView;
+  private week!: WeekView;
+  profile!: WeekProfile;
+
+  @Input({ required: true })
+  set view(view: WeekView) {
+    this.week = view;
+    this.profile = buildWeekProfile(view.days);
+  }
+  get view(): WeekView {
+    return this.week;
+  }
   @Output() openWorkout = new EventEmitter<ScheduledWorkout>();
 
   readonly statusKeys: Record<WeekItem['kind'], string> = {

@@ -1,8 +1,8 @@
 {
   "name": "Koval Training",
   "short_name": "Koval",
-  "theme_color": "#ff9d00",
-  "background_color": "#0f0f11",
+  "theme_color": "#0f2a33",
+  "background_color": "#0e191d",
   "display": "standalone",
   "scope": "/",
   "start_url": "/",

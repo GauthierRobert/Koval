@@ -123,7 +123,7 @@
   padding: 2px var(--space-sm);
   border-radius: var(--radius-sm);
   background: var(--overlay-5);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-sm);
   color: var(--text-muted);
 }

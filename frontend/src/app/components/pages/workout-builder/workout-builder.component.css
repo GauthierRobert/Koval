@@ -29,7 +29,7 @@
 }
 
 .stat-number {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-xl);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;

@@ -118,8 +118,8 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--space-xs);
   padding: var(--space-xs);
-  background: var(--overlay-3);
-  border-radius: var(--radius-lg);
+  background: var(--card-bg);
+  border-radius: var(--card-radius);
 }
 
 .day-cell {
@@ -151,10 +151,11 @@
 .day-cell__num {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  font-size: var(--text-lg);
+  width: 40px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-figures);
+  font-size: var(--text-2xl);
   font-weight: var(--weight-semibold);
   color: var(--text-color);
   font-variant-numeric: tabular-nums;
@@ -180,9 +181,7 @@
 }
 
 .day-cell.is-selected {
-  background: var(--surface-color);
-  border-color: transparent;
-  box-shadow: var(--shadow-sm);
+  background: var(--surface-hover);
 }
 
 .day-cell__dots {
@@ -367,9 +366,9 @@
   }
 
   .day-cell__num {
-    width: 28px;
+    width: 32px;
     height: 28px;
-    font-size: var(--text-base);
+    font-size: var(--text-xl);
   }
 
   .create-menu__dropdown {

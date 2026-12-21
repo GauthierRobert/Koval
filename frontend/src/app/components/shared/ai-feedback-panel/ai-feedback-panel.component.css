@@ -38,8 +38,6 @@
 }
 
 .card-kind {
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wider);
   font-weight: var(--weight-semibold);
   color: var(--text-muted);
 }

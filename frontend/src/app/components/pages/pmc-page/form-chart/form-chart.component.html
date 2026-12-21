@@ -61,7 +61,7 @@
       </span>
     }
     @for (m of markerViews(); track m.index) {
-      <span class="vline goal" [class.flip]="m.flip" [style.left.%]="m.pct">
+      <span class="vline goal" [class.lower]="$odd" [class.flip]="m.flip" [style.left.%]="m.pct">
         <span class="vline-label">{{ m.label }}</span>
       </span>
     }

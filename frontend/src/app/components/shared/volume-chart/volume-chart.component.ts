@@ -147,7 +147,7 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
       text: v('--text-color', '#ececf1'),
       bg: v('--surface-color', '#15151c'),
       accent: v('--accent-color', '#f5a524'),
-      font: v('--font-mono', 'monospace'),
+      font: v('--font-body', 'monospace'),
     };
     for (const sport of SPORT_STACK) this.sportColors[sport] = v(SPORT_COLOR_VARS[sport], '#888');
   }
@@ -214,7 +214,7 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
   private drawGrid(ctx: CanvasRenderingContext2D, niceMax: number, toY: (v: number) => number) {
     const { cssW } = this.layout!;
     ctx.lineWidth = 1;
-    ctx.font = `10px ${this.colors.font}`;
+    ctx.font = `12px ${this.colors.font}`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     for (let g = 0; g <= 4; g++) {
@@ -279,7 +279,7 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
     ctx.arc(end.x, end.y, 3.5, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.font = `10px ${this.colors.font}`;
+    ctx.font = `12px ${this.colors.font}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(Math.round(max)), cssW - this.MR + 6, toY(max));
@@ -288,10 +288,13 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
 
   private drawXLabels(ctx: CanvasRenderingContext2D): void {
     const { entries, slot, cssH } = this.layout!;
-    ctx.font = `10px ${this.colors.font}`;
+    ctx.font = `12px ${this.colors.font}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
+    // Narrow charts label every second week, counting back from the current one.
+    const every = slot < 34 ? 2 : 1;
     entries.forEach((e, i) => {
+      if ((entries.length - 1 - i) % every !== 0) return;
       this.fg(ctx, i === this.hoverIdx ? 0.95 : 0.55);
       ctx.fillText(this.weekLabel(e.period), this.ML + slot * (i + 0.5), cssH - this.MB + 8);
     });
@@ -323,7 +326,7 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
 
     const pad = 10;
     const lineH = 18;
-    ctx.font = `600 11px ${this.colors.font}`;
+    ctx.font = `600 12px ${this.colors.font}`;
     const textW = Math.max(...lines.map((l) => ctx.measureText(`${l.label}   ${l.value}`).width));
     const boxW = textW + pad * 2 + 14;
     const boxH = lines.length * lineH + pad * 2;
@@ -350,7 +353,7 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
         ctx.fill();
       }
       this.fg(ctx, line.color ? 0.75 : 0.95);
-      ctx.font = `${line.color ? 400 : 600} 11px ${this.colors.font}`;
+      ctx.font = `${line.color ? 400 : 600} 12px ${this.colors.font}`;
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'left';
       ctx.fillText(line.label, tx + pad + (line.color ? 14 : 0), cy);

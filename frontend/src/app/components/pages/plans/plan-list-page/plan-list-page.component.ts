@@ -121,6 +121,15 @@ export class PlanListPageComponent {
     return plan.weeks?.reduce((sum, w) => sum + (w.days?.length ?? 0), 0) ?? 0;
   }
 
+  /** Bar heights (0–100) of the plan's weeks: target load when every week has one, else sessions. */
+  weekShape(plan: TrainingPlan): number[] {
+    const weeks = plan.weeks ?? [];
+    const byLoad = weeks.length > 0 && weeks.every((w) => !!w.targetTss);
+    const values = weeks.map((w) => (byLoad ? w.targetTss! : (w.days?.length ?? 0)));
+    const max = Math.max(...values, 1);
+    return values.map((v) => (v / max) * 100);
+  }
+
   openPlan(plan: TrainingPlan): void {
     this.router.navigate(['/plans', plan.id]);
   }

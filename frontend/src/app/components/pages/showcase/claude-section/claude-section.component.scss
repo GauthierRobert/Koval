@@ -6,15 +6,13 @@
 
 .mono-label {
   margin: 0 0 var(--space-md);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-xs);
   color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
 }
 
 code {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
 }
 
 // ── Transcript + connect ───────────────────────────────────────
@@ -56,7 +54,7 @@ code {
 
 .transcript__who {
   padding-top: 4px;
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-xs);
   color: var(--text-dim);
 }
@@ -69,7 +67,7 @@ code {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-sm);
   color: var(--text-muted);
 
@@ -176,7 +174,7 @@ code {
 
 .setup .setup__hint {
   margin-top: var(--space-sm);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-sm);
   color: var(--text-dim);
 }
@@ -241,7 +239,7 @@ code {
 }
 
 .shot__num {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-sm);
   color: var(--accent-text);
   padding-top: 3px;

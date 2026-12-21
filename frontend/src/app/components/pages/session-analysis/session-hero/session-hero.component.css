@@ -70,10 +70,6 @@ app-session-alignment-panel:empty {
   white-space: nowrap;
 }
 
-.meta li:first-child::first-letter {
-  text-transform: uppercase;
-}
-
 .strava-link {
   color: var(--strava-color);
   font-weight: 600;
@@ -172,7 +168,7 @@ app-session-alignment-panel:empty {
 
 .kpi-value {
   font-family: var(--font-display);
-  font-size: var(--text-3xl);
+  font-size: var(--text-4xl);
   font-weight: 700;
   letter-spacing: var(--tracking-tight);
   line-height: 1.1;

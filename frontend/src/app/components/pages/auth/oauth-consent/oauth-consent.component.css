@@ -43,7 +43,6 @@ h1 {
   font-family: var(--font-display);
   font-weight: var(--weight-bold);
   font-size: var(--text-xl);
-  letter-spacing: var(--tracking-wide);
   color: var(--text-color);
   margin: 0;
 }

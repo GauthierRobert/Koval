@@ -4,7 +4,8 @@
 // corners, chunky borders, hard pink offset shadows.
 // ═══════════════════════════════════════════════════════════════
 
-[data-theme-pack='fluo-90s'] {
+[data-theme-pack='fluo-90s'],
+[data-theme-pack='fluo-90s'] app-live-dashboard {
   --primary-color: #d4ff00; // fluo yellow
   --secondary-color: #ff2e93; // hot pink
   --success-color: #3ee07a;
@@ -81,7 +82,8 @@
   --focus-ring-color: #ff2e93;
 
   // Light variant — white lycra, fluo everywhere
-  &[data-theme='light'] {
+  @at-root [data-theme-pack='fluo-90s'][data-theme='light'],
+    [data-theme-pack='fluo-90s'][data-theme='light'] app-live-dashboard {
     --primary-color: #c6f000;
     --accent-color: #c6f000;
     --info-text: #007d73;
