@@ -312,9 +312,14 @@ vec2 flowersLod(vec2 g, vec2 fw, float seed, float density) {
  * Anime water: a deep clear blue, lighter toward the far shore where it takes the sky, with
  * the white heaps of the clouds lying in it, stretched by the distance.
  */
-vec3 animeWater(vec3 col, vec2 w, float z) {
+// (off: metres out from the near bank, large for a river seen across)
+vec3 animeWater(vec3 col, vec2 w, float z, float off) {
   float fr = smoothstep(4.0, 320.0, z);
-  vec3 deep = mix(col * 0.55, vec3(0.1, 0.3, 0.6), 0.65);
+  vec3 deep = mix(col * 0.5, vec3(0.06, 0.27, 0.62), 0.7);
+  // The shallows along the bank: the water's own colour, clear and bright over the sand,
+  // deepening in a wavering line a few metres out.
+  vec3 shallow = mix(col, vec3(0.26, 0.74, 0.76), 0.4) * 1.06;
+  deep = mix(shallow, deep, smoothstep(0.6, 5.0 + 5.0 * noise(vec2(w.x / 17.0, 2.0)), off));
   vec3 farB = vec3(0.42, 0.63, 0.88);
   vec3 c = mix(deep, farB, fr * 0.85);
   float cl = fbm(w / vec2(70.0, 26.0) + vec2(-uTime * 0.02, 0.0) + 17.0);
@@ -323,6 +328,11 @@ vec3 animeWater(vec3 col, vec2 w, float z) {
   // Ripples: thin lighter streaks across, where the water takes the sky.
   float rip = noise(vec2(w.x / 1.4, w.y / 9.0) + 5.0);
   c = mix(c, vec3(0.62, 0.8, 0.96), smoothstep(0.66, 0.72, rip) * 0.5 * (1.0 - cloudIn));
+  // The sun's glitter: sparks winking on the ripples, here and gone.
+  // (on the crests of the ripples only, in clusters that come and go with the swell)
+  float spark = step(0.93, fhash(floor(w / vec2(0.45, 0.16)) + floor(uTime * 4.0) * 0.37))
+    * smoothstep(0.6, 0.66, rip) * smoothstep(0.45, 0.6, noise(w / vec2(9.0, 4.0) + vec2(uTime * 0.15, 0.0)));
+  c = mix(c, vec3(1.0, 0.97, 0.86), spark * uSunny * (1.0 - smoothstep(20.0, 90.0, z)) * 0.85);
   return c;
 }
 
@@ -1018,7 +1028,7 @@ void main() {
     // The sky in the water, more of it farther off; ripples drawn as short pencil dashes.
     float fresnel = 0.25 + 0.5 * smoothstep(5.0, 260.0, z);
     col = mix(pal(PAL_WATER), pal(PAL_SKY), fresnel);
-    if (uAnime > 0.5) col = animeWater(col, vec2(mod(dAbs, 2048.0), al), z);
+    if (uAnime > 0.5) col = animeWater(col, vec2(mod(dAbs, 2048.0), al), z, al - bankAt);
     vec2 cell = floor(vec2(dAbs / 4.0, al / 1.1));
     float there = step(0.72, fhash(cell));
     float along = abs(fract(dAbs / 4.0) - 0.5) * 4.0;
@@ -1331,7 +1341,7 @@ void main() {
         river = true;
         float fresnel = 0.2 + 0.55 * smoothstep(5.0, 300.0, z);
         col = mix(pal(PAL_RIVER), pal(PAL_SKY), fresnel);
-        if (uAnime > 0.5) col = animeWater(col, vec2(mod(dAbs, 2048.0), vLat), z);
+        if (uAnime > 0.5) col = animeWater(col, vec2(mod(dAbs, 2048.0), vLat), z, 99.0);
         // The current: pencil dashes across the flow, and a pale glint along the banks.
         // The water runs across the road (a canal slowly): the dashes go with it.
         float flowLat = vLat - uTime * (rb.z > 0.5 ? 0.35 : 1.2);
