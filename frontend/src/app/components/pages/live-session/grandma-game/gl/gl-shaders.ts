@@ -2657,18 +2657,41 @@ void main() {
   } else if (vMat == 8) {
     // Inside a tunnel: the daylight dies a few metres in; then the lamps along its walls,
     // a warm pool of light under each on the road. Stone courses on the walls.
-    float dark = mix(1.0, 0.07, smoothstep(0.5, 14.0, vInto));
+    // (even at its mouth the vault keeps its own shade: a tunnel reads dark round the
+    // bright opening, never as a lit room)
+    float dark = mix(uAnime > 0.5 ? 0.7 : 1.0, 0.07, smoothstep(0.5, 14.0, vInto));
+    float mouthLight = 1.0 - smoothstep(0.0, 9.0, vInto);
     float bay = mod(u, 24.0) - 12.0;
     float lampGlow = exp(-bay * bay / 18.0);
     if (v < 0.0) {
       col *= dark;
+      if (uAnime > 0.5) {
+        // The floor: grit in the dust, the gutters dark along the walls.
+        col *= 0.9 + 0.16 * noise(vec2(u / 1.3, vGround.y / 0.4) + 5.0);
+        col *= 0.78 + 0.22 * (1.0 - smoothstep(2.4, 3.6, abs(vGround.y)));
+        // (and the opening's light spilling in along the floor, fading a few metres in)
+        col *= 1.0 + 0.18 * mouthLight;
+      }
       col += vec3(1.0, 0.72, 0.38) * 0.16 * lampGlow * smoothstep(4.0, 12.0, vInto);
       // The lane line down the middle.
       col = mix(col, vec3(0.9, 0.88, 0.8) * max(dark, 0.3), step(0.5, fract(u / 6.0)) * 0.6 * (1.0 - smoothstep(0.06, 0.1, abs(vGround.y))));
     } else {
       float row = floor(v / 0.45);
-      float blk = floor((u + 0.4 * mod(row, 2.0)) / 0.8);
+      float su = u + 0.4 * mod(row, 2.0);
+      float blk = floor(su / 0.8);
       col *= (0.86 + 0.18 * fhash(vec2(row, blk))) * dark;
+      if (uAnime > 0.5) {
+        // Each stone set in a soft dark joint, its upper edge catching what light there is;
+        // damp seeping down in streaks; moss low on the walls near the mouths.
+        float joint = smoothstep(0.0, 0.05, fract(v / 0.45)) * smoothstep(0.0, 0.05, fract(su / 0.8))
+          * (1.0 - smoothstep(0.95, 1.0, fract(su / 0.8)));
+        col *= mix(0.62, 1.0, joint);
+        col *= 1.0 + 0.14 * smoothstep(0.72, 0.95, fract(v / 0.45)) * (0.4 + mouthLight);
+        col *= 1.0 - 0.2 * smoothstep(0.55, 0.75, noise(vec2(u / 0.6, v / 4.0) + 3.0));
+        float moss = smoothstep(0.55, 0.7, noise(vec2(u / 1.2, v / 0.8) + 21.0))
+          * (1.0 - smoothstep(0.0, 1.4, v)) * (1.0 - smoothstep(2.0, 9.0, vInto));
+        col = mix(col, vec3(0.3, 0.42, 0.22) * dark, moss * 0.65);
+      }
       col += vec3(1.0, 0.74, 0.4) * 0.22 * lampGlow * smoothstep(4.0, 12.0, vInto) * exp(-pow(v - 3.6, 2.0) / 2.0);
       // The lamp itself: a small warm light high on each wall.
       float lamp = (1.0 - smoothstep(0.25, 0.4, abs(bay))) * (1.0 - smoothstep(0.12, 0.2, abs(v - 3.7)));
