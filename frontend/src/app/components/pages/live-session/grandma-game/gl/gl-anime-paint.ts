@@ -259,8 +259,44 @@ export function paintTufts(px = 160): HTMLCanvasElement {
         g.quadraticCurveTo(x + 4, base - h * 0.5, x + (rand() - 0.5) * 12, base - h);
         g.stroke();
         g.fillStyle = `rgb(${byte(0.9)},0,${kind * 40})`;
+        // (a flower, never a ball on a stick: a daisy's ring of petals, an umbel of florets,
+        // or a spike of buds tapering up the stem)
+        const fx = x;
+        const fy = base - h;
+        const shape = i % 3;
         g.beginPath();
-        g.ellipse(x, base - h, 5 + rand() * 3, 4 + rand() * 2, 0, 0, Math.PI * 2);
+        if (shape === 0) {
+          const r = 4 + rand() * 2.5;
+          const petals = 6 + Math.floor(rand() * 3);
+          const turn = rand() * Math.PI;
+          for (let p = 0; p < petals; p++) {
+            const a = turn + (p / petals) * Math.PI * 2;
+            g.moveTo(fx + Math.cos(a) * r * 1.9, fy + Math.sin(a) * r * 0.9);
+            g.ellipse(
+              fx + Math.cos(a) * r,
+              fy + Math.sin(a) * r * 0.5,
+              r * 0.95,
+              r * 0.4,
+              a,
+              0,
+              Math.PI * 2,
+            );
+          }
+        } else if (shape === 1) {
+          for (let p = 0; p < 7; p++) {
+            const px2 = fx + (rand() - 0.5) * 11;
+            const py2 = fy + (rand() - 0.5) * 5 - 1;
+            g.moveTo(px2 + 2.4, py2);
+            g.ellipse(px2, py2, 2.4, 2, 0, 0, Math.PI * 2);
+          }
+        } else {
+          for (let p = 0; p < 5; p++) {
+            const k = 1 - p / 5;
+            const py2 = fy + 10 - p * 4.5;
+            g.moveTo(fx + 3.4 * k + 1, py2);
+            g.ellipse(fx + (p % 2 ? 1 : -1) * 0.8, py2, 2.4 * k + 1, 2.2, 0, 0, Math.PI * 2);
+          }
+        }
         g.fill();
       }
     }
