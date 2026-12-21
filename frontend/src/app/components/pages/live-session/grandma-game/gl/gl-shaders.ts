@@ -3572,7 +3572,16 @@ float island(vec2 p, float hy, float sunSide, vec3 sky, out vec3 col) {
       float lod = max(0.0, log2(uIslesTexelsPerUnit / W));
       vec4 s = textureLod(uIsles, uv, lod);
       if (s.a > 0.03) {
-        col = mix(col, s.rgb / s.a, smoothstep(0.15, 0.6, s.a));
+        vec3 isle = s.rgb / s.a;
+        // (over a world of snow, glacier or pack ice, the isle's greens lie under snow: white
+        // lit, blue in the hollows, its earth and rock left as painted)
+        if (uSnow > 0.5 && dot(uHillNear, vec3(0.3, 0.59, 0.11)) > 0.68) {
+          float green = clamp((isle.g - max(isle.r, isle.b)) * 6.0, 0.0, 1.0);
+          float li = dot(isle, vec3(0.3, 0.59, 0.11));
+          vec3 snowI = mix(vec3(0.62, 0.7, 0.88), vec3(0.97, 0.98, 1.0), smoothstep(0.2, 0.6, li));
+          isle = mix(isle, snowI, green);
+        }
+        col = mix(col, isle, smoothstep(0.15, 0.6, s.a));
         found = true;
       }
     }
