@@ -113,6 +113,13 @@ vec2 cellOf(int k, int side) {
 
 /** Ids of the solids in the aux target: one per kind, so a hedge is outlined against a wall. */
 const ID = { hedge: 9001, fence: 9002, wall: 9003, barrier: 9004, poles: 9005, wire: 9006 };
+/**
+ * A creeper over a wall: painted as a hedge, kept to the lens (it is low); material 1 when
+ * in flower (blossom on its leaf clumps).
+ */
+export const CREEPER_ID = 9000;
+/** The regions whose walls carry a flowering creeper (the warm lake's bougainvillea). */
+const FLOWERING = new Set(['lario']);
 
 /** True when lateral `lat` at `d` lies on the region's water (or its shore). */
 export function wet(look: Look, lat: number): boolean {
@@ -262,6 +269,9 @@ function buildRoadside(b: SolidBuilder, course: Course, places: Places): void {
       const wobble = 0.06 * Math.sin(d * 1.7) + 0.04 * hash2(Math.round(d), 7);
       if (!rails.length) rails = [[]];
       rails[0].push({ d, lat: right, lo: -0.1, hi: 0.75 + wobble });
+      const next = d + POST_M;
+      const wobble1 = 0.06 * Math.sin(next * 1.7) + 0.04 * hash2(Math.round(next), 7);
+      creeper(b, d, right, 0.75 + wobble, 0.75 + wobble1, FLOWERING.has(look.key));
       b.top(
         d,
         d + POST_M,
@@ -294,6 +304,66 @@ function buildRoadside(b: SolidBuilder, course: Course, places: Places): void {
     levels.forEach(([lo, hi], n) => rails[n].push({ d, lat: right, lo, hi }));
   }
   flush();
+}
+
+/**
+ * A creeper fallen over a wall's road face for one post's length: swags of leaves from its
+ * top, a tongue hanging lower here and there, and a mound of it standing over the top; in
+ * runs of a few posts with bare stone between them.
+ */
+function creeper(
+  b: SolidBuilder,
+  d: number,
+  lat: number,
+  top0: number,
+  top1: number,
+  flowering: boolean,
+): void {
+  const run = Math.floor(d / (POST_M * 4));
+  if (hash2(run, 71) > (flowering ? 0.8 : 0.4)) return;
+  const seed = run * 13;
+  // (the run starts and ends inside its posts, so the leaves never stop on a post's line)
+  const k = Math.round(d / POST_M) - run * 4;
+  const from = k === 0 ? 0.4 + 1.6 * hash2(run, 72) : 0;
+  const to = k === 3 ? POST_M - 0.4 - 1.6 * hash2(run, 73) : POST_M;
+  if (to - from < 0.3) return;
+  const paint = { colour: PAL.hedge, id: CREEPER_ID, material: flowering ? 1 : 0 };
+  const step = 0.25;
+  const n = Math.max(1, Math.round((to - from) / step));
+  const face = lat - 0.05;
+  for (let i = 0; i < n; i++) {
+    const pts = [from + ((to - from) * i) / n, from + ((to - from) * (i + 1)) / n].map((x) => {
+      const at = d + x;
+      const ground = b.ground(at, lat);
+      const top = ground + top0 + ((top1 - top0) * x) / POST_M;
+      // (swags, and a tongue of leaves hanging lower about every metre; thin at the run's ends)
+      const swag = 0.3 + 0.12 * Math.sin(at * 2.1 + seed) + 0.07 * Math.sin(at * 5.3 + seed);
+      const t = Math.floor(at);
+      const tx = (at - t - 0.3 - 0.4 * hash2(t, 74)) / (0.15 + 0.15 * hash2(t, 75));
+      const tongue =
+        hash2(t, 76) < 0.5 && Math.abs(tx) < 1
+          ? (0.15 + 0.4 * hash2(t, 77)) * Math.sqrt(1 - tx * tx)
+          : 0;
+      const ends = Math.min(1, (x - from) / 0.5, (to - x) / 0.5);
+      return {
+        at,
+        ground,
+        top,
+        drop: (swag + tongue) * (0.3 + 0.7 * ends),
+        rise: 0.2 + 0.12 * ends,
+      };
+    });
+    const [s, e] = pts;
+    b.poly(
+      [
+        { d: s.at, lat: face, up: s.top - s.drop, u: s.at, v: 0, g: s.ground },
+        { d: e.at, lat: face, up: e.top - e.drop, u: e.at, v: 0, g: e.ground },
+        { d: e.at, lat: face, up: e.top + e.rise, u: e.at, v: 0.6, g: e.ground },
+        { d: s.at, lat: face, up: s.top + s.rise, u: s.at, v: 0.6, g: s.ground },
+      ],
+      paint,
+    );
+  }
 }
 
 /** Two wires sagging between each pair of telegraph poles. */

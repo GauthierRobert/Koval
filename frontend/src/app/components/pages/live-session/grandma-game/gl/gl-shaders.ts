@@ -596,6 +596,9 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
   } else {
     // Tarmac: a cool grey, never black; long strokes; polished where the wheels run.
     col = mix(col, vec3(l) * vec3(0.9, 0.94, 1.04), 0.4) * 0.92;
+    // (anime: a pale road is laid in a mid grey, as the backgrounds paint asphalt, never the
+    // near-white of concrete; a dark road stays as dark)
+    if (uAnime > 0.5) col *= min(1.0, mix(l, 0.62, 0.6) / max(l, 0.01));
     col *= 0.91 + 0.16 * noise(vec2(dAbs / 7.0, al / 0.28) + 5.0);
     col *= 0.94 + 0.1 * fbm(w / vec2(16.0, 3.5) + 21.0);
     // Far off, the tarmac at a grazing look holds the sky: paler and bluer toward the horizon,
@@ -1711,7 +1714,7 @@ void main() {
     + 1.3 * smoothstep(0.2, 2.2, vLocal.y) * smoothstep(0.2, 2.2, vLocal.y)
     + 0.45 * noise(vec2(hedgeAt / 0.28, vLocal.y / 0.28 + vGround.y));
   if ((z < 4.0 && !span) || (abs(vId - 9006.0) < 0.5 && z < 40.0)
-      || (vId < 9001.5 && z < hedgeCut)
+      || (vId < 9001.5 && abs(vId - 9000.0) > 0.5 && z < hedgeCut)
       || (vId > 9006.5 && vId < 9008.5 && z < 6.0) || (vId > 9029.5 && vId < 9031.5 && z < 7.0))
     discard;
   vec3 col = pal(vColour);
@@ -1748,6 +1751,19 @@ void main() {
     c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.3);
     col = mix(c * vec3(0.4, 0.56, 0.5), c * vec3(0.86, 0.95, 0.88), smoothstep(0.08, 0.14, l));
     col = mix(col, c * vec3(1.14, 1.12, 0.8) + vec3(0.06, 0.06, 0.0), smoothstep(0.5, 0.56, l));
+    if (abs(vId - 9000.0) < 0.5) {
+      // A creeper's leaves are darker and cooler than a clipped hedge's.
+      col *= vec3(0.78, 0.84, 0.8);
+      if (vMat == 1) {
+        // In flower: magenta bracts in bunches on the clumps, thickest along the top where
+        // it spills over, pinker in the sun, a deep wine in the shade between them.
+        float cl = smoothstep(0.42, 0.56, noise(vLocal * 2.6 + 17.0) + 0.3 * (v / 0.6) - 0.12);
+        float br = smoothstep(0.38, 0.48, noise(vLocal * vec2(9.0, 10.0) + 5.0) + 0.35 * (lv.r - 0.4));
+        vec3 bract = mix(vec3(0.5, 0.1, 0.3), vec3(0.86, 0.26, 0.56), smoothstep(0.12, 0.32, l));
+        bract = mix(bract, vec3(0.97, 0.56, 0.74), smoothstep(0.48, 0.6, l) * 0.7);
+        col = mix(col, bract, cl * br);
+      }
+    }
     tone = 1.0;
   } else if (vId < 9001.5) {
     // Leaves: a mottled wash, lighter toward the top, and pencil scallops near the lens.
