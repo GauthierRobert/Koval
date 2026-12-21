@@ -1063,7 +1063,9 @@ export class GlSketchRenderer {
       .f('uSky0', ...rgb(skyCols[0]))
       .f('uSky1', ...rgb(skyCols[1]))
       .f('uSky2', ...rgb(skyCols[2]))
-      .f('uSkyOwn', skyOwn(light))
+      // (a region with a sky of its own keeps it over the painted cobalt: the volcano's red
+      // haze, the cloud kingdom's pastel)
+      .f('uSkyOwn', Math.max(skyOwn(light), land.sky?.amount ?? 0))
       .f('uSun', ...this.sunAt)
       .f('uSunColor', ...rgb(light.sunColor))
       .f('uGlow', ...glow)

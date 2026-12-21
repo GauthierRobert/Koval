@@ -652,7 +652,7 @@ export const LOOKS: Record<RegionId, Look> = {
     furrows: false,
     fence: false,
     poles: false,
-    sky: { colors: ['#7a5266', '#d38f72', '#f6c690'], amount: 0.55 },
+    sky: { colors: ['#7a5266', '#d38f72', '#f6c690'], amount: 0.85 },
     sunVeil: 0.5,
     particles: { embers: 0.6 },
   },
