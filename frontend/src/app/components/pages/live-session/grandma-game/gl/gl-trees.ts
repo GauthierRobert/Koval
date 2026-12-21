@@ -448,18 +448,53 @@ function birch(seed: number, g: Greens): string {
     tops.push(top);
     limb(s, [x0, 0], top, 2, 0.9, BIRCH_BARK[0]);
     limb(s, [x0 + 1.2, 0], [top[0] + 0.5, top[1]], 0.7, 0.3, BIRCH_BARK[2]);
-    // The black marks of the bark.
-    for (let y = -6; y > top[1] + 8; y -= 5 + 5 * r()) {
+    // The bark: fine dark lenticels across the white, of all lengths, some broken; here
+    // and there a dark eye where a branch fell; the foot rough and black.
+    const at = (y: number) => {
       const t = y / top[1];
-      const x = x0 + (top[0] - x0) * t;
-      const ww = 2 * (1 - t * 0.55);
+      return { x: x0 + (top[0] - x0) * t, ww: 2 * (1 - t * 0.55) };
+    };
+    for (let y = -6; y > top[1] + 6; y -= 2.2 + 3 * r()) {
+      const { x, ww } = at(y);
+      const len = ww * (0.6 + 0.9 * r());
+      const from = x - ww + r() * (2 * ww - len);
+      const th = 0.14 + 0.16 * r();
       s.poly(
         [
-          [x - ww, y],
-          [x + ww * (0.2 + 0.7 * r()), y - 0.6],
-          [x + ww * 0.3, y + 1.1],
+          [from, y],
+          [from + len * 0.5, y - th],
+          [from + len, y + 0.05],
+          [from + len * 0.5, y + th * 0.6],
         ],
         '#3a3430',
+      );
+    }
+    for (let y = -22 - 10 * r(); y > top[1] + 14; y -= 14 + 12 * r()) {
+      const { x, ww } = at(y);
+      const side = r() < 0.5 ? -1 : 1;
+      const ex = x + side * ww * 0.35;
+      s.poly(
+        [
+          [ex - ww * 0.75, y + 1.6],
+          [ex, y - 0.4],
+          [ex + ww * 0.75, y + 1.6],
+          [ex, y + 0.5],
+        ],
+        '#2e2a27',
+      );
+    }
+    {
+      const { x, ww } = at(-1);
+      s.poly(
+        [
+          [x - ww * 1.05, 0],
+          [x - ww * 1.0, -2 - 1.5 * r()],
+          [x - ww * 0.2, -1.2 - 1.5 * r()],
+          [x + ww * 0.5, -2.5 - 1.5 * r()],
+          [x + ww * 1.0, -1.5 - r()],
+          [x + ww * 1.05, 0],
+        ],
+        '#3d3631',
       );
     }
   }
