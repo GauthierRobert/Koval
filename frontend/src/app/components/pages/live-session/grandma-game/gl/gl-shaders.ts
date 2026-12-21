@@ -1789,6 +1789,9 @@ void main() {
       col *= mix(vec3(0.72, 0.78, 0.8), vec3(1.1, 1.08, 0.96), smoothstep(0.2, 0.95, v));
     } else if (al < ROAD_HALF && !dustOver) {
       col = animeRoad(col, townDust ? 1 : int(p3.x + 0.5), cobbled(vD) || townSetts, w, dAbs, al, sgn, z, edgeIn, reach, inTown);
+      // (on the Moon the rover's track is pressed dust, the land's own grey: the earth road's warm
+      // washes and cream turned it an olive green under the bare sun)
+      if (p3.w > 0.5 && p3.w < 1.5) col = vec3(dot(col, vec3(0.3, 0.59, 0.11))) * vec3(0.96, 0.97, 1.04);
       if (uAnime > 0.5 && !townSetts && cobK > 0.0) {
         // Where the tarmac stops at the setts: worn thin, the dust of the street on it, a dark
         // broken lip at its very edge.
