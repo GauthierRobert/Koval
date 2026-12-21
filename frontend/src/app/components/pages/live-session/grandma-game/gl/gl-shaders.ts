@@ -1578,7 +1578,49 @@ void main() {
       ink = max(ink, pxLine(se, 1.3) * 0.8 * (1.0 - far_));
       col = mix(col, pal(vColour), far_ * 0.6);
     } else if (inside_ && e < 0.0) {
-      if (door) {
+      if (door && uAnime > 0.5) {
+        // A painted front door, not a slab: each house its own colour (the region's door
+        // colour, oxblood, bottle green, navy, mustard), in a painted surround, a glazed
+        // fanlight over it, four bevelled panels lit from above and a brass knob; its top
+        // in the shade of the recess. (Panels fade into the colour with distance.)
+        float dh = fhash(vec2(vId, 31.0));
+        vec3 dc = dh < 0.4 ? pal(PAL_DOOR)
+          : dh < 0.55 ? vec3(0.5, 0.16, 0.14)
+          : dh < 0.7 ? vec3(0.13, 0.33, 0.24)
+          : dh < 0.85 ? vec3(0.16, 0.22, 0.4)
+          : vec3(0.8, 0.6, 0.2);
+        dc *= lf;
+        col = dc;
+        if (p.y > 0.74) {
+          // The fanlight: the dark hall behind, the sky caught across it.
+          vec3 hall = mix(vec3(0.15, 0.19, 0.23), pal(PAL_GLASS) * 0.45, 0.35);
+          float s = 1.0 - smoothstep(0.0, 0.08, abs(p.x * 0.6 + (p.y - 0.9) * 1.4 - 0.1 * seed) - 0.08);
+          col = mix(hall, pal(PAL_GLASS) * 1.22 + 0.08, s * 0.5 + 0.15);
+          if (uLamps > 0.5 && fhash(vec2(bi, vId + 7.0)) < 0.6) col = vec3(0.98, 0.8, 0.45);
+        } else {
+          // Panels: two columns, a short upper pair and a tall lower pair.
+          vec2 pc = vec2(abs(p.x) - 0.22, p.y < 0.0 ? p.y + 0.52 : p.y - 0.36);
+          vec2 ph = vec2(0.14, p.y < 0.0 ? 0.42 : 0.3);
+          float pe = boxEdge(pc, ph);
+          if (pe < 0.0) {
+            // the recess: lit on its lower and inner edges (the bevel catches the sky), shaded
+            // under its top rail
+            float bev = smoothstep(-0.045, -0.035, pe);
+            float top = step(ph.y - 0.045, pc.y);
+            col = mix(dc * 0.88, mix(dc * 1.22 + 0.04, dc * 0.62, top), bev * near);
+          }
+          ink = max(ink, pxLine(pe, 1.0) * 0.3 * near);
+          // The knob, brass, with its glint.
+          float kd = length(vec2(p.x - 0.37, p.y + 0.05));
+          col = mix(col, vec3(0.82, 0.66, 0.3) * lf + 0.1 * step(kd, 0.015), (1.0 - smoothstep(0.03, 0.04, kd)) * near);
+        }
+        // The surround (white or the trim) and a rail under the fanlight.
+        vec3 frame = fhash(vec2(vId, 29.0)) < 0.6 ? vec3(0.96, 0.95, 0.9) : pal(PAL_TRIM) * 1.05;
+        col = mix(col, frame * lf, max(step(-0.07, e), 1.0 - step(0.035, abs(p.y - 0.74))) * (1.0 - far_ * 0.6));
+        // The recess's shade under the lintel.
+        col *= 1.0 - 0.22 * smoothstep(0.86, 1.01, p.y) * step(e, -0.07);
+        tone = 1.0;
+      } else if (door) {
         col = pal(PAL_DOOR);
         ink = max(ink, pxLine(p.x, 1.0) * 0.4 * near);
       } else {
