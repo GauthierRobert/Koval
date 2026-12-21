@@ -52,6 +52,8 @@ export const PAL = {
  */
 export const CREEPER_ID = 9000;
 export const BLOSSOM = { bougainvillea: 1, wisteria: 2, roses: 3 } as const;
+/** A fern's fronds, in the creepers' paint (its u runs -1..1 across the frond, 0 on the rib). */
+export const FERN = 4;
 
 export const PALETTE_GLSL = Object.entries(PAL)
   .map(([k, v]) => `const int PAL_${k.toUpperCase()} = ${v};`)

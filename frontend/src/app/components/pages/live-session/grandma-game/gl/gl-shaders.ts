@@ -1905,7 +1905,19 @@ void main() {
     if (abs(vId - 9000.0) < 0.5) {
       // A creeper's leaves are darker and cooler than a clipped hedge's.
       col *= vec3(0.78, 0.84, 0.8);
-      if (vMat > 0) {
+      if (vMat == 4) {
+        // A fern's frond: leaflets in pairs out from a dark rib, gaps between them, each
+        // leaflet lit toward its tip, the frond fresher and yellower than the wall's creeper.
+        float t = v / 0.6;
+        float au = abs(u);
+        float saw = fract(t * 9.0 - au * 0.9);
+        if (au > 0.12 && saw > 0.78 - 0.2 * t) discard;
+        if (au > 0.95 - 0.5 * saw) discard;
+        vec3 fc = pal(vColour) * vec3(0.9, 1.08, 0.72) + vec3(0.03, 0.04, 0.0);
+        col = mix(fc * vec3(0.5, 0.62, 0.5), fc, smoothstep(0.1, 0.5, l));
+        col = mix(col, fc * 1.2 + vec3(0.05, 0.05, 0.0), smoothstep(0.4, 0.9, au) * smoothstep(0.3, 0.6, l) * 0.6);
+        col = mix(col, fc * 0.45, (1.0 - smoothstep(0.05, 0.1, au)) * 0.7);
+      } else if (vMat > 0) {
         // In flower (a bougainvillea, 1): magenta bracts in bunches on the clumps, thickest
         // along the top where it spills over, pinker in the sun, a deep wine in the shade.
         // A wisteria (2): lilac strands hanging, thickest low down. Roses (3): red heads
