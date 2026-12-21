@@ -97,6 +97,8 @@ export interface Look {
   airless?: boolean;
   /** Under the sea: the land is rippled sand and sea grass, not a meadow. */
   seabed?: boolean;
+  /** A desert: the land is wind-rippled sand, not a meadow. */
+  sand?: boolean;
   /** How much the sun is hidden (0: not at all, 1: gone). */
   sunVeil?: number;
   /** Shafts of light from above (under the sea), 0 to 1. */
@@ -599,6 +601,7 @@ export const LOOKS: Record<RegionId, Look> = {
   dunes: {
     ...BASE,
     key: 'dunes',
+    sand: true,
     landmark: 'pyramids',
     // A sand track, no clouds, no birds.
     surface: 'track',

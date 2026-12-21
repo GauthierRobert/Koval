@@ -437,6 +437,20 @@ vec3 seabed(vec3 base, vec2 w, float z, float t) {
   return mix(c, h > 0.993 ? vec3(0.96, 0.72, 0.66) : vec3(0.97, 0.93, 0.84), shell);
 }
 
+/**
+ * Desert sand: no grass, the field's own sand combed by the wind into ripples across it, each
+ * crest lit warm on its sunward side, the trough behind it in a cool lilac shade; broad drifts
+ * of paler and warmer sand under them. Near the lens only: farther the ripples are a shimmer.
+ */
+vec3 duneSand(vec3 base, vec2 w, float z) {
+  vec3 c = base * (0.95 + 0.1 * noise(w / vec2(26.0, 15.0)));
+  float fine = 1.0 - smoothstep(14.0, 70.0, z);
+  float rip = sin((w.y * 1.05 + w.x * 0.28 + 2.2 * noise(w / 7.0)) * 4.4);
+  c = mix(c, c * vec3(0.84, 0.82, 0.92), (1.0 - smoothstep(-0.7, 0.1, rip)) * 0.55 * fine);
+  c = mix(c, c * 1.07 + vec3(0.03, 0.022, 0.0), smoothstep(0.55, 0.95, rip) * 0.7 * fine);
+  return c;
+}
+
 vec3 moonDust(vec3 base, vec2 w, float z) {
   vec3 c = mix(vec3(dot(base, vec3(0.3, 0.59, 0.11))), base, 0.25) * vec3(0.98, 0.98, 1.02);
   c *= 0.92 + 0.12 * noise(w / vec2(9.0, 5.0)) + 0.05 * noise(w / 0.6);
@@ -762,7 +776,7 @@ void main() {
   vec4 p0 = par(0); // water side, from, to (-1: to the horizon), rows share
   vec4 p1 = par(1); // centre line (0 none, 1 dashes, 2 double), edge lines, open count, slope count
   vec4 p2 = par(2); // rock count, row colour count, the grass's dryness (0 green, 1 straw), furrows (0/1)
-  vec4 p3 = par(3); // surface (0 paved, 1 track, 2 snow, 3 slabs), ditches (+1) and a gutter (+2), bloom count, bare ground (0 grass, 1 airless, 2 seabed)
+  vec4 p3 = par(3); // surface (0 paved, 1 track, 2 snow, 3 slabs), ditches (+1) and a gutter (+2), bloom count, bare ground (0 grass, 1 airless, 2 seabed, 3 sand)
   vec3 col;
   float ink = 0.0;
   float detail = 1.0; // shading and cloud shadows: not on water
@@ -880,7 +894,8 @@ void main() {
     col = pal(PAL_VERGE);
     grass = true;
   } else if (dustOver) {
-    col = p3.w > 1.5 ? seabed(pal(PAL_VERGE), vec2(dAbs, vLat), z, uTime)
+    col = p3.w > 2.5 ? duneSand(pal(PAL_VERGE), vec2(dAbs, vLat), z)
+      : p3.w > 1.5 ? seabed(pal(PAL_VERGE), vec2(dAbs, vLat), z, uTime)
       : moonDust(pal(PAL_VERGE), vec2(dAbs, vLat), z);
     detail = 0.6;
   } else if (al < ROAD_HALF) {
@@ -1549,7 +1564,11 @@ void main() {
           col = mix(col, col * vec3(0.66, 0.7, 0.78), hug * hug * 0.62 * (1.0 - smoothstep(25.0, 80.0, z)));
         }
       }
-      if (p3.w > 1.5) col = seabed(pal(PAL_VERGE), vec2(mod(dAbs, 2048.0), vLat), z, uTime);
+      // (desert: the field's sand, with the meadow's swells of light and shade kept as a change
+      // of value only)
+      if (p3.w > 2.5) col = duneSand(field0, w, z)
+        * clamp(dot(base0, vec3(0.3, 0.59, 0.11)) / max(dot(field0, vec3(0.3, 0.59, 0.11)), 0.05), 0.8, 1.12);
+      else if (p3.w > 1.5) col = seabed(pal(PAL_VERGE), vec2(mod(dAbs, 2048.0), vLat), z, uTime);
       else if (p3.w > 0.5) col = moonDust(pal(PAL_VERGE), vec2(dAbs, vLat), z);
       // Beside a snow road: the snow thrown off it lies in ragged drifts over the verge,
       // thick at the edge and thinning out into the grass, the blades poking through.
@@ -1739,7 +1758,7 @@ void main() {
   ink *= 1.0 - haze;
 
   // (under the sea all of it, the road too, is seen through the water: cooled toward it)
-  if (p3.w > 1.5) col = col * vec3(0.9, 0.98, 1.0) + vec3(0.0, 0.02, 0.035);
+  if (p3.w > 1.5 && p3.w < 2.5) col = col * vec3(0.9, 0.98, 1.0) + vec3(0.0, 0.02, 0.035);
   oAlbedo = vec4(col, tone);
   oAux = aux(river ? 9020.0 : 6.0, z);
   oInk = vec4(ink, sh.y, 0.0, 1.0);
