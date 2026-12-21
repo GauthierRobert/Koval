@@ -284,7 +284,7 @@ export class ThemeService {
   private loadMode(): ColorSchemeMode {
     const stored = localStorage.getItem(SCHEME_STORAGE_KEY);
     if (stored === 'light' || stored === 'dark' || stored === 'system') return stored;
-    return 'system';
+    return 'dark';
   }
 
   private loadPack(): ThemePack {

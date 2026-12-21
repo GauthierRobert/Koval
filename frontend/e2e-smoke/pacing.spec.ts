@@ -76,6 +76,8 @@ test.describe('pacing plan', () => {
       await expect(plot.getByRole('status')).toContainText('W');
     }
 
+    // The map loads when it is scrolled to
+    await page.locator('.map-panel').scrollIntoViewIfNeeded();
     await expect(page.locator('app-route-map .leaflet-container')).toBeVisible();
     await expectNoHorizontalOverflow(page);
 
