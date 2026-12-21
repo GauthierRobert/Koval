@@ -652,25 +652,30 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
     // Earth: warm, in strokes along the way; the ruts deeper, their ridges lighter.
     // (in dabs, not ruled stripes: the strokes are short, and wander)
     col *= 0.95 + 0.08 * noise(vec2(dAbs / 1.6, al / 0.45 + 0.4 * noise(vec2(dAbs / 6.0, 2.0))) + 3.0);
-    col *= 0.96 + 0.08 * noise(vec2(dAbs / 9.0, al / 1.5) + 17.0);
+    // (broad washes of the brush: dusty sunlit swathes, warmer, and cooler, deeper patches
+    // where it stays damp, so a long earth road is never one flat colour)
+    float sw = noise(vec2(dAbs / 9.0, al / 1.5) + 17.0);
+    col = mix(col * (0.96 + 0.08 * sw), col * vec3(1.14, 1.08, 0.92), smoothstep(0.62, 0.82, sw));
+    col = mix(col, col * vec3(0.78, 0.74, 0.84), smoothstep(0.45, 0.22, sw) * 0.85);
     float alR = al + 0.22 * (noise(vec2(dAbs / 7.0, sgn * 3.0)) - 0.5);
     // (the ruts come and go: deep where it was wet when the carts passed, gone on the dry
     // stretches, each side in its own time, never two ruled stripes the whole way)
     float rutOn = smoothstep(0.32, 0.68, noise(vec2(dAbs / 17.0, sgn * 4.0 + 21.0)));
     float rag = noise(vec2(dAbs / 0.9, al / 0.35 + sgn * 5.0));
     float rut = rutAt(alR - 1.05, 0.3 + 0.14 * noise(vec2(dAbs / 4.0, sgn + 2.0)), rag) * rutOn;
-    col = mix(col, col * vec3(0.84, 0.82, 0.88), rut * 0.3);
-    col *= 1.0 + 0.05 * rutAt(alR - 1.55, 0.22, rag) * rutOn * noise(vec2(dAbs / 5.0, sgn));
+    col = mix(col, col * vec3(0.8, 0.78, 0.86), rut * 0.42);
+    col *= 1.0 + 0.08 * rutAt(alR - 1.55, 0.22, rag) * rutOn * noise(vec2(dAbs / 5.0, sgn));
     // pebbles and dry clods near the lens
     // (scattered, not in rows: each cell's stone set off its middle, most cells empty)
-    vec2 pc = vec2(dAbs / 0.25, al * sgn / 0.22);
+    vec2 pc = vec2(dAbs / 0.4, al * sgn / 0.3);
     vec2 pcell = floor(pc);
     float ph = hashH(pcell + 13.0);
     vec2 pf = fract(pc) - 0.5 - 0.5 * (vec2(hashH(pcell + 3.0), hashH(pcell + 5.0)) - 0.5);
     float pr = 0.1 + 0.08 * hashH(pcell + 9.0);
     float stone = (1.0 - smoothstep(pr * 0.7, pr, length(pf * vec2(1.0, 1.4))))
-      * (1.0 - smoothstep(5.0, 16.0, z));
-    if (ph < 0.02) col *= 1.0 + stone * (pf.x > 0.0 ? 0.08 : -0.12);
+      * (1.0 - smoothstep(8.0, 24.0, z));
+    // (each lit on its far side, a cool shade toward the lens, a few more of them)
+    if (ph < 0.09) col = mix(col, pf.x > 0.0 ? col * vec3(1.16, 1.12, 1.04) : col * vec3(0.72, 0.7, 0.78), stone * 0.85);
     // A white road (strade bianche, chalk): warmer, a cream in the sun.
     col = mix(col, col * vec3(1.04, 1.0, 0.9), smoothstep(0.6, 0.8, l));
     // Puddles in the ruts, in green country: the sky lying in them, a dark wet rim of earth
