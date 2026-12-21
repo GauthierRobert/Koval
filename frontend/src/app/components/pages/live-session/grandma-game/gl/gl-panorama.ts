@@ -250,7 +250,9 @@ export function* panoramaSteps(
   ctx.globalAlpha = 0.38;
   ctx.fillStyle = look.hills.near;
   ctx.fillRect(0, layerPx, width, layerPx);
-  ctx.globalAlpha = 0.25;
+  // (a landmark lightly: the shader's air and blue deepen it as they do the ranges, so it
+  // stays a painted silhouette with its light and shade, not a pale ghost)
+  ctx.globalAlpha = 0.14;
   ctx.fillStyle = look.haze;
   ctx.fillRect(0, 0, width, layerPx);
   ctx.restore();

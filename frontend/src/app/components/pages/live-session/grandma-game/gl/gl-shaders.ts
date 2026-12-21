@@ -757,8 +757,16 @@ void main() {
   if (uAnime > 0.5 && !inTown && abs(edgeIn) < 1.2 && z < 400.0)
     edgeMp = meadowPaint(vec2(vLat, mod(dAbs, 2048.0)), fwG, 0.0);
   bool track = int(p3.x + 0.5) == 1;
-  if (uAnime > 0.5 && track && al < 0.7 && z < 400.0)
-    edgeMp = meadowPaint(vec2(vLat, mod(dAbs, 2048.0)), fwG, 0.0);
+  // (the crown's grass is short, cropped by the axles: the same blades squeezed along the
+  // way, the ground's steps scaled with them so they still stand upright on the screen)
+  const float CROWN_S = 2.4;
+  if (uAnime > 0.5 && track && al < 0.7 && z < 400.0) {
+    gDx.y *= CROWN_S;
+    gDy.y *= CROWN_S;
+    edgeMp = meadowPaint(vec2(vLat, mod(dAbs, 2048.0) * CROWN_S), fwG * vec2(1.0, CROWN_S), 0.0);
+    gDx.y /= CROWN_S;
+    gDy.y /= CROWN_S;
+  }
   // (a track's crown of grass: the same painted grass, ragged along its sides; worn away to
   // a packed-earth street through a village)
   float crownW = (0.28 + 0.14 * noise(vec2(dAbs * 1.3, 0.0))) * (1.0 - townK) - 0.1 * townK;
@@ -1243,7 +1251,14 @@ void main() {
       // (blade by blade near; farther, where blades would only be a shimmer, broad flat dabs
       // laid across, as the backgrounds paint a field beyond the first few metres)
       float near2 = 1.0 - smoothstep(35.0, 120.0, z);
-      vec2 mp = near2 > 0.0 ? meadowPaint(g, fwG, sway) : vec2(0.62, 0.3);
+      vec2 mp = vec2(0.62, 0.3);
+      if (near2 > 0.0 && crownGrass) {
+        gDx.y *= CROWN_S;
+        gDy.y *= CROWN_S;
+        mp = meadowPaint(vec2(g.x, g.y * CROWN_S), fwG * vec2(1.0, CROWN_S), sway * 0.5);
+        gDx.y /= CROWN_S;
+        gDy.y /= CROWN_S;
+      } else if (near2 > 0.0) mp = meadowPaint(g, fwG, sway);
       float dab = noise(w / vec2(2.2, 7.0)) * 0.6 + noise(w / vec2(0.8, 2.4) + 3.0) * 0.4;
       float farV = 0.62 + (dab - 0.5) * 0.55 * (1.0 - smoothstep(220.0, 600.0, z));
       float v = mix(farV, mp.x, near2);
@@ -3190,7 +3205,16 @@ void main() {
   float u = fract(a / 6.2831853);
   if (uLayers_on > 0.5 && e < uLayerH) {
     vec4 lm = texture(uLayers, vec2(u, (uLayerH - e) / (2.0 * uLayerH)));
-    if (lm.a > 0.5) { col = lm.rgb; id = 9.0; tone = 1.0; }
+    if (lm.a > 0.5) {
+      col = lm.rgb;
+      id = 9.0;
+      tone = 1.0;
+      // (anime: deeper and a little bluer, as a far castle is painted on the backdrop)
+      if (uAnime > 0.5) {
+        float ll = dot(col, vec3(0.3, 0.59, 0.11));
+        col = mix(vec3(ll), col, 1.35) * vec3(0.62, 0.7, 0.84);
+      }
+    }
   }
   if (e < midTop(a, st)) {
     col = uHillMid; id = 2.0;
@@ -3207,7 +3231,7 @@ void main() {
     if (sk.a > 0.5) { col = sk.rgb; id = 3.0; tone = 1.0; }
   }
   // The air: the ranges sink into the haze toward their feet.
-  float air = id == 1.0 ? 0.3 : id == 2.0 ? 0.18 : id == 9.0 ? 0.22 : 0.1;
+  float air = id == 1.0 ? 0.3 : id == 2.0 ? 0.18 : id == 9.0 ? 0.15 : 0.1;
   if (id >= 1.0 && id <= 3.0 || id == 9.0) col = mix(col, uHaze, air * (0.5 + 0.5 * smoothstep(0.9, 0.0, e)) * (1.0 - uAirless));
   oAlbedo = vec4(col, tone);
   oAux = aux(id, 1e5);
