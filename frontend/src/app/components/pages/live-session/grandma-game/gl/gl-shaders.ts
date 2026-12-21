@@ -540,13 +540,34 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
   float nearR = 1.0 - smoothstep(10.0, 45.0, z);
   float l = dot(col, vec3(0.3, 0.59, 0.11));
   if (setts) {
-    // Setts: each its own stone, its top catching the light.
-    vec2 q = vec2(dAbs / 0.3, al / 0.24 + 0.5 * mod(floor(dAbs / 0.3), 2.0));
-    col *= 0.9 + 0.2 * fract(q.x) * nearR + 0.06;
-    // (each a stone of its own: some warmer, some bluer, a few darker, worn paler down the
-    // middle where the wheels go, the gutters' shade along both sides)
-    float hs = fhash(floor(q) + 3.0);
-    col *= mix(vec3(1.0), hs < 0.35 ? vec3(1.05, 1.0, 0.92) : hs < 0.7 ? vec3(0.95, 0.98, 1.04) : vec3(0.97, 0.94, 0.93) * (0.92 + 0.1 * hs), 0.6);
+    // Setts, painted: courses laid across the way in a faint arc, each stone a rounded
+    // dome lit on its far side and shaded toward the lens, its own warmth or coolness; the
+    // joints between them sand, a soft warm dark, not a ruled grid. Farther off the stones
+    // melt into a dappled grey, the courses only hinted.
+    float cw = dAbs / 0.3 + 0.35 * (al / 3.0) * (al / 3.0) * (0.6 + 0.4 * noise(vec2(dAbs / 11.0, 5.0)));
+    float ci = floor(cw);
+    float cr = al / 0.24 + 0.5 * mod(ci, 2.0) + 0.25 * fhash(vec2(ci, 7.0));
+    vec2 q = vec2(cw, cr);
+    vec2 cell = floor(q);
+    vec2 f = fract(q) - 0.5;
+    float hs = fhash(cell + 3.0);
+    vec2 jit = vec2(fhash(cell + 11.0), fhash(cell + 13.0)) - 0.5;
+    vec2 half_ = vec2(0.5) - vec2(0.07, 0.09) - 0.05 * abs(jit);
+    vec2 dd = abs(f - jit * 0.06) - half_ + 0.16;
+    float sd = length(max(dd, 0.0)) + min(max(dd.x, dd.y), 0.0) - 0.16;
+    float aa = max(length(fwidth(vec2(cw, al / 0.24))), 1e-4);
+    float stoneIn = 1.0 - smoothstep(-aa * 1.5 - 0.02, aa * 1.5 + 0.02, sd);
+    // (the joints fade with distance, so the far street is a quiet dapple, no moiré)
+    float detailS = (1.0 - smoothstep(0.14, 0.4, aa)) * (0.3 + 0.7 * nearR);
+    vec3 stoneC = col * mix(vec3(1.0), hs < 0.35 ? vec3(1.06, 1.0, 0.9) : hs < 0.7 ? vec3(0.94, 0.98, 1.05) : vec3(0.98, 0.93, 0.92) * (0.9 + 0.12 * hs), 0.65);
+    // (domed: lit toward the far side of the stone, a cool shade on its near face)
+    float dome = clamp(-sd * 3.0, 0.0, 1.0);
+    stoneC *= 0.9 + 0.16 * dome + 0.12 * smoothstep(-0.1, 0.35, f.x) * dome * nearR;
+    stoneC *= 1.0 - 0.1 * smoothstep(0.0, -0.4, f.x) * (1.0 - dome) * nearR;
+    vec3 sand = col * vec3(0.82, 0.77, 0.72);
+    vec3 farC = col * (0.95 + 0.08 * noise(vec2(dAbs / 1.2, al / 0.9) + 31.0));
+    col = mix(farC, mix(sand, stoneC, stoneIn), detailS);
+    // (worn paler and smoother down the middle where the wheels go)
     col = mix(col, col * 1.06 + 0.02, (1.0 - smoothstep(0.6, 2.2, abs(al - 1.1))) * 0.35);
     col *= 1.0 - 0.12 * (1.0 - smoothstep(0.0, 0.5, edgeIn));
     return col;
