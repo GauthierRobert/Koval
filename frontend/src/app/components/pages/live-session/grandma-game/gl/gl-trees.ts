@@ -389,44 +389,48 @@ function scotsPine(seed: number, g: Greens, umbrella: boolean): string {
   const r = rng(seed);
   const s = new Svg();
   const lean = (r() - 0.5) * (umbrella ? 22 : 12);
-  const cy = umbrella ? -84 : -80;
-  const w = umbrella ? 40 + 8 * r() : 20 + 6 * r();
-  const h = umbrella ? 12 + 3 * r() : 17 + 4 * r();
+  const cy = umbrella ? -84 : -82;
+  // (a Scots pine's crown is broad and flat-topped, in pads on long side boughs: a narrow
+  // ball on its tall bare trunk read as a lollipop)
+  const w = umbrella ? 40 + 8 * r() : 26 + 7 * r();
+  const h = umbrella ? 12 + 3 * r() : 11 + 3 * r();
   footShadow(s, w * 0.7);
   const top: [number, number] = [lean, cy + h * 0.4];
   trunk(s, r, top, umbrella ? 3.4 : 2.8, PINE_BARK, false);
   const branches: [number, number][][] = [];
+  // The pads: one on the top, the others lower down on boughs to either side.
+  const pads: { x: number; y: number; w: number; h: number }[] = [{ x: lean, y: cy, w, h }];
   if (umbrella) {
     limb(s, [lean * 0.7, cy + 22], [lean - w * 0.45, cy + h * 0.2], 2.2, 1.2, PINE_BARK[0]);
     limb(s, [lean * 0.8, cy + 18], [lean + w * 0.5, cy + h * 0.3], 2.2, 1.2, PINE_BARK[2]);
   } else {
-    for (let i = 0; i < 3; i++) {
-      const y = -45 - i * 10 - 4 * r();
+    const sides = 2 + Math.floor(r() * 2);
+    const first = r() < 0.5 ? -1 : 1;
+    for (let i = 0; i < sides; i++) {
+      const side = i % 2 ? -first : first;
+      const y = cy + 9 + i * 7 + 3 * r();
+      const x0 = (lean * -y) / 100;
+      const reach = w * (0.75 + 0.3 * r()) * (1 - i * 0.12);
+      const pad = { x: x0 + side * reach, y: y - 5, w: w * (0.42 - i * 0.05), h: h * 0.6 };
+      // The bough, rising to its pad, thicker where it leaves the trunk.
+      limb(s, [x0, y + 3], [pad.x - side * pad.w * 0.3, pad.y + 1], 1.5, 0.7, PINE_BARK[2]);
+      pads.push(pad);
+    }
+    // A dead stub or two lower down, as old pines keep.
+    for (let i = 0; i < 2; i++) {
+      const y = -42 - i * 9 - 4 * r();
       const side = i % 2 ? 1 : -1;
       const x0 = (lean * -y) / 100;
-      limb(s, [x0, y], [x0 + side * (8 + 6 * r()), y - 7], 1.1, 0.5, PINE_BARK[2]);
+      limb(s, [x0, y], [x0 + side * (5 + 4 * r()), y - 4], 0.9, 0.4, PINE_BARK[2]);
     }
   }
   // Clumps in flat layers, the tufts of a pine.
-  const groups = umbrella ? 1 : 2 + Math.floor(r() * 2);
   const clumps: Clump[] = [];
-  for (let k = 0; k < groups; k++) {
-    const gx = lean + (k === 0 ? 0 : (k % 2 ? 1 : -1) * w * 0.55);
-    const gy = cy + (k === 0 ? 0 : 6 + 4 * r());
-    const gw = k === 0 ? w : w * 0.5;
+  pads.forEach((p, k) =>
     clumps.push(
-      ...clumpsIn(
-        r,
-        gx,
-        gy,
-        gw,
-        h * (k === 0 ? 1 : 0.6),
-        umbrella ? 16 : 7,
-        umbrella ? 10 : 8,
-        0.55,
-      ),
-    );
-  }
+      ...clumpsIn(r, p.x, p.y, p.w, p.h, umbrella ? 16 : k === 0 ? 9 : 5, umbrella ? 10 : 7, 0.55),
+    ),
+  );
   crown(s, r, clumps, g, lean, cy, w, h, branches, PINE_BARK[2]);
   return s.text(Math.round(umbrella ? 10 + 4 * r() : 15 + 5 * r()));
 }
