@@ -757,6 +757,7 @@ void main() {
   bool desertP = false; // a desert village: no fallen leaves (side tripled)
   bool earthP = false; // a forest village: its pavements beaten earth (uTownB side doubled)
   float pavedOut = 0.0; // where its pavement ends, metres from the road's middle
+  float creepAt = -1.0; // how far the garden's grass creeps over the pavement's outer edge
   bool rocky = false; // anime: painted as rock or snow once the light is known
   bool snowy = false;
 
@@ -1143,7 +1144,10 @@ void main() {
       float outIn = front - (front > 6.6 ? 2.4 : 0.0) - al;
       float creep = 0.08 + 0.45 * noise(vec2(dAbs / 1.7, sgn * 9.0 + 3.0)) + 0.2 * noise(vec2(dAbs / 0.5, sgn + 41.0))
         + 0.12 * noise(vec2(dAbs / 0.13, sgn + 7.0));
+      // (anime: here and there a tongue of grass a metre over the slabs, as on an old street)
+      if (uAnime > 0.5) creep += 1.1 * smoothstep(0.45, 0.8, noise(vec2(dAbs / 2.4, sgn * 3.0 + 51.0)));
       bool creepGrass = uAnime > 0.5 && outIn < creep && p3.w < 0.5;
+      if (uAnime > 0.5 && p3.w < 0.5) creepAt = creep;
       // Near the town's ragged edge, slabs missing: the grass grows where they were.
       // (anime: the missing slabs in drifts, not cell by cell)
       float gone = noise(vec2(dAbs / 1.1, al / 0.8) + 23.0) * 0.8 + noise(vec2(dAbs / 0.3, al / 0.2)) * 0.2;
@@ -1594,6 +1598,18 @@ void main() {
       }
       // Moss in the joints, nearer the walls.
       col = mix(col, pal(PAL_GARDEN) * 0.8, joint * smoothstep(0.5, 0.8, noise(vec2(dAbs, al) / 1.5)) * 0.35 * nearP);
+      if (!squareP && creepAt >= 0.0) {
+        // Where the garden's grass leans over the slabs: its soft cool shade on them, a seam
+        // of earth where the last stones have sunk, and grass sprouting from the joints for a
+        // metre or so in, thinning toward the road.
+        float past = pavedOut - al - creepAt;
+        float lean = 1.0 - smoothstep(0.0, 0.45 + 0.35 * noise(vec2(dAbs / 0.6, 3.0)), past);
+        col = mix(col, col * vec3(0.64, 0.7, 0.8), lean * lean * 0.6);
+        float sunk = (1.0 - smoothstep(0.0, 0.12, past)) * smoothstep(0.45, 0.7, noise(vec2(dAbs / 0.8, 17.0)));
+        col = mix(col, pal(PAL_ROAD) * vec3(0.72, 0.62, 0.52), sunk * 0.6);
+        float sprout = joint * (1.0 - smoothstep(0.2, 1.3, past)) * smoothstep(0.4, 0.7, noise(vec2(dAbs, al) / 0.5 + 33.0));
+        col = mix(col, pal(PAL_GARDEN) * vec3(0.8, 0.95, 0.7), sprout * 0.75 * nearP);
+      }
     } else if (al >= ROAD_HALF && !water && !river) {
       // Crops and earth painted with the same brush, more quietly.
       float nearC = 1.0 - smoothstep(35.0, 120.0, z);
