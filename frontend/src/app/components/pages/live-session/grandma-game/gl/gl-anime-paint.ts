@@ -49,53 +49,98 @@ const byte = (v: number) => Math.round(Math.max(0, Math.min(1, v)) * 255);
 export function bakeMeadow(size = 512): Uint8Array {
   const [, g] = canvas2d(size);
   const rand = rng(7);
-  g.fillStyle = `rgb(${byte(0.24)},${byte(0.15)},0)`;
+  g.fillStyle = `rgb(${byte(0.2)},${byte(0.12)},0)`;
   g.fillRect(0, 0, size, size);
-  // A few broad darker and lighter patches under the blades (clumps of grass).
-  for (let i = 0; i < 60; i++) {
-    const x = rand() * size;
-    const y = rand() * size;
-    const r = 18 + rand() * 40;
-    const v = 0.18 + rand() * 0.16;
-    wrapped(size, x, y, r, (dx, dy) => {
-      g.fillStyle = `rgba(${byte(v)},${byte(0.12)},0,0.5)`;
+  // Broad lighter and darker swathes, as a painter lays the meadow in before the blades: the
+  // light lies on some clumps of grass and not on others. Each blade takes the light of where
+  // it stands (a smooth field that tiles).
+  const swathes: { x: number; y: number; r: number; k: number }[] = [];
+  for (let i = 0; i < 26; i++)
+    swathes.push({
+      x: rand() * size,
+      y: rand() * size,
+      r: 40 + rand() * 70,
+      k: (rand() < 0.5 ? -1 : 1) * (0.5 + rand() * 0.5),
+    });
+  const lightAt = (x: number, y: number) => {
+    let l = 0;
+    for (const w of swathes) {
+      // (the nearest copy across each edge, so the field tiles)
+      let dx = Math.abs(x - w.x);
+      let dy = Math.abs(y - w.y);
+      dx = Math.min(dx, size - dx);
+      dy = Math.min(dy, size - dy);
+      l += w.k * Math.exp(-(dx * dx + dy * dy * 1.6) / (w.r * w.r));
+    }
+    return Math.max(-1, Math.min(1, l));
+  };
+  for (const w of swathes)
+    wrapped(size, w.x, w.y, w.r, (dx, dy) => {
+      const v = 0.22 + 0.12 * w.k;
+      g.fillStyle = `rgba(${byte(v)},${byte(0.12)},0,0.45)`;
       g.beginPath();
-      g.ellipse(x + dx, y + dy, r, r * 0.6, 0, 0, Math.PI * 2);
+      g.ellipse(w.x + dx, w.y + dy, w.r * 0.8, w.r * 0.55, 0, 0, Math.PI * 2);
       g.fill();
     });
-  }
-  // Blades in layers: the deep ones first, then the middle greens, then the lit ones.
-  const layers: [count: number, v0: number, v1: number, w: number][] = [
-    [2600, 0.3, 0.48, 1.0],
-    [2200, 0.45, 0.68, 0.9],
-    [1500, 0.62, 0.86, 0.75],
-    [520, 0.82, 1.0, 0.55],
+  const blade = (
+    x: number,
+    y: number,
+    h: number,
+    w: number,
+    lean: number,
+    v: number,
+    warmTip: number,
+  ) =>
+    wrapped(size, x, y, h + Math.abs(lean), (dx, dy) => {
+      const rx = x + dx;
+      const ry = y + dy;
+      const tx = rx + lean;
+      const ty = ry - h;
+      const grad = g.createLinearGradient(rx, ry, tx, ty);
+      grad.addColorStop(0, `rgb(${byte(v * 0.72)},${byte(0.1)},0)`);
+      grad.addColorStop(1, `rgb(${byte(Math.min(1, v * 1.12))},${byte(warmTip)},0)`);
+      g.fillStyle = grad;
+      g.beginPath();
+      g.moveTo(rx - w, ry);
+      // (bowed: the blade bends the way it leans, more toward its tip)
+      g.quadraticCurveTo(rx - w * 0.4 + lean * 0.15, ry - h * 0.6, tx, ty);
+      g.quadraticCurveTo(rx + w * 0.4 + lean * 0.2, ry - h * 0.55, rx + w, ry);
+      g.closePath();
+      g.fill();
+    });
+  // Tufts in layers, the deep ones first, the lit ones last: each a fan of blades from one
+  // root, the middle ones tallest, the outer ones leaning out, some long blades over them.
+  const layers: [tufts: number, v0: number, v1: number, w: number][] = [
+    [520, 0.26, 0.44, 1.0],
+    [440, 0.42, 0.64, 0.9],
+    [340, 0.6, 0.86, 0.78],
+    [170, 0.8, 1.0, 0.6],
   ];
-  for (const [count, v0, v1, wk] of layers) {
-    for (let i = 0; i < count; i++) {
+  for (const [tufts, v0, v1, wk] of layers) {
+    for (let i = 0; i < tufts; i++) {
       const x = rand() * size;
       const y = rand() * size;
-      const h = 12 + rand() * 30 + (rand() < 0.08 ? 25 : 0);
-      const w = (1.6 + rand() * 2.8) * wk;
-      const lean = (rand() - 0.5) * 0.45 * h;
-      const v = v0 + rand() * (v1 - v0);
-      const warmTip = 0.25 + rand() * 0.6;
-      wrapped(size, x, y, h + Math.abs(lean), (dx, dy) => {
-        const rx = x + dx;
-        const ry = y + dy;
-        const tx = rx + lean;
-        const ty = ry - h;
-        const grad = g.createLinearGradient(rx, ry, tx, ty);
-        grad.addColorStop(0, `rgb(${byte(v * 0.8)},${byte(0.1)},0)`);
-        grad.addColorStop(1, `rgb(${byte(Math.min(1, v * 1.12))},${byte(warmTip)},0)`);
-        g.fillStyle = grad;
-        g.beginPath();
-        g.moveTo(rx - w, ry);
-        g.quadraticCurveTo(rx - w * 0.4 + lean * 0.3, ry - h * 0.55, tx, ty);
-        g.quadraticCurveTo(rx + w * 0.4 + lean * 0.35, ry - h * 0.5, rx + w, ry);
-        g.closePath();
-        g.fill();
-      });
+      const lit = lightAt(x, y);
+      const n = 3 + Math.floor(rand() * 5);
+      const tall = 16 + rand() * 26;
+      const tilt = (rand() - 0.5) * 0.3;
+      const tv = v0 + rand() * (v1 - v0);
+      for (let j = 0; j < n; j++) {
+        const t = n > 1 ? j / (n - 1) - 0.5 : 0;
+        const h =
+          tall * (1 - Math.abs(t) * 0.7) * (0.75 + rand() * 0.45) + (rand() < 0.06 ? 22 : 0);
+        const lean = (t * 0.9 + tilt + (rand() - 0.5) * 0.2) * h;
+        const v = Math.max(0, Math.min(1, tv + (rand() - 0.5) * 0.08 + lit * 0.3));
+        blade(
+          x + t * 6 + (rand() - 0.5) * 2,
+          y + (rand() - 0.5) * 3,
+          h,
+          (1.5 + rand() * 2.4) * wk,
+          lean,
+          v,
+          0.2 + rand() * 0.5 + Math.max(0, lit) * 0.3,
+        );
+      }
     }
   }
   return new Uint8Array(g.getImageData(0, 0, size, size).data.buffer);
