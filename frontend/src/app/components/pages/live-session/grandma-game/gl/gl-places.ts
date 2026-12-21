@@ -22,7 +22,17 @@ import {
 import { landAt } from '../sketch/sketch-land';
 import type { Look } from '../sketch/sketch-looks';
 import type { SpriteKind } from '../sketch/sketch-sprites';
-import { Corner, MATERIAL, PAL, Paint, SolidBuilder, hash2, hashText } from './gl-solids';
+import {
+  BLOSSOM,
+  CREEPER_ID,
+  Corner,
+  MATERIAL,
+  PAL,
+  Paint,
+  SolidBuilder,
+  hash2,
+  hashText,
+} from './gl-solids';
 import { Span, builtSpans, tunnelHill } from './gl-built';
 
 export type TownStyle =
@@ -480,6 +490,8 @@ interface House {
   balcony?: boolean;
   /** Dormer windows in the street side of a ridge along the road. */
   dormers?: boolean;
+  /** A climber up a corner of the street front, spreading under the first floor (`BLOSSOM`). */
+  climber?: number;
 }
 
 const PITCH: Record<TownStyle, number> = {
@@ -615,6 +627,7 @@ function house(b: SolidBuilder, h: House): void {
           ];
     wall(pts.map(across(d)), depth);
   }
+  if (h.climber !== undefined) climber(b, h);
   if (h.balcony && H > 2 * FLOOR_M) {
     // The balcony: its floor on brackets out of the front, a rail of boards, a box of red
     // geraniums hung along its top.
@@ -830,6 +843,70 @@ function house(b: SolidBuilder, h: House): void {
   }
   b.landPart = 0;
   b.anchor = null;
+}
+
+/**
+ * A climber on a house's street front: a stem up from the ground near one corner, then a
+ * mass of leaves spreading along the wall under the first floor's windows (under the eaves
+ * of a low house), its foot ragged, hanging in strands where it is a wisteria.
+ */
+function climber(b: SolidBuilder, h: House): void {
+  const { s, d0, d1, base, H } = h;
+  const seed = Math.round(d0 * 3);
+  const r = (k: number) => hash2(seed, 900 + k);
+  const W = d1 - d0;
+  const lat = s * (h.near - 0.08);
+  const fromLeft = r(1) < 0.5;
+  // (x: metres along the front from the corner the climber grows at)
+  const at = (x: number) => (fromLeft ? d0 + x : d1 - x);
+  const stem = 0.45 + 0.3 * r(2);
+  const stemHalf = 0.22 + 0.12 * r(3);
+  const low = H < FLOOR_M * 1.5;
+  const top = low ? H - 0.25 : FLOOR_M + 0.9 + 0.8 * r(4);
+  const foot = low ? H - 1.3 - 0.4 * r(5) : FLOOR_M - 0.75 - 0.3 * r(5);
+  const reach = Math.min(W - 0.4, 2.2 + 3.5 * r(6));
+  const hang = h.climber === BLOSSOM.wisteria ? 0.9 : 0.4;
+  const paint = { colour: PAL.hedge, id: CREEPER_ID, material: h.climber ?? 0 };
+  const step = 0.2;
+  let last: { x: number; lo: number; hi: number } | null = null;
+  for (let x = 0.15; x <= reach + 1e-6; x += step) {
+    // The mass: rounded off at its far end, lumpy along its top, its foot in swags and
+    // tongues (long strands for a wisteria).
+    const e = Math.min(1, (reach - x) / 0.9, (x + 0.2) / 0.5);
+    const round = Math.sqrt(Math.max(0, e));
+    const mid = (top + foot) / 2;
+    let hi = mid + (top - mid) * round + 0.18 * Math.sin(x * 2.3 + seed) * round;
+    const t = Math.floor(x / 0.55);
+    const tongue = hash2(seed + t, 911) < 0.5 ? hang * (0.3 + 0.7 * hash2(seed + t, 912)) : 0;
+    const tx = ((x / 0.55) % 1) - 0.5;
+    let lo =
+      mid -
+      (mid - foot) * round -
+      (0.12 + 0.1 * Math.sin(x * 3.1 + seed) + tongue * Math.max(0, 1 - 4 * tx * tx)) * round;
+    // The stem, from the ground up into the mass.
+    if (Math.abs(x - stem) < stemHalf) {
+      lo = 0;
+      hi = Math.max(hi, foot + 0.4);
+    }
+    if (hi - lo < 0.05) {
+      last = null;
+      continue;
+    }
+    if (last) {
+      const [a, c] = [at(last.x), at(x)];
+      const g = base;
+      b.poly(
+        [
+          { d: a, lat, up: base + last.lo, u: a, v: 0, g },
+          { d: c, lat, up: base + lo, u: c, v: 0, g },
+          { d: c, lat, up: base + hi, u: c, v: 0.6, g },
+          { d: a, lat, up: base + last.hi, u: a, v: 0.6, g },
+        ],
+        paint,
+      );
+    }
+    last = { x, lo, hi };
+  }
 }
 
 /** An upright box (walls and a top), in the road's frame. */
@@ -1327,10 +1404,35 @@ function townHouses(
           balcony: t.style === 'chalet' && r(15) < 0.8,
           dormers:
             (t.style === 'brick' || t.style === 'stone' || t.style === 'nordic') && r(16) < 0.55,
+          climber: climberOf(t.style, r(17), r(18), t.city && ri === 0 && r(12) < 0.75),
         });
       }
     });
   return out;
+}
+
+/** What climbs a house's front in a town of this style, if anything (`BLOSSOM`, 0: ivy). */
+function climberOf(style: TownStyle, k: number, kind: number, shop: boolean): number | undefined {
+  if (shop) return undefined;
+  switch (style) {
+    case 'south':
+    case 'adobe':
+      return k < 0.4 ? BLOSSOM.bougainvillea : undefined;
+    case 'east':
+      return k < 0.3 ? BLOSSOM.wisteria : undefined;
+    case 'stone':
+    case 'brick':
+    case 'nordic':
+      return k < 0.35
+        ? kind < 0.45
+          ? BLOSSOM.roses
+          : kind < 0.75
+            ? BLOSSOM.wisteria
+            : 0
+        : undefined;
+    default:
+      return undefined;
+  }
 }
 
 export function buildTowns(b: SolidBuilder, places: Places): void {

@@ -1754,14 +1754,24 @@ void main() {
     if (abs(vId - 9000.0) < 0.5) {
       // A creeper's leaves are darker and cooler than a clipped hedge's.
       col *= vec3(0.78, 0.84, 0.8);
-      if (vMat == 1) {
-        // In flower: magenta bracts in bunches on the clumps, thickest along the top where
-        // it spills over, pinker in the sun, a deep wine in the shade between them.
-        float cl = smoothstep(0.42, 0.56, noise(vLocal * 2.6 + 17.0) + 0.3 * (v / 0.6) - 0.12);
-        float br = smoothstep(0.38, 0.48, noise(vLocal * vec2(9.0, 10.0) + 5.0) + 0.35 * (lv.r - 0.4));
-        vec3 bract = mix(vec3(0.5, 0.1, 0.3), vec3(0.86, 0.26, 0.56), smoothstep(0.12, 0.32, l));
-        bract = mix(bract, vec3(0.97, 0.56, 0.74), smoothstep(0.48, 0.6, l) * 0.7);
-        col = mix(col, bract, cl * br);
+      if (vMat > 0) {
+        // In flower (a bougainvillea, 1): magenta bracts in bunches on the clumps, thickest
+        // along the top where it spills over, pinker in the sun, a deep wine in the shade.
+        // A wisteria (2): lilac strands hanging, thickest low down. Roses (3): red heads
+        // dotted over it, smaller and fewer.
+        bool wis = vMat == 2;
+        bool rose = vMat == 3;
+        float cl = smoothstep(0.42, 0.56, noise(vLocal * 2.6 + 17.0)
+          + (wis ? 0.25 - 0.4 * (v / 0.6) : 0.3 * (v / 0.6) - 0.12));
+        vec2 bs = wis ? vec2(9.0, 3.2) : rose ? vec2(12.0, 12.0) : vec2(9.0, 10.0);
+        float b0 = rose ? 0.5 : 0.38;
+        float br = smoothstep(b0, b0 + (rose ? 0.06 : 0.1), noise(vLocal * bs + 5.0) + 0.35 * (lv.r - 0.4));
+        vec3 dk = wis ? vec3(0.36, 0.28, 0.56) : rose ? vec3(0.55, 0.08, 0.14) : vec3(0.5, 0.1, 0.3);
+        vec3 md = wis ? vec3(0.62, 0.52, 0.88) : rose ? vec3(0.88, 0.22, 0.3) : vec3(0.86, 0.26, 0.56);
+        vec3 hl = wis ? vec3(0.84, 0.78, 0.98) : rose ? vec3(1.0, 0.6, 0.6) : vec3(0.97, 0.56, 0.74);
+        vec3 bract = mix(dk, md, smoothstep(0.12, 0.32, l));
+        bract = mix(bract, hl, smoothstep(0.48, 0.6, l) * 0.7);
+        col = mix(col, bract, (rose ? 1.0 : cl) * br);
       }
     }
     tone = 1.0;

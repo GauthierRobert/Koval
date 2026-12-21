@@ -46,6 +46,13 @@ export const PAL = {
   width: 64,
 } as const;
 
+/**
+ * A creeper (over a wall, up a house front): painted as a hedge, kept to the lens (it is
+ * low). Its material says what flowers on it (`BLOSSOM`; 0: leaves only).
+ */
+export const CREEPER_ID = 9000;
+export const BLOSSOM = { bougainvillea: 1, wisteria: 2, roses: 3 } as const;
+
 export const PALETTE_GLSL = Object.entries(PAL)
   .map(([k, v]) => `const int PAL_${k.toUpperCase()} = ${v};`)
   .join('\n');

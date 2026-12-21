@@ -29,7 +29,15 @@ import { POLE_ARM } from '../sketch/sketch-sprites';
 import type { ArtCell } from './gl-art';
 import { CARD_FLOATS, Cards } from './gl-mesh';
 import { Places, buildBridges, buildTowns, builtOver, groundAt, onBridge } from './gl-places';
-import { PAL, SolidBuilder, SolidMesh, castCanopies, hash2 } from './gl-solids';
+import {
+  BLOSSOM,
+  CREEPER_ID,
+  PAL,
+  SolidBuilder,
+  SolidMesh,
+  castCanopies,
+  hash2,
+} from './gl-solids';
 import { buildFeatures } from './gl-built';
 
 export { HASH_GLSL, PAL, PALETTE_GLSL, SOLID_FLOATS, hash2 } from './gl-solids';
@@ -113,11 +121,6 @@ vec2 cellOf(int k, int side) {
 
 /** Ids of the solids in the aux target: one per kind, so a hedge is outlined against a wall. */
 const ID = { hedge: 9001, fence: 9002, wall: 9003, barrier: 9004, poles: 9005, wire: 9006 };
-/**
- * A creeper over a wall: painted as a hedge, kept to the lens (it is low); material 1 when
- * in flower (blossom on its leaf clumps).
- */
-export const CREEPER_ID = 9000;
 /** The regions whose walls carry a flowering creeper (the warm lake's bougainvillea). */
 const FLOWERING = new Set(['lario']);
 
@@ -327,7 +330,11 @@ function creeper(
   const from = k === 0 ? 0.4 + 1.6 * hash2(run, 72) : 0;
   const to = k === 3 ? POST_M - 0.4 - 1.6 * hash2(run, 73) : POST_M;
   if (to - from < 0.3) return;
-  const paint = { colour: PAL.hedge, id: CREEPER_ID, material: flowering ? 1 : 0 };
+  const paint = {
+    colour: PAL.hedge,
+    id: CREEPER_ID,
+    material: flowering ? BLOSSOM.bougainvillea : 0,
+  };
   const step = 0.25;
   const n = Math.max(1, Math.round((to - from) / step));
   const face = lat - 0.05;
