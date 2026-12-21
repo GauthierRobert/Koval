@@ -674,6 +674,33 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
         col *= 1.0 + dotG * (gh < 0.012 ? 0.1 : -0.08) * (1.0 - smoothstep(0.004, 0.012, px));
       }
     }
+    // Out in the country, stretches where the tarmac has split along its edge: a crack half a
+    // metre in, broken, and weeds living in it, small rosettes of leaves, now and then a yellow
+    // flower (the lanes in the backgrounds are never clean of life).
+    float ecOn = smoothstep(0.55, 0.68, noise(vec2(dAbs / 16.0, sgn * 7.0 + 81.0)));
+    if (uAnime > 0.5 && !town && ecOn > 0.0 && edgeIn > 0.15 && edgeIn < 1.1 && px < 0.06) {
+      float cy = 0.55 + 0.22 * (noise(vec2(dAbs / 3.0, sgn * 5.0 + 3.0)) - 0.5)
+        + 0.05 * (noise(vec2(dAbs / 0.22, sgn + 7.0)) - 0.5);
+      float seg = smoothstep(0.32, 0.48, noise(vec2(dAbs / 1.3, sgn * 9.0 + 13.0))) * ecOn;
+      col *= 1.0 - 0.3 * fineLine(abs(edgeIn - cy), 0.004 + 0.008 * noise(vec2(dAbs / 0.3, sgn)), px) * seg;
+      float wc = floor(dAbs / 0.7);
+      float wh = hashH(vec2(wc, sgn * 3.0 + 77.0));
+      if (wh < 0.45 * seg) {
+        // (each its own size, from a sprig to a clump a hand and a half across)
+        float sz = 0.6 + 0.8 * hashH(vec2(wc, sgn + 19.0));
+        float wd = (fract(dAbs / 0.7) - 0.5) * 0.7;
+        vec2 q = vec2(wd / (0.16 * sz), (edgeIn - cy) / (0.11 * sz));
+        float ang = atan(q.y, q.x);
+        // (a rosette: leaves out from its heart, ragged at their tips)
+        float leaves = 0.75 + 0.3 * abs(sin(ang * 2.5 + wh * 40.0));
+        float rr = length(q);
+        float tuft = 1.0 - smoothstep(leaves - 0.18 - px * 4.0, leaves, rr);
+        vec3 vg = pal(PAL_VERGE);
+        vec3 leaf = mix(vg * vec3(0.62, 0.82, 0.58), vg * vec3(1.04, 1.08, 0.78) + 0.03, smoothstep(0.1, 0.8, q.y * sgn + 0.4));
+        col = mix(col, leaf, tuft * 0.95);
+        if (wh < 0.14 * seg) col = mix(col, vec3(1.0, 0.84, 0.24), 1.0 - smoothstep(0.2, 0.3 + px * 3.0, rr));
+      }
+    }
     // Dust blown onto the tarmac along its edge, warm.
     col = mix(col, col * vec3(1.05, 1.0, 0.9), (1.0 - smoothstep(0.0, 0.7, edgeIn)) * 0.45);
   }
