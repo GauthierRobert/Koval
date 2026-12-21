@@ -562,6 +562,32 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
     if (ph < 0.02) col *= 1.0 + stone * (pf.x > 0.0 ? 0.08 : -0.12);
     // A white road (strade bianche, chalk): warmer, a cream in the sun.
     col = mix(col, col * vec3(1.04, 1.0, 0.9), smoothstep(0.6, 0.8, l));
+    // Puddles in the ruts, in green country: the sky lying in them, a dark wet rim of earth
+    // round each, a thread of light on the far edge; a line of sprouts down the crown.
+    vec3 vgP = pal(PAL_VERGE);
+    float lushP = smoothstep(0.02, 0.07, vgP.g - vgP.r);
+    if (lushP > 0.0 && !town) {
+      float pAlong = noise(vec2(dAbs / 2.2, sgn * 3.0 + 44.0)) + 0.25 * noise(vec2(dAbs / 0.5, sgn + 9.0));
+      float pWide = 0.42 + 0.25 * noise(vec2(dAbs / 1.3, sgn * 7.0 + 3.0));
+      // (a weak rut or a drier country shrinks the puddles, never makes them see-through)
+      float px0 = (alR - 1.05) / pWide;
+      float pv = pAlong - 0.6 - 0.3 * px0 * px0 + 0.03 * (noise(vec2(dAbs / 0.15, al / 0.15)) - 0.5)
+        - 0.45 * (1.0 - rutOn) - 0.3 * (1.0 - lushP);
+      float pud = smoothstep(0.0, 0.02, pv) * (1.0 - smoothstep(40.0, 90.0, z));
+      float rim = smoothstep(-0.07, 0.0, pv) * (1.0 - smoothstep(40.0, 90.0, z));
+      col = mix(col, col * vec3(0.74, 0.72, 0.76), rim * 0.7);
+      // (the sky's own blue, deep, a white cloud drifting through some of them)
+      vec3 skyIn = mix(pal(PAL_SKY), vec3(0.3, 0.55, 0.88), 0.45);
+      skyIn = mix(skyIn, vec3(0.94, 0.97, 1.0), smoothstep(0.55, 0.62, noise(vec2(dAbs / 3.0, al / 1.2) + 5.0)) * 0.85);
+      skyIn *= 0.92 + 0.08 * sin(dAbs * 9.0 + uTime * 2.0) * (1.0 - smoothstep(4.0, 12.0, z));
+      col = mix(col, skyIn, pud);
+      col = mix(col, vec3(0.97, 0.99, 1.0), pud * (1.0 - smoothstep(0.0, 0.035, pv)) * 0.6);
+      // (the crown between the ruts: a few tufts of green where the wheels never go)
+      float crown = 1.0 - smoothstep(0.12, 0.3, al + 0.1 * (noise(vec2(dAbs / 1.1, 4.0)) - 0.5));
+      float sprout = step(0.62, noise(vec2(dAbs / 0.35, al / 0.12) + 31.0)) * crown * rutOn * lushP
+        * (1.0 - smoothstep(10.0, 40.0, z));
+      col = mix(col, vgP * vec3(0.8, 1.0, 0.75), sprout * 0.8);
+    }
   } else if (surface == 2) {
     // Packed snow: blue in strokes, the ruts deeper blue.
     col *= 0.95 + 0.1 * noise(vec2(dAbs / 5.0, al / 0.3) + 9.0);
