@@ -479,12 +479,29 @@ vec3 moonDust(vec3 base, vec2 w, float z) {
         vec2 q = (w - at) / r;
         float d = length(q);
         if (d > 1.25) continue;
-        float bowl = 1.0 - smoothstep(0.92, 1.0, d);
+        float bowl = 1.0 - smoothstep(0.95, 1.0, d);
         float side = q.y * sunSide; // lateral, toward the sun's side
-        c = mix(c, c * mix(vec3(0.66, 0.68, 0.82), vec3(1.06, 1.04, 1.0), smoothstep(-0.2, 0.3, side)), bowl * 0.8);
-        float rim = smoothstep(0.88, 1.0, d) * (1.0 - smoothstep(1.0, 1.2, d));
-        c = mix(c, c * 1.12 + 0.03, rim * smoothstep(-0.3, 0.2, -side) * 0.7);
+        // (painted in two values: the wall under the sun's side in a crisp crescent of cool
+        // shade, the floor and the far wall lit; a bright lip on the far rim, a soft dark
+        // ring of thrown-out dust round it)
+        float crescent = 1.0 - smoothstep(0.96, 1.02, length(q - vec2(0.0, 0.42 * sunSide)));
+        c = mix(c, c * vec3(1.04, 1.03, 1.0), bowl * 0.6);
+        c = mix(c, c * vec3(0.5, 0.52, 0.7), bowl * crescent * 0.9);
+        float rim = smoothstep(0.9, 0.98, d) * (1.0 - smoothstep(1.0, 1.08, d));
+        c = mix(c, c * 1.2 + 0.05, rim * smoothstep(-0.2, 0.1, -side) * 0.85);
+        float ejecta = smoothstep(1.05, 1.15, d) * (1.0 - smoothstep(1.15, 1.25, d));
+        c *= 1.0 - 0.08 * ejecta;
       }
+  }
+  // Pebbles near the lens: a dark speck, its top catching the sun.
+  float nearP = 1.0 - smoothstep(10.0, 35.0, z);
+  if (nearP > 0.0) {
+    vec2 pc = floor(w / 0.9);
+    vec2 pq = (w - (pc + 0.5 + (vec2(fhash(pc + 1.3), fhash(pc + 4.1)) - 0.5) * 0.6) * 0.9) / (0.04 + 0.08 * fhash(pc + 2.7));
+    float there = step(0.8, fhash(pc));
+    float body = 1.0 - smoothstep(0.85, 1.0, length(pq));
+    c = mix(c, c * 0.55, body * there * nearP);
+    c = mix(c, c * 1.25 + 0.04, body * there * nearP * smoothstep(0.1, 0.6, -pq.y * sunSide - pq.x * 0.3));
   }
   return c;
 }
