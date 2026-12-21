@@ -649,13 +649,18 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
     float stoneIn = 1.0 - smoothstep(-aa * 1.5 - 0.02, aa * 1.5 + 0.02, sd);
     // (the joints fade with distance, so the far street is a quiet dapple, no moiré)
     float detailS = (1.0 - smoothstep(0.14, 0.4, aa)) * (0.3 + 0.7 * nearR);
-    vec3 stoneC = col * mix(vec3(1.0), hs < 0.35 ? vec3(1.06, 1.0, 0.9) : hs < 0.7 ? vec3(0.94, 0.98, 1.05) : vec3(0.98, 0.93, 0.92) * (0.9 + 0.12 * hs), 0.65);
+    // (warmth in broad patches over a few stones, as a brush lays it, each stone only a
+    // little lighter or darker than its neighbours: a hard pick of three tints per stone
+    // read as a tiled floor of cream and blue squares)
+    float patchT = noise(vec2(dAbs / 1.2, al / 0.9) + 31.0);
+    vec3 tintS = mix(vec3(1.0, 0.98, 0.96), vec3(1.08, 1.0, 0.86), smoothstep(0.25, 0.65, patchT));
+    vec3 stoneC = col * tintS * (0.93 + 0.12 * hs);
     // (domed: lit toward the far side of the stone, a cool shade on its near face)
     float dome = clamp(-sd * 3.0, 0.0, 1.0);
     stoneC *= 0.9 + 0.16 * dome + 0.12 * smoothstep(-0.1, 0.35, f.x) * dome * nearR;
     stoneC *= 1.0 - 0.1 * smoothstep(0.0, -0.4, f.x) * (1.0 - dome) * nearR;
-    vec3 sand = col * vec3(0.82, 0.77, 0.72);
-    vec3 farC = col * (0.95 + 0.08 * noise(vec2(dAbs / 1.2, al / 0.9) + 31.0));
+    vec3 sand = col * vec3(0.76, 0.67, 0.6);
+    vec3 farC = col * (0.95 + 0.08 * patchT);
     col = mix(farC, mix(sand, stoneC, stoneIn), detailS);
     // (worn paler and smoother down the middle where the wheels go)
     col = mix(col, col * 1.06 + 0.02, (1.0 - smoothstep(0.6, 2.2, abs(al - 1.1))) * 0.35);
