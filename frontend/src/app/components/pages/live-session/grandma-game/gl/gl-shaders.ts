@@ -596,9 +596,19 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
   } else {
     // Tarmac: a cool grey, never black; long strokes; polished where the wheels run.
     col = mix(col, vec3(l) * vec3(0.9, 0.94, 1.04), 0.4) * 0.92;
-    col *= 0.93 + 0.12 * noise(vec2(dAbs / 7.0, al / 0.28) + 5.0);
-    col *= 0.95 + 0.08 * fbm(w / vec2(16.0, 3.5) + 21.0);
-    col *= 1.0 + 0.08 * rutAt(al - 1.3, 0.5, noise(vec2(dAbs / 1.1, al / 0.4 + sgn)));
+    col *= 0.91 + 0.16 * noise(vec2(dAbs / 7.0, al / 0.28) + 5.0);
+    col *= 0.94 + 0.1 * fbm(w / vec2(16.0, 3.5) + 21.0);
+    // Far off, the tarmac at a grazing look holds the sky: paler and bluer toward the horizon,
+    // a sheen the backgrounds lay along a road running away, in a few long streaks.
+    float sheen = smoothstep(25.0, 220.0, z) * (0.75 + 0.25 * noise(vec2(dAbs / 30.0, al / 0.9) + 77.0));
+    col = mix(col, mix(pal(PAL_SKY), vec3(0.92, 0.95, 1.0), 0.45), 0.32 * sheen);
+    // (the two wheel paths of each lane polished paler; between them, where the engines
+    // drip, a faint darker band, wandering)
+    float wob = 0.12 * (noise(vec2(dAbs / 9.0, sgn * 2.0 + 15.0)) - 0.5);
+    float ragW = noise(vec2(dAbs / 1.1, al / 0.4 + sgn));
+    col *= 1.0 + 0.1 * (rutAt(al - 0.6 + wob, 0.32, ragW) + rutAt(al - 2.0 + wob, 0.32, ragW));
+    col *= 1.0 - 0.08 * rutAt(al - 1.3 + wob, 0.22, noise(vec2(dAbs / 0.7, al / 0.3 + sgn * 4.0)))
+      * (0.6 + 0.4 * noise(vec2(dAbs / 4.0, sgn + 81.0)));
     // Old repairs: a soft darker wash here and there, its edges lost in the strokes.
     // (from the signed lateral: seeded by the side, the two halves met in a step down the middle)
     float lat = al * sgn;
