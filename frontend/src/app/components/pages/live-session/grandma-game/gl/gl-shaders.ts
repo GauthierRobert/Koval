@@ -947,14 +947,20 @@ void main() {
         // holding the sky), the far wall facing us (damp and mossy at its foot), the far lip.
         vec3 sky = mix(pal(PAL_SKY), vec3(0.94, 0.97, 1.0), 0.3);
         float shadeN = 1.0 - smoothstep(-0.62, -0.38, x);
-        vec3 water = mix(sky * vec3(0.82, 0.88, 0.94), pal(PAL_VERGE) * vec3(0.35, 0.46, 0.52), 0.25 + 0.55 * shadeN);
-        water = mix(water, vec3(0.97, 0.99, 1.0), smoothstep(0.55, 0.62, noise(vec2(dAbs / 1.6, sgn * 3.0 + 7.0))) * (1.0 - shadeN) * 0.5);
+        // (deep in the channel's shade: the sky only a thread on the water, broken, never a
+        // bright strip of glass between two rails)
+        vec3 water = mix(sky * vec3(0.7, 0.78, 0.86), pal(PAL_VERGE) * vec3(0.3, 0.4, 0.46), 0.62 + 0.3 * shadeN);
+        float thread = (1.0 - smoothstep(0.03, 0.08 + aa * 0.3, abs(x + 0.05 - 0.08 * noise(vec2(dAbs / 2.0, sgn)))))
+          * smoothstep(0.45, 0.6, noise(vec2(dAbs / 1.6, sgn * 3.0 + 7.0)));
+        water = mix(water, sky * 1.05 + 0.04, thread * 0.75);
         vec3 wallF = conc * vec3(0.8, 0.82, 0.84);
         wallF = mix(wallF, vec3(0.42, 0.52, 0.38), (1.0 - smoothstep(0.3, 0.55, x)) * 0.55);
         float s1 = smoothstep(-0.72 - aa, -0.72 + aa, x);
         float s2 = smoothstep(0.28 - aa, 0.28 + aa, x);
         float s3 = smoothstep(0.74 - aa, 0.74 + aa, x);
-        col = mix(mix(mix(conc, water, s1), wallF, s2), conc * 1.03, s3);
+        // (the near lip lit along its top, its inner edge rounding into the shade)
+        vec3 lipN = conc * mix(1.04, 0.84, smoothstep(-0.9, -0.72, x));
+        col = mix(mix(mix(lipN, water, s1), wallF, s2), conc * 0.96, s3);
         grass = false;
         detail = 0.4;
       }
