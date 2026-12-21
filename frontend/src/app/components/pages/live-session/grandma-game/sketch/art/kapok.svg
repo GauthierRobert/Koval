@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-86 -110 190 120" data-height-m="28" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A giant kapok of the jungle: buttress roots like walls, a tall pale trunk, a wide layered canopy lit from above, lianas hanging, a macaw on a bough. -->
+  <!-- A giant kapok of the jungle: buttress roots like walls, a tall grey-brown trunk streaked with moss and hung with bromeliads, a wide layered canopy lit from above, lianas hanging, a macaw on a bough. -->
   <ellipse data-role="shadow" cx="26" cy="1" rx="66" ry="10.6" fill="#77716a" fill-opacity="0.25" stroke="none"/>
   <!-- Trunk and buttresses in one wash: the left wall lit, the right one in shade. -->
-  <polygon points="-33,0 -24,-4 -16,-10 -10.5,-19 -7,-32 -5.6,-50 -4.6,-66 4.6,-66 5.6,-50 7,-32 10.5,-19 16,-10 24,-4 33,0" fill="#b3a48a" data-wash="true" stroke-width="2.2"/>
-  <path d="M-30.6 -0.8 L-23.4 -3.4 L-15.4 -9.4 L-9.8 -18.6 L-6.6 -31 L-6.6 -0.8 Z" fill="#ebe1cb" stroke="none"/>
-  <path d="M-6 -32 L-4.9 -50 L-4 -65 L-1.6 -65 L-2.2 -50 L-3 -32 L-3.4 -14 L-6 -6 Z" fill="#ebe1cb" stroke="none"/>
-  <path d="M6.4 -0.8 L6.6 -31 L9.8 -18.6 L15.4 -9.4 L23.4 -3.4 L30.6 -0.8 Z" fill="#a89e98" stroke="none"/>
-  <path d="M1.4 -65 L4 -65 L4.9 -50 L6.2 -32 L6.2 -0.8 L2.6 -0.8 L3 -30 L1.8 -50 Z" fill="#a89e98" stroke="none"/>
-  <path d="M-4.2 -65.4 L4.2 -65.4 L5 -55 C2 -57 -2 -57 -5 -54.6 Z" fill="#857a7c" stroke="none"/>
-  <path d="M6.6 -0.8 L6.8 -30 L10 -18.6 L12 -14 C10.6 -10 10.4 -5 11 -0.8 Z" fill="#857a7c" stroke="none"/>
+  <polygon points="-33,0 -24,-4 -16,-10 -10.5,-19 -7,-32 -5.6,-50 -4.6,-66 4.6,-66 5.6,-50 7,-32 10.5,-19 16,-10 24,-4 33,0" fill="#8c7b66" data-wash="true" stroke-width="2.2"/>
+  <path d="M-30.6 -0.8 L-23.4 -3.4 L-15.4 -9.4 L-9.8 -18.6 L-6.6 -31 L-6.6 -0.8 Z" fill="#c4b08e" stroke="none"/>
+  <path d="M-6 -32 L-4.9 -50 L-4 -65 L-1.6 -65 L-2.2 -50 L-3 -32 L-3.4 -14 L-6 -6 Z" fill="#c4b08e" stroke="none"/>
+  <path d="M6.4 -0.8 L6.6 -31 L9.8 -18.6 L15.4 -9.4 L23.4 -3.4 L30.6 -0.8 Z" fill="#6f6460" stroke="none"/>
+  <path d="M1.4 -65 L4 -65 L4.9 -50 L6.2 -32 L6.2 -0.8 L2.6 -0.8 L3 -30 L1.8 -50 Z" fill="#6f6460" stroke="none"/>
+  <path d="M-4.2 -65.4 L4.2 -65.4 L5 -55 C2 -57 -2 -57 -5 -54.6 Z" fill="#544a4c" stroke="none"/>
+  <path d="M6.6 -0.8 L6.8 -30 L10 -18.6 L12 -14 C10.6 -10 10.4 -5 11 -0.8 Z" fill="#544a4c" stroke="none"/>
   <line x1="21" y1="-5.1" x2="22.7" y2="-1.6" stroke="#6d6268" stroke-width="0.8" data-double="false"/>
   <line x1="7.3" y1="-25.4" x2="8.6" y2="-22.7" stroke="#6d6268" stroke-width="0.8" data-double="false"/>
   <line x1="15.1" y1="-10" x2="19.2" y2="-2" stroke="#6d6268" stroke-width="0.8" data-double="false"/>
@@ -16,20 +16,26 @@
   <line x1="7.3" y1="-12.1" x2="12.1" y2="-2.6" stroke="#6d6268" stroke-width="0.8" data-double="false"/>
   <line x1="7.3" y1="-5.5" x2="9.1" y2="-1.9" stroke="#6d6268" stroke-width="0.8" data-double="false"/>
   <!-- A buttress coming forward, and its shadow. -->
-  <path d="M0 -0.6 L-1 -22 L1.4 -12 L5 -5 L9 -0.6 Z" fill="#857a7c" stroke="none"/>
-  <polygon points="-18,0 -9.6,-5 -4.4,-13 -1.4,-25 0,0" fill="#d9cdb4" stroke-width="1.4"/>
-  <path d="M-16 -0.8 L-9 -5.4 L-4.4 -12.4 L-2.2 -21 L-2.6 -0.8 Z" fill="#ebe1cb" stroke="none"/>
+  <path d="M0 -0.6 L-1 -22 L1.4 -12 L5 -5 L9 -0.6 Z" fill="#544a4c" stroke="none"/>
+  <polygon points="-18,0 -9.6,-5 -4.4,-13 -1.4,-25 0,0" fill="#ae9a7a" stroke-width="1.4"/>
+  <path d="M-16 -0.8 L-9 -5.4 L-4.4 -12.4 L-2.2 -21 L-2.6 -0.8 Z" fill="#c4b08e" stroke="none"/>
   <polyline points="-7,-32 -6.4,-14 -6,0" stroke-width="1.2" data-double="false"/>
   <polyline points="7,-32 6.4,-14 6,0" stroke-width="1.2" data-double="false"/>
   <polyline points="-1.6,-30 -0.8,-44 -1.6,-58" stroke="#7d705c" stroke-width="0.8" data-smooth="true" data-double="false"/>
   <polyline points="2,-34 2.6,-46" stroke="#7d705c" stroke-width="0.8" data-double="false"/>
   <polyline points="-22,-2 -15,-7 -10,-15" stroke="#7d705c" stroke-width="0.8" data-smooth="true" data-double="false"/>
   <ellipse cx="1.6" cy="-41" rx="1.3" ry="2.2" fill="#5f5346" stroke="none"/>
+  <!-- Moss down the trunk and along the buttresses' crests, where the rain runs. -->
+  <path d="M-4.8 -64 C-6 -56 -4.6 -50 -5.8 -42 C-6.4 -36 -5 -32 -6.6 -26 L-4.4 -28 C-3.6 -34 -4.4 -40 -3.4 -46 C-2.6 -52 -3.8 -58 -2.6 -64 Z" fill="#6d9a4a" stroke="none"/>
+  <path d="M-5.2 -60 C-5.6 -56 -4.8 -53 -5.2 -50 L-4.2 -51 C-4 -54 -4.4 -57 -4 -60 Z" fill="#a6c86a" stroke="none"/>
+  <path d="M-30 -1.2 C-24 -3.4 -18 -7.4 -14 -12.6 C-11.4 -16.2 -10.2 -19 -9.6 -21.6 L-8.4 -19 C-10 -14 -14 -9 -19 -5.6 C-22.6 -3.2 -26.6 -1.6 -30 -1.2 Z" fill="#5f8c44" stroke="none"/>
+  <path d="M5 -48 C5.6 -42 5.2 -38 6.4 -32 L5.2 -33 C4.4 -38 4.6 -42 4 -47 Z" fill="#4f7440" stroke="none"/>
+  <path d="M-15 -1 C-10 -4 -6 -9 -3.6 -15 L-2.6 -12 C-5 -7 -9 -3.4 -13 -1 Z" fill="#6d9a4a" stroke="none"/>
   <!-- Boughs. -->
-  <polygon points="-5.4,-48 -16,-57 -36,-66 -34,-69 -14,-62 -5,-55" fill="#c7baa0" stroke-width="1.5"/>
-  <polygon points="5.4,-50 18,-59 40,-67 38,-70 16,-63.6 5,-57" fill="#a89e98" stroke-width="1.5"/>
-  <path d="M-5.4 -48.6 L-16 -57.6 L-35 -66 L-34.6 -67 L-15.4 -59.6 L-5.4 -51 Z" fill="#857a7c" stroke="none"/>
-  <path d="M5.4 -50.6 L18 -59.6 L39 -67.2 L38.6 -68.2 L17.6 -61.4 L5.4 -53 Z" fill="#857a7c" stroke="none"/>
+  <polygon points="-5.4,-48 -16,-57 -36,-66 -34,-69 -14,-62 -5,-55" fill="#9c8a6e" stroke-width="1.5"/>
+  <polygon points="5.4,-50 18,-59 40,-67 38,-70 16,-63.6 5,-57" fill="#6f6460" stroke-width="1.5"/>
+  <path d="M-5.4 -48.6 L-16 -57.6 L-35 -66 L-34.6 -67 L-15.4 -59.6 L-5.4 -51 Z" fill="#544a4c" stroke="none"/>
+  <path d="M5.4 -50.6 L18 -59.6 L39 -67.2 L38.6 -68.2 L17.6 -61.4 L5.4 -53 Z" fill="#544a4c" stroke="none"/>
   <!-- The canopy: a crown above, a wide flat layer below. -->
   <polygon points="-46,-90 -40,-101 -28,-97 -18,-107 -5,-101 6,-109 18,-101 29,-106 38,-97 47,-99 54,-89 40,-84 24,-86.4 8,-83 -10,-86 -26,-83 -38,-85" fill="#3f7a3d" data-wash="true" data-smooth="true" stroke-width="2.2"/>
   <path d="M51 -90.9 L50.7 -89.9 L50 -89 L48.7 -88 L46.8 -87.2 L44.5 -86.4 L42.1 -85.9 L39.7 -85.6 L37.2 -85.5 L34.7 -85.6 L32.1 -85.9 L29.4 -86.2 L26.7 -86.4 L24 -86.4 L21.3 -86.2 L18.6 -85.9 L15.9 -85.4 L13.2 -84.9 L10.5 -84.6 L7.7 -84.5 L4.9 -84.6 L2 -84.8 L-0.9 -85.2 L-3.9 -85.6 L-6.8 -85.9 L-9.8 -86 L-12.6 -85.9 L-15.4 -85.6 L-18.1 -85.2 L-20.7 -84.8 L-23.2 -84.5 L-25.5 -84.3 L-27.8 -84.3 L-29.9 -84.4 L-31.9 -84.7 L-33.8 -85.1 L-35.6 -85.5 L-37.3 -86 L-38.8 -86.6 L-40.3 -87.3 L-41.6 -88.1 L-42.6 -88.9 L-42.6 -88.9 L-40.4 -89.9 L-37.7 -92.3 L-36.4 -92.4 L-35 -92.4 L-33.7 -92.3 L-32.2 -92.3 L-30.7 -92.2 L-29.2 -92.3 L-27.6 -92.4 L-25.8 -92.6 L-23.9 -92.8 L-21.9 -93.1 L-19.4 -93.5 L-16.4 -93.9 L-13.1 -94.2 L-9.8 -94.1 L-6.4 -93.9 L-3 -93.4 L0.2 -92.9 L2.9 -92.6 L5.3 -92.6 L7.6 -92.7 L9.9 -92.9 L12 -93.2 L14.4 -93.7 L17.3 -94.2 L20.5 -94.5 L23.7 -94.6 L26.9 -94.5 L30.1 -94.1 L33 -93.8 L35.3 -93.6 L37.2 -93.7 L39 -93.9 L40.7 -94.2 L42.3 -94.6 L43.9 -94.9 L44.9 -94.8 L45.6 -93.6 L49 -90.7 L51 -90.9 Z" fill="#648f66" stroke="none"/>
@@ -67,6 +73,11 @@
   <polyline points="54,-73 61,-78 69,-74" stroke="#2f5a35" stroke-width="1" data-smooth="true" data-double="false"/>
   <polyline points="-16,-92 -9,-97 -1,-93" stroke="#2f5a35" stroke-width="1" data-smooth="true" data-double="false"/>
   <polyline points="12,-92 19,-97 27,-93" stroke="#2f5a35" stroke-width="1" data-smooth="true" data-double="false"/>
+  <!-- Bromeliads perched on the trunk and a bough: rosettes of strap leaves, a red heart. -->
+  <path d="M-7 -44 C-10 -47 -12 -46 -13 -48 C-10 -48.4 -8.6 -47 -7.4 -46 C-8 -49 -7.6 -51 -6 -52 C-5.8 -50 -5.8 -48 -5.6 -46.4 C-4.6 -48.6 -3 -49.6 -1.4 -49.6 C-2.6 -47.6 -4 -46 -5 -44.6 Z" fill="#4f8446" stroke="#2f4a2c" stroke-width="0.8" data-double="false"/>
+  <path d="M-6.8 -46.8 C-6.6 -48 -5.6 -48.6 -5 -47.4 C-5.4 -46.6 -6 -46.2 -6.8 -46.8 Z" fill="#d8402f" stroke="none"/>
+  <path d="M6 -26 C3.6 -28.4 2 -28 1 -29.6 C3.6 -29.8 4.8 -28.8 5.8 -28 C5.4 -30.4 5.8 -32 7.2 -32.8 C7.2 -31 7 -29.4 7.2 -28 C8.2 -29.8 9.6 -30.4 11 -30.2 C9.8 -28.6 8.6 -27.4 7.6 -26.2 Z" fill="#5a8f48" stroke="#2f4a2c" stroke-width="0.8" data-double="false"/>
+  <path d="M6.2 -28.4 C6.4 -29.4 7.2 -29.8 7.6 -28.8 C7.2 -28.2 6.8 -28 6.2 -28.4 Z" fill="#e8622a" stroke="none"/>
   <!-- Lianas: one looping between two boughs, others hanging with their leaves. -->
   <polyline points="-58,-60 -52,-46 -42,-38 -30,-44 -24,-60" stroke="#4a6b33" stroke-width="1.3" data-smooth="true" data-double="false"/>
   <polyline points="-66,-61 -64,-48 -67,-36 -64,-24" stroke="#4a6b33" stroke-width="1.2" data-smooth="true" data-double="false"/>
