@@ -14,6 +14,7 @@
  *   node scripts/sketch-bench/run.mjs --scene=0.7     # the scene at 70 % of the pixels
  *   node scripts/sketch-bench/run.mjs --style=sketch  # the pencil look (the game: anime)
  *   node scripts/sketch-bench/run.mjs --headed        # in a real window: the real GPU
+ *   CHROME_ARGS=--disable-gpu-watchdog node scripts/sketch-bench/run.mjs --headed  # extra Chromium flags (headed)
  *   node scripts/sketch-bench/run.mjs --page=bench.html    # one file to open on a phone or laptop
  *   node scripts/sketch-bench/run.mjs --shots=out --goto=city --lead=150  # a city, a bridge
  *   node scripts/sketch-bench/run.mjs --shots=out --goto=flock --lead=60 --film=24  # moving
@@ -124,7 +125,9 @@ const browser = await chromium.launch({
   executablePath: process.env.PW_CHROMIUM_PATH || undefined,
   headless: !args.headed,
   // Headless Chromium no longer falls back to software WebGL by itself.
-  args: args.headed ? [] : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+  args: args.headed
+    ? (process.env.CHROME_ARGS?.split(' ').filter(Boolean) ?? [])
+    : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
 });
 const page = await browser.newPage();
 page.on('pageerror', (e) => console.error('page error:', e.message));
@@ -140,6 +143,19 @@ const openPage = async () => {
   await page.addScriptTag({ content: script });
 };
 await openPage();
+// The GPU the picture is drawn on (on a laptop with two, check it is the one meant).
+console.log(
+  'GPU:',
+  await page.evaluate(() => {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+    return ext
+      ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)
+      : gl
+        ? gl.getParameter(gl.RENDERER)
+        : 'no WebGL2';
+  }),
+);
 const cdp = await page.context().newCDPSession(page);
 if (THROTTLE > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
 

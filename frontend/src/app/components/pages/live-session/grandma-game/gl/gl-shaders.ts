@@ -2455,17 +2455,18 @@ void main() {
       // each floor and under the sills, braces across the upper panels; the plaster between
       // whitened.
       bool timbered = mat == 1 && fhash(vec2(vId, 41.0)) < 0.3 && vWidth > 2.0;
-      if (timbered && !win && !shopFl && v > 0.5 && inside_) {
+      // (not over a ground-floor door. This test is kept in the outer condition: as an inner
+      // if, Direct3D's shader compiler fails on the whole program: on an Intel Arc under
+      // Windows this program did not link and the painted world could not start at all)
+      if (timbered && !win && !shopFl && v > 0.5 && inside_ && !(door && fl < 0.5)) {
         float tw = 0.1;
         float xb = fract(u / bw) * bw;
         float post = min(xb, bw - xb);
         float beam = min(min(fv, 2.9 - fv), abs(fv - 0.82));
         float brace = fl > 0.5 && fv < 0.82 ? min(abs(xb - fv * 0.62), abs(bw - xb - fv * 0.62)) : 9.0;
         float tm = 1.0 - smoothstep(tw * 0.7, tw, min(min(post, beam), brace * 0.8));
-        if (!door || fl > 0.5) {
-          col = mix(col, mix(col, vec3(0.97, 0.94, 0.86) * lf, 0.5), 1.0 - tm);
-          col = mix(col, vec3(0.3, 0.21, 0.15) * lf * (0.9 + 0.15 * noise(vec2(u * 3.0, v * 0.6))), tm);
-        }
+        col = mix(col, mix(col, vec3(0.97, 0.94, 0.86) * lf, 0.5), 1.0 - tm);
+        col = mix(col, vec3(0.3, 0.21, 0.15) * lf * (0.9 + 0.15 * noise(vec2(u * 3.0, v * 0.6))), tm);
       }
       if (!win && !door && !shopFl && inside_) {
         // A stone lintel over each window, a little lighter than the wall.
