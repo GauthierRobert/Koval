@@ -3570,14 +3570,21 @@ void main() {
         eCol = mix(eCol, vec3(0.95), smoothstep(1.15, 1.4, abs(geo.y)));
         float litE = dot(nE, normalize(vec3(0.8 * sunSideE, 0.35, 0.5)));
         float dayE = smoothstep(-0.08, 0.12, litE);
-        eCol *= mix(0.06, 1.05, dayE);
+        // (the night side a deep blue, never the black of space: the ball keeps its round; a
+        // few towns lit on the land in it)
+        vec3 nightE = eCol * 0.16 + vec3(0.035, 0.06, 0.15);
+        float townsE = step(0.86, noise(geo * 14.0 + 5.0)) * landE * (1.0 - dayE);
+        nightE = mix(nightE, vec3(1.0, 0.82, 0.48), townsE * 0.8);
+        eCol = mix(nightE, eCol * 1.05, dayE);
         eCol = mix(eCol, vec3(0.45, 0.7, 1.0), pow(rr, 6.0) * 0.5 * dayE);
+        // (its air seen edge-on all the way round, faint over the night)
+        eCol = mix(eCol, vec3(0.42, 0.64, 1.0), smoothstep(0.93, 0.985, rr) * mix(0.35, 0.75, dayE));
         col = mix(col, eCol, (1.0 - smoothstep(0.985, 1.0, rr)) * uAirless);
         if (rr < 0.985 && uAirless > 0.5) id = 4.0;
       }
       // its air, a thin glow outside the lit limb
       float limb = clamp(dot(normalize(q * vec2(1.0, -1.0)), vec2(sunSideE, 0.3)), 0.0, 1.0);
-      col += vec3(0.25, 0.5, 1.0) * exp(-max(rr - 1.0, 0.0) * 18.0) * step(1.0, rr) * 0.45 * limb * uAirless;
+      col += vec3(0.25, 0.5, 1.0) * exp(-max(rr - 1.0, 0.0) * 18.0) * step(1.0, rr) * (0.12 + 0.4 * limb) * uAirless;
     }
   }
 

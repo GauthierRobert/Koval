@@ -1020,7 +1020,7 @@ export const REGIONS: Record<RegionId, Region> = {
       { kind: 'rover', perKm: 0.7, lateral: [10, 40] },
     ],
     landmarks: [
-      { kind: 'earth', everyKm: 2.2, lateral: [500, 700], lift: 230 },
+      // (the Earth hangs once over the hills, painted into the horizon: no second one here)
       { kind: 'rocket', everyKm: 3.5, lateral: [30, 80] },
     ],
     eggs: [

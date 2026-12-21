@@ -1334,38 +1334,108 @@ const DRAW: Record<Landmark, Draw> = {
     }
   },
   earth(ctx, x, y, u, p) {
-    // The Earth hanging over the lunar hills: a blue disc, clouds and land, night on one side.
+    // The Earth hanging over the lunar hills: oceans lighter toward the sun, green and ochre
+    // land, swirls of cloud, a deep blue night on the far side with a few towns lit in it, and
+    // the air round it lit all the way round, so the disc keeps its round against space.
     const r = u * 0.27;
     const cy = y - u * 0.7;
-    disc(ctx, x, cy, r * 1.25, 'rgba(120,170,255,0.15)');
-    disc(ctx, x, cy, r, '#3f7fc8');
+    disc(ctx, x, cy, r * 1.32, 'rgba(120,180,255,0.1)');
+    disc(ctx, x, cy, r * 1.14, 'rgba(150,200,255,0.2)');
+    disc(ctx, x, cy, r, '#3170b8');
     ctx.save();
     ctx.beginPath();
     ctx.arc(x, cy, r, 0, Math.PI * 2);
     ctx.clip();
-    for (const [dx, dy, rr] of [
-      [-0.35, -0.2, 0.35],
-      [0.2, 0.3, 0.3],
-      [0.4, -0.35, 0.2],
-    ])
-      disc(ctx, x + r * dx, cy + r * dy, r * rr, '#6fa65a');
-    for (const [dx, dy] of [
-      [-0.1, -0.5],
-      [0.3, 0.05],
-      [-0.45, 0.35],
+    // (the oceans lighter toward the sun, in two soft steps)
+    disc(ctx, x - r * 0.18, cy - r * 0.2, r * 0.85, 'rgba(80,150,220,0.8)');
+    disc(ctx, x - r * 0.35, cy - r * 0.4, r * 0.45, 'rgba(130,190,240,0.55)');
+    const blob = (pts: number[], fill: string) => {
+      ctx.beginPath();
+      ctx.moveTo(x + r * pts[0], cy + r * pts[1]);
+      for (let i = 2; i < pts.length; i += 4)
+        ctx.quadraticCurveTo(
+          x + r * pts[i],
+          cy + r * pts[i + 1],
+          x + r * pts[i + 2],
+          cy + r * pts[i + 3],
+        );
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+    };
+    // (a continent down the middle, another to the west, a third peeking in at the north)
+    blob(
+      [
+        -0.2, -0.45, 0.1, -0.6, 0.3, -0.38, 0.45, -0.2, 0.32, 0.05, 0.25, 0.35, 0.05, 0.62, -0.08,
+        0.3, -0.05, 0.05, -0.28, -0.1, -0.2, -0.45,
+      ],
+      '#78a85a',
+    );
+    blob(
+      [-0.12, -0.42, 0.1, -0.52, 0.28, -0.35, 0.15, -0.22, -0.05, -0.25, -0.18, -0.3, -0.12, -0.42],
+      '#d8bf7c',
+    );
+    blob(
+      [-0.85, 0.0, -0.7, -0.25, -0.55, -0.05, -0.5, 0.25, -0.65, 0.45, -0.8, 0.3, -0.85, 0.0],
+      '#6f9f55',
+    );
+    blob(
+      [0.1, -0.95, 0.35, -0.85, 0.55, -0.72, 0.3, -0.7, 0.1, -0.78, 0.0, -0.86, 0.1, -0.95],
+      '#78a85a',
+    );
+    // Cloud: a swirl and long bands, white.
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineCap = 'round';
+    for (const [x0, y0, cx1, cy1, x1, y1, w] of [
+      [-0.75, -0.55, -0.3, -0.75, 0.15, -0.62, 0.07],
+      [-0.6, 0.55, -0.1, 0.35, 0.4, 0.55, 0.06],
+      [0.35, -0.1, 0.6, -0.25, 0.85, -0.05, 0.05],
     ]) {
       ctx.beginPath();
-      ctx.ellipse(x + r * dx, cy + r * dy, r * 0.4, r * 0.08, -0.3, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.85)';
-      ctx.fill();
+      ctx.moveTo(x + r * x0, cy + r * y0);
+      ctx.quadraticCurveTo(x + r * cx1, cy + r * cy1, x + r * x1, cy + r * y1);
+      ctx.lineWidth = r * w;
+      ctx.stroke();
     }
-    disc(ctx, x + r * 0.55, cy + r * 0.1, r * 1.05, 'rgba(6,8,26,0.72)');
-    ctx.restore();
     ctx.beginPath();
-    ctx.arc(x, cy, r, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(200,220,255,0.6)';
-    ctx.lineWidth = 0.8;
+    ctx.arc(x - r * 0.42, cy + r * 0.12, r * 0.14, 0.3, Math.PI * 1.7);
+    ctx.lineWidth = r * 0.06;
     ctx.stroke();
+    // The night: a crescent on the lower right, deep blue, not black.
+    ctx.beginPath();
+    ctx.arc(x, cy, r * 1.02, -Math.PI * 0.32, Math.PI * 0.68);
+    ctx.bezierCurveTo(
+      x - r * 0.1,
+      cy + r * 0.55,
+      x + r * 0.5,
+      cy - r * 0.1,
+      x + r * 0.53,
+      cy - r * 0.86,
+    );
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(16,26,66,0.72)';
+    ctx.fill();
+    for (const [dx, dy] of [
+      [0.55, 0.35],
+      [0.62, 0.15],
+      [0.4, 0.55],
+      [0.7, -0.1],
+      [0.3, 0.7],
+    ])
+      disc(ctx, x + r * dx, cy + r * dy, Math.max(0.6, r * 0.025), 'rgba(255,214,130,0.9)');
+    ctx.restore();
+    // The lit air round it.
+    ctx.beginPath();
+    ctx.arc(x, cy, r * 0.99, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(160,210,255,0.85)';
+    ctx.lineWidth = Math.max(1, r * 0.05);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, cy, r * 0.98, Math.PI * 0.75, Math.PI * 1.6);
+    ctx.strokeStyle = 'rgba(235,248,255,0.9)';
+    ctx.lineWidth = Math.max(0.8, r * 0.03);
+    ctx.stroke();
+    ctx.lineCap = 'butt';
     void p;
   },
 };
