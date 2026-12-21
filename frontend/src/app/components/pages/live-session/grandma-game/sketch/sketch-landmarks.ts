@@ -980,48 +980,11 @@ const DRAW: Record<Landmark, Draw> = {
   },
   ruin(ctx, x, y, u, p) {
     mound(ctx, x, y, u * 0.8, u * 0.32, p, '#8f9a78');
-    // (a weathered grey-brown, darker than it looks up close: the haze lays a pale veil over
-    // it, and a pale stone dissolved into a ghost)
-    const lit = p.far('#a39985');
-    const stone = p.far('#878172');
-    const shade = p.far('#5f5b53');
+    const stone = p.far('#9d9a8e');
+    const shade = p.far('#7e7b72');
     const b = y - u * 0.28;
     const w = u * 0.18;
-    // A broken curtain wall running off to the left, a gap fallen in it, and the stump of a
-    // corner tower at its end.
-    const curtain = [
-      x - u * 0.56,
-      b,
-      x - u * 0.56,
-      b - u * 0.3,
-      x - u * 0.5,
-      b - u * 0.34,
-      x - u * 0.44,
-      b - u * 0.27,
-      x - u * 0.44,
-      b - u * 0.17,
-      x - u * 0.38,
-      b - u * 0.2,
-      x - u * 0.33,
-      b - u * 0.07,
-      x - u * 0.28,
-      b - u * 0.06,
-      x - u * 0.25,
-      b - u * 0.16,
-      x - w,
-      b - u * 0.2,
-      x - w,
-      b,
-    ];
-    shape(ctx, curtain, stone, p.ink, 0.7);
-    shape(
-      ctx,
-      [x - u * 0.5, b, x - u * 0.5, b - u * 0.3, x - u * 0.44, b - u * 0.27, x - u * 0.44, b],
-      shade,
-      null,
-    );
-    // A keep with its top broken off, jagged against the sky: its face to the sun and its
-    // side in shade.
+    // A keep with its top broken off, jagged against the sky.
     const keep = [
       x - w,
       b,
@@ -1040,7 +1003,7 @@ const DRAW: Record<Landmark, Draw> = {
       x + w,
       b,
     ];
-    shape(ctx, keep, lit, null);
+    shape(ctx, keep, stone, null);
     shape(
       ctx,
       [
@@ -1058,39 +1021,15 @@ const DRAW: Record<Landmark, Draw> = {
       shade,
       null,
     );
-    // Its courses of stone, faint.
-    const courses: number[] = [];
-    for (let k = 1; k < 10; k++) {
-      const cy = b - u * 0.06 * k;
-      const top = cy < b - u * 0.44 ? x + w * 0.3 : x + w;
-      if (cy > b - u * 0.54) courses.push(x - w, cy, top, cy);
-    }
-    lines(ctx, courses, p.ink, 0.5, 0.25);
     shape(ctx, keep, null, p.ink, 0.9);
-    // Its windows open to the sky behind: arched holes through the stone, a sill of shade
-    // under each.
-    ctx.save();
-    ctx.globalCompositeOperation = 'destination-out';
-    for (const [wx, wy, ww, wh] of [
-      [-0.45, 0.24, 0.2, 0.12],
-      [0.0, 0.42, 0.14, 0.08],
-      [-0.55, 0.47, 0.12, 0.06],
-      [-1.75, 0.18, 0.13, 0.06],
-    ]) {
-      const cx = x + w * wx;
-      const r = w * ww;
-      const sill = b - u * wy;
-      ctx.beginPath();
-      ctx.moveTo(cx - r, sill);
-      ctx.lineTo(cx - r, sill - u * wh);
-      ctx.arc(cx, sill - u * wh, r, Math.PI, 0);
-      ctx.lineTo(cx + r, sill);
-      ctx.closePath();
-      ctx.fillStyle = '#000';
-      ctx.fill();
-    }
-    ctx.restore();
-    // Rubble fallen at its foot.
+    const win: number[] = [];
+    for (const [wx, wy] of [
+      [-0.4, 0.3],
+      [0.1, 0.42],
+      [-0.5, 0.5],
+    ])
+      win.push(x + w * wx, b - u * wy, x + w * wx, b - u * (wy + 0.07));
+    lines(ctx, win, p.ink, 1.3);
     shape(
       ctx,
       [x + w, b, x + w, b - u * 0.16, x + u * 0.5, b - u * 0.08, x + u * 0.55, b],
