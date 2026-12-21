@@ -720,6 +720,7 @@ void main() {
   float detail = 1.0; // shading and cloud shadows: not on water
   float near = 1.0 - smoothstep(25.0, 90.0, z);
   bool grass = false; // painted as a meadow in the anime look
+  float fieldEdge = 99.0; // metres to the side field's nearest edge (heather breaks up there)
   // (anime: a field planted in rows, tulips or lavender: their colour, laid over the meadow)
   vec3 rowC = vec3(0.0);
   float rowK = 0.0;
@@ -1035,6 +1036,7 @@ void main() {
     // The field's edges, in pencil near the lens: a ditch of water in the polder.
     float along = (dB + cf.y) / cf.x;
     float edgeM = min(alB - band.y, abs(fract(along + 0.5) - 0.5) * cf.x);
+    fieldEdge = edgeM;
     if ((int(p3.y + 0.5) & 1) == 1 && k < 8) {
       float ditch = 1.0 - smoothstep(0.55, 0.75, edgeM);
       vec3 wet = mix(pal(PAL_HEDGE), pal(PAL_SKY), 0.35 * smoothstep(5.0, 200.0, z));
@@ -1373,10 +1375,20 @@ void main() {
       // (mauve heather, lilac, pink carpets of flowers: red over green, blue not far under it)
       float heath = smoothstep(0.03, 0.07, min(field0.r - field0.g, field0.b - field0.g + 0.04));
       if (heath > 0.0) {
+        // (its border is not cut with a knife: over the last two metres of its field the
+        // heather breaks into cushions with the grass between them, a few strays out at the
+        // edge; farther off, where cushions are under a pixel, the border only softens)
+        float rag = noise(g / vec2(1.3, 0.9) + 77.0) * 0.7 + noise(g / vec2(0.45, 0.32) + 5.0) * 0.3;
+        float need = 0.8 * (1.0 - clamp(fieldEdge / 2.2, 0.0, 1.0));
+        float soft = 0.04 + 0.3 * smoothstep(40.0, 220.0, z);
+        heath *= smoothstep(need - soft, need + soft, rag);
+      }
+      if (heath > 0.0) {
         float lh = dot(field0, vec3(0.3, 0.59, 0.11));
         // (the meadow's swells of light and shade kept, as a change of value only)
         float swell = clamp(dot(base0, vec3(0.3, 0.59, 0.11)) / max(lh, 0.05), 0.6, 1.2);
-        vec3 bloomC = clamp(vec3(lh) + (field0 - vec3(lh)) * 1.9, 0.0, 1.0) * vec3(1.02, 0.92, 0.97) * swell;
+        // (heather's mauve, toward purple: not a hot pink paint)
+        vec3 bloomC = clamp(vec3(lh) + (field0 - vec3(lh)) * 1.6, 0.0, 1.0) * vec3(0.97, 0.9, 1.02) * swell;
         float cu = noise(g / vec2(1.7, 1.2) + 13.0) * 0.65 + noise(g / vec2(0.55, 0.4) + 29.0) * 0.35;
         // (the stems olive here, brown there; the bloom in three values: the mauve body, its
         // bright tips, the dark between, each step soft as a loaded brush leaves it)
@@ -2210,7 +2222,47 @@ void main() {
         // Mullions; a door with its handle bar in one bay.
         float m = entry ? pxLine(abs(q.x) - 0.55, 1.0) : pxEvery(bx + bw * 0.5, bw / 3.0, 1.0);
         ink = max(ink, m * 0.5 * near);
-        if (entry && abs(q.x) < 0.55) col = pal(PAL_DOOR) * 1.15;
+        if (uAnime > 0.5 && !glow) {
+          // A painted shop window, not a slab of glass: the dim shop behind it with shelves
+          // of goods (fading to one wash with distance), the street's sky caught in two
+          // diagonal sweeps, brighter toward the top.
+          vec3 room = mix(vec3(0.15, 0.19, 0.23), pal(PAL_GLASS) * 0.45, 0.35);
+          float sy = q.y + 0.62;
+          float row = floor(sy / 0.46);
+          float sf = sy - row * 0.46;
+          float gx = bx / 0.2;
+          float gh = fhash(vec2(floor(gx), row + vId * 0.37));
+          vec3 goods = mix(room, pal(PAL_BLOOMS + int(gh * 3.99)) * 0.62, 0.7);
+          float item = step(sf, 0.12 + 0.24 * gh) * step(0.16, fract(gx)) * step(fract(gx), 0.86);
+          col = room;
+          if (row >= 0.0 && row < 3.0) {
+            col = mix(col, goods, item * near);
+            col = mix(col, pal(PAL_TIMBER) * 0.75, step(sf, 0.045) * near);
+          }
+          float off = 0.25 * seed;
+          float sweep = 1.0 - smoothstep(0.0, 0.1, abs(q.x * 0.8 + q.y * 0.7 - off) - 0.2);
+          float thin = 1.0 - smoothstep(0.0, 0.05, abs(q.x * 0.8 + q.y * 0.7 - off - 0.55) - 0.05);
+          col = mix(col, pal(PAL_GLASS) * 1.22 + 0.08, max(sweep * 0.5, thin * 0.4) + 0.18 * smoothstep(0.1, 1.0, q.y));
+        }
+        if (!entry && q.y < -0.62) col = mix(col, pal(PAL_BLOOMS + int(fhash(vec2(floor(bx / 0.3), bi + vId)) * 4.0)), 0.65);
+        if (entry && abs(q.x) < 0.55) {
+          col = pal(PAL_DOOR) * 1.15;
+          // A glazed shop door: a window in its upper half, a kick panel below.
+          if (uAnime > 0.5 && abs(q.x) < 0.4 && q.y > -0.35 && q.y < 0.8) {
+            vec3 glass = glow ? vec3(0.99, 0.82, 0.5) : mix(vec3(0.15, 0.19, 0.23), pal(PAL_GLASS) * 0.45, 0.35);
+            float s = 1.0 - smoothstep(0.0, 0.08, abs(q.x * 0.8 + q.y * 0.7 - 0.2) - 0.12);
+            col = mix(glass, pal(PAL_GLASS) * 1.22 + 0.08, glow ? 0.0 : s * 0.45);
+          }
+        }
+        if (uAnime > 0.5) {
+          // Its frame painted, not pencilled: white or the trim, round the window, down the
+          // mullions (or either side of the door) and along a transom under the upper lights.
+          vec3 frame = fhash(vec2(vId, 29.0)) < 0.6 ? vec3(0.96, 0.95, 0.9) : pal(PAL_TRIM) * 1.05;
+          float mx = entry ? abs(abs(q.x) - 0.55)
+            : abs(fract((bx + bw * 0.5) / (bw / 3.0) + 0.5) - 0.5) * (bw / 3.0);
+          float fr = max(step(-0.07, se), max(1.0 - step(0.04, mx), (entry && abs(q.x) < 0.55) ? 0.0 : 1.0 - step(0.03, abs(q.y - 0.5))));
+          col = mix(col, frame * lf, fr * (1.0 - far_));
+        }
         tone = 1.0;
       } else if (fv > 2.28 && fv < 2.72 && abs(bx) < bw * 0.5 - 0.1) {
         // The awning, in stripes of the shutters' colour and white, scalloped along its edge.
@@ -2222,11 +2274,57 @@ void main() {
         tone = min(tone, 0.85);
       } else if (fv >= 2.72 && fv < 2.9) {
         col = pal(PAL_TRIM) * 0.95;
+      } else if (uAnime > 0.5 && fv < 0.25 && abs(bx) < sh.x) {
+        // The stall riser under the window: a panel in the trim, darker, with a lit top edge.
+        col = pal(PAL_TRIM) * mix(0.68, 0.95, step(0.19, fv)) * lf;
+        ink = max(ink, pxLine(abs(bx) - sh.x + 0.12, 1.0) * 0.35 * near);
       }
       ink = max(ink, pxLine(se, 1.3) * 0.8 * (1.0 - far_));
       col = mix(col, pal(vColour), far_ * 0.6);
     } else if (inside_ && e < 0.0) {
-      if (door) {
+      if (door && uAnime > 0.5) {
+        // A painted front door, not a slab: each house its own colour (the region's door
+        // colour, oxblood, bottle green, navy, mustard), in a painted surround, a glazed
+        // fanlight over it, four bevelled panels lit from above and a brass knob; its top
+        // in the shade of the recess. (Panels fade into the colour with distance.)
+        float dh = fhash(vec2(vId, 31.0));
+        vec3 dc = dh < 0.4 ? pal(PAL_DOOR)
+          : dh < 0.55 ? vec3(0.5, 0.16, 0.14)
+          : dh < 0.7 ? vec3(0.13, 0.33, 0.24)
+          : dh < 0.85 ? vec3(0.16, 0.22, 0.4)
+          : vec3(0.8, 0.6, 0.2);
+        dc *= lf;
+        col = dc;
+        if (p.y > 0.74) {
+          // The fanlight: the dark hall behind, the sky caught across it.
+          vec3 hall = mix(vec3(0.15, 0.19, 0.23), pal(PAL_GLASS) * 0.45, 0.35);
+          float s = 1.0 - smoothstep(0.0, 0.08, abs(p.x * 0.6 + (p.y - 0.9) * 1.4 - 0.1 * seed) - 0.08);
+          col = mix(hall, pal(PAL_GLASS) * 1.22 + 0.08, s * 0.5 + 0.15);
+          if (uLamps > 0.5 && fhash(vec2(bi, vId + 7.0)) < 0.6) col = vec3(0.98, 0.8, 0.45);
+        } else {
+          // Panels: two columns, a short upper pair and a tall lower pair.
+          vec2 pc = vec2(abs(p.x) - 0.22, p.y < 0.0 ? p.y + 0.52 : p.y - 0.36);
+          vec2 ph = vec2(0.14, p.y < 0.0 ? 0.42 : 0.3);
+          float pe = boxEdge(pc, ph);
+          if (pe < 0.0) {
+            // the recess: lit on its lower and inner edges (the bevel catches the sky), shaded
+            // under its top rail
+            float bev = smoothstep(-0.045, -0.035, pe);
+            float top = step(ph.y - 0.045, pc.y);
+            col = mix(dc * 0.88, mix(dc * 1.22 + 0.04, dc * 0.62, top), bev * near);
+          }
+          ink = max(ink, pxLine(pe, 1.0) * 0.3 * near);
+          // The knob, brass, with its glint.
+          float kd = length(vec2(p.x - 0.37, p.y + 0.05));
+          col = mix(col, vec3(0.82, 0.66, 0.3) * lf + 0.1 * step(kd, 0.015), (1.0 - smoothstep(0.03, 0.04, kd)) * near);
+        }
+        // The surround (white or the trim) and a rail under the fanlight.
+        vec3 frame = fhash(vec2(vId, 29.0)) < 0.6 ? vec3(0.96, 0.95, 0.9) : pal(PAL_TRIM) * 1.05;
+        col = mix(col, frame * lf, max(step(-0.07, e), 1.0 - step(0.035, abs(p.y - 0.74))) * (1.0 - far_ * 0.6));
+        // The recess's shade under the lintel.
+        col *= 1.0 - 0.22 * smoothstep(0.86, 1.01, p.y) * step(e, -0.07);
+        tone = 1.0;
+      } else if (door) {
         col = pal(PAL_DOOR);
         ink = max(ink, pxLine(p.x, 1.0) * 0.4 * near);
       } else {
