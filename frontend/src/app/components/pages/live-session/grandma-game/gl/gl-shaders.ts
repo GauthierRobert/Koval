@@ -1518,8 +1518,47 @@ void main() {
         // Mullions; a door with its handle bar in one bay; goods along the sill.
         float m = entry ? pxLine(abs(q.x) - 0.55, 1.0) : pxEvery(bx + bw * 0.5, bw / 3.0, 1.0);
         ink = max(ink, m * 0.5 * near);
+        if (uAnime > 0.5 && !glow) {
+          // A painted shop window, not a slab of glass: the dim shop behind it with shelves
+          // of goods (fading to one wash with distance), the street's sky caught in two
+          // diagonal sweeps, brighter toward the top.
+          vec3 room = mix(vec3(0.15, 0.19, 0.23), pal(PAL_GLASS) * 0.45, 0.35);
+          float sy = q.y + 0.62;
+          float row = floor(sy / 0.46);
+          float sf = sy - row * 0.46;
+          float gx = bx / 0.2;
+          float gh = fhash(vec2(floor(gx), row + vId * 0.37));
+          vec3 goods = mix(room, pal(PAL_BLOOMS + int(gh * 3.99)) * 0.62, 0.7);
+          float item = step(sf, 0.12 + 0.24 * gh) * step(0.16, fract(gx)) * step(fract(gx), 0.86);
+          col = room;
+          if (row >= 0.0 && row < 3.0) {
+            col = mix(col, goods, item * near);
+            col = mix(col, pal(PAL_TIMBER) * 0.75, step(sf, 0.045) * near);
+          }
+          float off = 0.25 * seed;
+          float sweep = 1.0 - smoothstep(0.0, 0.1, abs(q.x * 0.8 + q.y * 0.7 - off) - 0.2);
+          float thin = 1.0 - smoothstep(0.0, 0.05, abs(q.x * 0.8 + q.y * 0.7 - off - 0.55) - 0.05);
+          col = mix(col, pal(PAL_GLASS) * 1.22 + 0.08, max(sweep * 0.5, thin * 0.4) + 0.18 * smoothstep(0.1, 1.0, q.y));
+        }
         if (!entry && q.y < -0.62) col = mix(col, pal(PAL_BLOOMS + int(fhash(vec2(floor(bx / 0.3), bi + vId)) * 4.0)), 0.65);
-        if (entry && abs(q.x) < 0.55) col = pal(PAL_DOOR) * 1.15;
+        if (entry && abs(q.x) < 0.55) {
+          col = pal(PAL_DOOR) * 1.15;
+          // A glazed shop door: a window in its upper half, a kick panel below.
+          if (uAnime > 0.5 && abs(q.x) < 0.4 && q.y > -0.35 && q.y < 0.8) {
+            vec3 glass = glow ? vec3(0.99, 0.82, 0.5) : mix(vec3(0.15, 0.19, 0.23), pal(PAL_GLASS) * 0.45, 0.35);
+            float s = 1.0 - smoothstep(0.0, 0.08, abs(q.x * 0.8 + q.y * 0.7 - 0.2) - 0.12);
+            col = mix(glass, pal(PAL_GLASS) * 1.22 + 0.08, glow ? 0.0 : s * 0.45);
+          }
+        }
+        if (uAnime > 0.5) {
+          // Its frame painted, not pencilled: white or the trim, round the window, down the
+          // mullions (or either side of the door) and along a transom under the upper lights.
+          vec3 frame = fhash(vec2(vId, 29.0)) < 0.6 ? vec3(0.96, 0.95, 0.9) : pal(PAL_TRIM) * 1.05;
+          float mx = entry ? abs(abs(q.x) - 0.55)
+            : abs(fract((bx + bw * 0.5) / (bw / 3.0) + 0.5) - 0.5) * (bw / 3.0);
+          float fr = max(step(-0.07, se), max(1.0 - step(0.04, mx), (entry && abs(q.x) < 0.55) ? 0.0 : 1.0 - step(0.03, abs(q.y - 0.5))));
+          col = mix(col, frame * lf, fr * (1.0 - far_));
+        }
         tone = 1.0;
       } else if (fv > 2.28 && fv < 2.72 && abs(bx) < bw * 0.5 - 0.1) {
         // The awning, in stripes of the shutters' colour and white, scalloped along its edge.
@@ -1531,6 +1570,10 @@ void main() {
         tone = min(tone, 0.85);
       } else if (fv >= 2.72 && fv < 2.9) {
         col = pal(PAL_TRIM) * 0.95;
+      } else if (uAnime > 0.5 && fv < 0.25 && abs(bx) < sh.x) {
+        // The stall riser under the window: a panel in the trim, darker, with a lit top edge.
+        col = pal(PAL_TRIM) * mix(0.68, 0.95, step(0.19, fv)) * lf;
+        ink = max(ink, pxLine(abs(bx) - sh.x + 0.12, 1.0) * 0.35 * near);
       }
       ink = max(ink, pxLine(se, 1.3) * 0.8 * (1.0 - far_));
       col = mix(col, pal(vColour), far_ * 0.6);
