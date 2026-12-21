@@ -1868,7 +1868,14 @@ void main() {
         // Snow: white in the sun with a warm touch, blue in the shade; long wind strokes.
         vec3 sl = vec3(0.99, 0.975, 0.95);
         vec3 ss = vec3(0.64, 0.73, 0.92);
+        // (a flat field is never one white: it heaps in soft billows and drifts, each rounded
+        // top in the sun, a cool lavender-blue hollow between them, the hollows' edges laid
+        // with the brush)
+        float bil = noise(wr / vec2(11.0, 6.0) + 23.0) * 1.2 + 0.35 * brushR;
+        float hollow = (1.0 - smoothstep(0.3, 0.52, bil)) * (1.0 - smoothstep(120.0, 500.0, z));
         col = mix(ss, sl, sunR);
+        col = mix(col, col * vec3(0.84, 0.83, 0.95), hollow * 0.7);
+        col = mix(col, col * vec3(1.02, 1.0, 0.96), smoothstep(0.75, 0.95, bil));
         col *= 0.95 + 0.07 * noise(vec2(wr.x / 7.0, wr.y / 1.3) + 5.0);
         float glit = step(0.985, fhash(floor(wr / 0.07))) * (1.0 - smoothstep(4.0, 30.0, z)) * sunR;
         col = mix(col, vec3(1.0), glit * 0.8);
