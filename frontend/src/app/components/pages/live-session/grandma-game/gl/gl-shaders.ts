@@ -200,6 +200,7 @@ uniform float uOrigin;
 uniform float uDrawM;
 uniform float uTime;
 uniform float uSunny;            // 0 under a grey sky: no cloud shadows
+uniform vec4 uSeaTint;          // the hour's sky in the water (rgb), how much (a: warm skies only)
 uniform vec4 uCobbles[4];        // cobbled stretches, ride distance from the origin: (a, b, a, b)
 uniform vec4 uRiverA[4];         // rivers (gl-places): middle, half-width, amplitude, wavenumber
 uniform vec4 uRiverB[4];         // phase, depth, canal, dry (half-width < 0: none)
@@ -315,6 +316,8 @@ vec2 flowersLod(vec2 g, vec2 fw, float seed, float density) {
 // (off: metres out from the near bank, large for a river seen across)
 vec3 animeWater(vec3 col, vec2 w, float z, float off) {
   float fr = smoothstep(4.0, 320.0, z);
+  // (the water holds the hour's sky: its blues lean to the sky's own colour, so at dusk the
+  // sea is mauve and rose, not a midday blue under a pink sky)
   vec3 deep = mix(col * 0.5, vec3(0.06, 0.27, 0.62), 0.7);
   // The shallows along the bank: the water's own colour, clear and bright over the sand,
   // deepening in a wavering line a few metres out.
@@ -333,6 +336,8 @@ vec3 animeWater(vec3 col, vec2 w, float z, float off) {
   float spark = step(0.93, fhash(floor(w / vec2(0.45, 0.16)) + floor(uTime * 4.0) * 0.37))
     * smoothstep(0.6, 0.66, rip) * smoothstep(0.45, 0.6, noise(w / vec2(9.0, 4.0) + vec2(uTime * 0.15, 0.0)));
   c = mix(c, vec3(1.0, 0.97, 0.86), spark * uSunny * (1.0 - smoothstep(20.0, 90.0, z)) * 0.85);
+  // (only under a warm sky: a midday blue keeps the sea's own deep blues)
+  c = mix(c, uSeaTint.rgb * (dot(c, vec3(0.3, 0.59, 0.11)) * 1.75), uSeaTint.a);
   return c;
 }
 

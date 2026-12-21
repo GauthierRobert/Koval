@@ -768,11 +768,16 @@ export class GlSketchRenderer {
       .forEach(([a, b], i) => cobbles.set([a - origin, b - origin], i * 2));
     const [first, count] = groundRange(mesh, camL - 2, camL + drawM);
     if (count > 0 && stage.groundVbo && stage.groundIbo) {
+      // The hour's sky in the water, only under a warm sky (dusk, dawn): at midday the sea
+      // keeps its own deep blues.
+      const seaSky = rgb(mixHex(this.light.sky[1], this.light.sky[2], 0.4));
+      const warmSky = smooth01((seaSky[0] - seaSky[2] + 0.14) / 0.12);
       const p = project(P.ground)
         .f('uOrigin', origin)
         .f('uDrawM', drawM)
         .f('uTime', f.time)
         .f('uSunny', sunny)
+        .f('uSeaTint', ...seaSky, 0.6 * warmSky)
         .f('uAnime', this.detail.style === 'anime' ? 1 : 0)
         .f('uLight', ...this.shadeDir)
         .t('uPalette', this.palette)
