@@ -411,7 +411,11 @@ vec2 meadowSheared(vec2 g, float k, float sway) {
 vec2 meadowPaint(vec2 g, vec2 fw, float sway) {
   // The upright line's slope, in steps of 1/16 (each step anchored to the ground, the two
   // nearest blended, so a patch of grass changes step softly as the rider nears it).
-  float k = gDy.x / (abs(gDy.y) > 1e-6 ? gDy.y : 1e-6);
+  // (from the ground, not the camera: the slope seen from the road some 20 m short of the
+  // spot, farther for the far fields. Taken from the screen it changed as the rider moved,
+  // each clump flipping to another step's grass in turn: dark patches sweeping over the
+  // meadow at the rider's speed)
+  float k = g.x / max(20.0, 1.3 * abs(g.x));
   float ks = clamp(k, -3.0, 3.0) * 16.0;
   float k0 = floor(ks);
   // (clump by clump, not a cross-fade: two leans blended read as wavy strands; the clumps'
@@ -1548,12 +1552,13 @@ void main() {
       col *= mix(vec3(1.0), mix(vec3(0.8, 0.95, 1.02), vec3(0.94, 0.86, 0.78), dryK), (1.0 - smoothstep(0.38, 0.43, drift)) * 0.6);
       // Wind over the meadow: gusts rolling across it, the grass bowing and showing its light
       // side; the painted blades sway with them.
-      float wave = noise(vec2(dAbs / 46.0, (vLat - uTime * 6.5) / 10.0) + 7.0);
+      // (the gusts roll slowly over it, broad: a narrow band racing across slid the grass)
+      float wave = noise(vec2(dAbs / 46.0, (vLat - uTime * 2.2) / 16.0) + 7.0);
       float bow = smoothstep(0.58, 0.8, wave) * (1.0 - 0.6 * farOff);
       vec2 g = vec2(vArc, w.x);
       // (only near: farther, a sway that changes from one row of pixels to the next bends the
       // blades into wavy strands; the gusts show there as the grass's light side)
-      float sway = (sin(uTime * 2.3 + g.x * 0.9 + g.y * 0.35) * 1.5 + 5.0 * bow) * (1.0 - smoothstep(8.0, 22.0, z));
+      float sway = (sin(uTime * 1.1 + g.x * 0.5 + g.y * 0.2) * 0.8 + 2.5 * bow) * (1.0 - smoothstep(8.0, 22.0, z));
       // The grass, painted blade by blade: deep green gaps (never grey), the leaf's green,
       // sunlit blades and warm tips.
       // (blade by blade near; farther, where blades would only be a shimmer, broad flat dabs
@@ -1571,9 +1576,12 @@ void main() {
       float farV = 0.62 + (dab - 0.5) * 0.55 * (1.0 - smoothstep(220.0, 600.0, z));
       float v = mix(farV, mp.x, near2);
       vec3 base0 = col;
-      vec3 gap = col * mix(vec3(0.46, 0.66, 0.6), vec3(0.6, 0.54, 0.44), dryK);
+      // (the gaps between the blades a soft deeper green, and few: the tile is laid at a steady
+      // size on the screen, so its big dark gaps slid along with the rider as holes in the
+      // meadow; shallow and small they read as the grass's own shade)
+      vec3 gap = col * mix(vec3(0.62, 0.78, 0.72), vec3(0.7, 0.64, 0.54), dryK);
       vec3 light = col * vec3(1.12, 1.1, 0.84) + vec3(0.04, 0.04, 0.0);
-      vec3 gc = mix(gap, col, smoothstep(0.22, 0.58, v));
+      vec3 gc = mix(gap, col, smoothstep(0.12, 0.42, v));
       gc = mix(gc, light, smoothstep(0.66, 0.98, v));
       gc = mix(gc, gc * vec3(1.08, 1.05, 0.68) + vec3(0.06, 0.05, 0.0), mp.y * smoothstep(0.55, 0.95, v) * 0.7 * near2);
       col = gc;
@@ -2969,9 +2977,12 @@ flat out float vPage;
  */
 float windAt(float d, float lat, float h, float k) {
   float ph = d * 0.37 + lat * 0.71;
-  float rate = clamp(2.2 / sqrt(max(h, 0.3)), 0.6, 2.6);
-  float breeze = sin(uTime * 1.3 * rate + ph) * 0.6 + sin(uTime * 3.1 * rate + ph * 1.7) * 0.25;
-  float gust = smoothstep(0.35, 1.0, 0.5 + 0.5 * sin(d * 0.031 + lat * 0.012 - uTime * 0.9));
+  // (slow, as a painted field breathes: a small plant sways about once in two seconds, a tree
+  // in five; a quick flutter read as a shiver; the gusts roll along at a few metres a second,
+  // not at a car's speed)
+  float rate = clamp(1.0 / sqrt(max(h, 0.3)), 0.45, 1.3);
+  float breeze = sin(uTime * 1.6 * rate + ph) * 0.7 + sin(uTime * 2.7 * rate + ph * 1.7) * 0.12;
+  float gust = smoothstep(0.35, 1.0, 0.5 + 0.5 * sin(d * 0.031 + lat * 0.012 - uTime * 0.19));
   return (breeze * (0.35 + 0.65 * gust) * uWind.x + 0.7 * gust * uWind.y) * 0.045 * h * k * k;
 }
 
