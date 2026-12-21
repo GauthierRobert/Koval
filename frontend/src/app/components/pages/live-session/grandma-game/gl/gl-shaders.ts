@@ -428,10 +428,15 @@ vec2 meadowPaint(vec2 g, vec2 fw, float sway) {
  * it in a net of caustics, sea grass in clumps swaying, shells near the lens.
  */
 vec3 seabed(vec3 base, vec2 w, float z, float t) {
-  vec3 c = base * (0.94 + 0.1 * noise(w / vec2(14.0, 9.0)));
+  float n0 = noise(w / vec2(14.0, 9.0));
+  vec3 c = base * (0.94 + 0.1 * n0);
   float fine = 1.0 - smoothstep(15.0, 70.0, z);
-  float rip = sin((w.y * 1.3 + w.x * 0.35 + 2.5 * noise(w / 6.0)) * 5.7);
-  c *= 1.0 + (0.07 * smoothstep(0.3, 0.9, rip) - 0.08 * (1.0 - smoothstep(-0.6, 0.2, rip))) * fine;
+  // (the ripples come and go in fields, their spacing drifting, never ruled stripes the whole
+  // way: each crest lit warm, its trough a cool sea-green shade)
+  float rip = sin((w.y * 1.3 + w.x * 0.35 + 2.5 * noise(w / 6.0) + 1.6 * n0) * 5.7);
+  float ripK = smoothstep(0.25, 0.7, n0) * fine;
+  c = mix(c, c * vec3(0.82, 0.92, 0.92), (1.0 - smoothstep(-0.6, 0.2, rip)) * 0.5 * ripK);
+  c = mix(c, c * 1.08 + vec3(0.03, 0.025, 0.0), smoothstep(0.45, 0.95, rip) * 0.7 * ripK);
   vec2 cw = w / 3.0 + vec2(t * 0.25, t * 0.18);
   float net = 1.0 - smoothstep(0.0, 0.06, abs(noise(cw) - noise(cw * 1.7 + 11.0 - t * 0.2)));
   c += vec3(0.16, 0.2, 0.16) * net * (1.0 - smoothstep(30.0, 150.0, z));
