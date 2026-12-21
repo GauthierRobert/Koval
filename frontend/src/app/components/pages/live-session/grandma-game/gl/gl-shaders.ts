@@ -1407,6 +1407,26 @@ void main() {
         leaf *= mix(0.78, 1.12, smoothstep(0.35, 0.65, stroke));
         vec3 dabs = mix(mix(leaf, rowC * 0.6, 0.15), lit * 1.08, head);
         vec3 bedC = mix(mix(rowC * 0.95, leaf, 0.25), dabs, headNear);
+        if (rowC.g > rowC.r * 1.12 && rowC.g > rowC.b * 1.12) {
+          // Green rows (tea, vines): clipped hedges, each one rounded mass, its top lit, its
+          // side going into shade toward the furrow, leafy clumps along it, its outline
+          // lumpy; the furrow between deep green in their shadow.
+          float fr = fract(t) - 0.5;
+          float lump = (0.07 * (noise(vec2(al / 0.8, floor(t) * 3.1)) - 0.5) + 0.04 * (noise(vec2(al / 0.22, t * 5.0)) - 0.5))
+            * (1.0 - smoothstep(20.0, 70.0, z));
+          float hw = 0.4 + lump;
+          float hedgeB = 1.0 - smoothstep(hw - 0.03 - aaR * 0.3, hw + 0.03 + aaR * 0.3, abs(fr));
+          float across = fr / hw;
+          float clump = noise(vec2(dAbs / 0.3, al / 0.35) + 13.0) * 0.6 + noise(vec2(dAbs / 0.1, al / 0.12) + 7.0) * 0.4;
+          vec3 deep = rowC * vec3(0.5, 0.62, 0.58);
+          vec3 tea = mix(deep, rowC, smoothstep(0.75, 0.05, across));
+          tea = mix(tea, rowC * vec3(1.14, 1.12, 0.86) + vec3(0.05, 0.05, 0.0), smoothstep(-0.2, -0.75, across) * 0.75);
+          tea *= mix(0.86, 1.1, smoothstep(0.3, 0.7, clump) * (1.0 - smoothstep(40.0, 160.0, z)) + 0.5 * smoothstep(40.0, 160.0, z));
+          vec3 gap = mix(rowC * vec3(0.32, 0.42, 0.36), vec3(0.3, 0.26, 0.18), 0.35);
+          bedC = tea;
+          bed = mix(hedgeB, 0.82, aaR);
+          furrow = gap;
+        }
         col = mix(furrow, bedC, bed);
       }
       if (bare) {
