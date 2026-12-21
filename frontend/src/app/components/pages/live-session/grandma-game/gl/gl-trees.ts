@@ -464,13 +464,24 @@ function birch(seed: number, g: Greens): string {
     }
   }
   const cx = tops.reduce((a, t) => a + t[0], 0) / tops.length;
-  const clumps = clumpsIn(r, cx, -66, w, 26, 18, 6.5);
+  // (a birch's crown is long and light, its outer twigs hanging: a ball on top of the white
+  // stems read as a lollipop)
+  const clumps = clumpsIn(r, cx, -62, w, 33, 24, 6);
   // An airy crown: half of the core is left out so the trunk shows through.
-  clumps[0] = { x: cx, y: -74, rx: w * 0.5, ry: 14 };
+  clumps[0] = { x: cx, y: -72, rx: w * 0.5, ry: 17 };
+  // Hanging sprays down either side, smaller as they fall.
+  for (const side of [-1, 1])
+    for (let k = 0; k < 2; k++)
+      clumps.push({
+        x: cx + side * w * (0.78 - k * 0.1) + (r() - 0.5) * 2,
+        y: -50 + k * 6 + 2 * r(),
+        rx: 6 - k,
+        ry: (6 - k) * 1.3,
+      });
   const branches = tops.map(
     (t) => [[t[0], t[1] + 25], t, [t[0] + (r() - 0.5) * 10, t[1] - 12]] as [number, number][],
   );
-  crown(s, r, clumps, g, cx, -66, w, 26, branches, '#6b625a');
+  crown(s, r, clumps, g, cx, -62, w, 33, branches, '#6b625a');
   // Hanging twigs.
   for (let i = 0; i < 6; i++) {
     const x = cx + (r() - 0.5) * w * 1.6;
