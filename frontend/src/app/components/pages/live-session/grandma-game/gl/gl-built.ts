@@ -23,7 +23,7 @@ import {
   portalHill,
   viaduct,
 } from '../sketch/sketch-structures';
-import { Corner, MATERIAL, PAL, Paint, SolidBuilder } from './gl-solids';
+import { Corner, MATERIAL, PAL, Paint, SolidBuilder, hash2 } from './gl-solids';
 
 /** The hill rises over this before a tunnel's mouth, and falls over this after its exit. */
 const RAMP_M = 80;
@@ -286,7 +286,83 @@ function portal(b: SolidBuilder, d: number, facing: -1 | 1): void {
       ring,
     );
   }
+  ivy(b, d, facing, pts, ringHalf);
   b.anchor = null;
+}
+
+/** The hillside's id for what hangs off it (a hedge's: leafy, outlined against the stone). */
+const IVY_ID = 9001;
+
+/**
+ * Ivy and the hill's grass hanging over a portal's brow, a ragged curtain of leaves over the
+ * top of the stone (never down over the mouth), a few long strands beside the ring: an old
+ * mouth the hillside is taking back, as the painted ones are.
+ */
+function ivy(
+  b: SolidBuilder,
+  d: number,
+  facing: -1 | 1,
+  face: { lat: number; lo: number; hi: number }[],
+  ringHalf: number,
+): void {
+  const seed = Math.round(d * 7);
+  const at = d + facing * 0.12;
+  const topAt = (lat: number) => {
+    // (the face's own top, between its points)
+    for (let n = 0; n + 1 < face.length; n++) {
+      const [s, t] = [face[n], face[n + 1]];
+      if (lat >= s.lat && lat <= t.lat) {
+        const k = t.lat - s.lat > 1e-6 ? (lat - s.lat) / (t.lat - s.lat) : 0;
+        return s.hi + (t.hi - s.hi) * k;
+      }
+    }
+    return face[face.length - 1].hi;
+  };
+  // Tongues of leaves hanging from the swags, round at their tips, every metre or so.
+  const tongues: { at: number; half: number; len: number }[] = [];
+  for (let k = -Math.ceil(FACE_HALF_M); k <= Math.ceil(FACE_HALF_M); k++) {
+    if (hash2(seed + k, 62) < 0.45) continue;
+    tongues.push({
+      at: k + 0.8 * (hash2(seed + k, 65) - 0.5),
+      half: 0.22 + 0.3 * hash2(seed + k, 66),
+      len: 0.6 + 2.8 * hash2(seed + k, 67) ** 1.5,
+    });
+  }
+  const curtain: { d: number; lat: number; lo: number; hi: number }[] = [];
+  const step = 0.15;
+  const n0 = Math.ceil(FACE_HALF_M / step);
+  for (let i = -n0; i <= n0; i++) {
+    const lat = Math.max(-FACE_HALF_M, Math.min(FACE_HALF_M, i * step));
+    const top = topAt(lat);
+    // (the ring's top, or the ground beside it: the leaves stop clear of the mouth)
+    const floor = Math.abs(lat) <= ringHalf + 0.3 ? heightOn(PORTAL_RING, lat) + 0.35 : 0.9;
+    // Swags of leaves, a bare stretch now and then where the stone shows.
+    const swag = 0.75 + 0.35 * Math.sin(lat * 1.1 + seed) + 0.2 * Math.sin(lat * 2.7 + seed * 0.7);
+    let tongue = 0;
+    for (const t of tongues) {
+      const x = (lat - t.at) / t.half;
+      if (Math.abs(x) < 1) tongue = Math.max(tongue, t.len * Math.sqrt(1 - x * x));
+    }
+    const bare =
+      0.35 + 0.65 * Math.min(1, Math.max(0, 1.5 * Math.sin(lat * 0.55 + seed * 1.3) + 1));
+    const drop = Math.min(top - floor, Math.max(0.3, (swag + tongue) * bare));
+    curtain.push({ d: at, lat, lo: top - drop, hi: top + 0.3 });
+  }
+  // (v kept under a hedge's bush tops, which the shader rounds off: the curtain's top is in the
+  // hill, its ragged foot is the leaves')
+  const leaves: Paint = { colour: PAL.hedge, id: IVY_ID };
+  for (let n = 0; n + 1 < curtain.length; n++) {
+    const [s, t] = [curtain[n], curtain[n + 1]];
+    b.poly(
+      [
+        { d: s.d, lat: s.lat, up: s.lo, u: s.lat, v: 0 },
+        { d: t.d, lat: t.lat, up: t.lo, u: t.lat, v: 0 },
+        { d: t.d, lat: t.lat, up: t.hi, u: t.lat, v: 0.6 },
+        { d: s.d, lat: s.lat, up: s.hi, u: s.lat, v: 0.6 },
+      ],
+      leaves,
+    );
+  }
 }
 
 // --- Viaducts, overpasses, gates ---------------------------------------------------------------
