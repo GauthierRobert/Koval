@@ -1,5 +1,5 @@
 /**
- * Where the sketch engine runs: on the page, drawing with WebGL2 (its drawings are baked
+ * Where the sketch engine runs: on the page, drawing with WebGPU (its drawings are baked
  * with the page's DOM, so it cannot move to a worker; the road's geometry is built in one
  * by the renderer itself). The scene talks to it through messages all the same.
  */
@@ -14,12 +14,13 @@ export interface SketchHost {
   dispose(): void;
 }
 
-/** Starts drawing on `canvas`. Throws when the browser has no WebGL2. */
+/** Starts drawing on `canvas`. Throws when the browser has no WebGPU. */
 export function startSketch(
   canvas: HTMLCanvasElement,
   options: HostOptions,
   onReply: (msg: SketchReply) => void,
 ): SketchHost {
+  if (!(navigator as Navigator & { gpu?: unknown }).gpu) throw new Error('WebGPU is not available');
   const engine = new SketchEngine((msg) => onReply(msg));
   engine.handle({ ...options, type: 'init', canvas });
   return {

@@ -1,5 +1,5 @@
 /**
- * The geometry of a course for the WebGL prototype, built once per course (a new stretch of
+ * The geometry of a course for the GPU renderer, built once per course (a new stretch of
  * road comes every couple of kilometres), never per frame:
  * - the ground: a grid of rows across the road every ROW_M, each vertex holding its ride
  *   distance, the road's drift and elevation there, its lateral and the land's height
@@ -7,7 +7,7 @@
  *   the depth buffer hides what is behind a crest;
  * - the scenery: one card per drawing along the road, sorted by distance, so a frame draws a
  *   contiguous range of them.
- * Pure: no WebGL.
+ * Pure: no GPU.
  */
 import {
   Course,

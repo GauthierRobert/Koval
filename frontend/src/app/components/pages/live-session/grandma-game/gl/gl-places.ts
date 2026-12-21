@@ -1,5 +1,5 @@
 /**
- * Towns and rivers for the WebGL prototype, from the ride's own data (pure: no WebGL).
+ * Towns and rivers for the GPU renderer, from the ride's own data (pure: no GPU).
  *
  * The world's junctions are named places (`WorldNode`): each becomes a village, or a small
  * city for some of them (seeded by the name), built in the country's way (brick gables in

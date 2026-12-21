@@ -1,6 +1,6 @@
 /**
  * Runs the game's picture: takes what the ride reports, places the world and draws a frame
- * on every screen refresh with the WebGL renderer (gl/). Before the first frame the renderer
+ * on every screen refresh with the WebGPU renderer (gl/). Before the first frame the renderer
  * prepares the ride behind the loading screen (drawings, road, horizons), so nothing is
  * baked during the ride. It also keeps the frame rate under its cap and makes the picture
  * coarser on a machine that cannot keep up.
@@ -219,9 +219,11 @@ export class SketchEngine {
       case 'init':
         this.reducedMotion = msg.reducedMotion;
         this.world.calm = msg.reducedMotion;
-        this.renderer = new GlSketchRenderer(msg.canvas, { worker: stageWorker });
-        // After a reset of the graphics memory every texture is gone: the game shows its map.
-        msg.canvas.addEventListener('webglcontextlost', () => this.fail());
+        this.renderer = new GlSketchRenderer(msg.canvas, {
+          worker: stageWorker,
+          // After a reset of the GPU every texture is gone: the game shows its map.
+          onLost: () => this.fail(),
+        });
         this.size = { width: msg.width, height: msg.height, dpr: msg.dpr };
         this.paceMs = msg.settings.paceMs ?? 0;
         this.ceiling = msg.settings.maxQuality ?? msg.settings.quality;
@@ -272,6 +274,7 @@ export class SketchEngine {
         break;
       case 'dispose':
         this.stop();
+        this.renderer?.dispose();
         break;
     }
   }
@@ -424,7 +427,8 @@ export class SketchEngine {
   private measure(now: number, drawMs: number): void {
     const p = this.perf;
     const gap = now - this.lastDrawn;
-    if (gap > 0 && gap < 1000) {
+    // (a frame of a few seconds is still a frame, on a slow software GPU; a longer gap is a pause)
+    if (gap > 0 && gap < 10_000) {
       p.frames++;
       p.worst = Math.max(p.worst, gap);
     }

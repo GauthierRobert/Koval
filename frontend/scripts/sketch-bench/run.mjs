@@ -23,7 +23,7 @@
  *   node scripts/sketch-bench/run.mjs --shots=out --regions=fjord --feature=tunnel --before=60
  *
  * It bundles bench-entry.ts with esbuild, opens it in headless Chromium and rides real roads
- * of the world. Headless Chromium draws WebGL on the CPU (SwiftShader): "paint" times are a
+ * of the world. Headless Chromium draws WebGPU on the CPU (SwiftShader): "paint" times are a
  * very pessimistic stand-in for a GPU, "js" times (the JavaScript of a frame) are what the
  * page really spends. `--throttle=N` slows the CPU N times (4: a mid-range phone). Run a few
  * regions at a time (four or more in one run can run the browser out of memory). Compare runs
@@ -124,10 +124,15 @@ if (args.page) {
 const launch = {
   executablePath: process.env.PW_CHROMIUM_PATH || undefined,
   headless: !args.headed,
-  // Headless Chromium no longer falls back to software WebGL by itself.
-  args: args.headed
-    ? (process.env.CHROME_ARGS?.split(' ').filter(Boolean) ?? [])
-    : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+  // The new headless mode: the old headless shell loses WebGPU once a canvas is shown.
+  channel: process.env.PW_CHROMIUM_PATH ? undefined : 'chromium',
+  // Headless Chromium has no GPU: WebGPU on SwiftShader (the CPU).
+  args: [
+    '--enable-unsafe-webgpu',
+    ...(args.headed
+      ? (process.env.CHROME_ARGS?.split(' ').filter(Boolean) ?? [])
+      : ['--enable-unsafe-swiftshader', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan']),
+  ],
 };
 // BENCH_USER_DATA=dir keeps the browser's profile between runs, as a rider's browser does
 // (its GPU program cache too), and serves the page from a real local server.
@@ -158,14 +163,11 @@ await openPage();
 // The GPU the picture is drawn on (on a laptop with two, check it is the one meant).
 console.log(
   'GPU:',
-  await page.evaluate(() => {
-    const gl = document.createElement('canvas').getContext('webgl2');
-    const ext = gl?.getExtension('WEBGL_debug_renderer_info');
-    return ext
-      ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)
-      : gl
-        ? gl.getParameter(gl.RENDERER)
-        : 'no WebGL2';
+  await page.evaluate(async () => {
+    const adapter = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
+    if (!adapter) return 'no WebGPU';
+    const i = adapter.info;
+    return [i.vendor, i.architecture, i.device, i.description].filter(Boolean).join(' ');
   }),
 );
 const cdp = await page.context().newCDPSession(page);
@@ -316,7 +318,7 @@ if (args.art) {
   for (const name of SCREEN_NAMES) {
     const screen = SCREENS[name];
     console.log(
-      `\nWebGL2${sceneScale ? `, scene x${sceneScale}` : ''}: ${name} ${screen.width}x${screen.height} @${screen.dpr} (${screen.quality}), CPU /${THROTTLE}`,
+      `\nWebGPU${sceneScale ? `, scene x${sceneScale}` : ''}: ${name} ${screen.width}x${screen.height} @${screen.dpr} (${screen.quality}), CPU /${THROTTLE}`,
     );
     console.log('region           js p50    p95    p99 |  +paint p50    p95    p99    max |');
     const worst = { record: 0, paint: 0 };

@@ -1,5 +1,5 @@
 /**
- * The built landscape of the WebGL prototype, made once per course beside the ground grid
+ * The built landscape of the GPU renderer, made once per course beside the ground grid
  * (gl-mesh.ts): what stands up out of the land and is not a drawing from art/.
  *
  * - The field layout: bands of fields out from the road, each its own width, cut along the
@@ -12,7 +12,7 @@
  *   style pass like everything else.
  * - Pencil tufts (`Cards` drawn into the ink layer only): grass, tall grass or pebbles along
  *   the verges and in the near fields.
- * Pure: no WebGL.
+ * Pure: no GPU.
  */
 import {
   Course,

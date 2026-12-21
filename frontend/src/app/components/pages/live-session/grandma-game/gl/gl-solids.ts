@@ -1,7 +1,7 @@
 /**
- * What the built parts of the WebGL prototype share: the palette's layout, the integer hash
+ * What the built parts of the GPU renderer share: the palette's layout, the integer hash
  * the shaders repeat bit for bit, and `SolidBuilder`, which lays flat-coloured geometry
- * (hedges, fences, houses, bridges) in the road's own coordinates. Pure: no WebGL.
+ * (hedges, fences, houses, bridges) in the road's own coordinates. Pure: no GPU.
  */
 import { Course, elevationAt, lateralAt } from '../sketch/sketch-course';
 

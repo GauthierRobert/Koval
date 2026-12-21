@@ -303,18 +303,21 @@ export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
       renderer.skipPaint =
         !!spec.shot && i !== total - 1 && !(spec.film && i >= total - spec.film * 3);
       renderer.draw({ ...view, boil: Math.floor((i / spec.fps) * 5) % 3 });
-      if (spec.raster && !spec.hollow) renderer.sync();
-      const t1 = clock();
-      if (i >= spec.warmup) ms.push(t1 - t0);
+      // (read in the task that drew it: a WebGPU canvas is only readable until it is shown)
       if (spec.shot && i === total - 1) png = canvas.toDataURL('image/png');
       if (spec.film && i >= total - spec.film * 3 && (total - 1 - i) % 3 === 0)
         film.push(canvas.toDataURL('image/png'));
+      if (spec.raster && !spec.hollow) await renderer.sync();
+      const t1 = clock();
+      if (i >= spec.warmup) ms.push(t1 - t0);
     }
   } finally {
     performance.now = clock;
   }
   const waited: Record<string, number[]> = {};
   for (const w of renderer.work) (waited[w.what] ??= []).push(w.ms);
+  // (one GPU device per run: the software GPU runs out of room for more)
+  renderer.dispose();
   return {
     prepare: prepared,
     film,

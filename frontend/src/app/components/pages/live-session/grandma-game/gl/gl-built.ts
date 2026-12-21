@@ -1,13 +1,13 @@
 /**
  * What the road goes through, under and over (the course's `features`, laid out by the
- * world's road design), built for the WebGL renderer: a tunnel's hill raised in the land with
+ * world's road design), built for the GPU renderer: a tunnel's hill raised in the land with
  * a level cutting for the road, its stone portals, its vault and dark floor; the arches of a
  * stone viaduct across the road, a concrete overpass, a town gate with its towers. Bridges
  * and flyovers are rivers (or a road below) found by `findPlaces` and built with the town
  * bridges; villages and avenues are the towns and the roadside drawings.
  *
  * The shapes come from `sketch-structures` (seeded: a tunnel or a gate is the same on every
- * ride). Pure: no WebGL.
+ * ride). Pure: no GPU.
  */
 import { Course, CourseFeature, ROAD_HALF_M, lookAt } from '../sketch/sketch-course';
 import {

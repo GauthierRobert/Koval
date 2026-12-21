@@ -1,5 +1,5 @@
 /**
- * The horizon of the WebGL prototype. The three ranges are drawn per pixel by the sky shader
+ * The horizon of the GPU renderer. The three ranges are drawn per pixel by the sky shader
  * from `ridge()` (the same function here and in GLSL), shaped by the region: jagged and
  * snow-capped in the mountains, low and long over the polder, flat-topped buttes in the
  * desert. What stands on them is baked once per region and light, in two layers around the

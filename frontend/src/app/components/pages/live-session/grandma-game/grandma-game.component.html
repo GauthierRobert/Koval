@@ -26,7 +26,7 @@
         {{ perf.worstMs.toFixed(0) }}) · draw {{ perf.drawMs.toFixed(1) }} ms (max
         {{ perf.worstDrawMs.toFixed(0) }})<br />
         {{ perf.quality }}{{ perf.shrink < 1 ? ' ×' + perf.shrink.toFixed(2) : '' }} ·
-        {{ perf.width }}×{{ perf.height }} · webgl
+        {{ perf.width }}×{{ perf.height }} · webgpu
       </output>
     }
     @if (camera.flash()) {

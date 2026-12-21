@@ -1,5 +1,5 @@
 /**
- * The drawings of the WebGL prototype, on two sheets made once before the ride:
+ * The drawings of the GPU renderer, on two sheets made once before the ride:
  * - scenery: each SVG of art/ drawn by the browser as clean flat shapes, without the outlines
  *   in ink (the style pass draws every outline, at one weight, on everything); colour lines
  *   drawn on purpose (the shade strokes of a crown, a swing's ropes) are kept;

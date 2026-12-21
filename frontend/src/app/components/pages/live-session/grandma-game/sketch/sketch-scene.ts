@@ -1,7 +1,7 @@
 /**
  * The game's picture, as the game component sees it: put a canvas on the stage, hand it a
  * road, report the ride, change a setting, take a photo. Behind it the engine prepares the
- * ride and draws with WebGL2. It also keeps the bookkeeping the component should not carry:
+ * ride and draws with WebGPU. It also keeps the bookkeeping the component should not carry:
  * the loading state until the first frame, the quality tier in use, resizing.
  */
 import type { OutfitId } from '../engine/outfits';
