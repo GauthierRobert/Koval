@@ -2602,6 +2602,36 @@ void main() {
     col *= 0.9 + 0.16 * smoothstep(0.35, 0.65, dab);
     col *= mix(0.82, 0.98, lit);
     tone = mix(0.6, 1.0, lit);
+  } else if (vMat == 3 && uAnime > 0.5 && vId > 9009.5 && vId < 9012.5) {
+    // An old stone bridge, painted: rough blocks in uneven courses, each its own warm or cool
+    // stone, lit along its upper edge, the joints a soft dark line; rain streaks down from the
+    // coping, lichen in pale spots, and moss thick toward the water where the river keeps it
+    // damp, thinning up the parapet.
+    float fineB = 1.0 - smoothstep(18.0, 70.0, z);
+    float rowH = 0.3 + 0.05 * fhash(vec2(floor(v / 0.34), seed));
+    float row = floor(v / rowH);
+    float rv = fract(v / rowH);
+    float bl = 0.55 + 0.3 * fhash(vec2(row, seed + 3.0));
+    float bx = u / bl + fhash(vec2(row, seed + 5.0)) * 3.0 + 0.25 * (noise(vec2(u * 1.3, row)) - 0.5);
+    float sx = fract(bx);
+    vec2 cell = vec2(floor(bx), row);
+    float h = fhash(cell + seed);
+    vec3 stone = col * (h < 0.4 ? vec3(1.04, 0.99, 0.9) : h < 0.75 ? vec3(0.95, 0.97, 1.03) : vec3(0.9, 0.88, 0.86));
+    stone *= 0.92 + 0.12 * fhash(cell + 7.0);
+    stone *= 0.94 + 0.12 * smoothstep(0.55, 0.95, rv) + 0.05 * noise(vec2(u, v) * 6.0);
+    float joint = 1.0 - smoothstep(0.02, 0.05, min(min(sx, 1.0 - sx) * bl, min(rv, 1.0 - rv) * rowH));
+    col = mix(col * (0.95 + 0.08 * noise(vec2(u, v) * 0.8)), stone, 0.4 + 0.6 * fineB);
+    col = mix(col, col * vec3(0.55, 0.56, 0.6), joint * (0.25 + 0.4 * fineB));
+    float streak = noise(vec2(u / 0.35, v / 3.0) + seed * 5.0) * 0.7 + noise(vec2(u / 0.12, v) + 9.0) * 0.3;
+    col *= 1.0 - 0.14 * smoothstep(0.58, 0.8, streak) * smoothstep(-1.0, 0.9, v);
+    float lich = smoothstep(0.8, 0.86, noise(vec2(u, v) * 11.0 + seed * 3.0)) * step(0.62, noise(vec2(u, v) * 1.7 + 5.0));
+    col = mix(col, vec3(0.84, 0.86, 0.66), lich * 0.28 * fineB);
+    float m = noise(vec2(u / 0.9, v / 0.6) + 21.0) * 0.65 + noise(vec2(u / 0.25, v / 0.25) + 3.0) * 0.35;
+    float want = 0.38 * (1.0 - smoothstep(-1.2, 0.6, v)) + 0.08;
+    float moss = smoothstep(0.76 - want, 0.88 - want, m);
+    col = mix(col, mix(vec3(0.34, 0.47, 0.25), vec3(0.54, 0.63, 0.32), smoothstep(0.7, 0.95, m)) * mix(0.82, 1.05, lit), moss * 0.8);
+    col *= mix(0.8, 1.0, smoothstep(-1.5, 0.3, v));
+    ink = 0.0;
   } else if (vMat == 3) {
     // Coursed stone: each block its own tint, the joints in pencil near the lens.
     float row = floor(v / 0.5);
