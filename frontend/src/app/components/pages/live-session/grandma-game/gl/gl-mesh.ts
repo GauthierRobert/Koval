@@ -194,7 +194,7 @@ const BLOOMING = new Set(['cherry']);
  */
 export const OWN_ID = 20000;
 /** The drawings whose leaves are drawn one by one. */
-const OWN_LEAVES = new Set(['palm', 'kelp']);
+const OWN_LEAVES = new Set(['palm', 'kelp', 'cypress']);
 
 /** Floats per card: place (4), rect (4), uv (4), misc (4). */
 export const CARD_FLOATS = 16;
