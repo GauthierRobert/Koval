@@ -54,6 +54,8 @@ const IN_ROWS: ReadonlySet<SpriteKind> = new Set([
   'cherry',
   'bamboo',
 ]);
+/** Of those, the ones planted in rows only on farmed land. */
+const WILD_IN_ROWS: ReadonlySet<SpriteKind> = new Set(['birch']);
 const LOW: ReadonlySet<SpriteKind> = new Set([
   'bush',
   'rock',
@@ -157,7 +159,6 @@ export function plantFarScenery(ground: FarGround, dice: FarDice, add: (p: Place
       const all = region.scenery.filter((r) => !r.lift && (!r.side || r.side === side));
       const high = terrain >= Terrain.Rock;
       const trees = high ? [] : all.filter((r) => TREES.has(r.kind));
-      const rows = trees.filter((r) => IN_ROWS.has(r.kind));
       const low = all.filter((r) => (high ? STONE : LOW).has(r.kind));
       const homes = terrain === Terrain.Open ? all.filter((r) => HOMES.has(r.kind)) : [];
       const herds = high ? [] : all.filter((r) => HERDS.has(r.kind));
@@ -168,6 +169,11 @@ export function plantFarScenery(ground: FarGround, dice: FarDice, add: (p: Place
         terrain === Terrain.Open ? region.landmarks.filter((m) => SIGHTS.has(m.kind)) : [];
       const church = sights.find((m) => m.kind === 'church');
       const farmed = terrain === Terrain.Open && region.events.includes('tractor');
+      // (birches stand in a row only where farms planted them, along a lane or a field's edge;
+      // on a moor they grow in loose groves: a row of them there was a line of lollipops)
+      const rows = trees.filter(
+        (r) => IN_ROWS.has(r.kind) && (farmed || !WILD_IN_ROWS.has(r.kind)),
+      );
       if (roll < 0.17) continue;
       if (roll < 0.23 && sights.length) {
         const sight = sights[dice.int(0, sights.length - 1)];
