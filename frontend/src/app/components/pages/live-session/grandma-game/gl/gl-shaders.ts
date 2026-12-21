@@ -1331,11 +1331,15 @@ void main() {
         vec2 hcell = floor(hc2);
         vec2 hj = vec2(fhash(hcell + 7.0), fhash(hcell + 19.0)) - 0.5;
         vec2 hf = fract(hc2) - 0.5 - 0.3 * hj;
-        float head = 1.0 - smoothstep(0.36, 0.46, length(hf * vec2(1.0, 1.2)));
-        float headNear = 1.0 - smoothstep(18.0, 45.0, z);
+        float head = 1.0 - smoothstep(0.31, 0.4, length(hf * vec2(1.0, 1.2)));
+        float headNear = 1.0 - smoothstep(8.0, 25.0, z);
         vec3 lit = rowC * (0.85 + 0.25 * fhash(hcell + 3.0)) * (1.0 + 0.25 * smoothstep(0.0, -0.25, hf.y));
-        vec3 dabs = mix(mix(col * 0.7, rowC * 0.55, 0.55), lit * 1.08, head);
-        vec3 bedC = mix(rowC * 0.95, dabs, headNear);
+        // (between the heads their leaves, in strokes, so pale flowers never sit on grey)
+        vec3 leaf = mix(vec3(0.2, 0.42, 0.22), col, 0.25);
+        float stroke = noise(vec2(dAbs / 0.09, al / 0.5) + 31.0);
+        leaf *= mix(0.78, 1.12, smoothstep(0.35, 0.65, stroke));
+        vec3 dabs = mix(mix(leaf, rowC * 0.6, 0.15), lit * 1.08, head);
+        vec3 bedC = mix(mix(rowC * 0.95, leaf, 0.25), dabs, headNear);
         col = mix(furrow, bedC, bed);
       }
       if (bare) {
