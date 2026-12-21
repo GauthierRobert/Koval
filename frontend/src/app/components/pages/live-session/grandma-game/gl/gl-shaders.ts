@@ -1491,8 +1491,10 @@ void main() {
   // a pink carpet of blossom stays a field)
   float fMin = min(col.r, min(col.g, col.b));
   float fMax = max(col.r, max(col.g, col.b));
+  // (and beside a snow road, every field: in shade or at dusk its white falls under the
+  // tests above, and the meadow's blades and flowers broke through the pack ice)
   if (grass && uAnime > 0.5 && p3.w < 0.5
-      && ((fMin > 0.72 && col.b >= col.r) || (fMin > 0.84 && fMax - fMin < 0.1))) {
+      && ((fMin > 0.72 && col.b >= col.r) || (fMin > 0.84 && fMax - fMin < 0.1) || int(p3.x + 0.5) == 2)) {
     grass = false;
     snowy = true;
   }
