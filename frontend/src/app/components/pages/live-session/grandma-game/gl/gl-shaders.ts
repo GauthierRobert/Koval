@@ -700,7 +700,7 @@ void main() {
   vec4 p0 = par(0); // water side, from, to (-1: to the horizon), rows share
   vec4 p1 = par(1); // centre line (0 none, 1 dashes, 2 double), edge lines, open count, slope count
   vec4 p2 = par(2); // rock count, row colour count, hedges (0/1), furrows (0/1)
-  vec4 p3 = par(3); // surface (0 paved, 1 track, 2 snow, 3 slabs), ditches (0/1), bloom count, bare ground (0 grass, 1 airless, 2 seabed)
+  vec4 p3 = par(3); // surface (0 paved, 1 track, 2 snow, 3 slabs), ditches (+1) and a gutter (+2), bloom count, bare ground (0 grass, 1 airless, 2 seabed)
   vec3 col;
   float ink = 0.0;
   float detail = 1.0; // shading and cloud shadows: not on water
@@ -904,6 +904,41 @@ void main() {
     grass = true;
     // The grass is worn and darker along the road's edge.
     col *= 1.0 - 0.07 * (1.0 - smoothstep(ROAD_HALF, ROAD_HALF + 0.5, al + 0.2 * noise(vec2(dAbs * 0.8, 1.0))));
+    if (uAnime > 0.5 && (int(p3.y + 0.5) & 2) == 2 && townK < 0.5 && !(p0.x == sgn && al > p0.y - 3.0)) {
+      // A gutter beyond the shoulder: a concrete channel, its lips pale in the sun, its inner
+      // wall in shade, the water in it dark with a thread of sky; the grass leaning over it
+      // here and there, hiding it for a stretch.
+      float pxU = max(fwG.x, fwG.y);
+      float gc = ROAD_HALF + 1.25 + 0.04 * (noise(vec2(dAbs / 30.0, sgn * 5.0)) - 0.5);
+      float x = (al - gc) / 0.4;
+      float lean = smoothstep(0.5, 0.7, noise(vec2(dAbs / 3.0, sgn * 9.0 + 1.0)))
+        + 0.6 * smoothstep(0.4, 0.8, noise(vec2(dAbs / 0.3, al / 0.22 + sgn)));
+      // (the grass hangs over the far lip more than the near one, in ragged tongues of
+      // blades over both lips)
+      float blades = noise(vec2(dAbs / 0.07, sgn * 3.0 + floor(x + 1.0)));
+      float hide = lean * (x > 0.0 ? 1.0 : 0.55) + 0.2 * noise(vec2(dAbs / 0.12, al / 0.12))
+        + smoothstep(0.55, 1.0, abs(x)) * (0.25 + 0.55 * blades);
+      if (abs(x) < 1.0 && hide < 0.8 && pxU < 0.25) {
+        float aa = clamp(pxU / 0.4, 0.02, 0.5);
+        vec3 conc = vec3(0.86, 0.84, 0.78) * (0.93 + 0.1 * noise(vec2(dAbs / 1.5, al * 3.0)));
+        // (the joints every two metres)
+        conc *= 1.0 - 0.25 * (1.0 - smoothstep(0.0, 0.02 + aa * 0.2, abs(fract(dAbs / 2.0) - 0.5) * 2.0 * 0.4));
+        // From the road: the near lip, the water (in the near wall's shade at first, then
+        // holding the sky), the far wall facing us (damp and mossy at its foot), the far lip.
+        vec3 sky = mix(pal(PAL_SKY), vec3(0.94, 0.97, 1.0), 0.3);
+        float shadeN = 1.0 - smoothstep(-0.62, -0.38, x);
+        vec3 water = mix(sky * vec3(0.82, 0.88, 0.94), pal(PAL_VERGE) * vec3(0.35, 0.46, 0.52), 0.25 + 0.55 * shadeN);
+        water = mix(water, vec3(0.97, 0.99, 1.0), smoothstep(0.55, 0.62, noise(vec2(dAbs / 1.6, sgn * 3.0 + 7.0))) * (1.0 - shadeN) * 0.5);
+        vec3 wallF = conc * vec3(0.8, 0.82, 0.84);
+        wallF = mix(wallF, vec3(0.42, 0.52, 0.38), (1.0 - smoothstep(0.3, 0.55, x)) * 0.55);
+        float s1 = smoothstep(-0.72 - aa, -0.72 + aa, x);
+        float s2 = smoothstep(0.28 - aa, 0.28 + aa, x);
+        float s3 = smoothstep(0.74 - aa, 0.74 + aa, x);
+        col = mix(mix(mix(conc, water, s1), wallF, s2), conc * 1.03, s3);
+        grass = false;
+        detail = 0.4;
+      }
+    }
     // Flowers in the verge, near enough to see.
     int blooms = int(p3.z + 0.5);
     if (blooms > 0) {
@@ -970,7 +1005,7 @@ void main() {
     // The field's edges, in pencil near the lens: a ditch of water in the polder.
     float along = (dB + cf.y) / cf.x;
     float edgeM = min(alB - band.y, abs(fract(along + 0.5) - 0.5) * cf.x);
-    if (p3.y > 0.5 && k < 8) {
+    if ((int(p3.y + 0.5) & 1) == 1 && k < 8) {
       float ditch = 1.0 - smoothstep(0.55, 0.75, edgeM);
       vec3 wet = mix(pal(PAL_HEDGE), pal(PAL_SKY), 0.35 * smoothstep(5.0, 200.0, z));
       if (uAnime > 0.5) {
