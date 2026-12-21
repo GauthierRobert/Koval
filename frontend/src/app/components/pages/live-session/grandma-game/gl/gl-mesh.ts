@@ -188,6 +188,9 @@ export function groundRange(mesh: GroundMesh, from: number, to: number): [number
 export const BLOOM_ID = 10000;
 /** The drawings whose crowns are blossom, not leaves. */
 const BLOOMING = new Set(['cherry']);
+/** Crowns of a warm colour of their own (a copper beech, one turning early), painted in clumps. */
+export const WARM_ID = 30000;
+const WARM_LEAVES = new Set(['t-copper', 't-turning']);
 /**
  * Added to a card's id when its drawing paints its leaves one by one (a palm's fronds and
  * leaflets): the crown keeps its own drawing instead of being repainted in clumps of leaves.
@@ -291,7 +294,11 @@ export function buildScenery(
           (tunnelHill(course, p.d, p.lateral) > 0 ? 0 : (p.lift ?? 0)),
         // (+ BLOOM_ID: a tree in blossom, its crown painted in clumps of flowers; + OWN_ID:
         // leaves drawn one by one, kept as drawn)
-        10 + (i % 8000) + (BLOOMING.has(key) ? BLOOM_ID : 0) + (OWN_LEAVES.has(key) ? OWN_ID : 0),
+        10 +
+          (i % 8000) +
+          (BLOOMING.has(key) ? BLOOM_ID : 0) +
+          (OWN_LEAVES.has(key) ? OWN_ID : 0) +
+          (WARM_LEAVES.has(key) ? WARM_ID : 0),
         0,
         // Never fades (1) + 2 × the sheet's page + 8 × how much the wind moves it.
         2 * cell.page + 8 * swayOf(p.kind, key),

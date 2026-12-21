@@ -2983,7 +2983,11 @@ bool bloom(vec3 c) {
   return uAnime > 0.5 && vId > 9999.5 && vId < 19999.5 && vLocal.y > 0.35 && c.r > 0.5 && c.r > c.g * 1.04 && c.b > c.g * 0.98;
 }
 /** (a drawing whose leaves are drawn one by one, its id raised by OWN_ID in gl-mesh, keeps them) */
-bool leafy(vec3 c) { return uAnime > 0.5 && vId != 7.0 && vId != 8.0 && vId < 19999.5 && ((c.g > c.r * 1.04 && c.g > c.b) || bloom(c)); }
+/** (a crown of a warm colour of its own, its id raised by WARM_ID: its ochre or copper leaves) */
+bool warmLeaf(vec3 c) {
+  return uAnime > 0.5 && vId > 29999.5 && vLocal.y > 0.38 && c.r > c.g * 1.02 && c.r > c.b * 1.12;
+}
+bool leafy(vec3 c) { return uAnime > 0.5 && vId != 7.0 && vId != 8.0 && ((vId < 19999.5 && ((c.g > c.r * 1.04 && c.g > c.b) || bloom(c))) || warmLeaf(c)); }
 /** Where the painted leaf clumps (gl-anime-paint) lie on this crown: about a metre each. */
 vec4 leaves() {
   float tile = clamp(vSize.y * 0.55, 2.2, 6.5);
@@ -3026,6 +3030,13 @@ vec3 canopy(vec3 c) {
   vec3 midC = c * vec3(0.86, 0.95, 0.88);
   vec3 sun = c * vec3(1.14, 1.12, 0.8) + vec3(0.06, 0.06, 0.0);
   vec3 touch = sun * 1.1 + vec3(0.08, 0.07, 0.02);
+  if (vId > 29999.5) {
+    // Warm leaves: a deep russet in the hollows, the leaf's own colour, a golden light.
+    deep = c * vec3(0.56, 0.42, 0.4);
+    midC = c * vec3(0.92, 0.9, 0.86);
+    sun = c * vec3(1.12, 1.1, 0.9) + vec3(0.07, 0.05, 0.0);
+    touch = sun * 1.08 + vec3(0.07, 0.06, 0.03);
+  }
   if (flowers) {
     // Blossom: dusky mauve in the hollows, the petals' pink, a creamy sunlit pink, near
     // white on the tops.
