@@ -801,8 +801,10 @@ void main() {
   // (a track's crown of grass: the same painted grass, ragged along its sides; worn away to
   // a packed-earth street through a village)
   // (narrow, and broken: tufts with the earth between, gone for a stretch now and then)
-  float crownTuft = smoothstep(0.22, 0.5, noise(vec2(dAbs / 1.3, 5.0)) * 0.7 + noise(vec2(dAbs / 0.4, 9.0)) * 0.3);
-  float crownW = (0.14 + 0.1 * noise(vec2(dAbs * 1.3, 0.0))) * crownTuft * (1.0 - townK) - 0.1 * townK;
+  // (small tufts close together: big ones stand up the screen as blobs along a straight)
+  float crownTuft = smoothstep(0.25, 0.5, noise(vec2(dAbs / 3.5, 5.0)) * 0.45 + noise(vec2(dAbs / 0.45, 9.0)) * 0.4
+    + noise(vec2(dAbs / 0.15, 3.0)) * 0.15);
+  float crownW = (0.1 + 0.07 * noise(vec2(dAbs * 2.1, 0.0))) * crownTuft * (1.0 - townK) - 0.1 * townK;
   bool crownGrass = uAnime > 0.5 && track && !cobbled(vD) && p3.w < 0.5 && crownTuft > 0.05
     && al < crownW + 0.15 * crownTuft
     && edgeMp.x > 0.3 + 0.6 * smoothstep(crownW - 0.15 * crownTuft, crownW + 0.15 * crownTuft, al);
@@ -1456,6 +1458,14 @@ void main() {
           furrow = gap;
         }
         col = mix(furrow, bedC, bed);
+      }
+      if (crownGrass) {
+        // (the crown's grass is cropped short and dusted by the wheels: sun-dried, paler,
+        // the track's own dust in it, never deep holes of green in a white road)
+        vec3 dust = pal(PAL_ROAD);
+        float l0 = dot(col, vec3(0.3, 0.59, 0.11));
+        vec3 dry = mix(col, vec3(l0) * vec3(1.05, 1.08, 0.82), 0.3);
+        col = mix(dry * 1.18 + 0.04, dust * vec3(0.84, 0.9, 0.7), 0.32);
       }
       if (bare) {
         col = edgeEarth(vec2(mod(dAbs, 2048.0), vLat), dAbs, al, sgn, z, int(p3.x + 0.5) == 1);
