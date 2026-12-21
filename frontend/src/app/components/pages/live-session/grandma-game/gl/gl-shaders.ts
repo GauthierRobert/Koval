@@ -758,8 +758,11 @@ void main() {
   // (anime: an old town's street is cobbled, the setts giving way raggedly to the tarmac
   // outside it, as patched streets do; not on snow or earth)
   int surf0 = int(p3.x + 0.5);
-  bool townSetts = uAnime > 0.5 && (surf0 == 0 || surf0 == 3)
-    && cobK > 0.3 + 0.45 * noise(vec2(dAbs / 2.5, al / 1.2 + 11.0));
+  // (its edge crumbled finely too: bits of tarmac broken off into the setts, a sett or two
+  // showing through the tarmac)
+  float settThr = 0.3 + 0.42 * noise(vec2(dAbs / 2.5, al / 1.2 + 11.0))
+    + 0.07 * noise(vec2(dAbs / 0.32, al / 0.3 + 23.0));
+  bool townSetts = uAnime > 0.5 && (surf0 == 0 || surf0 == 3) && cobK > settThr;
   // (a village of beaten earth: the tarmac runs out under its dust, raggedly, no lines)
   bool townDust = uAnime > 0.5 && (surf0 == 0 || surf0 == 3)
     && dustK > 0.3 + 0.45 * noise(vec2(dAbs / 4.0, al / 1.6 + 31.0));
@@ -1458,6 +1461,13 @@ void main() {
       col *= mix(vec3(0.72, 0.78, 0.8), vec3(1.1, 1.08, 0.96), smoothstep(0.2, 0.95, v));
     } else if (al < ROAD_HALF && !dustOver) {
       col = animeRoad(col, townDust ? 1 : int(p3.x + 0.5), cobbled(vD) || townSetts, w, dAbs, al, sgn, z, edgeIn, reach, inTown);
+      if (uAnime > 0.5 && !townSetts && cobK > 0.0) {
+        // Where the tarmac stops at the setts: worn thin, the dust of the street on it, a dark
+        // broken lip at its very edge.
+        float rim = smoothstep(settThr - 0.14, settThr, cobK);
+        col = mix(col, col * vec3(1.1, 1.02, 0.86), rim * 0.5);
+        col *= 1.0 - 0.22 * smoothstep(settThr - 0.025, settThr, cobK);
+      }
       if (!inTown && !townDust && !townSetts && !cobbled(vD) && (surf0 == 0 || surf0 == 3) && p3.w < 0.5 && z < 120.0) {
         // Out in the country the tarmac's edge is not cut: it crumbles into the shoulder in
         // bites, a darker broken lip along them, loose gravel scattered just inside.
