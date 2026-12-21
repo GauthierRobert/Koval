@@ -441,11 +441,15 @@ vec3 seabed(vec3 base, vec2 w, float z, float t) {
   float net = 1.0 - smoothstep(0.0, 0.06, abs(noise(cw) - noise(cw * 1.7 + 11.0 - t * 0.2)));
   c += vec3(0.16, 0.2, 0.16) * net * (1.0 - smoothstep(30.0, 150.0, z));
   // (clumps a couple of metres across, ragged, combed by the swell: blades along the road)
-  float blades = noise(vec2(w.x * 9.0 + sin(t * 1.5 + w.y * 0.7) * 0.4, w.y * 1.2));
+  // (blades: strokes across the way, so they stand up the screen and sway with the swell, not
+  // bands lying across it; each clump deep at its heart, its blades' tips lit at its edge)
+  float blades = noise(vec2(w.x * 1.1, w.y * 7.0 + sin(t * 1.5 + w.x * 0.7) * 0.5));
   float clump = noise(w / vec2(3.2, 2.2) + 31.0) * 0.75 + noise(w / 0.7 + 5.0) * 0.25;
-  float grassK = smoothstep(0.68, 0.72, clump + 0.16 * (blades - 0.5));
-  vec3 sea = mix(vec3(0.28, 0.48, 0.36), vec3(0.52, 0.7, 0.44), smoothstep(0.3, 0.8, blades));
-  c = mix(c, sea, grassK * 0.9);
+  float cv = clump + 0.22 * (blades - 0.5);
+  float grassK = smoothstep(0.68, 0.71, cv);
+  vec3 sea = mix(vec3(0.16, 0.36, 0.3), vec3(0.34, 0.56, 0.4), smoothstep(0.35, 0.75, blades));
+  sea = mix(sea, vec3(0.62, 0.78, 0.46), (1.0 - smoothstep(0.71, 0.78, cv)) * smoothstep(0.45, 0.7, blades));
+  c = mix(c, sea, grassK * 0.92);
   float h = fhash(floor(w / 0.35) + 13.0);
   vec2 f = fract(w / 0.35) - 0.5;
   float shell = step(0.985, h) * (1.0 - smoothstep(0.12, 0.18, length(f * vec2(1.0, 1.5))))
