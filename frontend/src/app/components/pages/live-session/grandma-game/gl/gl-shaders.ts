@@ -945,11 +945,15 @@ void main() {
       vec2 c = vec2(dAbs, vLat) / 0.3;
       vec2 cell = floor(c);
       float h = fhash(cell + 17.0) * (0.6 + 0.8 * noise(vec2(dAbs, vLat) / 6.0));
-      if (h < 0.09) {
+      // (in drifts along the verge, each mostly one colour, bare stretches between)
+      float drV = 0.06 + 0.94 * smoothstep(0.45, 0.68, noise(vec2(dAbs / 14.0, sgn * 3.0 + 51.0)));
+      if (h < 0.09 * drV) {
         vec2 at = vec2(fhash(cell + 3.0), fhash(cell + 5.0)) * 0.6 + 0.2;
         float r = length((fract(c) - at) * 0.3);
         float dot_ = (1.0 - smoothstep(0.022, 0.034, r)) * near;
-        col = mix(col, pal(PAL_BLOOMS + int(h / 0.09 * float(blooms)) % blooms), dot_);
+        int kV = fhash(cell + 23.0) < 0.75 ? int(fhash(vec2(floor(dAbs / 14.0), sgn)) * float(blooms))
+          : int(h / 0.09 * float(blooms));
+        col = mix(col, pal(PAL_BLOOMS + kV % blooms), dot_);
       }
     }
   } else {
@@ -1371,7 +1375,7 @@ void main() {
       // (none on a frosted or cloud-white verge: flowers there read as confetti on the ice)
       lush *= 1.0 - smoothstep(0.78, 0.88, dot(vg, vec3(0.3, 0.59, 0.11)));
       // (most of the grass plain; the flowers gathered in drifts, each mostly one kind)
-      float dens = (0.008 + 0.68 * smoothstep(0.46, 0.68, drift2)) * lush * (1.0 - 0.8 * heath);
+      float dens = (0.003 + 0.6 * smoothstep(0.56, 0.72, drift2)) * lush * (1.0 - 0.8 * heath);
       // (the wheels' crown is cropped grass: a flower there now and then, no more)
       if (crownGrass) dens *= 0.1;
       float farF = 1.0 - smoothstep(70.0, 260.0, z);
