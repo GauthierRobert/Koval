@@ -213,6 +213,18 @@ function rgb(hex: string): [number, number, number] {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
+/**
+ * Anime: how much of the hour's own sky shows over the painted cobalt: a little by day, most
+ * of it when its horizon is warm (morning, the golden hour, dusk) or its sky grey (overcast).
+ */
+export function skyOwn(light: Light): number {
+  const [r0, g0, b0] = rgb(light.sky[0]);
+  const [r2, , b2] = rgb(light.sky[2]);
+  const warm = Math.max(0, r2 - b2 - 0.05);
+  const hi = Math.max(r0, g0, b0);
+  const sat = hi > 0 ? (hi - Math.min(r0, g0, b0)) / hi : 0;
+  return Math.min(0.9, 0.3 + 1.3 * warm + 2.5 * Math.max(0, 0.3 - sat));
+}
 function rgba(css: string): [number, number, number, number] {
   const m = css.match(/rgba?\(([^)]+)\)/);
   if (!m) return [...rgb(css), 1];
@@ -997,6 +1009,7 @@ export class GlSketchRenderer {
       .f('uSunLight', ...this.sunLight)
       .f('uTime', f.time)
       .f('uMotes', this.motes ? 1 : 0)
+      .f('uHour', ...(this.light.paper ? rgba(this.light.paper) : ([1, 1, 1, 0] as const)))
       .f('uAirless', this.airK)
 
       .i('uAlbedo', 0)
@@ -1135,6 +1148,7 @@ export class GlSketchRenderer {
       .f('uSky0', ...rgb(skyCols[0]))
       .f('uSky1', ...rgb(skyCols[1]))
       .f('uSky2', ...rgb(skyCols[2]))
+      .f('uSkyOwn', skyOwn(light))
       .f('uSun', ...this.sunAt)
       .f('uSunColor', ...rgb(light.sunColor))
       .f('uGlow', ...glow)

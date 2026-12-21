@@ -2579,6 +2579,7 @@ uniform float uFocalPx;
 uniform float uHeading;
 uniform float uTime;
 uniform vec3 uSky0, uSky1, uSky2;
+uniform float uSkyOwn; // anime: how much of the hour's own sky shows over the painted cobalt
 uniform vec3 uSun;          // x, y shares (z < 0: no sun)
 uniform vec3 uSunColor;
 uniform vec4 uGlow;
@@ -3044,9 +3045,10 @@ void main() {
   col = mix(col, uSky2, smoothstep(0.55, 1.0, t));
   float a = atan((px.x - uRes.x * 0.5) / uFocalPx) + uHeading;
   if (uAnime > 0.5) {
-    // A deep cobalt overhead, paling to a milky blue at the horizon (kept toward the light's).
+    // A deep cobalt overhead, paling to a milky blue at the horizon (kept toward the light's:
+    // the more, the more the hour has its own sky, a peach dawn, a golden evening, a grey day).
     vec3 deep = mix(vec3(0.11, 0.36, 0.78), vec3(0.6, 0.81, 0.96), pow(t, 1.4));
-    col = mix(deep, col, 0.3);
+    col = mix(deep, col, uSkyOwn);
     if (uSea > 0.0) {
       // Under the sea: the bright surface overhead, the water deepening below it to the
       // blue-green haze at the horizon; the surface's ripples a net of light, nearer and
@@ -3435,7 +3437,7 @@ void main() {
 export const ANIME_STYLE_FS =
   STYLE_FS.slice(0, STYLE_FS.indexOf('void main() {')).replace(
     'in vec2 vUv;',
-    'uniform vec3 uSunAt;    // the sun on the screen (0..1 from the top left), z < 0: none\nuniform float uAirless;  // 1: no air (the moon): dark, stark, black shadows\nuniform vec3 uSunLight; // its light\nuniform float uTime;\nuniform float uMotes;   // 1: seed fluff and motes on the wind\nin vec2 vUv;',
+    'uniform vec3 uSunAt;    // the sun on the screen (0..1 from the top left), z < 0: none\nuniform float uAirless;  // 1: no air (the moon): dark, stark, black shadows\nuniform vec3 uSunLight; // its light\nuniform float uTime;\nuniform float uMotes;   // 1: seed fluff and motes on the wind\nuniform vec4 uHour;     // the colour of the hour, laid over the land like tinted paper (multiplied), a its strength\nin vec2 vUv;',
   ) +
   /* glsl */ `
 bool skyId(float id) { return id == 0.0 || id == 4.0 || id == 5.0; }
@@ -3601,6 +3603,10 @@ void main() {
     float beam = smoothstep(0.5, 0.75, shafts) * exp(-length(d) * 1.6) * smoothstep(-0.05, 0.25, d.y);
     col += uSunLight * beam * 0.14 * (1.0 - uAirless);
   }
+
+  // The hour over everything but the open sky (which is the hour's already): a warm golden
+  // evening, a violet dusk, a grey day's cool, as if painted on tinted paper.
+  if (id0 != 0.0) col = mix(col, col * uHour.rgb, uHour.a);
 
   // Lines: none on the land or the sky; only round what stands near, thin, in a deep shade
   // of its own colour; the riders drawn in full.
