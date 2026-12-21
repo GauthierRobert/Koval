@@ -1293,8 +1293,8 @@ void main() {
       // (the grass that holds on there stands in tufts: between them the blades are gone,
       // never one blade left alone on the earth)
       float tuftK = smoothstep(0.5, 0.62, noise(vec2(dAbs / 0.55, al / 0.35) + sgn * 3.0 + 41.0));
-      bool bare = overEdge || !inTown && worn > 0.0
-        && edgeMp.x < 0.22 + (0.25 + 0.35 * bay) * worn + 0.25 * worn * (1.0 - tuftK);
+      float bareThr = 0.22 + (0.25 + 0.35 * bay) * worn + 0.25 * worn * (1.0 - tuftK);
+      bool bare = overEdge || !inTown && worn > 0.0 && edgeMp.x < bareThr;
       vec2 warp = vec2(noise(w / 9.0 + 4.0), noise(w / 9.0 + 31.0)) - 0.5;
       float big = fbm(w / vec2(70.0, 42.0) + 3.0);
       float mid = noise(w / vec2(13.0, 8.0) + 9.0);
@@ -1447,6 +1447,12 @@ void main() {
         col *= mix(0.86, 1.0, smoothstep(0.0, 0.35 + 0.2 * noise(vec2(dAbs / 1.7, sgn + 3.0)), out0));
         col = mix(col, col * vec3(1.08, 1.06, 1.0), smoothstep(0.55, 0.75, noise(vec2(dAbs / 2.3, al / 0.6) + 19.0)) * 0.6);
         col *= 1.0 - 0.07 * smoothstep(0.6, 0.8, noise(vec2(dAbs / 5.0, al / 0.25) + sgn * 7.0));
+        if (uAnime > 0.5 && !overEdge) {
+          // (the grass's own shade on the earth: a soft cool rim hugging the blades, the
+          // edge of the meadow laid over the earth, never a cut-out shape)
+          float hug = 1.0 - smoothstep(0.0, 0.3, bareThr - edgeMp.x);
+          col = mix(col, col * vec3(0.66, 0.7, 0.78), hug * hug * 0.62 * (1.0 - smoothstep(25.0, 80.0, z)));
+        }
       }
       if (p3.w > 1.5) col = seabed(pal(PAL_VERGE), vec2(mod(dAbs, 2048.0), vLat), z, uTime);
       else if (p3.w > 0.5) col = moonDust(pal(PAL_VERGE), vec2(dAbs, vLat), z);
