@@ -32,6 +32,7 @@ import { Places, buildBridges, buildTowns, builtOver, groundAt, onBridge } from 
 import {
   BLOSSOM,
   CREEPER_ID,
+  FERN,
   PAL,
   SolidBuilder,
   SolidMesh,
@@ -275,6 +276,7 @@ function buildRoadside(b: SolidBuilder, course: Course, places: Places): void {
       const next = d + POST_M;
       const wobble1 = 0.06 * Math.sin(next * 1.7) + 0.04 * hash2(Math.round(next), 7);
       creeper(b, d, right, 0.75 + wobble, 0.75 + wobble1, FLOWERING.has(look.key));
+      if (lush(look.verge)) ferns(b, d, right);
       b.top(
         d,
         d + POST_M,
@@ -370,6 +372,64 @@ function creeper(
       ],
       paint,
     );
+  }
+}
+
+/** Whether a look's grass is green enough for ferns (judged on its own colour). */
+function lush(verge: string): boolean {
+  const n = Number.parseInt(verge.slice(1), 16);
+  return ((n >> 8) & 255) - ((n >> 16) & 255) > 12;
+}
+
+/**
+ * Ferns at the foot of a wall, in clumps here and there along it: fronds springing from the
+ * damp shade at its base and arching out over the verge, each a long leaf of the creepers'
+ * paint, lifted in the middle and drooping to its tip.
+ */
+function ferns(b: SolidBuilder, d: number, lat: number): void {
+  const paint = { colour: PAL.hedge, id: CREEPER_ID, material: FERN };
+  const face = lat - 0.06;
+  for (let c = 0; c < 3; c++) {
+    const key = Math.round(d / POST_M) * 3 + c;
+    if (hash2(key, 81) > 0.32) continue;
+    const at = d + (c + 0.2 + 0.6 * hash2(key, 82)) * (POST_M / 3);
+    const size = 0.7 + 0.6 * hash2(key, 83);
+    const n = 4 + Math.floor(hash2(key, 84) * 3);
+    const ground = b.ground(at, face);
+    for (let i = 0; i < n; i++) {
+      // (fanned out from the wall, toward the road and along it both ways)
+      const a = -1.1 + (2.2 * (i + 0.5)) / n + 0.25 * (hash2(key * 7 + i, 85) - 0.5);
+      const len = (0.45 + 0.25 * hash2(key * 7 + i, 86)) * size;
+      const dx = Math.sin(a) * len;
+      const dl = -Math.cos(a) * len * 0.75;
+      const w = 0.07 * size;
+      const nx = Math.cos(a) * w;
+      const nl = Math.sin(a) * w * 0.75;
+      const lift = (0.38 + 0.16 * hash2(key * 7 + i, 87)) * size;
+      b.poly(
+        [
+          { d: at, lat: face, up: ground + 0.02, u: 0, v: 0, g: ground },
+          {
+            d: at + dx * 0.5 - nx,
+            lat: face + dl * 0.5 - nl,
+            up: ground + lift,
+            u: -1,
+            v: 0.3,
+            g: ground,
+          },
+          { d: at + dx, lat: face + dl, up: ground + lift * 0.45, u: 0, v: 0.6, g: ground },
+          {
+            d: at + dx * 0.5 + nx,
+            lat: face + dl * 0.5 + nl,
+            up: ground + lift * 0.9,
+            u: 1,
+            v: 0.3,
+            g: ground,
+          },
+        ],
+        paint,
+      );
+    }
   }
 }
 
