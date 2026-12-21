@@ -408,7 +408,9 @@ export const LOOKS: Record<RegionId, Look> = {
     rock: ['#e1dcef', '#d6d3ea', '#ebe4f2'],
     snow: ['#ffffff', '#f6f4fb', '#fbf8ff'],
     verge: '#f2eef8',
-    road: '#f6d98a',
+    // A road of packed cloud, pearly and warm, its ruts a soft lilac (no tarmac, no earth).
+    surface: 'snow',
+    road: '#fbefd2',
     cobble: '#f0dca0',
     haze: '#ebe7f6',
     hills: { far: '#e2dff2', mid: '#f1ebf6', near: '#ffffff', height: 0.55, snow: false },
