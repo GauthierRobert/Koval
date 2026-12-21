@@ -632,6 +632,7 @@ void main() {
   float detail = 1.0; // shading and cloud shadows: not on water
   float near = 1.0 - smoothstep(25.0, 90.0, z);
   bool grass = false; // painted as a meadow in the anime look
+  float fieldEdge = 99.0; // metres to the side field's nearest edge (heather breaks up there)
   bool slope = false;
   bool paved = false; // a town's pavement or square
   bool squareP = false;
@@ -842,6 +843,7 @@ void main() {
     // The field's edges, in pencil near the lens: a ditch of water in the polder.
     float along = (dB + cf.y) / cf.x;
     float edgeM = min(alB - band.y, abs(fract(along + 0.5) - 0.5) * cf.x);
+    fieldEdge = edgeM;
     if (p3.y > 0.5 && k < 8) {
       float ditch = 1.0 - smoothstep(0.55, 0.75, edgeM);
       vec3 wet = mix(pal(PAL_HEDGE), pal(PAL_SKY), 0.35 * smoothstep(5.0, 200.0, z));
@@ -1080,10 +1082,20 @@ void main() {
       // (mauve heather, lilac, pink carpets of flowers: red over green, blue not far under it)
       float heath = smoothstep(0.03, 0.07, min(field0.r - field0.g, field0.b - field0.g + 0.04));
       if (heath > 0.0) {
+        // (its border is not cut with a knife: over the last two metres of its field the
+        // heather breaks into cushions with the grass between them, a few strays out at the
+        // edge; farther off, where cushions are under a pixel, the border only softens)
+        float rag = noise(g / vec2(1.3, 0.9) + 77.0) * 0.7 + noise(g / vec2(0.45, 0.32) + 5.0) * 0.3;
+        float need = 0.8 * (1.0 - clamp(fieldEdge / 2.2, 0.0, 1.0));
+        float soft = 0.04 + 0.3 * smoothstep(40.0, 220.0, z);
+        heath *= smoothstep(need - soft, need + soft, rag);
+      }
+      if (heath > 0.0) {
         float lh = dot(field0, vec3(0.3, 0.59, 0.11));
         // (the meadow's swells of light and shade kept, as a change of value only)
         float swell = clamp(dot(base0, vec3(0.3, 0.59, 0.11)) / max(lh, 0.05), 0.6, 1.2);
-        vec3 bloomC = clamp(vec3(lh) + (field0 - vec3(lh)) * 1.9, 0.0, 1.0) * vec3(1.02, 0.92, 0.97) * swell;
+        // (heather's mauve, toward purple: not a hot pink paint)
+        vec3 bloomC = clamp(vec3(lh) + (field0 - vec3(lh)) * 1.6, 0.0, 1.0) * vec3(0.97, 0.9, 1.02) * swell;
         float cu = noise(g / vec2(1.7, 1.2) + 13.0) * 0.65 + noise(g / vec2(0.55, 0.4) + 29.0) * 0.35;
         // (the stems olive here, brown there; the bloom in three values: the mauve body, its
         // bright tips, the dark between, each step soft as a loaded brush leaves it)
