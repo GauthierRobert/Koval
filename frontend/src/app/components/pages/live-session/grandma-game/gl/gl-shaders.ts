@@ -2097,6 +2097,15 @@ void main() {
         vec2 bs = wis ? vec2(9.0, 3.2) : rose ? vec2(12.0, 12.0) : vec2(9.0, 10.0);
         float b0 = rose ? 0.5 : 0.38;
         float br = smoothstep(b0, b0 + (rose ? 0.06 : 0.1), noise(vLocal * bs + 5.0) + 0.35 * (lv.r - 0.4));
+        if (!wis && !rose) {
+          // (the bougainvillea's bracts in round bunches, about 40 cm, on the lit tops of the
+          // leaf clumps: fine noise here only flickered into pink and green pixels)
+          float bunch = noise(vLocal * vec2(2.4, 2.8) + 5.0) * 0.7 + 0.3 * noise(vLocal * 5.5 + 11.0);
+          float bv = bunch + 0.45 * (lv.r - 0.4) + 0.12 * (v / 0.6);
+          br = smoothstep(0.4, 0.45, bv);
+          // (each bunch round: its rim in the wine shade, its heart lit pink)
+          l += 0.5 * smoothstep(0.45, 0.62, bv) - 0.15;
+        }
         vec3 dk = wis ? vec3(0.36, 0.28, 0.56) : rose ? vec3(0.55, 0.08, 0.14) : vec3(0.5, 0.1, 0.3);
         vec3 md = wis ? vec3(0.62, 0.52, 0.88) : rose ? vec3(0.88, 0.22, 0.3) : vec3(0.86, 0.26, 0.56);
         vec3 hl = wis ? vec3(0.84, 0.78, 0.98) : rose ? vec3(1.0, 0.6, 0.6) : vec3(0.97, 0.56, 0.74);
