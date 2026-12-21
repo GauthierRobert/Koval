@@ -1786,6 +1786,30 @@ void main() {
     col *= mix(0.78, 1.03, lit);
     tone = mix(0.65, 1.0, lit);
     ink = 0.0;
+  } else if (uAnime > 0.5 && abs(vId - 9004.0) < 0.5) {
+    // A guardrail by the sea, painted white: the rail pressed with a groove along its middle,
+    // its top lip catching the light, rust bleeding from a bolt here and there in streaks
+    // down it; the posts the same white, grey with road dust at their feet.
+    float along = mod(vGround.x + uOrigin, 2048.0);
+    vec3 paint = vec3(0.93, 0.93, 0.9);
+    vec3 c = paint;
+    if (v > 0.4) {
+      float k = (v - 0.42) / 0.3;
+      c *= mix(1.0, 0.78, smoothstep(0.38, 0.45, k) * (1.0 - smoothstep(0.58, 0.65, k)));
+      c = mix(c, vec3(1.0), smoothstep(0.84, 0.95, k) * 0.6);
+      c *= mix(1.0, 0.86, 1.0 - smoothstep(0.0, 0.12, k));
+      float bolt = noise(vec2(along / 3.0, 7.0));
+      float rust = smoothstep(0.62, 0.8, bolt) * (0.6 + 0.4 * noise(vec2(along / 0.15, v / 0.06)));
+      c = mix(c, vec3(0.62, 0.38, 0.24), rust * 0.6);
+    } else {
+      c = mix(c * vec3(0.78, 0.76, 0.72), c, smoothstep(0.0, 0.3, v));
+    }
+    // (rain has run the rust down below the rail onto the post)
+    float drip = smoothstep(0.66, 0.82, noise(vec2(along / 0.35, 3.0))) * (1.0 - smoothstep(0.3, 0.45, v)) * smoothstep(0.05, 0.3, v);
+    c = mix(c, vec3(0.66, 0.46, 0.32), drip * 0.35);
+    col = c * mix(0.8, 1.04, lit);
+    tone = mix(0.7, 1.0, lit);
+    ink *= 0.4;
   } else if (vMat >= 9 && vMat <= 11 && z < 600.0) {
     // The far countries' houses, each built its own way (gl-places): a wooden frame over
     // white plaster in the East, earth plaster in the desert, woven cane in the jungle.
