@@ -947,7 +947,7 @@ void main() {
     ? 0.09 * (noise(vec2(dAbs / 0.22, al / 0.07) + 13.0) - 0.5) : 0.0;
   bool crownGrass = uAnime > 0.5 && track && !cobbled(vD) && p3.w < 0.5 && crownTuft > 0.05
     && al < crownW + 0.15 * crownTuft + crownRag
-    && edgeMp.x > 0.42 + 0.5 * smoothstep(crownW - 0.15 * crownTuft, crownW + 0.15 * crownTuft, al - crownRag);
+    && edgeMp.x > 0.52 + 0.42 * smoothstep(crownW - 0.15 * crownTuft, crownW + 0.15 * crownTuft, al - crownRag);
   // (on a snow road only a little: the plough keeps it clear)
   float reachO = int(p3.x + 0.5) == 2 ? reach * 0.35 : reach;
   // (the blades stand up on the screen and the road lies below the edge there, so a blade cut
@@ -1642,10 +1642,12 @@ void main() {
       if (crownGrass) {
         // (the crown's grass is cropped short and dusted by the wheels: sun-dried, paler,
         // the track's own dust in it, never deep holes of green in a white road)
+        // (the meadow's deep shades are not taken: a pale straw-green whose value only
+        // follows the brush a little, never dark teal holes in a white road)
         vec3 dust = pal(PAL_ROAD);
         float l0 = dot(col, vec3(0.3, 0.59, 0.11));
-        vec3 dry = mix(col, vec3(l0) * vec3(1.05, 1.08, 0.82), 0.3);
-        col = mix(dry * 1.18 + 0.04, dust * vec3(0.84, 0.9, 0.7), 0.32);
+        vec3 straw = mix(pal(PAL_VERGE) * vec3(1.05, 1.1, 0.8), dust * vec3(0.84, 0.9, 0.7), 0.42);
+        col = straw * (0.8 + 0.36 * smoothstep(0.15, 0.55, l0));
       }
       if (bare) {
         col = edgeEarth(vec2(mod(dAbs, 2048.0), vLat), dAbs, al, sgn, z, int(p3.x + 0.5) == 1);
