@@ -516,6 +516,20 @@ vec3 shoulderEarth(vec3 road, vec2 w, float z) {
 }
 
 /**
+ * The earth at the road's edge, one paint whether the tarmac crumbles into it or the grass
+ * gives way to it (two shades meeting would draw slivers along the blades): darker and damp
+ * along the tarmac where the rain runs off, a paler dry crust farther out, scuffed in patches.
+ */
+vec3 edgeEarth(vec2 w, float dAbs, float al, float sgn, float z, bool track) {
+  vec3 c = shoulderEarth(pal(PAL_ROAD), w, z);
+  // (beside a gravel track the shoulder is the track's own dust, a shade darker)
+  if (track) c = mix(c, pal(PAL_ROAD) * 0.9, 0.55);
+  c *= mix(0.86, 1.0, smoothstep(0.0, 0.35 + 0.2 * noise(vec2(dAbs / 1.7, sgn + 3.0)), al - ROAD_HALF));
+  c = mix(c, c * vec3(1.08, 1.06, 1.0), smoothstep(0.55, 0.75, noise(vec2(dAbs / 2.3, al / 0.6) + 19.0)) * 0.6);
+  return c * (1.0 - 0.07 * smoothstep(0.6, 0.8, noise(vec2(dAbs / 5.0, al / 0.25) + sgn * 7.0)));
+}
+
+/**
  * The anime look's road, painted: tarmac a cool grey wash laid in long strokes along it,
  * polished in the wheel tracks, softly patched; earth tracks with their ruts
  * holding the sky in puddles and pebbles; snow in blue strokes. Toward the edge a sandy
@@ -770,7 +784,8 @@ void main() {
     * (1.0 - townK);
   float edgeIn = ROAD_HALF - al;
   vec2 edgeMp = vec2(0.6, 0.0);
-  if (uAnime > 0.5 && !inTown && abs(edgeIn) < 1.2 && z < 400.0)
+  // (as far out as a bay of worn earth reaches, else its far edge is a smooth cut)
+  if (uAnime > 0.5 && !inTown && edgeIn < 1.2 && edgeIn > -2.3 && z < 400.0)
     edgeMp = meadowPaint(vec2(vLat, mod(dAbs, 2048.0)), fwG, 0.0);
   bool track = int(p3.x + 0.5) == 1;
   // (the crown's grass is short, cropped by the axles: the same blades squeezed along the
@@ -800,8 +815,11 @@ void main() {
     && edgeMp.x > 0.3 + 0.62 * smoothstep(0.62, 1.0, edgeIn / reachO);
   // (the tarmac's crumbled edge under it is the shoulder's earth, a tuft here and there: the
   // lane runs tarmac, earth, grass, never a strip of grass with a line of earth behind it)
+  // (the grass left on the tarmac hangs from the verge in ragged tongues, never an island
+  // with a smooth outline out on the road)
   bool overEdge = overhang && int(p3.x + 0.5) != 2
-    && noise(vec2(dAbs / 0.55, al / 0.35) + sgn * 3.0 + 41.0) < 0.6;
+    && noise(vec2(dAbs / 0.55, al / 0.35) + sgn * 3.0 + 41.0) + 0.3 * (edgeMp.x - 0.55)
+      - 0.35 * smoothstep(0.15, 0.7, edgeIn / max(reachO, 0.01)) < 0.6;
   overhang = overhang || crownGrass;
   // (airless ground: no grass, but the grey dust drifts over the track's edge, ragged)
   bool dustOver = uAnime > 0.5 && p3.w > 0.5 && edgeIn > 0.0 && edgeIn < 0.45
@@ -1292,7 +1310,9 @@ void main() {
       worn = smoothstep(0.3, 0.62, worn);
       // (the grass that holds on there stands in tufts: between them the blades are gone,
       // never one blade left alone on the earth)
-      float tuftK = smoothstep(0.5, 0.62, noise(vec2(dAbs / 0.55, al / 0.35) + sgn * 3.0 + 41.0));
+      // (their outline broken by the blades themselves, never a clean oval of grass)
+      float tuftK = smoothstep(0.5, 0.62, noise(vec2(dAbs / 0.55, al / 0.35) + sgn * 3.0 + 41.0)
+        + 0.3 * (edgeMp.x - 0.55));
       float bareThr = 0.22 + (0.25 + 0.35 * bay) * worn + 0.25 * worn * (1.0 - tuftK);
       bool bare = overEdge || !inTown && worn > 0.0 && edgeMp.x < bareThr;
       vec2 warp = vec2(noise(w / 9.0 + 4.0), noise(w / 9.0 + 31.0)) - 0.5;
@@ -1438,15 +1458,7 @@ void main() {
         col = mix(furrow, bedC, bed);
       }
       if (bare) {
-        // The shoulder's earth: darker and damp along the tarmac where the rain runs off,
-        // a paler dry crust farther out, scuffed where wheels have run onto it.
-        col = shoulderEarth(pal(PAL_ROAD), w, z);
-        // (beside a gravel track the shoulder is the track's own dust, a shade darker)
-        if (int(p3.x + 0.5) == 1) col = mix(col, pal(PAL_ROAD) * 0.9, 0.55);
-        float out0 = al - ROAD_HALF;
-        col *= mix(0.86, 1.0, smoothstep(0.0, 0.35 + 0.2 * noise(vec2(dAbs / 1.7, sgn + 3.0)), out0));
-        col = mix(col, col * vec3(1.08, 1.06, 1.0), smoothstep(0.55, 0.75, noise(vec2(dAbs / 2.3, al / 0.6) + 19.0)) * 0.6);
-        col *= 1.0 - 0.07 * smoothstep(0.6, 0.8, noise(vec2(dAbs / 5.0, al / 0.25) + sgn * 7.0));
+        col = edgeEarth(vec2(mod(dAbs, 2048.0), vLat), dAbs, al, sgn, z, int(p3.x + 0.5) == 1);
         if (uAnime > 0.5 && !overEdge) {
           // (the grass's own shade on the earth: a soft cool rim hugging the blades, the
           // edge of the meadow laid over the earth, never a cut-out shape)
@@ -1544,7 +1556,7 @@ void main() {
         // bites, a darker broken lip along them, loose gravel scattered just inside.
         float bite = 0.06 + 0.22 * smoothstep(0.45, 0.8, noise(vec2(dAbs / 1.4, sgn * 11.0 + 5.0)))
           + 0.07 * noise(vec2(dAbs / 0.18, sgn * 13.0));
-        if (edgeIn < bite) col = shoulderEarth(pal(PAL_ROAD), w, z) * 0.9;
+        if (edgeIn < bite) col = edgeEarth(vec2(mod(dAbs, 2048.0), vLat), dAbs, al, sgn, z, false);
         else {
           col *= 1.0 - 0.12 * (1.0 - smoothstep(0.0, 0.05, edgeIn - bite));
           vec2 gq = vec2(dAbs / 0.12, al * sgn / 0.1);
