@@ -779,9 +779,12 @@ void main() {
   }
   // (a track's crown of grass: the same painted grass, ragged along its sides; worn away to
   // a packed-earth street through a village)
-  float crownW = (0.28 + 0.14 * noise(vec2(dAbs * 1.3, 0.0))) * (1.0 - townK) - 0.1 * townK;
-  bool crownGrass = uAnime > 0.5 && track && !cobbled(vD) && p3.w < 0.5 && al < crownW + 0.15
-    && edgeMp.x > 0.3 + 0.6 * smoothstep(crownW - 0.15, crownW + 0.15, al);
+  // (narrow, and broken: tufts with the earth between, gone for a stretch now and then)
+  float crownTuft = smoothstep(0.22, 0.5, noise(vec2(dAbs / 1.3, 5.0)) * 0.7 + noise(vec2(dAbs / 0.4, 9.0)) * 0.3);
+  float crownW = (0.14 + 0.1 * noise(vec2(dAbs * 1.3, 0.0))) * crownTuft * (1.0 - townK) - 0.1 * townK;
+  bool crownGrass = uAnime > 0.5 && track && !cobbled(vD) && p3.w < 0.5 && crownTuft > 0.05
+    && al < crownW + 0.15 * crownTuft
+    && edgeMp.x > 0.3 + 0.6 * smoothstep(crownW - 0.15 * crownTuft, crownW + 0.15 * crownTuft, al);
   // (on a snow road only a little: the plough keeps it clear)
   float reachO = int(p3.x + 0.5) == 2 ? reach * 0.35 : reach;
   // (the blades stand up on the screen and the road lies below the edge there, so a blade cut
@@ -1323,6 +1326,8 @@ void main() {
       // (none on a frosted or cloud-white verge: flowers there read as confetti on the ice)
       lush *= 1.0 - smoothstep(0.78, 0.88, dot(vg, vec3(0.3, 0.59, 0.11)));
       float dens = (0.03 + 0.62 * smoothstep(0.4, 0.66, drift2)) * lush * (1.0 - 0.8 * heath);
+      // (the wheels' crown is cropped grass: a flower there now and then, no more)
+      if (crownGrass) dens *= 0.1;
       float farF = 1.0 - smoothstep(70.0, 260.0, z);
       if (farF > 0.0) {
         vec2 fl = flowersLod(g, fwG, 5.0, dens);
