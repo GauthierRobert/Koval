@@ -1,8 +1,8 @@
 /**
  * Wonders along the course, for a fantasy countryside: sacred groves (in the east a gate at
  * the road, a path of stone lanterns, a small wayside shrine and, behind it, a giant ancient
- * tree girded with a straw rope; elsewhere a whitewashed wayside chapel, a bench, and the
- * old tree hung with ribbons) and, now and then, a lone ancient tree in the fields.
+ * tree girded with a straw rope; elsewhere the country's own wayside place (a chapel, a cross,
+ * a dovecote, a domed shrine, a thatched shelter), a bench, and the old tree hung with ribbons) and, now and then, a lone ancient tree in the fields.
  *
  * The drawings are original, drawn here as flat SVG like the hand-drawn files (foot at 0,0,
  * 100 units = `data-height-m` metres, y up negative) and baked on the scenery sheet with them.
@@ -19,6 +19,16 @@ export const SHRINE = 'w-shrine';
 /** The old tree of the west: ribbons tied to its low limb, no rope. */
 export const ANCIENT_WEST = 'w-ancient-west';
 export const CHAPEL = 'w-chapel';
+/** A wooden cross on a stone plinth, a little roof over it, flowers at its foot. */
+export const WAYSIDE_CROSS = 'w-cross';
+/** A round stone dovecote with a cone of tiles, the doves about it. */
+export const DOVECOTE = 'w-dovecote';
+/** A small whitewashed shrine under a dome, a turquoise door (the dry countries). */
+export const DOME = 'w-dome';
+/** A thatched shelter on posts, a bench and water jars under it (the hut countries). */
+export const SHELTER = 'w-shelter';
+/** What stands by the road at a grove, whichever the country. */
+export const GROVE_KINDS = ['w-shrine', CHAPEL, WAYSIDE_CROSS, DOVECOTE, DOME, SHELTER];
 
 /** A giant ancient tree, of either kind (the same crown, sway and shade). */
 export const isAncient = (kind: string): boolean => kind === ANCIENT || kind === ANCIENT_WEST;
@@ -177,6 +187,139 @@ function chapel(): string {
   );
 }
 
+function wayside(): string {
+  return svg(
+    '-30 -122 60 126',
+    3.2,
+    `<ellipse data-role="shadow" cx="8" cy="1" rx="24" ry="3" fill="#77716a" fill-opacity="0.25" stroke="none"/>` +
+      `<rect x="-17" y="-9" width="34" height="9" fill="#9d998f"/>` +
+      `<rect x="-11" y="-18" width="22" height="9" fill="#b3afa4"/>` +
+      `<rect x="-17" y="-9" width="8" height="9" fill="#8a867d" stroke="none"/>` +
+      `<rect x="-3.5" y="-104" width="7" height="86" fill="#7a573d"/>` +
+      `<rect x="-3.5" y="-104" width="2.5" height="86" fill="#93704f" stroke="none"/>` +
+      `<rect x="-21" y="-86" width="42" height="6.5" fill="#7a573d"/>` +
+      `<rect x="-21" y="-86" width="42" height="2.2" fill="#93704f" stroke="none"/>` +
+      `<polygon points="-16,-103 0,-117 16,-103 13,-100 0,-111 -13,-100" fill="#5d4636"/>` +
+      `<circle cx="0" cy="-74" r="3.2" fill="#d9a43a" stroke-width="0.8"/>` +
+      circles([
+        [-9, -21, 4],
+        [-4, -22, 3.4],
+        [8, -21, 4.2],
+      ]).replace(/<circle /g, '<circle fill="#5f9a52" ') +
+      `<g stroke="none">${[
+        [-10, -24, '#e0607a'],
+        [-5, -25, '#f6efe0'],
+        [7, -24, '#f1c64a'],
+        [10, -23, '#9b6ad6'],
+      ]
+        .map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="${c}"/>`)
+        .join('')}</g>`,
+  );
+}
+
+function dovecote(): string {
+  const holes = [-11, -3.5, 4, 11.5]
+    .map(
+      (x) =>
+        `<path d="M${x - 2} -68 L${x - 2} -72 A2 2 0 0 1 ${x + 2} -72 L${x + 2} -68 Z" fill="#3e3a36" stroke-width="0.8"/>`,
+    )
+    .join('');
+  const stones = [
+    [-12, -20],
+    [4, -34],
+    [-6, -48],
+    [9, -12],
+    [-14, -40],
+  ]
+    .map(
+      ([x, y]) =>
+        `<rect x="${x}" y="${y}" width="7" height="3.5" rx="1" fill="#d3c7b2" stroke="none"/>`,
+    )
+    .join('');
+  const doves = [
+    [26, -112],
+    [34, -102],
+    [-28, -118],
+  ]
+    .map(
+      ([x, y]) =>
+        `<path d="M${x - 4} ${y} Q${x - 2} ${y - 3} ${x} ${y} Q${x + 2} ${y - 3} ${x + 4} ${y}" stroke="#f6f3ec" stroke-width="1.4"/>`,
+    )
+    .join('');
+  return svg(
+    '-38 -132 76 136',
+    4.6,
+    `<ellipse data-role="shadow" cx="10" cy="1" rx="30" ry="3.5" fill="#77716a" fill-opacity="0.25" stroke="none"/>` +
+      `<rect x="-18" y="-80" width="36" height="80" fill="#e8dfcd"/>` +
+      `<path d="M8 -80 L18 -80 L18 0 L8 0 Q12 -40 8 -80 Z" fill="#d2c6af" stroke="none"/>` +
+      stones +
+      `<rect x="-21" y="-60" width="42" height="3.5" fill="#bcae95"/>` +
+      holes +
+      `<path d="M-6 0 L-6 -16 A6 6 0 0 1 6 -16 L6 0 Z" fill="#6b4a34"/>` +
+      `<polygon points="-24,-80 0,-124 24,-80" fill="#b4553c"/>` +
+      `<polygon points="-24,-80 0,-124 -4,-124 -16,-80" fill="#c96a4c" stroke="none"/>` +
+      `<path d="M-20 -86 L20 -86 M-15 -95 L15 -95 M-10 -104 L10 -104" stroke="#8f3f2c" stroke-width="0.9"/>` +
+      `<circle cx="0" cy="-127" r="2.6" fill="#f2efe8" stroke-width="0.8"/>` +
+      doves,
+  );
+}
+
+function dome(): string {
+  return svg(
+    '-36 -100 72 104',
+    3.8,
+    `<ellipse data-role="shadow" cx="10" cy="1" rx="32" ry="3.5" fill="#77716a" fill-opacity="0.25" stroke="none"/>` +
+      `<rect x="-26" y="-52" width="52" height="52" fill="#f4eee3"/>` +
+      `<rect x="-26" y="-52" width="9" height="52" fill="#e0d6c4" stroke="none"/>` +
+      `<rect x="-28" y="-56" width="56" height="5" fill="#ece4d4"/>` +
+      `<path d="M-22 -56 A22 28 0 0 1 22 -56 Z" fill="#f4eee3"/>` +
+      `<path d="M-22 -56 A22 28 0 0 1 -2 -83.8 Q-14 -72 -12 -56 Z" fill="#e0d6c4" stroke="none"/>` +
+      `<line x1="0" y1="-84" x2="0" y2="-93" stroke-width="1.4"/>` +
+      `<circle cx="0" cy="-95" r="2.8" fill="#d9a43a" stroke-width="0.8"/>` +
+      `<path d="M-8 0 L-8 -24 A8 8 0 0 1 8 -24 L8 0 Z" fill="#2c8c95"/>` +
+      `<path d="M-18 -36 L-18 -42 A3 3 0 0 1 -12 -42 L-12 -36 Z" fill="#2c8c95" stroke-width="1"/>` +
+      `<path d="M12 -36 L12 -42 A3 3 0 0 1 18 -42 L18 -36 Z" fill="#2c8c95" stroke-width="1"/>` +
+      `<rect x="-27" y="-5" width="54" height="5" fill="#d8c9ae"/>` +
+      `<path d="M20 -2 L23 -12 L33 -12 L36 -2 Z" fill="#c0703f"/>` +
+      circles([
+        [28, -17, 6],
+        [24, -21, 4],
+        [32, -22, 4.4],
+      ]).replace(/<circle /g, '<circle fill="#6f9a4a" ') +
+      `<g stroke="none">${[
+        [26, -22, '#d63f8c'],
+        [31, -19, '#d63f8c'],
+        [29, -25, '#f08a2a'],
+      ]
+        .map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="${c}"/>`)
+        .join('')}</g>`,
+  );
+}
+
+function shelter(): string {
+  const fringe = Array.from({ length: 12 }, (_, i) => {
+    const x = -46 + i * 8;
+    return `${x},-56 ${x + 4},-50`;
+  }).join(' ');
+  return svg(
+    '-50 -96 100 100',
+    3.4,
+    `<ellipse data-role="shadow" cx="10" cy="1" rx="44" ry="4" fill="#77716a" fill-opacity="0.25" stroke="none"/>` +
+      `<rect x="-22" y="-54" width="3.5" height="50" fill="#8f6c4b"/>` +
+      `<rect x="18.5" y="-54" width="3.5" height="50" fill="#8f6c4b"/>` +
+      `<rect x="-32" y="-56" width="4.5" height="56" fill="#7a5a3c"/>` +
+      `<rect x="27.5" y="-56" width="4.5" height="56" fill="#7a5a3c"/>` +
+      `<rect x="-20" y="-16" width="34" height="4" fill="#8a6446"/>` +
+      `<path d="M-17 -12 L-17 0 M10 -12 L10 0" stroke-width="2"/>` +
+      `<path d="M16 0 Q12 -6 15 -12 L16 -15 L22 -15 L23 -12 Q26 -6 22 0 Z" fill="#b8643a"/>` +
+      `<path d="M24 0 Q20 -5 23 -10 L24 -12 L28 -12 L29 -10 Q32 -5 28 0 Z" fill="#9c5230"/>` +
+      `<polygon points="-48,-56 0,-94 48,-56" fill="#c9a45a"/>` +
+      `<polygon points="-48,-56 0,-94 -6,-94 -40,-56" fill="#dcbb72" stroke="none"/>` +
+      `<polyline points="${fringe}" fill="none" stroke="#9c7b3c" stroke-width="1.2"/>` +
+      `<path d="M-30 -66 L-16 -80 M-12 -62 L2 -82 M8 -62 L20 -74 M24 -60 L34 -68" stroke="#a88442" stroke-width="1"/>`,
+  );
+}
+
 /**
  * Smoke from a chimney: soft round puffs rising and drifting off with the wind, shrinking
  * and paling as they go, as the films paint it (no outline but a faint one low down).
@@ -214,6 +357,10 @@ export function wonderArt(): { key: string; svg: string }[] {
     { key: SHRINE, svg: shrine() },
     { key: ANCIENT_WEST, svg: ancient(true) },
     { key: CHAPEL, svg: chapel() },
+    { key: WAYSIDE_CROSS, svg: wayside() },
+    { key: DOVECOTE, svg: dovecote() },
+    { key: DOME, svg: dome() },
+    { key: SHELTER, svg: shelter() },
     { key: SMOKE, svg: smoke() },
   ];
 }
@@ -254,7 +401,8 @@ export function placeWonders(
     const s = hash2(c, 4403) < 0.5 ? -1 : 1;
     if (!clear(course, places, d, s, 5, 30)) continue;
     const size = 0.9 + 0.2 * hash2(c, 4404);
-    if (townStyle(lookAt(course, d)) === 'east') {
+    const style = townStyle(lookAt(course, d));
+    if (style === 'east') {
       // Along the road: the gate, a row of lanterns on the verge, the shrine, the great tree.
       put({ d: d - 36, kind: 'torii', size: 0.55, lateral: s * 7 });
       for (let k = 0; k < 7; k++)
@@ -262,9 +410,22 @@ export function placeWonders(
       put({ d: d + 4, kind: SHRINE, size: 1.1, lateral: s * 10 });
       put({ d: d + 14, kind: ANCIENT, size, lateral: s * 22 });
     } else {
-      // A wayside chapel by the road, a bench under the old tree behind it.
-      put({ d: d + 2, kind: CHAPEL, size: 1, lateral: s * 11 });
-      put({ d: d + 12, kind: 'bench', size: 1, lateral: s * 15 });
+      // By the road the country's own wayside place (a chapel, a cross, a dovecote; a domed
+      // shrine in the dry countries, a thatched shelter in the hut countries), a bench under
+      // the old tree behind it.
+      const v = hash2(c, 4405);
+      const kind =
+        style === 'adobe'
+          ? DOME
+          : style === 'hut'
+            ? SHELTER
+            : v < 0.4
+              ? CHAPEL
+              : v < 0.7
+                ? WAYSIDE_CROSS
+                : DOVECOTE;
+      put({ d: d + 2, kind, size: 1, lateral: s * (kind === WAYSIDE_CROSS ? 8 : 11) });
+      if (kind !== SHELTER) put({ d: d + 12, kind: 'bench', size: 1, lateral: s * 15 });
       put({ d: d + 14, kind: ANCIENT_WEST, size, lateral: s * 22 });
     }
   }

@@ -575,7 +575,7 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
         - 0.45 * (1.0 - rutOn) - 0.3 * (1.0 - lushP);
       float pud = smoothstep(0.0, 0.02, pv) * (1.0 - smoothstep(40.0, 90.0, z));
       float rim = smoothstep(-0.07, 0.0, pv) * (1.0 - smoothstep(40.0, 90.0, z));
-      col = mix(col, col * vec3(0.74, 0.72, 0.76), rim * 0.7);
+      col = mix(col, col * vec3(0.8, 0.78, 0.8), rim * 0.55);
       // (the sky's own blue, deep, a white cloud drifting through some of them)
       vec3 skyIn = mix(pal(PAL_SKY), vec3(0.3, 0.55, 0.88), 0.45);
       skyIn = mix(skyIn, vec3(0.94, 0.97, 1.0), smoothstep(0.55, 0.62, noise(vec2(dAbs / 3.0, al / 1.2) + 5.0)) * 0.85);
