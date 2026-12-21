@@ -2930,8 +2930,11 @@ vec3 paintRange(float a, float e, float top, int which, vec3 st, vec3 base) {
   float foot = 1.0 - smoothstep(0.0, max(top, 0.05) * 0.9, e);
   vec3 col;
   bool snowy = uSnow > 0.5 && which <= 1;
-  float snowD = which == 0 ? top * (0.45 + 0.25 * noise(vec2(a * 18.0, 3.0))) : top * 0.18;
-  float inSnow = snowy ? step(depth, snowD * (0.55 + 0.9 * gully)) : 0.0;
+  // (the snow on the upper part only, its edge running down the gullies in long fingers,
+  // the rock between them showing blue-violet: never a range white to its foot)
+  float snowD = which == 0 ? top * (0.24 + 0.2 * noise(vec2(a * 18.0, 3.0))) : top * 0.18;
+  float finger = pow(gully, 1.6) * 1.4 + 0.25 * noise(vec2(a * 420.0, 1.7));
+  float inSnow = snowy ? step(depth, snowD * (0.45 + finger)) : 0.0;
   if (inSnow > 0.5) {
     vec3 snowLit = vec3(0.99, 0.97, 0.94);
     vec3 snowShade = vec3(0.64, 0.72, 0.9);
@@ -2940,7 +2943,8 @@ vec3 paintRange(float a, float e, float top, int which, vec3 st, vec3 base) {
     col = mix(col, col * vec3(1.0, 0.98, 0.95), smoothstep(0.1, 0.0, depth) * lit);
   } else if (snowy || (uSnow > 0.5 && which == 2)) {
     // Rock, in long strokes down the face, then the woods at its foot.
-    vec3 rock = mix(base, vec3(0.56, 0.56, 0.62), 0.5);
+    // (a blue-violet, deeper than the snow and the air, so the snow reads against it)
+    vec3 rock = mix(base, vec3(0.44, 0.46, 0.6), which == 0 ? 0.62 : 0.5);
     vec3 rockLit = rock * vec3(1.12, 1.08, 1.0);
     vec3 rockShade = rock * vec3(0.6, 0.66, 0.84);
     col = mix(rockShade, rockLit, lit);
