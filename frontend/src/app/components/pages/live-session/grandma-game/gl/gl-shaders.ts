@@ -540,13 +540,34 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
   float nearR = 1.0 - smoothstep(10.0, 45.0, z);
   float l = dot(col, vec3(0.3, 0.59, 0.11));
   if (setts) {
-    // Setts: each its own stone, its top catching the light.
-    vec2 q = vec2(dAbs / 0.3, al / 0.24 + 0.5 * mod(floor(dAbs / 0.3), 2.0));
-    col *= 0.9 + 0.2 * fract(q.x) * nearR + 0.06;
-    // (each a stone of its own: some warmer, some bluer, a few darker, worn paler down the
-    // middle where the wheels go, the gutters' shade along both sides)
-    float hs = fhash(floor(q) + 3.0);
-    col *= mix(vec3(1.0), hs < 0.35 ? vec3(1.05, 1.0, 0.92) : hs < 0.7 ? vec3(0.95, 0.98, 1.04) : vec3(0.97, 0.94, 0.93) * (0.92 + 0.1 * hs), 0.6);
+    // Setts, painted: courses laid across the way in a faint arc, each stone a rounded
+    // dome lit on its far side and shaded toward the lens, its own warmth or coolness; the
+    // joints between them sand, a soft warm dark, not a ruled grid. Farther off the stones
+    // melt into a dappled grey, the courses only hinted.
+    float cw = dAbs / 0.3 + 0.35 * (al / 3.0) * (al / 3.0) * (0.6 + 0.4 * noise(vec2(dAbs / 11.0, 5.0)));
+    float ci = floor(cw);
+    float cr = al / 0.24 + 0.5 * mod(ci, 2.0) + 0.25 * fhash(vec2(ci, 7.0));
+    vec2 q = vec2(cw, cr);
+    vec2 cell = floor(q);
+    vec2 f = fract(q) - 0.5;
+    float hs = fhash(cell + 3.0);
+    vec2 jit = vec2(fhash(cell + 11.0), fhash(cell + 13.0)) - 0.5;
+    vec2 half_ = vec2(0.5) - vec2(0.07, 0.09) - 0.05 * abs(jit);
+    vec2 dd = abs(f - jit * 0.06) - half_ + 0.16;
+    float sd = length(max(dd, 0.0)) + min(max(dd.x, dd.y), 0.0) - 0.16;
+    float aa = max(length(fwidth(vec2(cw, al / 0.24))), 1e-4);
+    float stoneIn = 1.0 - smoothstep(-aa * 1.5 - 0.02, aa * 1.5 + 0.02, sd);
+    // (the joints fade with distance, so the far street is a quiet dapple, no moiré)
+    float detailS = (1.0 - smoothstep(0.14, 0.4, aa)) * (0.3 + 0.7 * nearR);
+    vec3 stoneC = col * mix(vec3(1.0), hs < 0.35 ? vec3(1.06, 1.0, 0.9) : hs < 0.7 ? vec3(0.94, 0.98, 1.05) : vec3(0.98, 0.93, 0.92) * (0.9 + 0.12 * hs), 0.65);
+    // (domed: lit toward the far side of the stone, a cool shade on its near face)
+    float dome = clamp(-sd * 3.0, 0.0, 1.0);
+    stoneC *= 0.9 + 0.16 * dome + 0.12 * smoothstep(-0.1, 0.35, f.x) * dome * nearR;
+    stoneC *= 1.0 - 0.1 * smoothstep(0.0, -0.4, f.x) * (1.0 - dome) * nearR;
+    vec3 sand = col * vec3(0.82, 0.77, 0.72);
+    vec3 farC = col * (0.95 + 0.08 * noise(vec2(dAbs / 1.2, al / 0.9) + 31.0));
+    col = mix(farC, mix(sand, stoneC, stoneIn), detailS);
+    // (worn paler and smoother down the middle where the wheels go)
     col = mix(col, col * 1.06 + 0.02, (1.0 - smoothstep(0.6, 2.2, abs(al - 1.1))) * 0.35);
     col *= 1.0 - 0.12 * (1.0 - smoothstep(0.0, 0.5, edgeIn));
     return col;
@@ -757,6 +778,7 @@ void main() {
   bool desertP = false; // a desert village: no fallen leaves (side tripled)
   bool earthP = false; // a forest village: its pavements beaten earth (uTownB side doubled)
   float pavedOut = 0.0; // where its pavement ends, metres from the road's middle
+  float creepAt = -1.0; // how far the garden's grass creeps over the pavement's outer edge
   bool rocky = false; // anime: painted as rock or snow once the light is known
   bool snowy = false;
 
@@ -1143,7 +1165,10 @@ void main() {
       float outIn = front - (front > 6.6 ? 2.4 : 0.0) - al;
       float creep = 0.08 + 0.45 * noise(vec2(dAbs / 1.7, sgn * 9.0 + 3.0)) + 0.2 * noise(vec2(dAbs / 0.5, sgn + 41.0))
         + 0.12 * noise(vec2(dAbs / 0.13, sgn + 7.0));
+      // (anime: here and there a tongue of grass a metre over the slabs, as on an old street)
+      if (uAnime > 0.5) creep += 1.1 * smoothstep(0.45, 0.8, noise(vec2(dAbs / 2.4, sgn * 3.0 + 51.0)));
       bool creepGrass = uAnime > 0.5 && outIn < creep && p3.w < 0.5;
+      if (uAnime > 0.5 && p3.w < 0.5) creepAt = creep;
       // Near the town's ragged edge, slabs missing: the grass grows where they were.
       // (anime: the missing slabs in drifts, not cell by cell)
       float gone = noise(vec2(dAbs / 1.1, al / 0.8) + 23.0) * 0.8 + noise(vec2(dAbs / 0.3, al / 0.2)) * 0.2;
@@ -1594,6 +1619,18 @@ void main() {
       }
       // Moss in the joints, nearer the walls.
       col = mix(col, pal(PAL_GARDEN) * 0.8, joint * smoothstep(0.5, 0.8, noise(vec2(dAbs, al) / 1.5)) * 0.35 * nearP);
+      if (!squareP && creepAt >= 0.0) {
+        // Where the garden's grass leans over the slabs: its soft cool shade on them, a seam
+        // of earth where the last stones have sunk, and grass sprouting from the joints for a
+        // metre or so in, thinning toward the road.
+        float past = pavedOut - al - creepAt;
+        float lean = 1.0 - smoothstep(0.0, 0.45 + 0.35 * noise(vec2(dAbs / 0.6, 3.0)), past);
+        col = mix(col, col * vec3(0.64, 0.7, 0.8), lean * lean * 0.6);
+        float sunk = (1.0 - smoothstep(0.0, 0.12, past)) * smoothstep(0.45, 0.7, noise(vec2(dAbs / 0.8, 17.0)));
+        col = mix(col, pal(PAL_ROAD) * vec3(0.72, 0.62, 0.52), sunk * 0.6);
+        float sprout = joint * (1.0 - smoothstep(0.2, 1.3, past)) * smoothstep(0.4, 0.7, noise(vec2(dAbs, al) / 0.5 + 33.0));
+        col = mix(col, pal(PAL_GARDEN) * vec3(0.8, 0.95, 0.7), sprout * 0.75 * nearP);
+      }
     } else if (al >= ROAD_HALF && !water && !river) {
       // Crops and earth painted with the same brush, more quietly.
       float nearC = 1.0 - smoothstep(35.0, 120.0, z);
@@ -2602,6 +2639,36 @@ void main() {
     col *= 0.9 + 0.16 * smoothstep(0.35, 0.65, dab);
     col *= mix(0.82, 0.98, lit);
     tone = mix(0.6, 1.0, lit);
+  } else if (vMat == 3 && uAnime > 0.5 && vId > 9009.5 && vId < 9012.5) {
+    // An old stone bridge, painted: rough blocks in uneven courses, each its own warm or cool
+    // stone, lit along its upper edge, the joints a soft dark line; rain streaks down from the
+    // coping, lichen in pale spots, and moss thick toward the water where the river keeps it
+    // damp, thinning up the parapet.
+    float fineB = 1.0 - smoothstep(18.0, 70.0, z);
+    float rowH = 0.3 + 0.05 * fhash(vec2(floor(v / 0.34), seed));
+    float row = floor(v / rowH);
+    float rv = fract(v / rowH);
+    float bl = 0.55 + 0.3 * fhash(vec2(row, seed + 3.0));
+    float bx = u / bl + fhash(vec2(row, seed + 5.0)) * 3.0 + 0.25 * (noise(vec2(u * 1.3, row)) - 0.5);
+    float sx = fract(bx);
+    vec2 cell = vec2(floor(bx), row);
+    float h = fhash(cell + seed);
+    vec3 stone = col * (h < 0.4 ? vec3(1.04, 0.99, 0.9) : h < 0.75 ? vec3(0.95, 0.97, 1.03) : vec3(0.9, 0.88, 0.86));
+    stone *= 0.92 + 0.12 * fhash(cell + 7.0);
+    stone *= 0.94 + 0.12 * smoothstep(0.55, 0.95, rv) + 0.05 * noise(vec2(u, v) * 6.0);
+    float joint = 1.0 - smoothstep(0.02, 0.05, min(min(sx, 1.0 - sx) * bl, min(rv, 1.0 - rv) * rowH));
+    col = mix(col * (0.95 + 0.08 * noise(vec2(u, v) * 0.8)), stone, 0.4 + 0.6 * fineB);
+    col = mix(col, col * vec3(0.55, 0.56, 0.6), joint * (0.25 + 0.4 * fineB));
+    float streak = noise(vec2(u / 0.35, v / 3.0) + seed * 5.0) * 0.7 + noise(vec2(u / 0.12, v) + 9.0) * 0.3;
+    col *= 1.0 - 0.14 * smoothstep(0.58, 0.8, streak) * smoothstep(-1.0, 0.9, v);
+    float lich = smoothstep(0.8, 0.86, noise(vec2(u, v) * 11.0 + seed * 3.0)) * step(0.62, noise(vec2(u, v) * 1.7 + 5.0));
+    col = mix(col, vec3(0.84, 0.86, 0.66), lich * 0.28 * fineB);
+    float m = noise(vec2(u / 0.9, v / 0.6) + 21.0) * 0.65 + noise(vec2(u / 0.25, v / 0.25) + 3.0) * 0.35;
+    float want = 0.38 * (1.0 - smoothstep(-1.2, 0.6, v)) + 0.08;
+    float moss = smoothstep(0.76 - want, 0.88 - want, m);
+    col = mix(col, mix(vec3(0.34, 0.47, 0.25), vec3(0.54, 0.63, 0.32), smoothstep(0.7, 0.95, m)) * mix(0.82, 1.05, lit), moss * 0.8);
+    col *= mix(0.8, 1.0, smoothstep(-1.5, 0.3, v));
+    ink = 0.0;
   } else if (vMat == 3) {
     // Coursed stone: each block its own tint, the joints in pencil near the lens.
     float row = floor(v / 0.5);

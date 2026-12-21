@@ -3,7 +3,10 @@
  * the game's WebGL2 renderer (gl/), frame after frame, and times each one. No game, no
  * Angular: what is measured is the picture alone.
  */
-import { GROVE_KINDS, placeWonders } from '../../src/app/components/pages/live-session/grandma-game/gl/gl-wonders';
+import {
+  GROVE_KINDS,
+  placeWonders,
+} from '../../src/app/components/pages/live-session/grandma-game/gl/gl-wonders';
 import { WorldRoute } from '../../src/app/components/pages/live-session/grandma-game/engine/world-route';
 import type { Ambiance } from '../../src/app/components/pages/live-session/grandma-game/maps/ambiance';
 import { REGION_STARTS } from '../../src/app/components/pages/live-session/grandma-game/maps/world/world-starts';
@@ -281,7 +284,9 @@ export async function glRun(spec: GlBenchSpec): Promise<BenchResult> {
           riderD = next - lead;
           arrived = true;
           const t = places.towns.find((x) => x.d === next);
-          console.log(`goto ${spec.goto} at ${Math.round(next)}${t ? ` ${t.style}` : ''}`);
+          console.log(
+            `goto ${spec.goto} at ${Math.round(next)}${t ? ` ${t.style}` : ''} in ${lookAt(course, next).key}`,
+          );
         } else riderD += 700;
         if (tries++ < 400) {
           i--;
