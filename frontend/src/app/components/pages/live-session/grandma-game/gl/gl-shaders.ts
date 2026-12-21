@@ -3229,6 +3229,7 @@ uniform vec3 uFarGround;
 uniform vec3 uHaze;
 uniform float uAnime;       // 1: the painted anime look (preview), 0: the pencil sketch
 uniform float uAirless;     // 1: no air (the moon): a black sky with stars, no haze
+uniform float uVolcanic;    // 1: the volcano's ranges are dark basalt, lit warm, in a warm haze
 uniform float uSea;         // 1: under the sea: the water seen from below for a sky
 uniform sampler2D uIsles;   // anime: the painted floating islands (gl-anime-paint), premultiplied
 uniform float uIslesTexelsPerUnit;
@@ -3481,6 +3482,16 @@ vec3 paintRange(float a, float e, float top, int which, vec3 st, vec3 base) {
   if (uAirless > 0.0) {
     float lg = dot(col, vec3(0.3, 0.59, 0.11));
     col = mix(col, vec3(lg) * vec3(0.95, 0.97, 1.05), uAirless);
+  }
+  if (uVolcanic > 0.5) {
+    // (the volcano's ranges: cooled basalt, dark, its faces to the low sun lit a warm copper,
+    // the shade a deep plum, the crest rimmed with light; their foot lost in a warm smoky haze)
+    vec3 bas = base * vec3(0.3, 0.24, 0.3);
+    vec3 basLit = base * vec3(0.92, 0.62, 0.5) + vec3(0.08, 0.02, 0.0);
+    col = mix(bas, basLit, lit * (0.55 + 0.45 * smoothstep(0.0, 0.4, depth / max(top, 0.05))));
+    col *= 0.9 + 0.18 * noise(vec2(a * 110.0, e * 5.0));
+    col = mix(col, basLit * 1.15, smoothstep(0.012, 0.0, depth) * lit * 0.7);
+    return mix(col, mix(col, vec3(0.86, 0.64, 0.58), 0.55), foot * 0.6);
   }
   // (no air on the moon: the foot of the range is as stark as its crest)
   return mix(col, mix(col, vec3(0.62, 0.74, 0.88), 0.5), foot * 0.55 * (1.0 - uAirless));
@@ -3877,7 +3888,9 @@ void main() {
   // golden evening, mauve at dusk, grey under a grey sky; the far ones most)
   if (uAnime > 0.5 && (id >= 1.0 && id <= 3.0 || id == 9.0)) {
     float hourAir = (id == 1.0 ? 0.62 : id == 2.0 ? 0.45 : id == 9.0 ? 0.5 : 0.3)
-      * clamp((uSkyOwn - 0.3) * 1.6, 0.0, 1.0) * (1.0 - uAirless);
+      * clamp((uSkyOwn - 0.3) * 1.6, 0.0, 1.0) * (1.0 - uAirless)
+      // (the volcano's own sky is strong: its dark ranges keep their basalt through it)
+      * (1.0 - 0.6 * uVolcanic);
     col = mix(col, mix(uSky1, uSky2, 0.55), hourAir);
   }
   oAlbedo = vec4(col, tone);

@@ -1087,6 +1087,7 @@ export class GlSketchRenderer {
       .f('uBirds', birds)
       .f('uAnime', this.detail.style === 'anime' ? 1 : 0)
       .f('uAirless', airK)
+      .f('uVolcanic', land.lava ? 1 : 0)
       .f('uSea', seaK)
       .f('uFarGround', ...L(farGround(land)))
       .f('uHaze', ...L(land.haze))
