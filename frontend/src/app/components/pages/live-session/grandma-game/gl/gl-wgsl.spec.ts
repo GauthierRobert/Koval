@@ -18,6 +18,11 @@ describe('gl-wgsl (the shaders translated for WebGPU)', () => {
       expect(p.ubo % 16, name).toBe(0);
       // The flips every draw sets (scripts/wgsl/convert.mjs).
       expect(p.uniforms['uKovFlipVS'], name).toBeDefined();
+      // Under GLSL's names (naga renames uSky0 to uSky0_; the renderer sets uSky0).
+      expect(
+        Object.keys(p.uniforms).filter((u) => /\d_$/.test(u)),
+        name,
+      ).toEqual([]);
       for (const [u, [at, , n]] of Object.entries(p.uniforms))
         expect(at + n * 4, `${name}.${u}`).toBeLessThanOrEqual(p.ubo);
     }

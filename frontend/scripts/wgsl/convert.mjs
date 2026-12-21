@@ -200,7 +200,9 @@ function uniformLayout(wgsl) {
     if (a) align = Number(a[1]);
     if (z) size = Number(z[1]);
     at = Math.ceil(at / align) * align;
-    fields[mm[2]] = [at, lay.kind, lay.n, lay.count ?? 0, lay.stride ?? 0];
+    // (naga adds a _ to a name ending in a digit: uSky0 -> uSky0_; kept under GLSL's name)
+    const name = /\d_$/.test(mm[2]) ? mm[2].slice(0, -1) : mm[2];
+    fields[name] = [at, lay.kind, lay.n, lay.count ?? 0, lay.stride ?? 0];
     at += size;
     maxAlign = Math.max(maxAlign, align);
   }
