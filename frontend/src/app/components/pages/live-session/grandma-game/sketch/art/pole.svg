@@ -24,23 +24,23 @@
   <path d="M-25.4 -85.2 L25.4 -85.2 L25.4 -84.5 L-25.4 -84.5 Z" fill="#6e5442" stroke="none"/>
   <path d="M-2.2 -88.4 L2.2 -88.4 L2.2 -83.6 L-2.2 -83.6 Z" fill="#5d6873" stroke="none"/>
   <ellipse cx="0" cy="-86" rx="0.7" ry="0.7" fill="#2a2622" stroke="none"/>
-  <!-- Glass insulators, catching the light. -->
+  <!-- Glass insulators, blue-tinted, catching the light. -->
   <line x1="-22" y1="-88" x2="-22" y2="-89.4" stroke="#5d6873" stroke-width="1.2" data-double="false"/>
-  <ellipse cx="-22" cy="-90.8" rx="2" ry="2.7" fill="#8fc7ba" stroke-width="1.1"/>
-  <path d="M-23.2 -92.6 C-22.6 -93.4 -21.8 -93.2 -21.6 -92 C-22.2 -92.4 -22.8 -92.2 -23.2 -90.6 Z" fill="#e4f4ee" stroke="none"/>
-  <path d="M-21.8 -89 L-20.3 -89 L-20.5 -88.4 L-21.8 -88.4 Z" fill="#5f9c90" stroke="none"/>
+  <ellipse cx="-22" cy="-90.8" rx="2" ry="2.7" fill="#9fbfd6" stroke-width="1.1"/>
+  <path d="M-23.2 -92.6 C-22.6 -93.4 -21.8 -93.2 -21.6 -92 C-22.2 -92.4 -22.8 -92.2 -23.2 -90.6 Z" fill="#f0f6fb" stroke="none"/>
+  <path d="M-21.8 -89 L-20.3 -89 L-20.5 -88.4 L-21.8 -88.4 Z" fill="#6f8fae" stroke="none"/>
   <line x1="-8" y1="-88" x2="-8" y2="-89.4" stroke="#5d6873" stroke-width="1.2" data-double="false"/>
-  <ellipse cx="-8" cy="-90.8" rx="2" ry="2.7" fill="#8fc7ba" stroke-width="1.1"/>
-  <path d="M-9.2 -92.6 C-8.6 -93.4 -7.8 -93.2 -7.6 -92 C-8.2 -92.4 -8.8 -92.2 -9.2 -90.6 Z" fill="#e4f4ee" stroke="none"/>
-  <path d="M-7.8 -89 L-6.3 -89 L-6.5 -88.4 L-7.8 -88.4 Z" fill="#5f9c90" stroke="none"/>
+  <ellipse cx="-8" cy="-90.8" rx="2" ry="2.7" fill="#9fbfd6" stroke-width="1.1"/>
+  <path d="M-9.2 -92.6 C-8.6 -93.4 -7.8 -93.2 -7.6 -92 C-8.2 -92.4 -8.8 -92.2 -9.2 -90.6 Z" fill="#f0f6fb" stroke="none"/>
+  <path d="M-7.8 -89 L-6.3 -89 L-6.5 -88.4 L-7.8 -88.4 Z" fill="#6f8fae" stroke="none"/>
   <line x1="8" y1="-88" x2="8" y2="-89.4" stroke="#5d6873" stroke-width="1.2" data-double="false"/>
-  <ellipse cx="8" cy="-90.8" rx="2" ry="2.7" fill="#8fc7ba" stroke-width="1.1"/>
-  <path d="M6.8 -92.6 C7.4 -93.4 8.2 -93.2 8.4 -92 C7.8 -92.4 7.2 -92.2 6.8 -90.6 Z" fill="#e4f4ee" stroke="none"/>
-  <path d="M8.2 -89 L9.7 -89 L9.5 -88.4 L8.2 -88.4 Z" fill="#5f9c90" stroke="none"/>
+  <ellipse cx="8" cy="-90.8" rx="2" ry="2.7" fill="#9fbfd6" stroke-width="1.1"/>
+  <path d="M6.8 -92.6 C7.4 -93.4 8.2 -93.2 8.4 -92 C7.8 -92.4 7.2 -92.2 6.8 -90.6 Z" fill="#f0f6fb" stroke="none"/>
+  <path d="M8.2 -89 L9.7 -89 L9.5 -88.4 L8.2 -88.4 Z" fill="#6f8fae" stroke="none"/>
   <line x1="22" y1="-88" x2="22" y2="-89.4" stroke="#5d6873" stroke-width="1.2" data-double="false"/>
-  <ellipse cx="22" cy="-90.8" rx="2" ry="2.7" fill="#8fc7ba" stroke-width="1.1"/>
-  <path d="M20.8 -92.6 C21.4 -93.4 22.2 -93.2 22.4 -92 C21.8 -92.4 21.2 -92.2 20.8 -90.6 Z" fill="#e4f4ee" stroke="none"/>
-  <path d="M22.2 -89 L23.7 -89 L23.5 -88.4 L22.2 -88.4 Z" fill="#5f9c90" stroke="none"/>
+  <ellipse cx="22" cy="-90.8" rx="2" ry="2.7" fill="#9fbfd6" stroke-width="1.1"/>
+  <path d="M20.8 -92.6 C21.4 -93.4 22.2 -93.2 22.4 -92 C21.8 -92.4 21.2 -92.2 20.8 -90.6 Z" fill="#f0f6fb" stroke="none"/>
+  <path d="M22.2 -89 L23.7 -89 L23.5 -88.4 L22.2 -88.4 Z" fill="#6f8fae" stroke="none"/>
   <!-- A swallow resting on the bar, grass and a poppy at the foot. -->
   <path d="M12 -88.2 C11.4 -91 13.4 -93 15.4 -92.4 L17 -92.8 L16 -91.4 C16.4 -89.6 15 -88.2 13.4 -88.2 L9.6 -86 L11 -88 Z" fill="#2c3a52" stroke="none"/>
   <path d="M13.6 -89 C14.6 -89 15.4 -89.8 15.4 -90.8 C14.2 -90.8 13.4 -90 13.6 -89 Z" fill="#f6f1e6" stroke="none"/>
