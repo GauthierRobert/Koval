@@ -447,6 +447,10 @@ function viaductOver(b: SolidBuilder, f: CourseFeature): void {
   const d1 = mid + v.depth / 2;
   b.anchor = mid;
   b.landPart = 0;
+  // (no cast shadow: it is laid at the road's level, and where the viaduct crosses a valley
+  // below the road it hung in the air in front of the piers, a dark band across them)
+  const shadow = b.shadow;
+  b.shadow = null;
   const top = v.height + 1;
   const stone: Paint = { colour: PAL.masonry, id: BUILT_ID.viaduct, material: MATERIAL.masonry };
   const ground = (lat: number) => b.ground(mid, lat) - 1;
@@ -477,6 +481,7 @@ function viaductOver(b: SolidBuilder, f: CourseFeature): void {
   }
   // The parapet's coping along the top.
   b.top(d0 - 0.2, d1 + 0.2, -v.half, v.half, top, PAL.trim, BUILT_ID.deck);
+  b.shadow = shadow;
 }
 
 /** A concrete bridge carrying another road over this one, on embankments either side. */

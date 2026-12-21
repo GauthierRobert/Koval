@@ -1719,7 +1719,9 @@ void main() {
     lit = smoothstep(0.38, 0.42, sh.x);
     float blot = noise(vLocal * 0.45 + seedOf(vId)) * 0.6 + noise(vLocal * 1.3 + 3.0) * 0.4;
     col *= 0.9 + 0.18 * blot;
-    col = mix(col, col * vec3(0.9, 0.92, 0.98), (1.0 - smoothstep(0.0, 1.0, vLocal.y)) * 0.35);
+    // (not on what the road goes through or under: their heights are from the road, and a
+    // viaduct's piers stand far below it, where this would draw a band across them)
+    if (!span) col = mix(col, col * vec3(0.9, 0.92, 0.98), (1.0 - smoothstep(0.0, 1.0, vLocal.y)) * 0.35);
   }
   col *= mix(0.8, 1.03, lit);
   float tone = mix(0.62, 1.0, lit);
@@ -2277,19 +2279,21 @@ void main() {
     float blk = floor((u + 0.45 * mod(row, 2.0)) / 0.9);
     col *= 0.9 + 0.16 * fhash(vec2(row, blk) + seed);
     ink = max(pxEvery(v, 0.5, 1.0), pxEvery(u + 0.45 * mod(row, 2.0), 0.9, 1.0)) * 0.3 * (1.0 - smoothstep(25.0, 90.0, z));
-    if (uAnime > 0.5 && vId > 9051.5 && vId < 9053.5) {
+    if (uAnime > 0.5 && vId > 9051.5 && vId < 9054.5) {
+      // (a viaduct the same, its moss scattered: its heights are from the road, not its feet)
+      bool via = vId > 9053.5;
       // An old tunnel mouth: the rain's dark streaks down the stone from the hill over it,
       // moss in soft blotches (most up under the brow, where the hill drips, and at the damp
       // foot), the foot darker where the wet rises.
       float streak = noise(vec2(u / 0.32, v / 4.5) + seed * 7.0) * 0.75 + noise(vec2(u / 0.11, v / 2.0) + 3.0) * 0.25;
-      col *= 1.0 - 0.18 * smoothstep(0.55, 0.78, streak) * smoothstep(0.5, 3.0, v);
+      col *= 1.0 - 0.18 * smoothstep(0.55, 0.78, streak) * (via ? 1.0 : smoothstep(0.5, 3.0, v));
       float m = noise(vec2(u / 1.2, v / 0.8) + 17.0) * 0.65 + noise(vec2(u / 0.28, v / 0.28) + 5.0) * 0.35;
-      float want = 0.16 * smoothstep(3.0, 7.0, v) + 0.3 * (1.0 - smoothstep(0.0, 1.3, v));
+      float want = via ? 0.1 : 0.16 * smoothstep(3.0, 7.0, v) + 0.3 * (1.0 - smoothstep(0.0, 1.3, v));
       float moss = smoothstep(0.74 - want, 0.86 - want, m);
       vec3 mossC = mix(vec3(0.36, 0.48, 0.25), vec3(0.56, 0.64, 0.32), smoothstep(0.65, 0.95, m)) * mix(0.8, 1.05, lit);
       col = mix(col, mossC, moss * 0.75);
       ink *= 1.0 - moss;
-      col *= mix(0.8, 1.0, smoothstep(0.0, 1.5, v));
+      if (!via) col *= mix(0.8, 1.0, smoothstep(0.0, 1.5, v));
     }
   }
   if (abs(vId - 9008.0) < 0.5) {
