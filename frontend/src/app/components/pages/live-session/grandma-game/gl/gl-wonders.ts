@@ -325,29 +325,43 @@ function shelter(): string {
  * and paling as they go, as the films paint it (no outline but a faint one low down).
  */
 function smoke(): string {
-  // (a plume: puffs overlapping into one soft column, widening and drifting as it rises)
-  const puffs: [number, number, number][] = [];
-  for (let i = 0; i < 12; i++) {
-    const k = i / 11;
-    const x = 2 + 46 * k * k + 3 * Math.sin(i * 1.7);
-    const y = -4 - 78 * k;
-    puffs.push([x, y, 4.5 + 7 * k + 1.5 * Math.cos(i * 2.3)]);
+  // (one soft column, not a string of beads: a lumpy outline widening and drifting with the
+  // wind as it rises, its lit side paler, breaking at the top into puffs that drift away)
+  const n = 16;
+  const at = (k: number) => 3 + 40 * k * k + 2 * Math.sin(k * 6.0);
+  const wide = (k: number) => 2.5 + 15 * k;
+  const left: string[] = [];
+  const right: string[] = [];
+  for (let i = 0; i <= n; i++) {
+    const k = (i / n) * 0.8;
+    const y = -3 - 80 * k;
+    const lump = 1 + 0.28 * Math.sin(i * 1.9) * Math.min(1, k * 3);
+    left.push(`${(at(k) - wide(k) * lump).toFixed(1)} ${y.toFixed(1)}`);
+    right.push(`${(at(k) + wide(k) * 0.8 * (2 - lump)).toFixed(1)} ${(y + 1.5).toFixed(1)}`);
   }
-  const grey = (k: number) => (k < 0.3 ? '#cfd2d4' : k < 0.65 ? '#dde0e1' : '#e8e9e8');
-  const body = puffs
-    .map(
-      ([x, y, r], i) =>
-        `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${grey(i / 11)}" stroke="none"/>`,
-    )
-    .join('');
-  const light = puffs
-    .filter((_, i) => i % 2 === 1)
+  const head = `${(at(0.82) + 2).toFixed(1)} ${(-3 - 80 * 0.86).toFixed(1)}`;
+  const outline = (pts: string[]) => pts.map((p) => `L${p}`).join(' ');
+  const body =
+    `<path d="M${left[0]} ${outline(left.slice(1))} Q${head} ${right[n]} ` +
+    `${outline(right.slice(0, n).reverse())} Z" fill="#d3d6d8" stroke="#b4b8bb" stroke-width="0.7"/>`;
+  const puffs: [number, number, number][] = [
+    [at(0.86) + 6, -76, 9],
+    [at(0.94) + 12, -86, 7],
+    [at(1.0) + 20, -94, 5],
+  ];
+  const drift = puffs
     .map(
       ([x, y, r]) =>
-        `<circle cx="${(x - r * 0.3).toFixed(1)}" cy="${(y - r * 0.35).toFixed(1)}" r="${(r * 0.55).toFixed(1)}" fill="#f6f5f1" stroke="none"/>`,
+        `<circle cx="${x.toFixed(1)}" cy="${y}" r="${r}" fill="#dfe1e2" stroke="#c3c6c8" stroke-width="0.6"/>`,
     )
     .join('');
-  return svg('-10 -98 76 104', 7, body + light);
+  const lit = [0.3, 0.5, 0.68]
+    .map((k) => {
+      const r = 2 + 7 * k;
+      return `<ellipse cx="${(at(k) - wide(k) * 0.35).toFixed(1)}" cy="${(-3 - 80 * k).toFixed(1)}" rx="${r.toFixed(1)}" ry="${(r * 0.75).toFixed(1)}" fill="#eceeee" stroke="none"/>`;
+    })
+    .join('');
+  return svg('-12 -104 90 110', 7, body + drift + lit);
 }
 
 export function wonderArt(): { key: string; svg: string }[] {
