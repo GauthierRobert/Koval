@@ -1,7 +1,8 @@
 // Translates every program of the grandma game's GL renderer to WGSL, for the WebGPU migration:
 // GLSL ES 300 -> Vulkan GLSL 450 (uniforms in one block per program, split samplers, varyings
 // by location) -> WGSL with naga-cli (`cargo install naga-cli`). Reports what fails.
-// Usage: node scripts/wgsl/convert.mjs . <outDir>
+// Usage (from frontend/): node scripts/wgsl/convert.mjs "$(pwd)" <outDir>
+import { createRequire } from 'node:module';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
