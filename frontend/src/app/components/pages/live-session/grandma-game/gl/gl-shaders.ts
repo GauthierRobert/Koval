@@ -1888,6 +1888,31 @@ void main() {
     col *= mix(0.78, 1.03, lit);
     tone = mix(0.65, 1.0, lit);
     ink = 0.0;
+  } else if (uAnime > 0.5 && abs(vId - 9002.0) < 0.5) {
+    // A wooden fence weathered silver in places: grain in long strokes along the rails,
+    // their tops catching the light, a knot here and there; the posts darker and damp at the
+    // foot, green with moss where the grass meets them.
+    float along = mod(vGround.x + uOrigin, 2048.0);
+    vec3 wood = pal(vColour);
+    float weather = smoothstep(0.3, 0.7, noise(vec2(along / 6.0, 3.0)));
+    wood = mix(wood, vec3(0.6, 0.58, 0.54) * (0.9 + 0.2 * dot(wood, vec3(0.3, 0.59, 0.11))), 0.25 + 0.4 * weather);
+    float fineW = 1.0 - smoothstep(12.0, 50.0, z);
+    float grain = noise(vec2(along * 1.2, v * 38.0) + seed * 9.0);
+    wood *= 1.0 + (0.16 * smoothstep(0.55, 0.8, grain) - 0.12 * smoothstep(0.5, 0.2, grain)) * fineW;
+    // (the rails' tops, a thin light edge; the underside in shade)
+    float railTop = 1.0 - smoothstep(0.0, 0.02, min(abs(v - 0.58), abs(v - 0.98)));
+    float railBot = 1.0 - smoothstep(0.0, 0.02, min(abs(v - 0.5), abs(v - 0.9)));
+    wood = mix(wood, wood * 1.25 + vec3(0.05, 0.04, 0.02), railTop * 0.8);
+    wood *= 1.0 - 0.25 * railBot;
+    float knot = 1.0 - smoothstep(0.04, 0.07, length(vec2(fract(along / 1.7) - 0.5, (v - 0.54) * 1.6)));
+    wood = mix(wood, wood * 0.55, knot * fineW * step(0.7, fhash(vec2(floor(along / 1.7), 5.0))));
+    // (the foot of the posts damp, moss coming up out of the grass)
+    float foot = 1.0 - smoothstep(0.05, 0.35, v + 0.08 * noise(vec2(along * 6.0, 2.0)));
+    wood = mix(wood, wood * vec3(0.62, 0.66, 0.6), foot * 0.6);
+    wood = mix(wood, vec3(0.38, 0.5, 0.28), foot * smoothstep(0.45, 0.7, noise(vec2(along * 3.0, v * 6.0))) * 0.7);
+    col = wood * mix(0.78, 1.04, lit);
+    tone = mix(0.66, 1.0, lit);
+    ink *= 0.5;
   } else if (uAnime > 0.5 && abs(vId - 9004.0) < 0.5) {
     // A guardrail by the sea, painted white: the rail pressed with a groove along its middle,
     // its top lip catching the light, rust bleeding from a bolt here and there in streaks
