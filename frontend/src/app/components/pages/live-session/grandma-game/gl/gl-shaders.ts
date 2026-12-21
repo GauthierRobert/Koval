@@ -3655,10 +3655,12 @@ void main() {
       col = lm.rgb;
       id = 9.0;
       tone = 1.0;
-      // (anime: deeper and a little bluer, as a far castle is painted on the backdrop)
+      // (anime: a little richer and a touch cooler, as a far castle is painted on the
+      // backdrop: it keeps its own stone and roofs, the air only veils them; a stronger
+      // blue turned every landmark into a flat blue cut-out)
       if (uAnime > 0.5) {
         float ll = dot(col, vec3(0.3, 0.59, 0.11));
-        col = mix(vec3(ll), col, 1.35) * vec3(0.62, 0.7, 0.84);
+        col = mix(vec3(ll), col, 1.2) * vec3(0.9, 0.92, 0.97);
       }
     }
   }
@@ -3994,7 +3996,9 @@ void main() {
     float st = air * 4.0 + wander;
     air = clamp((floor(st) + smoothstep(0.75, 0.95, fract(st))) / 4.0, 0.0, 1.0);
     // (a blue air, as distant woods and hills are painted: not a white fog)
-    col = mix(col, vec3(0.5, 0.68, 0.84), air * 0.36);
+    // (a landmark half as much: the sky pass has veiled it already, and a full second veil
+    // left a castle or a ruin a flat blue shape without its stone)
+    col = mix(col, vec3(0.5, 0.68, 0.84), air * (id0 == 9.0 ? 0.16 : 0.36));
   }
   // The ranges deeper and bluer, a painted backdrop rather than a pale haze.
   if (range) {
