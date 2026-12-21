@@ -99,6 +99,8 @@ export interface Look {
   seabed?: boolean;
   /** A desert: the land is wind-rippled sand, not a meadow. */
   sand?: boolean;
+  /** A volcano: the land is cooled lava and ash, not a meadow, and its water is molten lava. */
+  lava?: boolean;
   /** How much the sun is hidden (0: not at all, 1: gone). */
   sunVeil?: number;
   /** Shafts of light from above (under the sea), 0 to 1. */
@@ -645,6 +647,7 @@ export const LOOKS: Record<RegionId, Look> = {
     skyline: 'none',
     // Lava flowing along the road, a few metres below it.
     water: { side: -1, from: 15, to: 44, color: '#f08a3c', shore: '#4f4747' },
+    lava: true,
     hedge: null,
     furrows: false,
     fence: false,

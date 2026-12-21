@@ -479,6 +479,40 @@ vec3 moonDust(vec3 base, vec2 w, float z) {
   return c;
 }
 
+// Old lava, cooled: dark basalt in crusted plates split by cracks, ropes of lava frozen on
+// their tops, grey ash drifted between them; here and there a crack still glowing.
+vec3 ashField(vec3 base, vec2 w, float z) {
+  float l = dot(base, vec3(0.3, 0.59, 0.11));
+  vec3 basalt = vec3(l) * vec3(0.46, 0.42, 0.47);
+  vec3 ash = mix(vec3(l), base, 0.6) * 1.16;
+  float drift = smoothstep(0.52, 0.66, noise(w / vec2(16.0, 7.0)) + 0.14 * noise(w / 2.3 + 5.0));
+  vec3 c = mix(basalt, ash, drift);
+  float fine = 1.0 - smoothstep(14.0, 90.0, z);
+  c *= 0.88 + 0.16 * noise(w / vec2(5.0, 3.0) + 11.0) + 0.1 * (noise(w / 0.45) - 0.5) * fine;
+  float cr = abs(noise(w / vec2(2.4, 1.5) + 9.0) - 0.5);
+  float rock = 1.0 - drift;
+  float crack = 1.0 - smoothstep(0.012, 0.03, cr);
+  c *= 1.0 - 0.55 * crack * rock * fine;
+  float rope = sin(w.x * 2.6 + 4.0 * noise(w / 3.0) + w.y * 0.7);
+  c *= 1.0 + 0.18 * smoothstep(0.6, 1.0, rope) * rock * fine * (1.0 - crack);
+  float hotZone = smoothstep(0.76, 0.8, noise(w / 27.0 + 4.0)) * rock;
+  c = mix(c, vec3(0.62, 0.22, 0.1), (1.0 - smoothstep(0.0, 0.06, cr)) * hotZone * 0.35);
+  c = mix(c, vec3(1.0, 0.5, 0.14), (1.0 - smoothstep(0.004, 0.014, cr)) * hotZone * fine);
+  return c;
+}
+
+// A river of lava: molten orange flowing downstream, brighter where it wells up, black
+// plates of crust riding on it, thicker along the banks (bankD: metres to the nearer bank).
+vec3 lavaRiver(vec2 lw, float bankD, float t) {
+  vec2 q = vec2((lw.x - t * 0.7) / 3.4, lw.y / 1.5);
+  float n = noise(q * vec2(0.57, 0.68));
+  vec3 molten = mix(vec3(0.96, 0.34, 0.06), vec3(1.0, 0.8, 0.32), smoothstep(0.45, 0.85, n));
+  float plates = noise(q + 3.0) + 0.5 * (1.0 - smoothstep(0.3, 2.2, bankD));
+  vec3 crust = vec3(0.2, 0.15, 0.15) * (0.8 + 0.4 * n);
+  vec3 c = mix(molten, crust, smoothstep(0.56, 0.6, plates) * 0.92);
+  return mix(c, vec3(1.0, 0.62, 0.2), (1.0 - smoothstep(0.0, 0.08, abs(plates - 0.55))) * 0.7);
+}
+
 vec2 hashH2(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.103, 0.0973));
   p3 += dot(p3, p3.yzx + 33.33);
@@ -926,7 +960,8 @@ void main() {
     col = pal(PAL_VERGE);
     grass = true;
   } else if (dustOver) {
-    col = p3.w > 2.5 ? duneSand(pal(PAL_VERGE), vec2(dAbs, vLat), z)
+    col = p3.w > 3.5 ? ashField(pal(PAL_VERGE), vec2(dAbs, vLat), z)
+      : p3.w > 2.5 ? duneSand(pal(PAL_VERGE), vec2(dAbs, vLat), z)
       : p3.w > 1.5 ? seabed(pal(PAL_VERGE), vec2(dAbs, vLat), z, uTime)
       : moonDust(pal(PAL_VERGE), vec2(dAbs, vLat), z);
     detail = 0.6;
@@ -1014,6 +1049,10 @@ void main() {
     } else {
       float shore = 1.0 - smoothstep(0.0, 1.4, al - p0.y);
       col = mix(col, pal(PAL_SHORE), shore);
+    }
+    if (p3.w > 3.5) {
+      col = lavaRiver(vec2(mod(dAbs, 2048.0), al), min(al - bankAt, p0.z >= 0.0 ? farAt - al : 99.0), uTime);
+      ink = 0.0;
     }
     detail = 0.0;
   } else if (al < VERGE_END + (uAnime > 0.5 ? vergeWob(dAbs, sgn) : 0.0)) {
@@ -1609,7 +1648,8 @@ void main() {
       }
       // (desert: the field's sand, with the meadow's swells of light and shade kept as a change
       // of value only)
-      if (p3.w > 2.5) col = duneSand(field0, w, z)
+      if (p3.w > 3.5) col = ashField(field0, w, z);
+      else if (p3.w > 2.5) col = duneSand(field0, w, z)
         * clamp(dot(base0, vec3(0.3, 0.59, 0.11)) / max(dot(field0, vec3(0.3, 0.59, 0.11)), 0.05), 0.8, 1.12);
       else if (p3.w > 1.5) col = seabed(pal(PAL_VERGE), vec2(mod(dAbs, 2048.0), vLat), z, uTime);
       else if (p3.w > 0.5) col = moonDust(pal(PAL_VERGE), vec2(dAbs, vLat), z);
