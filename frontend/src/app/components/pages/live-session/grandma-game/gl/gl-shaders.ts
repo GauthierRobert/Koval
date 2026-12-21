@@ -2787,6 +2787,11 @@ void main() {
     float mouthLight = 1.0 - smoothstep(0.0, 9.0, vInto);
     float bay = mod(u, 24.0) - 12.0;
     float lampGlow = exp(-bay * bay / 18.0);
+    // (anime: between the lamps the vault's dark is a cool deep teal, the lamps' pools amber:
+    // light and shade in two colours, as a painted tunnel, not one brown murk)
+    float deepIn = smoothstep(4.0, 12.0, vInto);
+    vec3 coolDark = mix(vec3(1.0), vec3(0.74, 0.86, 1.06), deepIn * (1.0 - lampGlow) * uAnime);
+    float pool = uAnime > 0.5 ? 2.0 : 1.0;
     if (v < 0.0) {
       col *= dark;
       if (uAnime > 0.5) {
@@ -2796,7 +2801,8 @@ void main() {
         // (and the opening's light spilling in along the floor, fading a few metres in)
         col *= 1.0 + 0.18 * mouthLight;
       }
-      col += vec3(1.0, 0.72, 0.38) * 0.16 * lampGlow * smoothstep(4.0, 12.0, vInto);
+      col *= coolDark;
+      col += vec3(1.0, 0.72, 0.38) * 0.16 * pool * lampGlow * deepIn;
       // The lane line down the middle.
       col = mix(col, vec3(0.9, 0.88, 0.8) * max(dark, 0.3), step(0.5, fract(u / 6.0)) * 0.6 * (1.0 - smoothstep(0.06, 0.1, abs(vGround.y))));
     } else {
@@ -2816,7 +2822,8 @@ void main() {
           * (1.0 - smoothstep(0.0, 1.4, v)) * (1.0 - smoothstep(2.0, 9.0, vInto));
         col = mix(col, vec3(0.3, 0.42, 0.22) * dark, moss * 0.65);
       }
-      col += vec3(1.0, 0.74, 0.4) * 0.22 * lampGlow * smoothstep(4.0, 12.0, vInto) * exp(-pow(v - 3.6, 2.0) / 2.0);
+      col *= coolDark;
+      col += vec3(1.0, 0.74, 0.4) * 0.22 * pool * lampGlow * deepIn * exp(-pow(v - 3.6, 2.0) / (uAnime > 0.5 ? 3.0 : 2.0));
       // The lamp itself: a small warm light high on each wall.
       float lamp = (1.0 - smoothstep(0.25, 0.4, abs(bay))) * (1.0 - smoothstep(0.12, 0.2, abs(v - 3.7)));
       col = mix(col, vec3(1.0, 0.86, 0.55), lamp * smoothstep(4.0, 12.0, vInto));
