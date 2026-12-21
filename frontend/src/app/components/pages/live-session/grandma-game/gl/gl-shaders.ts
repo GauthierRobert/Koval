@@ -1396,6 +1396,17 @@ void main() {
   if (uAnime < 0.5) ink = max(ink, pxLine(al - ROAD_HALF, 1.6) * 0.75 * fade);
   if (p0.x != 0.0 && sgn == p0.x && uAnime < 0.5) ink = max(ink, pxLine(al - p0.y, 1.5) * 0.6 * fade);
 
+  // (a field near white is snow, wherever it lies: the pack ice's flat land under no snow line
+  // was painted as a meadow, its white crossed with the grass's green shades into teal)
+  // (a cool pale field, blue at least as much as red, or one nearly white whatever its tint;
+  // a pink carpet of blossom stays a field)
+  float fMin = min(col.r, min(col.g, col.b));
+  float fMax = max(col.r, max(col.g, col.b));
+  if (grass && uAnime > 0.5 && p3.w < 0.5
+      && ((fMin > 0.72 && col.b >= col.r) || (fMin > 0.84 && fMax - fMin < 0.1))) {
+    grass = false;
+    snowy = true;
+  }
   if (uAnime > 0.5) {
     vec2 w = vec2(mod(dAbs, 2048.0), vLat);
     float farOff = smoothstep(150.0, 700.0, z);
