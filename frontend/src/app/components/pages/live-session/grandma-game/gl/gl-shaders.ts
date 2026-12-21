@@ -774,8 +774,15 @@ void main() {
     && edgeMp.x > 0.3 + 0.6 * smoothstep(crownW - 0.15, crownW + 0.15, al);
   // (on a snow road only a little: the plough keeps it clear)
   float reachO = int(p3.x + 0.5) == 2 ? reach * 0.35 : reach;
+  // (the blades stand up on the screen and the road lies below the edge there, so a blade cut
+  // by the edge hangs down: the grass is whole up to a lumpy line, its blades cut only in a
+  // thin band at its rim, short teeth and never long drips)
   bool overhang = uAnime > 0.5 && !inTown && edgeIn > 0.0 && edgeIn < reachO && p3.w < 0.5
-    && edgeMp.x > 0.32 + 0.62 * edgeIn / reachO;
+    && edgeMp.x > 0.3 + 0.62 * smoothstep(0.62, 1.0, edgeIn / reachO);
+  // (the tarmac's crumbled edge under it is the shoulder's earth, a tuft here and there: the
+  // lane runs tarmac, earth, grass, never a strip of grass with a line of earth behind it)
+  bool overEdge = overhang && int(p3.x + 0.5) != 2
+    && noise(vec2(dAbs / 0.55, al / 0.35) + sgn * 3.0 + 41.0) < 0.6;
   overhang = overhang || crownGrass;
   // (airless ground: no grass, but the grey dust drifts over the track's edge, ragged)
   bool dustOver = uAnime > 0.5 && p3.w > 0.5 && edgeIn > 0.0 && edgeIn < 0.45
@@ -1223,10 +1230,12 @@ void main() {
         : smoothstep(0.55, 0.72, noise(vec2(dAbs / 11.0, sgn * 5.0 + 71.0)));
       float bayReach = 0.45 + bay * (0.9 + 0.8 * noise(vec2(dAbs / 1.3, sgn * 3.0 + 9.0)));
       float worn = (1.0 - smoothstep(0.0, bayReach, al - ROAD_HALF)) * step(0.0, al - ROAD_HALF) * (1.0 - townK);
+      // (the earth's edge in a thin band: short teeth of grass, not drips across the shoulder)
+      worn = smoothstep(0.3, 0.62, worn);
       // (the grass that holds on there stands in tufts: between them the blades are gone,
       // never one blade left alone on the earth)
       float tuftK = smoothstep(0.5, 0.62, noise(vec2(dAbs / 0.55, al / 0.35) + sgn * 3.0 + 41.0));
-      bool bare = !inTown && worn > 0.0
+      bool bare = overEdge || !inTown && worn > 0.0
         && edgeMp.x < 0.22 + (0.25 + 0.35 * bay) * worn + 0.25 * worn * (1.0 - tuftK);
       vec2 warp = vec2(noise(w / 9.0 + 4.0), noise(w / 9.0 + 31.0)) - 0.5;
       float big = fbm(w / vec2(70.0, 42.0) + 3.0);
@@ -1346,6 +1355,8 @@ void main() {
         // The shoulder's earth: darker and damp along the tarmac where the rain runs off,
         // a paler dry crust farther out, scuffed where wheels have run onto it.
         col = shoulderEarth(pal(PAL_ROAD), w, z);
+        // (beside a gravel track the shoulder is the track's own dust, a shade darker)
+        if (int(p3.x + 0.5) == 1) col = mix(col, pal(PAL_ROAD) * 0.9, 0.55);
         float out0 = al - ROAD_HALF;
         col *= mix(0.86, 1.0, smoothstep(0.0, 0.35 + 0.2 * noise(vec2(dAbs / 1.7, sgn + 3.0)), out0));
         col = mix(col, col * vec3(1.08, 1.06, 1.0), smoothstep(0.55, 0.75, noise(vec2(dAbs / 2.3, al / 0.6) + 19.0)) * 0.6);
