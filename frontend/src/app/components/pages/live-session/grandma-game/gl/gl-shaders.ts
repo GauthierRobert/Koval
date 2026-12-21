@@ -645,9 +645,25 @@ vec3 animeRoad(vec3 col, int surface, bool setts, vec2 w, float dAbs, float al, 
       col = mix(col, vec3(0.97, 0.99, 1.0), pud * (1.0 - smoothstep(0.0, 0.035, pv)) * 0.6);
       // (the crown between the ruts: a few tufts of green where the wheels never go)
       float crown = 1.0 - smoothstep(0.12, 0.3, al + 0.1 * (noise(vec2(dAbs / 1.1, 4.0)) - 0.5));
-      float sprout = step(0.62, noise(vec2(dAbs / 0.35, al / 0.12) + 31.0)) * crown * rutOn * lushP
-        * (1.0 - smoothstep(10.0, 40.0, z));
-      col = mix(col, vgP * vec3(0.8, 1.0, 0.75), sprout * 0.8);
+      // (each a little tuft of three blades fanning up the screen from one root, dark at the
+      // root and light at the tips: a step on a smooth noise drew them as soft green squares)
+      vec2 sc = vec2(al * sgn / 0.2, dAbs / 0.42);
+      vec2 sId = floor(sc);
+      float sh = fhash(sId + 31.0);
+      vec2 sm = (fract(sc) - 0.5) * vec2(0.2, 0.42) - vec2(0.05 * (sh - 0.5), -0.1);
+      float sprout = 0.0;
+      float sTip = 0.0;
+      float sOn = step(0.55, sh) * crown * rutOn * lushP * (1.0 - smoothstep(10.0, 40.0, z));
+      // (only where a tuft can stand: the rest of the road skips the blades)
+      if (sOn > 0.0) for (int i = -1; i <= 1; i++) {
+        vec2 tip = vec2(0.06 * float(i) + 0.02 * (fhash(sId + float(i) + 7.0) - 0.5), 0.2 - 0.045 * abs(float(i)));
+        float t = clamp(dot(sm, tip) / dot(tip, tip), 0.0, 1.0);
+        float bl = 1.0 - smoothstep(0.0, 0.006 + 0.018 * (1.0 - t), length(sm - t * tip));
+        if (bl > sprout) { sprout = bl; sTip = t; }
+      }
+      sprout *= sOn;
+      vec3 sCol = mix(vgP * vec3(0.5, 0.66, 0.52), vgP * vec3(0.98, 1.08, 0.78) + vec3(0.04, 0.04, 0.0), sTip);
+      col = mix(col, sCol, sprout * 0.9);
     }
   } else if (surface == 2) {
     // Packed snow: blue in strokes, the ruts deeper blue.
@@ -881,9 +897,13 @@ void main() {
   float crownTuft = smoothstep(0.25, 0.5, noise(vec2(dAbs / 3.5, 5.0)) * 0.45 + noise(vec2(dAbs / 0.45, 9.0)) * 0.4
     + noise(vec2(dAbs / 0.15, 3.0)) * 0.15);
   float crownW = (0.1 + 0.07 * noise(vec2(dAbs * 2.1, 0.0))) * crownTuft * (1.0 - townK) - 0.1 * townK;
+  // (its sides ragged across the way too: a width that changed only along the road cut the
+  // tufts into soft rectangles; and only the blades' own strokes, never their blurred wash)
+  float crownRag = track && al < 0.6 && uAnime > 0.5
+    ? 0.09 * (noise(vec2(dAbs / 0.22, al / 0.07) + 13.0) - 0.5) : 0.0;
   bool crownGrass = uAnime > 0.5 && track && !cobbled(vD) && p3.w < 0.5 && crownTuft > 0.05
-    && al < crownW + 0.15 * crownTuft
-    && edgeMp.x > 0.3 + 0.6 * smoothstep(crownW - 0.15 * crownTuft, crownW + 0.15 * crownTuft, al);
+    && al < crownW + 0.15 * crownTuft + crownRag
+    && edgeMp.x > 0.42 + 0.5 * smoothstep(crownW - 0.15 * crownTuft, crownW + 0.15 * crownTuft, al - crownRag);
   // (on a snow road only a little: the plough keeps it clear)
   float reachO = int(p3.x + 0.5) == 2 ? reach * 0.35 : reach;
   // (the blades stand up on the screen and the road lies below the edge there, so a blade cut
