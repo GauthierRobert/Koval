@@ -713,7 +713,7 @@ void main() {
   float z = vView.z;
   vec4 p0 = par(0); // water side, from, to (-1: to the horizon), rows share
   vec4 p1 = par(1); // centre line (0 none, 1 dashes, 2 double), edge lines, open count, slope count
-  vec4 p2 = par(2); // rock count, row colour count, hedges (0/1), furrows (0/1)
+  vec4 p2 = par(2); // rock count, row colour count, the grass's dryness (0 green, 1 straw), furrows (0/1)
   vec4 p3 = par(3); // surface (0 paved, 1 track, 2 snow, 3 slabs), ditches (+1) and a gutter (+2), bloom count, bare ground (0 grass, 1 airless, 2 seabed)
   vec3 col;
   float ink = 0.0;
@@ -1326,13 +1326,16 @@ void main() {
       vec2 warp = vec2(noise(w / 9.0 + 4.0), noise(w / 9.0 + 31.0)) - 0.5;
       float big = fbm(w / vec2(70.0, 42.0) + 3.0);
       float mid = noise(w / vec2(13.0, 8.0) + 9.0);
-      vec3 deep = col * vec3(0.6, 0.8, 0.84);
+      // (a dry country's grass keeps its straw in the shade: warm, a little cooler, never
+      // turned olive green by the greens' own shades)
+      float dryK = p2.z;
+      vec3 deep = col * mix(vec3(0.6, 0.8, 0.84), vec3(0.74, 0.72, 0.74), dryK);
       vec3 warm = col * vec3(1.02, 1.02, 0.84) + vec3(0.02, 0.015, 0.0);
       col = mix(deep, warm, smoothstep(0.5, 0.53, big * 0.8 + mid * 0.3 + (warp.x - 0.0) * 0.12));
       // A meadow is never one green: broad drifts of olive and of blue-green across it.
       float drift = fbm(w / vec2(120.0, 60.0) + 57.0);
       col *= mix(vec3(1.0), vec3(0.98, 0.95, 0.72), smoothstep(0.55, 0.6, drift) * 0.55);
-      col *= mix(vec3(1.0), vec3(0.8, 0.95, 1.02), (1.0 - smoothstep(0.38, 0.43, drift)) * 0.6);
+      col *= mix(vec3(1.0), mix(vec3(0.8, 0.95, 1.02), vec3(0.94, 0.86, 0.78), dryK), (1.0 - smoothstep(0.38, 0.43, drift)) * 0.6);
       // Wind over the meadow: gusts rolling across it, the grass bowing and showing its light
       // side; the painted blades sway with them.
       float wave = noise(vec2(dAbs / 46.0, (vLat - uTime * 6.5) / 10.0) + 7.0);
@@ -1358,7 +1361,7 @@ void main() {
       float farV = 0.62 + (dab - 0.5) * 0.55 * (1.0 - smoothstep(220.0, 600.0, z));
       float v = mix(farV, mp.x, near2);
       vec3 base0 = col;
-      vec3 gap = col * vec3(0.46, 0.66, 0.6);
+      vec3 gap = col * mix(vec3(0.46, 0.66, 0.6), vec3(0.6, 0.54, 0.44), dryK);
       vec3 light = col * vec3(1.12, 1.1, 0.84) + vec3(0.04, 0.04, 0.0);
       vec3 gc = mix(gap, col, smoothstep(0.22, 0.58, v));
       gc = mix(gc, light, smoothstep(0.66, 0.98, v));

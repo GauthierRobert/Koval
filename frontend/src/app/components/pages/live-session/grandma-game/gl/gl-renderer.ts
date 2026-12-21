@@ -83,6 +83,17 @@ const STYLE = [1.1, 1.4, 1.3, 0.95];
 const NEAR = 0.3;
 const FAR = 4000;
 const PARAMS_W = 4;
+
+/**
+ * How dry a look's grass is (0 green, 1 straw), judged on its own colour before the light (a
+ * golden evening warms a green meadow, it does not dry it): the meadow painter keeps a dry
+ * verge's hue in its shades instead of turning it olive green.
+ */
+function vergeDryness(verge: string): number {
+  const [r, g] = rgb(verge);
+  const t = Math.min(1, Math.max(0, (g - r + 0.05) / 0.07));
+  return 1 - t * t * (3 - 2 * t);
+}
 /** Rows of the strip a drawing is drawn on (it bends in the wind, from the foot up). */
 const CARD_ROWS = 5;
 /** The wind: breeze and gusts (0..1). */
@@ -1635,7 +1646,7 @@ export class GlSketchRenderer {
           Math.min(4, look.slopes.length),
           Math.min(3, look.rock.length),
           Math.min(5, rows.length),
-          look.hedge ? 1 : 0,
+          vergeDryness(look.verge),
           look.furrows ? 1 : 0,
           ['paved', 'track', 'snow', 'slabs'].indexOf(surface),
           (look.ditches ? 1 : 0) + (look.gutter ? 2 : 0),
