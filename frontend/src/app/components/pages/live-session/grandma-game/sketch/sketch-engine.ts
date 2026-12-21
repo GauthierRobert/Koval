@@ -6,7 +6,7 @@
  * coarser on a machine that cannot keep up.
  */
 import { BakeCache } from '../gl/gl-cache';
-import { GlFrame, GlSketchRenderer } from '../gl/gl-renderer';
+import { GlFrame, GlSketchRenderer, GlStyle } from '../gl/gl-renderer';
 import type { Ambiance } from '../maps/ambiance';
 import { ClockLink } from './clock-link';
 import { FramePacer } from './frame-pacer';
@@ -27,6 +27,16 @@ import {
 } from './sketch-quality';
 import { BOIL_VARIANTS } from './sketch-sprites';
 import { RideState, SketchWorld } from './sketch-world';
+
+/**
+ * The picture's look: the painted anime look; `?style=solarpunk` in the address shows the
+ * solarpunk proof of concept instead (bold ink, sunlit greens, solar panels and vines).
+ */
+const LOOK: GlStyle =
+  typeof location !== 'undefined' &&
+  new URLSearchParams(location.search).get('style') === 'solarpunk'
+    ? 'solarpunk'
+    : 'anime';
 
 export interface SketchSettings {
   /** The light the ride starts under: it moves on as the ride goes (see `daylightAt`). */
@@ -311,7 +321,7 @@ export class SketchEngine {
     const drawM = this.shrink < 1 ? Math.min(tier.drawM, STRUGGLING_DRAW_M) : tier.drawM;
     // Nor the full landscape: it is the first thing a struggling machine gives up.
     const rich = tier.rich && this.shrink >= 1;
-    renderer.setDetail({ drawM, rich, sceneScale: 1, style: 'anime' });
+    renderer.setDetail({ drawM, rich, sceneScale: 1, style: LOOK });
     renderer.resize(size.width, size.height, ratio);
     this.unfitted = false;
     this.watch.reset();

@@ -3,7 +3,10 @@
  * the game's WebGL2 renderer (gl/), frame after frame, and times each one. No game, no
  * Angular: what is measured is the picture alone.
  */
-import { GROVE_KINDS, placeWonders } from '../../src/app/components/pages/live-session/grandma-game/gl/gl-wonders';
+import {
+  GROVE_KINDS,
+  placeWonders,
+} from '../../src/app/components/pages/live-session/grandma-game/gl/gl-wonders';
 import { WorldRoute } from '../../src/app/components/pages/live-session/grandma-game/engine/world-route';
 import type { Ambiance } from '../../src/app/components/pages/live-session/grandma-game/maps/ambiance';
 import { REGION_STARTS } from '../../src/app/components/pages/live-session/grandma-game/maps/world/world-starts';
@@ -49,6 +52,7 @@ import { BakeCache } from '../../src/app/components/pages/live-session/grandma-g
 import {
   GlFrame,
   GlSketchRenderer,
+  type GlStyle,
   PrepareReport,
 } from '../../src/app/components/pages/live-session/grandma-game/gl/gl-renderer';
 import { showLoading } from './loading-screen';
@@ -139,7 +143,7 @@ export interface GlBenchSpec extends BenchSpec {
   /** Load as a ride would (`prepare`: loading screen, browser cache) instead of `load`. */
   prepare?: boolean;
   /** The picture's style (gl-renderer `GlDetail.style`). */
-  style?: 'sketch' | 'anime';
+  style?: GlStyle;
   /** Keep every third of the last 3 × `film` frames (PNG data URLs), to see things move. */
   film?: number;
 }

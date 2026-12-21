@@ -730,7 +730,9 @@ function house(b: SolidBuilder, h: House): void {
           { d: r1, lat: mid, up: top + R, u: r1 - d0 + o, v: slope },
           { d: r0, lat: mid, up: top + R, u: r0 - d0 + o, v: slope },
         ],
-        { ...roofPaint, eave: slope },
+        // (its width, negative on a hip's trapezoid: the solarpunk look lays solar panels
+        // inside it, clear of the slanted ends)
+        { ...roofPaint, eave: slope, width: -(width + 2 * o) },
       );
     }
     for (const [end, ridge] of [
@@ -816,7 +818,7 @@ function house(b: SolidBuilder, h: House): void {
           { d: d1 + o, lat: mid, up: top + R, u: width + 2 * o, v: slope },
           { d: d0 - o, lat: mid, up: top + R, u: 0, v: slope },
         ],
-        { ...roofPaint, eave: slope },
+        { ...roofPaint, eave: slope, width: width + 2 * o },
       );
     }
   } else {
@@ -830,7 +832,7 @@ function house(b: SolidBuilder, h: House): void {
           { d: dm, lat: far + s * o, up: top + R, u: depth + 2 * o, v: slope },
           { d: dm, lat: near - s * o, up: top + R, u: 0, v: slope },
         ],
-        { ...roofPaint, eave: slope },
+        { ...roofPaint, eave: slope, width: depth + 2 * o },
       );
     }
   }

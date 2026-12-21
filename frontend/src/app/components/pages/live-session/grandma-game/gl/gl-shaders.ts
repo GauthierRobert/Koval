@@ -1823,6 +1823,7 @@ uniform sampler2D uPalette;
 uniform float uDrawM;
 uniform float uLamps;
 uniform float uAnime; // 1: the painted anime look
+uniform float uPunk;  // 1: the solarpunk look (solar panels, green roofs, vines on the walls)
 uniform float uOrigin; // ride distance of the course's origin (vGround is from it)
 uniform sampler2D uLeaves; // anime: painted leaf clumps (gl-anime-paint), R value, A cover
 in vec3 vView;
@@ -2649,6 +2650,85 @@ void main() {
     // The ironwork painted a deep bottle green, its lit side catching a gleam.
     float li = dot(col, vec3(0.3, 0.59, 0.11)) / max(dot(pal(vColour), vec3(0.3, 0.59, 0.11)), 0.03);
     col = vec3(0.14, 0.25, 0.21) * clamp(li, 0.6, 1.4) + vec3(0.05, 0.06, 0.04) * smoothstep(1.0, 1.3, li);
+  }
+  if (uPunk > 0.5 && !span && vId > 9999.5) {
+    // Solarpunk: the town grown over. Near things get their details, far ones the colour.
+    float nearP = 1.0 - smoothstep(50.0, 220.0, z);
+    vec3 flowerC[3] = vec3[3](vec3(0.66, 0.42, 0.9), vec3(0.99, 0.97, 0.92), vec3(1.0, 0.78, 0.3));
+    if (vMat == 2 && vEave > 0.5) {
+      // A roof: an array of solar panels on most, a meadow of a green roof on the others.
+      float W = abs(vWidth);
+      bool hip = vWidth < 0.0;
+      // (inset from the slanted ends of a hip, more toward its ridge)
+      float side = 0.45 + (hip ? v * 0.95 : 0.0);
+      float pick = fhash(vec2(vId, 11.0));
+      vec2 pp = vec2(u - side, v - 0.4);
+      vec2 size = vec2(W - 2.0 * side, vEave - 0.4 - 0.5);
+      if (pick < 0.7 && W > 3.0 && vEave > 2.2 && pp.x > 0.0 && pp.y > 0.0 && pp.x < size.x && pp.y < size.y) {
+        // Panels 1 m by 1.6 m, portrait, a hand's gap between them, an alloy frame round
+        // each; the cells a deep cobalt, gridded in white, the sky caught across them.
+        vec2 cellP = vec2(1.04, 1.64);
+        vec2 q = pp / cellP;
+        vec2 f = fract(q) * cellP;
+        vec2 pk = floor(q);
+        bool gap = f.x > 1.0 || f.y > 1.6;
+        float frame = (f.x < 0.05 || f.x > 0.95 || f.y < 0.05 || f.y > 1.55) ? 1.0 : 0.0;
+        vec2 cells = vec2(f.x / (0.9 / 6.0), f.y / (1.5 / 10.0));
+        float grid = max(1.0 - smoothstep(0.0, 0.09, abs(fract(cells.x) - 0.5) * 2.0 - 0.88),
+                         1.0 - smoothstep(0.0, 0.09, abs(fract(cells.y) - 0.5) * 2.0 - 0.88));
+        grid *= 1.0 - smoothstep(10.0, 45.0, z);
+        float sheen = clamp(f.y / 1.6 * 0.7 + (pk.x * 0.13 + fhash(pk + seed)) * 0.25, 0.0, 1.0);
+        vec3 cell = mix(vec3(0.07, 0.17, 0.5), vec3(0.24, 0.5, 0.86), sheen);
+        cell = mix(cell, vec3(0.78, 0.88, 0.98), grid * 0.55);
+        // (a glint where the sun catches the glass)
+        cell += vec3(0.5, 0.6, 0.65) * smoothstep(0.82, 0.98, fract(f.x * 0.6 + f.y * 0.45 + 0.2 * pk.x)) * 0.35 * lit;
+        vec3 alloy = vec3(0.82, 0.85, 0.88);
+        col = gap ? col * 0.6 : mix(cell, alloy, frame);
+        col *= mix(0.78, 1.05, lit);
+        ink = gap ? 0.0 : frame * 0.85 * nearP;
+        tone = max(tone, 0.95);
+      } else if (pick >= 0.7) {
+        // A green roof: grasses in clumps, a sprinkle of flowers.
+        vec2 w = vec2(u, v);
+        float cl = noise(w * 1.4 + seed * 5.0) * 0.6 + noise(w * 3.7 + 2.0) * 0.4;
+        vec3 g = mix(vec3(0.16, 0.45, 0.17), vec3(0.58, 0.82, 0.24), smoothstep(0.38, 0.66, cl));
+        col = g * mix(0.8, 1.05, lit);
+        vec2 fcell = floor(w / 0.32);
+        float fh = fhash(fcell + seed * 3.0);
+        float fd = length(fract(w / 0.32) - 0.5);
+        if (fh < 0.22 && fd < 0.24 && z < 70.0) col = flowerC[int(fh * 13.6) % 3];
+        ink = smoothstep(0.62, 0.68, cl) * (1.0 - smoothstep(0.68, 0.74, cl)) * 0.6 * nearP;
+      }
+    } else if (vMat != 2 && vMat != 8 && vMat != 12) {
+      // A wall: limewashed in warm cream and ochre (each house its own)...
+      float lw = dot(col, vec3(0.3, 0.59, 0.11));
+      vec3 wash = mix(vec3(0.98, 0.88, 0.66), vec3(0.95, 0.76, 0.52), fhash(vec2(vId, 5.0)));
+      col = mix(col, wash * (0.3 + 0.9 * lw), 0.55);
+      // ...lichen and damp in ochre and green blotches...
+      float st = noise(vLocal * vec2(0.55, 0.7) + seedOf(vId)) * 0.6 + noise(vLocal * 2.1 + 7.0) * 0.4;
+      col = mix(col, col * vec3(0.9, 0.98, 0.62), smoothstep(0.56, 0.7, st) * 0.55);
+      col = mix(col, col * vec3(0.7, 0.86, 0.6), smoothstep(0.68, 0.8, st) * 0.5);
+      // ...and, from the eaves, curtains of vines, from the foot, ferns and bushes.
+      if (vEave > 0.5) {
+        float clump = fhash(vec2(floor(u / 2.3), vId));
+        float hangL = clump < 0.62 ? (0.5 + 2.6 * noise(vec2(u * 0.9, seed * 7.0))) * (0.6 + clump) : 0.0;
+        float rag = (noise(vec2(u * 5.0, v * 2.0) + seed) - 0.5) * 0.7;
+        float fHang = hangL + rag - (vEave - v);
+        float fFoot = (0.35 + 1.4 * noise(vec2(u * 0.7, seed * 3.0 + 4.0))) + rag * 0.8 - v;
+        float f = max(fHang, fFoot);
+        if (f > 0.0) {
+          vec4 lv = texture(uLeaves, vec2(u, v) / 1.4 + seedOf(vId));
+          float lval = clamp(mix(0.2, 0.65, lit) + (lv.r - 0.4) * 1.2, 0.0, 1.0);
+          col = mix(vec3(0.07, 0.3, 0.17), vec3(0.6, 0.85, 0.28), lval);
+          vec2 fcell = floor(vec2(u, v) / 0.28);
+          float fh = fhash(fcell + seed * 5.0);
+          if (fh < 0.16 && length(fract(vec2(u, v) / 0.28) - 0.5) < 0.22 && z < 60.0)
+            col = flowerC[int(fh * 18.7) % 3];
+          tone = max(tone, mix(0.7, 1.0, lit));
+          ink = (1.0 - smoothstep(0.0, 0.1, f)) * nearP;
+        }
+      }
+    }
   }
   float haze = smoothstep(uDrawM * 0.06, uDrawM * 0.95, z);
   col = mix(col, pal(PAL_HAZE), haze * 0.88);
@@ -3795,7 +3875,7 @@ void main() {
 export const ANIME_STYLE_FS =
   STYLE_FS.slice(0, STYLE_FS.indexOf('void main() {')).replace(
     'in vec2 vUv;',
-    'uniform vec3 uSunAt;    // the sun on the screen (0..1 from the top left), z < 0: none\nuniform float uAirless;  // 1: no air (the moon): dark, stark, black shadows\nuniform vec3 uSunLight; // its light\nuniform float uTime;\nuniform float uMotes;   // 1: seed fluff and motes on the wind\nuniform vec4 uHour;     // the colour of the hour, laid over the land like tinted paper (multiplied), a its strength\nin vec2 vUv;',
+    'uniform vec3 uSunAt;    // the sun on the screen (0..1 from the top left), z < 0: none\nuniform float uAirless;  // 1: no air (the moon): dark, stark, black shadows\nuniform float uPunk;     // 1: the solarpunk look (bold ink, sunlit greens, crisp shadows)\nuniform vec3 uSunLight; // its light\nuniform float uTime;\nuniform float uMotes;   // 1: seed fluff and motes on the wind\nuniform vec4 uHour;     // the colour of the hour, laid over the land like tinted paper (multiplied), a its strength\nin vec2 vUv;',
   ) +
   /* glsl */ `
 bool skyId(float id) { return id == 0.0 || id == 4.0 || id == 5.0; }
@@ -3843,7 +3923,8 @@ void main() {
   vec2 uv = (floor(pxC) + 0.5) / uSceneRes;
   vec2 tx = 1.0 / uSceneRes;
   float k = uSceneRes.x / uOutRes.x;
-  float r = max(0.75, 0.85 * uDpr * k);
+  // (the solarpunk look is inked with a broader pen)
+  float r = max(0.75, (uPunk > 0.5 ? 1.2 : 0.85) * uDpr * k);
   float id0, z0, nb, nearest;
   vec2 o = outline(uv, vec2(r, 0.0) * tx, vec2(0.0, r) * tx, id0, z0, nb, nearest);
   float zM = 0.3 / max(z0, 1e-5); // metres
@@ -3870,7 +3951,20 @@ void main() {
   }
   // The painted greens: not lime but deep, a little blue (emerald in the light, teal in the
   // shade), as in the films' backgrounds; the yellow kept for the sunlit strokes.
-  if (!sky && !rider) {
+  if (!sky && !rider && uPunk > 0.5) {
+    // Solarpunk greens: lush and sunlit, a yellow-green in the light, an emerald going teal
+    // in the shade, every green a little more saturated.
+    float gr = clamp((col.g - max(col.r, col.b)) * 4.0, 0.0, 1.0);
+    float lg = lum(col);
+    vec3 lush = mix(vec3(0.06, 0.3, 0.22), vec3(0.4, 0.68, 0.22), smoothstep(0.2, 0.62, lg));
+    col = mix(col, lush * (0.5 + 0.5 * lg / max(lum(lush), 0.05)), gr * 0.6);
+    col = mix(vec3(lum(col)), col, 1.0 + 0.1 * gr);
+    // (the land's grass a deeper, quieter green than what stands on it)
+    if (ground) col *= mix(1.0, 0.8, gr);
+    // Warm cream and ochre for the plaster and stone; terracotta kept.
+    float warm = clamp((col.r - col.b) * 3.0, 0.0, 1.0) * (1.0 - gr);
+    col = mix(col, col * vec3(1.06, 1.0, 0.86), warm * 0.5);
+  } else if (!sky && !rider) {
     float gr = clamp((col.g - max(col.r, col.b)) * 4.0, 0.0, 1.0);
     float lg = lum(col);
     vec3 deepG = vec3(col.r * 0.74, col.g * 0.9, col.b + col.g * 0.1);
@@ -3886,16 +3980,21 @@ void main() {
     + 0.25 * texture(uInkTex, uv + jit + vec2(2.5, 0.0) / uOutRes).b
     + 0.25 * texture(uInkTex, uv + jit - vec2(0.0, 2.5) / uOutRes).b;
   float shK = smoothstep(0.16, 0.36, shB) * mix(0.72, 0.9, uAirless);
+  // (solarpunk: cel shadows, a hard edge, a deep teal)
+  if (uPunk > 0.5) shK = smoothstep(0.28, 0.34, inkT.b) * 0.8;
   // (nothing casts a shadow on the sky or the far ranges)
   if (sky || range) shK = 0.0;
   // On the land a deep cool green-blue that keeps the grass's colour; elsewhere blue-violet.
   // (on the moon, nothing lights the shade but the Earth: near black, a little blue)
   vec3 shTint = mix(ground ? vec3(0.56, 0.7, 0.86) : vec3(0.6, 0.67, 0.88), vec3(0.2, 0.22, 0.34), uAirless);
+  if (uPunk > 0.5) shTint = vec3(0.42, 0.6, 0.74);
   vec3 shCol = col * shTint;
   shCol = mix(vec3(lum(shCol)), shCol, 1.18);
   col = mix(col, shCol, shK);
   // The scene's own marks (tufts, furrows, ripples, birds): deeper strokes of the colour.
-  col = mix(col, col * vec3(0.62, 0.68, 0.72), inkT.r * 0.6);
+  // (solarpunk: they are inked, as everything is)
+  col = uPunk > 0.5 ? mix(col, vec3(0.08, 0.12, 0.13), clamp(inkT.r, 0.0, 1.0) * 0.85)
+    : mix(col, col * vec3(0.62, 0.68, 0.72), inkT.r * 0.6);
 
   // Sunlight on the edges: where something stands against what is farther (or the sky) on
   // the side of the sun, its rim takes the light.
@@ -3926,7 +4025,7 @@ void main() {
     float st = air * 4.0 + wander;
     air = clamp((floor(st) + smoothstep(0.75, 0.95, fract(st))) / 4.0, 0.0, 1.0);
     // (a blue air, as distant woods and hills are painted: not a white fog)
-    col = mix(col, vec3(0.5, 0.68, 0.84), air * 0.36);
+    col = mix(col, vec3(0.5, 0.68, 0.84), air * (uPunk > 0.5 ? 0.22 : 0.36));
   }
   // The ranges deeper and bluer, a painted backdrop rather than a pale haze.
   if (range) {
@@ -3947,8 +4046,10 @@ void main() {
   col *= 0.975 + 0.05 * paper.g;
   // Richer colour, warm in the light, cool in the dark.
   float l = lum(col);
-  col = mix(vec3(l), col, 1.06);
+  col = mix(vec3(l), col, uPunk > 0.5 ? 1.16 : 1.06);
   col *= mix(vec3(0.95, 0.98, 1.05), vec3(1.02, 1.0, 0.96), smoothstep(0.25, 0.85, l));
+  // (solarpunk: a clear cyan sky, the morning sun over it)
+  if (uPunk > 0.5 && sky) col = mix(col, col * vec3(0.82, 1.0, 1.1) + vec3(0.0, 0.04, 0.06), 0.6);
   // The sun's warmth spilling over the picture.
   if (uSunAt.z >= 0.0 && uAirless < 1.0) {
     vec2 d = (vec2(vUv.x, 1.0 - vUv.y) - uSunAt.xy) * vec2(uOutRes.x / uOutRes.y, 1.0);
@@ -3975,9 +4076,34 @@ void main() {
   if (sky || (ground && (nb == 6.0 || nb == 9020.0))) strength = 0.0;
   float line = o.x * strength;
   vec3 ink = col * vec3(0.34, 0.36, 0.42);
+  if (uPunk > 0.5) {
+    // Solarpunk: ligne claire. Every shape outlined in a dark ink, heavy near, lighter far:
+    // object breaks, folds in depth, and the edges of colour inside a shape (leaves, panels,
+    // windows); the open sky only where it meets something.
+    vec2 dx = vec2(r, 0.0) * tx;
+    vec2 dy = vec2(0.0, r) * tx;
+    float tl = lum(texture(uAlbedo, uv - dx + dy).rgb), tc = lum(texture(uAlbedo, uv + dy).rgb);
+    float tr = lum(texture(uAlbedo, uv + dx + dy).rgb), ml = lum(texture(uAlbedo, uv - dx).rgb);
+    float mr = lum(texture(uAlbedo, uv + dx).rgb), bl = lum(texture(uAlbedo, uv - dx - dy).rgb);
+    float bc = lum(texture(uAlbedo, uv - dy).rgb), br = lum(texture(uAlbedo, uv + dx - dy).rgb);
+    float gx = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl);
+    float gy = (tl + 2.0 * tc + tr) - (bl + 2.0 * bc + br);
+    float cEdge = smoothstep(0.16, 0.34, length(vec2(gx, gy)));
+    if (ground) cEdge *= 0.28;
+    if (rider) cEdge = 0.0;
+    float far = smoothstep(0.0006, 0.02, nearest);
+    strength = mix(0.3, 1.0, far);
+    if (range) strength = 0.35;
+    float edge = max(o.x, o.y * 0.9);
+    if (sky) edge = skyId(nb) ? 0.0 : o.x;
+    if (ground && (nb == 6.0 || nb == 9020.0)) edge = o.y * 0.6;
+    line = max(edge, cEdge * 0.8 * (sky ? 0.0 : 1.0)) * strength;
+    ink = mix(vec3(0.07, 0.11, 0.12), col * 0.3, 0.25);
+    if (rider || nb == 7.0 || nb == 8.0) { line = max(line, o.x); }
+  }
   // The riders outlined like characters: a warm deep brown.
   if (rider || nb == 7.0 || nb == 8.0) ink = mix(ink, vec3(0.27, 0.17, 0.14), 0.65);
-  col = mix(col, ink, clamp(line, 0.0, 1.0) * 0.85);
+  col = mix(col, ink, clamp(line, 0.0, 1.0) * (uPunk > 0.5 ? 0.95 : 0.85));
   // What the paint pass must leave as drawn: the riders and their outline (cels over the
   // painted background), the seeds on the wind.
   // (alpha 1: keep as drawn; 0.5: the open sky, an even airbrushed wash, not stroked)

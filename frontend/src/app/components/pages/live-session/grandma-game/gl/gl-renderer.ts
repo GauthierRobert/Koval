@@ -74,9 +74,14 @@ export interface GlDetail {
   rich: boolean;
   /** The scene is drawn at this share of the canvas's pixels; the style pass at all of them. */
   sceneScale: number;
-  /** The picture's style: the pencil sketch, or a preview of a painted anime look. */
-  style?: 'sketch' | 'anime';
+  /**
+   * The picture's style: the pencil sketch, the painted anime look, or the solarpunk POC (the
+   * painted look inked in bold lines, sunlit greens, solar panels and vines on the houses).
+   */
+  style?: GlStyle;
 }
+
+export type GlStyle = 'sketch' | 'anime' | 'solarpunk';
 
 /** Ink strength, wobble (CSS px), wash pooling, hatching. */
 const STYLE = [1.1, 1.4, 1.3, 0.95];
@@ -580,7 +585,7 @@ export class GlSketchRenderer {
   private async bakeSheets(ambiance: Ambiance, season: Season, cache: BakeCache | null) {
     this.season = season;
     this.seasonLooks.clear();
-    this.scenerySheet = await bakeScenery(undefined, season, cache, this.detail.style === 'anime');
+    this.scenerySheet = await bakeScenery(undefined, season, cache, this.painted);
     this.riderSheet = bakeRiders(shadowFor(LIGHTS[ambiance]));
   }
 
@@ -645,7 +650,7 @@ export class GlSketchRenderer {
       grass: tufts.grass,
       tall: tufts.tall,
       stones: tufts.stones,
-      scale: this.detail.style === 'anime' ? 2.6 : 1,
+      scale: this.painted ? 2.6 : 1,
     };
     this.birdCells = tufts.birds;
     this.tuftTex = upload(tufts.canvas);
@@ -715,6 +720,16 @@ export class GlSketchRenderer {
     this.sunDir = cast;
     this.shadeDir = shade;
     this.paletteFor = '';
+  }
+
+  /** The painted pipeline (the anime look, and the solarpunk look built on it). */
+  private get painted(): boolean {
+    return this.detail.style === 'anime' || this.detail.style === 'solarpunk';
+  }
+
+  /** 1 in the solarpunk look (the solid and style shaders' `uPunk`). */
+  private get punk(): number {
+    return this.detail.style === 'solarpunk' ? 1 : 0;
   }
 
   setDetail(detail: GlDetail): void {
@@ -831,7 +846,7 @@ export class GlSketchRenderer {
       .f('uDrawM', drawM)
       .f('uTime', f.time)
       .f('uSunny', sunny)
-      .f('uAnime', this.detail.style === 'anime' ? 1 : 0)
+      .f('uAnime', this.painted ? 1 : 0)
       .f('uLight', ...this.shadeDir)
       .i('uPalette', 0)
       .i('uParams', 1)
@@ -861,7 +876,8 @@ export class GlSketchRenderer {
         .f('uDrawM', drawM)
         .f('uLight', ...this.shadeDir)
         .f('uLamps', this.light.lamps ? 1 : 0)
-        .f('uAnime', this.detail.style === 'anime' ? 1 : 0)
+        .f('uAnime', this.painted ? 1 : 0)
+        .f('uPunk', this.punk)
         .f('uOrigin', course.origin)
         .f('uTime', f.time)
         .f('uWind', ...windNow)
@@ -891,7 +907,7 @@ export class GlSketchRenderer {
         .f('uDrawM', drawM)
         // A low evening sun throws fainter shadows.
         .f('uShadow', sunny * (this.light.lamps ? 0.55 : 1))
-        .f('uCanopy', this.detail.style === 'anime' ? 1 : 0)
+        .f('uCanopy', this.painted ? 1 : 0)
         .f('uOrigin', course.origin)
         .f('uTime', f.time);
       gl.bindVertexArray(shadows.vao);
@@ -924,7 +940,7 @@ export class GlSketchRenderer {
         .f('uTintAmount', this.light.tintAmount)
         .f('uTime', f.time)
         .f('uWind', ...wind)
-        .f('uAnime', this.detail.style === 'anime' ? 1 : 0)
+        .f('uAnime', this.painted ? 1 : 0)
         .f('uSunSide', this.sunAt[2] >= 0 ? (this.sunAt[0] - 0.5) * 2 : -0.4)
         .f('uDim', 1)
         .i('uTex', 0)
@@ -953,7 +969,7 @@ export class GlSketchRenderer {
     const u0 = firstPast(tufts.ds, camL + 1.5);
     const u1 = firstPast(tufts.ds, camL + 80);
     // (the anime look paints them in colour, below, instead of the pencil)
-    const animeTufts = this.detail.style === 'anime';
+    const animeTufts = this.painted;
     // Birds on the fields, and flying up as the rider comes: pencil too.
     const birds = this.placeBirds(f, stage);
     gl.depthMask(false);
@@ -999,7 +1015,7 @@ export class GlSketchRenderer {
 
     // 2. The style pass, to the canvas (in the anime look, to a picture painted over next).
     const ink = rgb(INK);
-    const anime = this.detail.style === 'anime';
+    const anime = this.painted;
     // (the gouache filter is off: the anime look's brushwork is in its painted textures, crisp
     // as a painted background; kept for comparison)
     const painted = anime && !this.skipPaint && this.gouache;
@@ -1022,7 +1038,7 @@ export class GlSketchRenderer {
       .f('uMotes', this.motes ? 1 : 0)
       .f('uHour', ...(this.light.paper ? rgba(this.light.paper) : ([1, 1, 1, 0] as const)))
       .f('uAirless', this.airK)
-
+      .f('uPunk', this.punk)
       .i('uAlbedo', 0)
       .i('uAux', 1)
       .i('uPaper', 2)
@@ -1174,7 +1190,7 @@ export class GlSketchRenderer {
       .f('uLayerH', LAYER_H)
       .f('uLayers_on', this.panoramaShown ? 1 : 0)
       .f('uBirds', birds)
-      .f('uAnime', this.detail.style === 'anime' ? 1 : 0)
+      .f('uAnime', this.painted ? 1 : 0)
       .f('uAirless', airK)
       .f('uSea', seaK)
       .f('uFarGround', ...L(farGround(land)))
@@ -1494,7 +1510,7 @@ export class GlSketchRenderer {
       this.scared,
       this.birdData,
       // (painted, they are small: a pencil's V the size of a crow reads as a tick)
-      this.detail.style === 'anime' ? 0.5 : 1,
+      this.painted ? 0.5 : 1,
     );
     if (n > 0) {
       const gl = this.gl;
