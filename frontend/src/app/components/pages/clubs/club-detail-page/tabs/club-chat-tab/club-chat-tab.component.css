@@ -99,19 +99,16 @@
   gap: 2px;
 }
 
-.room-row__title,
-.room-row__preview {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .room-row__title {
+  overflow-wrap: anywhere;
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);
 }
 
 .room-row__preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
@@ -130,6 +127,15 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+}
+
+.conversation--left {
+  justify-content: center;
+  max-width: 44ch;
+  margin: 0 auto;
+  padding: var(--space-lg);
+  text-align: center;
+  color: var(--text-muted);
 }
 
 .conversation app-embedded-chat {

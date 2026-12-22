@@ -129,7 +129,7 @@
 }
 
 .cell-skeleton {
-  height: 22px;
+  height: 28px;
 }
 
 .agenda-skeleton {
@@ -138,7 +138,8 @@
 
 .cell-more {
   align-self: flex-start;
-  padding: 2px var(--space-xs);
+  min-height: 24px;
+  padding: 0 var(--space-xs);
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;

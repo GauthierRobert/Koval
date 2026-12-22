@@ -2,7 +2,7 @@
 @let leavingId = leavingClubId$ | async;
 @let nextByClub = nextSessions$ | async;
 
-<div class="page clubs-page">
+<div class="page clubs-page" appKeepFocus>
   <header class="page-header">
     <div class="page-header__text">
       <h1 class="page-title header-title">{{ 'CLUBS_LIST.PAGE_TITLE' | translate }}</h1>
@@ -162,7 +162,8 @@
                     type="button"
                     class="btn-secondary small join"
                     data-testid="join-btn"
-                    (click)="join(club.id, $event)"
+                    [attr.aria-label]="'CLUBS_LIST.JOIN_ARIA' | translate: { name: club.name }"
+                    (click)="join(club, $event)"
                     [disabled]="joiningId === club.id"
                   >
                     @if (joiningId === club.id) {

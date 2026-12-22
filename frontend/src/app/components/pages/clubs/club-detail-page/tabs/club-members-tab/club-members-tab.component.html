@@ -1,5 +1,5 @@
 @if (vm$ | async; as vm) {
-  <div class="members-tab" [class.members-tab--with-aside]="canManageGroups">
+  <div class="members-tab" appKeepFocus [class.members-tab--with-aside]="canManageGroups">
     <div class="members-main">
       <!-- ═══ Join requests (admins) ═══ -->
       @if (isAdmin) {
@@ -164,6 +164,7 @@
       <button
         type="button"
         class="btn-ghost-neutral"
+        cdkFocusInitial
         (click)="removeModal.dismiss()"
         [disabled]="removing()"
       >

@@ -1,8 +1,11 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   inject,
+  Injector,
   OnInit,
   signal,
 } from '@angular/core';
@@ -10,7 +13,19 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, catchError, filter, Observable, of, shareReplay, switchMap } from 'rxjs';
+import {
+  BehaviorSubject,
+  catchError,
+  distinctUntilChanged,
+  filter,
+  map,
+  Observable,
+  of,
+  shareReplay,
+  skip,
+  Subscription,
+  switchMap,
+} from 'rxjs';
 import { PacingContext, PacingPlanResponse, PacingService } from '../../../services/pacing.service';
 import {
   defaultPlanLabel,
@@ -30,11 +45,13 @@ import { PacingSettingsModalComponent } from './pacing-settings-modal/pacing-set
 import { GpxCourse } from './gpx-course.util';
 import { CourseLeg, PacingFormStore } from './pacing-form.store';
 import { generateBlockedReason, PacingInputs, sameInputs } from './pacing-inputs';
+import { KeepFocusDirective } from '../../shared/keep-focus/keep-focus.directive';
 
 @Component({
   selector: 'app-pacing-page',
   standalone: true,
   imports: [
+    KeepFocusDirective,
     AsyncPipe,
     TranslatePipe,
     PacingFormComponent,
@@ -56,6 +73,8 @@ export class PacingPageComponent implements OnInit {
   private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);
   private savedStore = inject(PacingSavedPlanStore);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private injector = inject(Injector);
   private toasts = inject(ErrorToastService);
 
   readonly pacingPlan$ = this.pacingService.pacingPlan$;
@@ -81,6 +100,8 @@ export class PacingPageComponent implements OnInit {
   /** The inputs of the plan on screen while its settings are open: Cancel goes back to them. */
   private inputsBefore: PacingInputs | null = null;
   showSettingsModal = false;
+  /** The plan being made: a second click while it runs must not ask for another. */
+  private generation: Subscription | null = null;
   /** Label of the saved plan being shown, used as its title. */
   readonly openedLabel = signal<string | null>(null);
 
@@ -90,6 +111,7 @@ export class PacingPageComponent implements OnInit {
   ngOnInit(): void {
     // Opened for a race: not the plan left on screen for another one.
     if (this.route.snapshot.queryParamMap.has('raceId')) this.pacingService.clearPlan();
+    this.followWithFocus();
 
     // Seed the (user-editable) form model with the athlete's defaults.
     this.pacingService
@@ -201,6 +223,22 @@ export class PacingPageComponent implements OnInit {
     void this.savedStore.remove(plan);
   }
 
+  /** The form and the plan take each other's place: the focus goes to the title of the new one. */
+  private followWithFocus(): void {
+    this.pacingPlan$
+      .pipe(
+        map((plan) => !!plan),
+        distinctUntilChanged(),
+        skip(1),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() =>
+        afterNextRender(() => this.host.nativeElement.querySelector('h1')?.focus(), {
+          injector: this.injector,
+        }),
+      );
+  }
+
   private saveRequest(plan: PacingPlanResponse, linkedRace: Race | null): SavePacingPlanRequest {
     const title = planTitle(linkedRace?.title ?? null, this.form.courseNames());
     return {
@@ -220,7 +258,7 @@ export class PacingPageComponent implements OnInit {
   }
 
   private runPlanGeneration(linkedRace: Race | null, opts: { saveRequest: boolean }): void {
-    if (this.blockedReason(linkedRace)) return;
+    if (this.blockedReason(linkedRace) || this.generation?.closed === false) return;
     this.errorSubject.next(null);
     this.form.resolveTargets();
 
@@ -239,7 +277,7 @@ export class PacingPageComponent implements OnInit {
           run ? runLoops : 1,
         );
 
-    source$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.generation = source$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.savedStore.markUnsaved();
         this.openedLabel.set(null);

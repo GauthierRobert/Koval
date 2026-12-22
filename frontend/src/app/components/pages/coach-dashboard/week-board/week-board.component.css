@@ -347,7 +347,7 @@
 
   .day {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-columns: 2.75rem minmax(0, 1fr) auto;
     align-items: start;
     gap: var(--space-sm);
     min-height: 0;

@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { PaceRecord } from '../../../../../services/running-analytics.service';
+import { ChartReaderComponent } from '../../../../shared/chart-reader/chart-reader.component';
 import { formatPace, paceOf } from '../running.utils';
 import { formatEffortDuration } from '../../../../../utils/effort-duration.util';
 
@@ -19,13 +20,15 @@ const xOf = (t: number) =>
 @Component({
   selector: 'app-pace-curve-plot',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [ChartReaderComponent, TranslatePipe],
   templateUrl: './pace-curve-plot.component.html',
   // Same look as the power curve on the Power page.
   styleUrl: '../../power-page/power-curve-plot/power-curve-plot.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PaceCurvePlotComponent {
+  private readonly translate = inject(TranslateService);
+
   readonly allTime = input.required<PaceRecord[]>();
   readonly period = input<PaceRecord[]>([]);
   /** Critical speed (m/s) drawn as a reference line; null hides it. */
@@ -95,6 +98,35 @@ export class PaceCurvePlotComponent {
           : null,
     };
   });
+
+  /** The arrows read the same durations a click selects. */
+  readonly readIndex = computed(() => {
+    const at = this.allTime().findIndex((r) => r.durationSeconds === this.selected());
+    return at < 0 ? null : at;
+  });
+
+  /** The tooltip as a sentence. */
+  readonly reading = computed(() => {
+    const s = this.geometry().selection;
+    if (!s) return null;
+    const best = `${this.translate.instant('RUNNING.BEST_SHORT')} ${s.best}`;
+    const compare = s.compare ? [`${this.compareLabel()} ${s.compare}`] : [];
+    return [`${s.label}: ${this.periodLabel()} ${s.period}`, best, ...compare].join(', ');
+  });
+
+  /** First and last point of the all-time curve, for its one-sentence summary. */
+  readonly ends = computed(() => {
+    const all = this.allTime();
+    const text = (r: PaceRecord | undefined) => (r ? `${formatPace(r.paceSecondsPerKm)}/km` : '—');
+    const span = (r: PaceRecord | undefined) => formatEffortDuration(r?.durationSeconds ?? 0);
+    const last = all[all.length - 1];
+    return { first: text(all[0]), short: span(all[0]), last: text(last), long: span(last) };
+  });
+
+  read(index: number | null): void {
+    const record = index === null ? null : this.allTime()[index];
+    if (record) this.selectDuration.emit(record.durationSeconds);
+  }
 
   onClick(event: MouseEvent): void {
     const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();

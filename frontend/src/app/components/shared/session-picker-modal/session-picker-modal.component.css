@@ -112,11 +112,11 @@
   border-radius: var(--radius-md);
   background: var(--surface-elevated);
   color: var(--text-dim);
-  transition: border-color 150ms ease;
 }
 
 .search:focus-within {
-  border-color: var(--accent-border);
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: -1px;
 }
 
 .search input {

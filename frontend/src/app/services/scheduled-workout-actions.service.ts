@@ -1,7 +1,16 @@
 import { inject, Injectable } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
-import { defer, from, Observable, of, Subject } from 'rxjs';
-import { distinctUntilChanged, filter, map, skip, switchMap, take, tap } from 'rxjs/operators';
+import { defer, from, Observable, of, Subject, throwError } from 'rxjs';
+import {
+  catchError,
+  distinctUntilChanged,
+  filter,
+  map,
+  skip,
+  switchMap,
+  take,
+  tap,
+} from 'rxjs/operators';
 import { ConfirmDialogService } from '../components/shared/confirm-dialog/confirm-dialog.service';
 import { formatDayHeader } from '../utils/date.utils';
 import { AuthService } from './auth.service';
@@ -74,10 +83,7 @@ export class ScheduledWorkoutActionsService {
   }
 
   complete(workout: ScheduledWorkout): Observable<ScheduledWorkout> {
-    return defer(() => {
-      this.dropPendingSkip(workout.id);
-      return this.calendar.markCompleted(workout.id);
-    }).pipe(
+    return this.insteadOfSkip(workout, () => this.calendar.markCompleted(workout.id)).pipe(
       map((done) => withStatus(workout, done)),
       tap(() => this.notifyChanged()),
     );
@@ -93,11 +99,15 @@ export class ScheduledWorkoutActionsService {
       this.dropPendingSkip(workout.id);
       const undo: ToastAction = {
         label: this.text('CALENDAR.UNDO'),
+        undo: true,
         onClick: () => {
           if (this.dropPendingSkip(workout.id)) this.notifyChanged();
         },
       };
-      const timer = setTimeout(() => this.sendSkip(workout.id), SKIP_UNDO_MS);
+      const send = (): void => {
+        if (this.pendingSkips.get(workout.id)?.undo === undo) this.sendSkip(workout.id);
+      };
+      const timer = setTimeout(() => this.toast.whenReleased(send), SKIP_UNDO_MS);
       this.pendingSkips.set(workout.id, { timer, undo, token: currentToken() });
       this.notifyChanged();
       this.toast.showWithAction(this.text('CALENDAR.SKIPPED'), undo, 'info', SKIP_UNDO_MS);
@@ -118,6 +128,7 @@ export class ScheduledWorkoutActionsService {
         this.notifyChanged();
         this.toast.showWithAction(this.text('CALENDAR.MOVED_TO', { date: this.day(dateKey) }), {
           label: this.text('CALENDAR.UNDO'),
+          undo: true,
           onClick: () =>
             this.calendar
               .rescheduleWorkout(workout.id, workout.scheduledDate)
@@ -134,6 +145,7 @@ export class ScheduledWorkoutActionsService {
         this.notifyChanged();
         this.toast.showWithAction(this.text('CALENDAR.COPIED_TO', { date: this.day(dateKey) }), {
           label: this.text('CALENDAR.UNDO'),
+          undo: true,
           onClick: () =>
             this.calendar
               .deleteScheduledWorkout(copied.id)
@@ -161,12 +173,30 @@ export class ScheduledWorkoutActionsService {
       }),
     ).pipe(
       filter((confirmed) => confirmed),
-      switchMap(() => {
-        this.dropPendingSkip(workout.id);
-        return this.calendar.deleteScheduledWorkout(workout.id);
+      switchMap(() =>
+        this.insteadOfSkip(workout, () => this.calendar.deleteScheduledWorkout(workout.id)),
+      ),
+      tap(() => {
+        this.notifyChanged();
+        this.toast.show(this.text('CALENDAR.REMOVED'), 'success', 3000);
       }),
-      tap(() => this.notifyChanged()),
     );
+  }
+
+  /**
+   * Another change that makes a skip still in its undo window pointless. When that change fails,
+   * the workout is skipped again: the athlete had asked for it, and the server never heard of it.
+   */
+  private insteadOfSkip<T>(workout: ScheduledWorkout, request: () => Observable<T>): Observable<T> {
+    return defer(() => {
+      const skipped = this.dropPendingSkip(workout.id);
+      return request().pipe(
+        catchError((err) => {
+          if (skipped) this.skip(workout).subscribe();
+          return throwError(() => err);
+        }),
+      );
+    });
   }
 
   /** The page goes away, or the account changes: no more undo, and no time to wait. */

@@ -3,7 +3,7 @@
 @let summary = summary$ | async;
 <article class="chart-card ui-panel" [style.--series]="color">
   <header class="chart-head">
-    <span class="letter" aria-hidden="true">{{ letter }}</span>
+    <span class="letter">{{ letter }}</span>
     <div class="head-text">
       <a class="title" [routerLink]="['/history', session.id]" [title]="session.title">{{
         session.title
@@ -71,6 +71,10 @@
         [showDrift]="display.showDrift"
         [showTooltip]="true"
         [compact]="true"
+        [label]="
+          'SESSION_COMPARE.TIMELINE_ARIA' | translate: { letter: letter, title: session.title }
+        "
+        [summary]="summary?.spoken ?? ''"
         (selectionChange)="onSelectionChange($event)"
       />
     }

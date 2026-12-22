@@ -8,6 +8,7 @@
   <button
     type="button"
     class="row__main"
+    [attr.data-session]="s.id"
     [attr.aria-current]="selected() ? 'true' : null"
     (click)="open.emit(s)"
   >
@@ -38,7 +39,7 @@
 
     <span class="row__side">
       @if (tss(); as t) {
-        <span class="row__load">{{ t }}<span class="row__unit">TSS</span></span>
+        <span class="row__load">{{ t }}<span class="row__unit">&#32;TSS</span></span>
       }
       @if (alignment(); as al) {
         <span
@@ -61,52 +62,63 @@
     type="button"
     class="row__more"
     data-testid="row-more-btn"
-    cdkOverlayOrigin
-    #origin="cdkOverlayOrigin"
-    [class.is-open]="menuOpen"
-    aria-haspopup="menu"
-    [attr.aria-expanded]="menuOpen"
-    [attr.aria-label]="'WORKOUT_HISTORY.ROW_ACTIONS' | translate: { title: s.title }"
-    (click)="toggleMenu($event)"
+    [cdkMenuTriggerFor]="actions"
+    [cdkMenuPosition]="positions"
+    [attr.aria-label]="'WORKOUT_HISTORY.ROW_ACTIONS' | translate: { title: s.title, date: date() }"
   >
     <svg appIcon="more" width="16" height="16" aria-hidden="true"></svg>
   </button>
 
-  <ng-template
-    cdkConnectedOverlay
-    [cdkConnectedOverlayOrigin]="origin"
-    [cdkConnectedOverlayOpen]="menuOpen"
-    [cdkConnectedOverlayPositions]="positions"
-    [cdkConnectedOverlayHasBackdrop]="true"
-    cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
-    (backdropClick)="menuOpen = false"
-    (overlayKeydown)="$event.key === 'Escape' && (menuOpen = false)"
-    (detach)="menuOpen = false"
-  >
-    <div class="ui-menu" role="menu">
-      <button type="button" role="menuitem" class="ui-menu__item" (click)="run('compare')">
+  <ng-template #actions>
+    <div class="ui-menu" cdkMenu>
+      <button
+        type="button"
+        class="ui-menu__item"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="run('compare')"
+      >
         <svg appIcon="columns" aria-hidden="true"></svg>
         {{ 'WORKOUT_HISTORY.BTN_COMPARE' | translate }}
       </button>
-      <button type="button" role="menuitem" class="ui-menu__item" (click)="run('linkPlan')">
+      <button
+        type="button"
+        class="ui-menu__item"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="run('linkPlan')"
+      >
         <svg appIcon="calendar-check" aria-hidden="true"></svg>
-        {{ 'WORKOUT_HISTORY.BTN_LINK_TO_PLAN' | translate }}
+        {{
+          (session().scheduledWorkoutId
+            ? 'WORKOUT_HISTORY.BTN_UNLINK_FROM_PLAN'
+            : 'WORKOUT_HISTORY.BTN_LINK_TO_PLAN'
+          ) | translate
+        }}
       </button>
-      <button type="button" role="menuitem" class="ui-menu__item" (click)="run('linkSessions')">
+      <button
+        type="button"
+        class="ui-menu__item"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="run('linkSessions')"
+      >
         <svg appIcon="link" aria-hidden="true"></svg>
         {{ 'WORKOUT_HISTORY.BTN_LINK_SESSIONS' | translate }}
       </button>
-      <button type="button" role="menuitem" class="ui-menu__item" (click)="run('download')">
+      <button
+        type="button"
+        class="ui-menu__item"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="run('download')"
+      >
         <svg appIcon="download" aria-hidden="true"></svg>
         {{ 'WORKOUT_HISTORY.BTN_DOWNLOAD_FIT' | translate }}
       </button>
       <div class="ui-menu__sep" role="separator"></div>
       <button
         type="button"
-        role="menuitem"
         class="ui-menu__item ui-menu__item--danger"
         data-testid="row-delete-btn"
-        (click)="run('delete')"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="run('delete')"
       >
         <svg appIcon="trash" aria-hidden="true"></svg>
         {{ 'WORKOUT_HISTORY.BTN_DELETE' | translate }}

@@ -5,10 +5,11 @@ import { DecouplingAnalysis, DecouplingHalf } from '../analysis/decoupling';
 import { formatPaceValue } from '../analysis/series';
 import { DecouplingGaugeComponent } from './decoupling-gauge.component';
 import { DriftChartComponent } from './drift-chart.component';
+import { signedPct } from './drift-chart.geometry';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
-import { formatFixed } from '../../../shared/format/format.utils';
-import { formatPercent, percentSign } from '../../../../utils/percent.util';
+import { formatFixed, formatSigned } from '../../../shared/format/format.utils';
+import { percentSign } from '../../../../utils/percent.util';
 
 /** One line of the halves comparison. */
 interface CompareRow {
@@ -44,10 +45,7 @@ interface CompareRow {
 export class DecouplingPanelComponent {
   readonly data = input.required<DecouplingAnalysis>();
 
-  readonly signedPct = computed(() => {
-    const p = this.data().pct;
-    return `${p > 0 ? '+' : p < 0 ? '−' : ''}${formatPercent(Math.abs(p), 1)}`;
-  });
+  readonly signedPct = computed(() => signedPct(this.data().pct, 1));
 
   readonly rows = computed<CompareRow[]>(() => {
     const { usePower, gradeAdjusted, first, second } = this.data();
@@ -121,8 +119,5 @@ export class DecouplingPanelComponent {
 }
 
 function signed(v: number, unit: string, decimals = 0): string {
-  const f = 10 ** decimals;
-  const r = Math.round(v * f) / f;
-  if (r === 0) return `0${unit}`;
-  return `${r > 0 ? '+' : '−'}${formatFixed(Math.abs(r), decimals)}${unit}`;
+  return formatSigned(v, decimals) + unit;
 }

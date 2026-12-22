@@ -3,18 +3,19 @@ import {
   Component,
   computed,
   ElementRef,
+  inject,
   input,
   signal,
   viewChild,
 } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DecouplingAnalysis, HILLY_CLIMB_PER_KM } from '../analysis/decoupling';
 import { formatElapsed, formatPaceValue } from '../analysis/series';
 import { elementWidth } from '../analysis/use-width';
 import { DRIFT_MARGIN, driftGeometry, signedPct } from './drift-chart.geometry';
 
+import { ChartReaderComponent } from '../../../shared/chart-reader/chart-reader.component';
 import { IconComponent } from '../../../shared/icon/icon.component';
-import { formatPercent } from '../../../../utils/percent.util';
 
 let nextId = 0;
 
@@ -42,12 +43,13 @@ interface Readout {
 @Component({
   selector: 'app-drift-chart',
   standalone: true,
-  imports: [IconComponent, TranslatePipe],
+  imports: [ChartReaderComponent, IconComponent, TranslatePipe],
   templateUrl: './drift-chart.component.html',
   styleUrl: './drift-chart.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DriftChartComponent {
+  private readonly translate = inject(TranslateService);
   readonly data = input.required<DecouplingAnalysis>();
 
   readonly m = DRIFT_MARGIN;
@@ -89,7 +91,7 @@ export class DriftChartComponent {
         unit,
         alt: d.climbPerKm == null ? null : Math.round(d.climbPerKm),
         altUnit: 'm/km',
-        gap: `${d.pct > 0 ? '+' : d.pct < 0 ? '−' : ''}${formatPercent(Math.abs(d.pct), 1)}`,
+        gap: signedPct(d.pct, 1),
         gapUp: d.level !== 'good',
       };
     }
@@ -106,6 +108,15 @@ export class DriftChartComponent {
     };
   });
 
+  /** The readout as a sentence. */
+  readonly reading = computed(() => {
+    const r = this.readout();
+    if (!r.time) return null;
+    const t = (key: string) => this.translate.instant(`ANALYSIS.ENDURANCE.${key}`);
+    const hill = r.alt === null ? '' : `, ${t('LEGEND_TERRAIN')} ${r.alt} ${r.altUnit}`;
+    return `${r.time}: ${t('LEGEND_HR')} ${r.hr} bpm, ${r.output} ${r.unit}${hill}, ${t('READOUT_GAP')} ${r.gap}`;
+  });
+
   onMove(e: PointerEvent): void {
     const g = this.geo();
     if (!g) return;
@@ -117,22 +128,6 @@ export class DriftChartComponent {
       }
     }
     this.hover.set(best);
-  }
-
-  /** Arrow keys walk the points, Home/End jump to the ends, Escape clears. */
-  onKey(e: KeyboardEvent): void {
-    const last = this.data().points.length - 1;
-    const cur = this.hover();
-    const next: Record<string, number | null> = {
-      ArrowRight: cur == null ? 0 : Math.min(last, cur + 1),
-      ArrowLeft: cur == null ? last : Math.max(0, cur - 1),
-      Home: 0,
-      End: last,
-      Escape: null,
-    };
-    if (!(e.key in next)) return;
-    e.preventDefault();
-    this.hover.set(next[e.key]);
   }
 }
 

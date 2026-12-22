@@ -48,11 +48,15 @@ import { InfiniteScrollDirective } from '../../shared/infinite-scroll/infinite-s
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { NewWorkoutButtonComponent } from './new-workout-button/new-workout-button.component';
+import { KeepFocusDirective } from '../../shared/keep-focus/keep-focus.directive';
+import { CountKeyPipe } from '../../shared/format/count-key.pipe';
 
 @Component({
   selector: 'app-training-history',
   standalone: true,
   imports: [
+    CountKeyPipe,
+    KeepFocusDirective,
     IconComponent,
     CommonModule,
     RouterLink,

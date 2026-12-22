@@ -35,7 +35,7 @@
 /* ── Row ─────────────────────────────────────────────── */
 .sc-row {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr) minmax(150px, auto) auto minmax(116px, auto);
+  grid-template-columns: 5.25rem minmax(0, 1fr) minmax(150px, auto) auto minmax(116px, auto);
   align-items: center;
   gap: var(--space-md);
   position: relative;
@@ -85,13 +85,10 @@
   font-weight: var(--weight-semibold);
   color: var(--text-color);
   line-height: var(--leading-snug);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .sc-toggle {
-  overflow: hidden;
   max-width: 100%;
   padding: 0;
   border: 0;
@@ -100,8 +97,7 @@
   color: inherit;
   text-align: left;
   text-decoration: inherit;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
@@ -181,9 +177,7 @@
 }
 
 .sc-linked__title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .sc-linked__group {
@@ -282,13 +276,13 @@
 /* ── Expanded details ────────────────────────────────── */
 .sc-details {
   /* Lines the details up with the title column (time column + row gap). */
-  padding: var(--space-md) var(--space-md) var(--space-md) calc(84px + 2 * var(--space-md));
+  padding: var(--space-md) var(--space-md) var(--space-md) calc(5.25rem + 2 * var(--space-md));
 }
 
 /* ── Responsive ──────────────────────────────────────── */
 @media (max-width: 768px) {
   .sc-row {
-    grid-template-columns: 64px minmax(0, 1fr) auto;
+    grid-template-columns: 4rem minmax(0, 1fr) auto;
     grid-template-areas:
       'time main main'
       'attend attend actions';

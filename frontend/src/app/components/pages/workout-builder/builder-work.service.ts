@@ -8,6 +8,7 @@ import { TrainingService } from '../../../services/training.service';
 import { BuilderDraftService } from './builder-draft.service';
 import { BuilderMeta, BuilderStateService } from './builder-state.service';
 import { BuilderTextService } from './builder-text.service';
+import { withRamps } from '../../shared/block-helpers/block-helpers';
 import { BuilderUnitsService } from './builder-units.service';
 import { buildTrainingSavePayload, SecondsOf, storedSeconds } from './model/builder-metrics';
 
@@ -158,6 +159,7 @@ function contentOf(t: Training): BuilderContent {
       sportType: t.sportType,
       trainingType: t.trainingType || 'MIXED',
     },
-    blocks: [...(t.blocks || [])],
+    // Older workouts hold a sloping warm-up as WARMUP: as it is, it would show without intensity.
+    blocks: [...withRamps(t.blocks)],
   };
 }

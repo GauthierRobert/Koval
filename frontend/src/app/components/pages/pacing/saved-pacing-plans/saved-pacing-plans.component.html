@@ -27,6 +27,7 @@
             type="button"
             class="btn-ghost-neutral"
             [disabled]="busyId() === p.id"
+            [attr.aria-label]="('PACING.SAVED.OPEN' | translate) + ' · ' + p.label"
             (click)="open.emit(p.id)"
           >
             @if (busyId() === p.id) {

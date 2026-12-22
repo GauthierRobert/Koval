@@ -11,6 +11,8 @@ import { ChartTouchHost } from './fit-timeseries-chart-touch-controller';
 import { ChartViewWindow } from './fit-timeseries-chart-view-window';
 import { ChartBrush, IndexRange } from './fit-timeseries-chart-brush';
 import { ChartHoverState } from './fit-timeseries-chart-hover';
+import { chartKey } from '../session-chart/chart-keys';
+import { zoomWindow } from '../session-chart/chart-layout';
 
 /** What the interaction controller needs from the chart component. */
 export interface ChartInteractionHost {
@@ -25,6 +27,8 @@ export interface ChartInteractionHost {
   redraw(): void;
   /** Moves the crosshair/tooltip to a point of a canvas; `silent` only resolves the index. */
   hoverAt(canvas: HTMLCanvasElement, clientX: number, clientY: number, silent?: boolean): void;
+  /** Moves the crosshair/tooltip to a record. */
+  readAt(index: number): void;
   /** Hides the crosshair/tooltip (pointer left the chart). */
   clearHover(): void;
   selectionChanged(range: IndexRange | null): void;
@@ -159,6 +163,45 @@ export class ChartInteractionController {
 
   onKeyDown(e: KeyboardEvent): void {
     if (e.key === 'Escape' && this.brush.active) this.clearSelection();
+  }
+
+  /** Keys on the chart itself: read a moment, select a section with Shift, zoom, Escape. */
+  onChartKey(e: KeyboardEvent): void {
+    const records = this.host.records;
+    if (records.length < 2) return;
+    const t0 = records[0].timestamp;
+    const xs = Float64Array.from(records, (r) => r.timestamp - t0);
+    const window = this.view.bounds(fullDurationSec(records));
+    const index = this.brush.active ? this.brush.endIdx() : this.hover.idx();
+    const key = chartKey(e, { xs, window, index, distance: false });
+    if (!key) return;
+    if (key.kind === 'clear') {
+      this.clearSelection();
+      return this.host.clearHover();
+    }
+    e.preventDefault();
+    if (key.kind === 'reset') return this.resetZoom();
+    if (key.kind === 'zoom') {
+      const at = index === null ? (window[0] + window[1]) / 2 : xs[index];
+      return this.applyView(...zoomWindow(window, at, key.factor));
+    }
+    // A zoomed view follows the cursor out of its edges.
+    const half = (window[1] - window[0]) / 2;
+    const x = xs[key.index];
+    if (x < window[0] || x > window[1]) this.applyView(x - half, x + half);
+    if (key.kind === 'extend' && this.host.enableBrush) {
+      if (!this.brush.active) this.brush.startIdx.set(index ?? key.index);
+      this.brush.extend(key.index);
+      if (this.brush.startIdx() !== key.index) {
+        this.hover.hide();
+        this.updateSelectionStats();
+        this.updateBrushRect();
+        this.host.selectionChanged(this.brush.range);
+        return this.host.redraw();
+      }
+    }
+    this.clearSelection();
+    this.host.readAt(key.index);
   }
 
   /** Ctrl/⌘ + wheel zooms around the cursor, Shift/horizontal wheel pans. */

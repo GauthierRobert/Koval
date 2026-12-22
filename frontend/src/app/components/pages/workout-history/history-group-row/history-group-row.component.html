@@ -8,6 +8,7 @@
   <button
     type="button"
     class="row__main"
+    [attr.data-session]="g.sessions[0].id"
     [attr.aria-current]="selected() ? 'true' : null"
     (click)="open.emit(g)"
   >
@@ -40,7 +41,7 @@
 
     <span class="row__side">
       @if (tss() > 0) {
-        <span class="row__load">{{ tss() }}<span class="row__unit">TSS</span></span>
+        <span class="row__load">{{ tss() }}<span class="row__unit">&#32;TSS</span></span>
       }
     </span>
   </button>

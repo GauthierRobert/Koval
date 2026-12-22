@@ -7,12 +7,20 @@ import { GoalView, sportIcon } from '../goal-utils';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { DayPipe } from '../../../shared/format/when.pipes';
+import { TargetTimePipe } from '../../../shared/format/target-time.pipe';
 
 /** Hero card for the athlete's main goal: key facts, days left and the next step. */
 @Component({
   selector: 'app-goal-focus-card',
   standalone: true,
-  imports: [IconComponent, DayPipe, TranslatePipe, SportIconComponent, GoalNextStepsComponent],
+  imports: [
+    TargetTimePipe,
+    IconComponent,
+    DayPipe,
+    TranslatePipe,
+    SportIconComponent,
+    GoalNextStepsComponent,
+  ],
   templateUrl: './goal-focus-card.component.html',
   styleUrl: './goal-focus-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

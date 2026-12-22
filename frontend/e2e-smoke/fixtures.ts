@@ -76,7 +76,7 @@ export async function restoreApi(page: Page): Promise<void> {
   await page.unroute('**/api/**', handler);
 }
 
-type Fixtures = { problems: PageProblems; pinnedToday: void };
+type Fixtures = { problems: PageProblems; pinnedToday: void; signedIn: boolean };
 
 /**
  * Milliseconds to add to the real clock to land on this week's Wednesday. Same rule as
@@ -93,6 +93,8 @@ function wednesdayShiftMs(now = new Date()): number {
  * calls; every test fails if any were recorded.
  */
 export const test = base.extend<Fixtures>({
+  /** `test.use({ signedIn: false })` starts without a token, for sign-in and log-out journeys. */
+  signedIn: [true, { option: true }],
   pinnedToday: [
     async ({ page }, use) => {
       const offsetMs = wednesdayShiftMs();
@@ -115,7 +117,7 @@ export const test = base.extend<Fixtures>({
     },
     { auto: true },
   ],
-  problems: async ({ page }, use) => {
+  problems: async ({ page, signedIn }, use) => {
     const problems: PageProblems = { errors: [] };
     page.on('pageerror', (e) => problems.errors.push(`pageerror: ${e.message}`));
     page.on('console', (m) => {
@@ -135,9 +137,11 @@ export const test = base.extend<Fixtures>({
         route.continue({ url: route.request().url().replace(APP_API, MOCK_API) }),
       );
     }
-    await page.addInitScript(() => {
-      localStorage.setItem('token', 'mock-token');
-    });
+    if (signedIn) {
+      await page.addInitScript(() => {
+        localStorage.setItem('token', 'mock-token');
+      });
+    }
     await use(problems);
     expect(problems.errors, 'console / page / API errors').toEqual([]);
   },

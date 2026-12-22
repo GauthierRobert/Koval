@@ -130,12 +130,16 @@ export class ComparisonSessionChartComponent implements OnChanges {
     }),
   );
 
-  readonly summary$: Observable<{ scopeKey: string | null; stats: Stat[] }> = this.scoped$.pipe(
-    map((m) => ({
-      scopeKey: m.scope === 'full' ? null : SCOPE_KEYS[m.scope],
-      stats: this.toStats(m),
-    })),
-  );
+  readonly summary$: Observable<{ scopeKey: string | null; stats: Stat[]; spoken: string }> =
+    this.scoped$.pipe(
+      map((m) => {
+        const scopeKey = m.scope === 'full' ? null : SCOPE_KEYS[m.scope];
+        const stats = this.toStats(m);
+        const said = stats.map((s) => `${this.translate.instant(s.labelKey)} ${s.value} ${s.unit}`);
+        if (scopeKey) said.unshift(this.translate.instant(scopeKey));
+        return { scopeKey, stats, spoken: said.join(', ') };
+      }),
+    );
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['session']) {

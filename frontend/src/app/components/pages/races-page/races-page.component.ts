@@ -1,11 +1,15 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
   inject,
+  Injector,
   OnInit,
-  Signal,
   signal,
+  Signal,
+  viewChild,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
@@ -37,6 +41,7 @@ import {
 } from './race-create-modal/race-create-modal.component';
 
 import { IconComponent } from '../../shared/icon/icon.component';
+import { returnFocus } from '../../../utils/return-focus.util';
 
 type RacesView = 'list' | 'map';
 
@@ -111,6 +116,10 @@ export class RacesPageComponent implements OnInit {
     return id ? this.catalog.find(id) : null;
   });
 
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
+  private readonly injector = inject(Injector);
+  private panelOpener: HTMLElement | null = null;
+
   constructor() {
     this.catalog.searchAsTyped(toObservable(this.filters.searchQuery));
   }
@@ -137,6 +146,23 @@ export class RacesPageComponent implements OnInit {
     this.catalog.fetch(race.id);
     this.selectedRaceId.set(race.id);
     if (this.compact()) this.sheetOpen.set(true);
+    else this.followToPanel();
+  }
+
+  /**
+   * The details open beside the list, behind every race of it for the Tab key: a keyboard user is
+   * taken there, and back to the race on closing. A click leaves the focus where it is.
+   */
+  private followToPanel(): void {
+    const opener = document.activeElement as HTMLElement | null;
+    this.panelOpener = opener;
+    if (!opener?.matches(':focus-visible')) return;
+    afterNextRender(() => this.panel()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  closePanel(): void {
+    this.selectedRaceId.set(null);
+    returnFocus(this.panelOpener, document);
   }
 
   /** From the list, the race is done with; on the map it stays marked where it is. */

@@ -748,7 +748,12 @@ label.ui-row {
   &:hover,
   &:focus-visible {
     background: var(--overlay-5);
-    outline: none;
+  }
+
+  // Inside the entry: the menu cuts off what is drawn around it.
+  &:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: -2px;
   }
 
   &:disabled {

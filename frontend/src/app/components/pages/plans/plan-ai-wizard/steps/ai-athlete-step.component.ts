@@ -2,18 +2,20 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { TranslatePipe } from '@ngx-translate/core';
 import { PlanAiLevel } from '../../../../../models/plan-generation.model';
 import { FOCUS_AREAS, LEVELS, PlanAiAnswers } from '../plan-ai.model';
+import { RovingRadiosDirective } from '../../../../shared/roving-radios/roving-radios.directive';
 
 /** The athlete: level, history, what to work on and what to avoid. */
 @Component({
   selector: 'app-ai-athlete-step',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [RovingRadiosDirective, TranslatePipe],
   template: `
     <fieldset class="modal-field">
       <legend>{{ 'PLAN_AI.LEVEL_LABEL' | translate }}</legend>
       <div
         class="ai-cards ai-cards--described"
         role="radiogroup"
+        appRovingRadios
         [attr.aria-label]="'PLAN_AI.LEVEL_LABEL' | translate"
       >
         @for (l of levels; track l) {

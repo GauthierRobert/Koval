@@ -17,6 +17,9 @@ import { uiLocale } from '../../../utils/locale.util';
 import { isTouchScreen } from '../../../utils/pointer.util';
 import { ChartMarker, placeMarkers } from './marker-lanes';
 import { formatDayHeader } from '../../../utils/date.utils';
+import { ChartReaderComponent } from '../chart-reader/chart-reader.component';
+import { formatSigned } from '../format/format.utils';
+import { SignedPipe } from '../format/signed.pipe';
 
 const W = 1000;
 const LINE_H = 260;
@@ -38,7 +41,7 @@ const formY = (tsb: number) => FORM_ZERO - Math.min(FORM_MAX, Math.max(FORM_MIN,
 @Component({
   selector: 'app-form-chart',
   standalone: true,
-  imports: [DecimalPipe, TranslatePipe],
+  imports: [ChartReaderComponent, DecimalPipe, SignedPipe, TranslatePipe],
   templateUrl: './form-chart.component.html',
   styleUrl: './form-chart.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -160,12 +163,36 @@ export class FormChartComponent {
     if (event.pointerType === 'mouse') this.hover.set(null);
   }
 
-  /** Arrow keys walk from day to day, starting from today. */
-  step(event: Event, days: number): void {
-    event.preventDefault();
-    const n = this.points().length;
-    const start = this.hover() ?? Math.max(0, this.points().findIndex((p) => p.predicted) - 1);
-    this.hover.set(Math.max(0, Math.min(n - 1, start + days)));
+  /** The last measured day: the arrows start there. */
+  readonly today = computed(() => {
+    const planned = this.points().findIndex((p) => p.predicted);
+    return (planned < 0 ? this.points().length : Math.max(1, planned)) - 1;
+  });
+
+  /** The readout as a sentence. */
+  readonly reading = computed(() => {
+    const h = this.hovered();
+    return h && this.describe(h.point);
+  });
+
+  readonly summary = computed(() => {
+    const pts = this.points();
+    const now = pts[this.today()];
+    if (!now) return '';
+    return this.translate.instant('FORM.CHART_SUMMARY', {
+      from: formatDayHeader(pts[0].date),
+      to: formatDayHeader(pts[pts.length - 1].date),
+      today: this.describe(now),
+    });
+  });
+
+  private describe(p: PmcDataPoint): string {
+    const t = (key: string) => this.translate.instant(`FORM.${key}`);
+    const planned = p.predicted ? `, ${t('PLANNED')}` : '';
+    return (
+      `${formatDayHeader(p.date)}: ${t('FITNESS')} ${Math.round(p.ctl)}, ` +
+      `${t('FATIGUE')} ${Math.round(p.atl)}, ${t('FORM')} ${formatSigned(p.tsb)}${planned}`
+    );
   }
 
   private ticks(pts: PmcDataPoint[]): { pct: number; label: string }[] {

@@ -16,6 +16,7 @@ import { ErrorToastService } from '../../../services/error-toast.service';
 import { failureMessage, isServerDown } from '../../../utils/failure-message.util';
 import { User } from '../../../models/user.model';
 import { navigateAfterLogin } from '../../../utils/post-login-navigation';
+import { KeepFocusDirective } from '../../shared/keep-focus/keep-focus.directive';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { FinishStepComponent } from './finish-step/finish-step.component';
 import {
@@ -46,6 +47,7 @@ import { ThresholdStepComponent } from './threshold-step/threshold-step.componen
     RoleStepComponent,
     ThresholdStepComponent,
     FinishStepComponent,
+    KeepFocusDirective,
   ],
   templateUrl: './onboarding.component.html',
   styleUrl: './onboarding.component.css',

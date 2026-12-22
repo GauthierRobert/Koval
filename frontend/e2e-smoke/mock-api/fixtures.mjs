@@ -31,8 +31,9 @@ export const TRAININGS = [
     description: 'Classic sweet spot builder to raise FTP.',
     sportType: 'CYCLING',
     trainingType: 'SWEET_SPOT',
-    estimatedTss: 78,
-    estimatedIf: 0.84,
+    // What the builder computes for these blocks.
+    estimatedTss: 66,
+    estimatedIf: 0.75,
     estimatedDurationSeconds: 4200,
     tags: ['ftp', 'base'],
     favorite: true,
@@ -40,7 +41,7 @@ export const TRAININGS = [
     blocks: [
       {
         type: 'WARMUP',
-        durationSeconds: 600,
+        durationSeconds: 720,
         intensityStart: 45,
         intensityEnd: 70,
         label: 'Warm up',
@@ -55,7 +56,7 @@ export const TRAININGS = [
       },
       {
         type: 'COOLDOWN',
-        durationSeconds: 600,
+        durationSeconds: 720,
         intensityStart: 65,
         intensityEnd: 45,
         label: 'Cool down',

@@ -9,6 +9,7 @@ import {
   OnInit,
   Output,
 } from '@angular/core';
+import { returnFocus } from '../../../utils/return-focus.util';
 import { ModalStackRef, ModalStackService } from '../modal-shell/modal-stack.service';
 
 /**
@@ -49,6 +50,6 @@ export class CloseOnEscapeDirective implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.ref?.release();
     const inDialog = this.document.activeElement?.closest('.modal-shell-host');
-    if (this.opener?.isConnected && !inDialog) this.opener.focus({ preventScroll: true });
+    if (this.opener && !inDialog) returnFocus(this.opener, this.document);
   }
 }

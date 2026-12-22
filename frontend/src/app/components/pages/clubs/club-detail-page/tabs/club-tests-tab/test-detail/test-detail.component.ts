@@ -22,6 +22,7 @@ import {
   ClubTestService,
 } from '../../../../../../../services/club-test.service';
 import { TestResultsTableComponent } from '../test-results-table/test-results-table.component';
+import { ErrorToastService } from '../../../../../../../services/error-toast.service';
 import { ConfirmDialogService } from '../../../../../../shared/confirm-dialog/confirm-dialog.service';
 import { LoadErrorComponent } from '../../../../../../shared/load-error/load-error.component';
 import { EmptyStateComponent } from '../../../../../../shared/empty-state/empty-state.component';
@@ -82,6 +83,7 @@ export class TestDetailComponent implements OnChanges {
     map((u) => u?.id ?? null),
   );
 
+  private readonly toasts = inject(ErrorToastService);
   readonly menuPositions = MENU_BELOW_END;
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -118,7 +120,7 @@ export class TestDetailComponent implements OnChanges {
       .subscribe({ error: () => undefined });
   }
 
-  async archive(): Promise<void> {
+  async archive(test: ClubTestDetail): Promise<void> {
     const confirmed = await this.confirmDialog.ask({
       title: this.translate.instant('CLUB_TESTS.ARCHIVE_TITLE'),
       message: this.translate.instant('CLUB_TESTS.ARCHIVE_CONFIRM'),
@@ -129,7 +131,16 @@ export class TestDetailComponent implements OnChanges {
     this.testService
       .archiveTest(this.club.id, this.testId)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: () => this.back.emit(), error: () => undefined });
+      .subscribe({
+        next: () => {
+          this.back.emit();
+          this.toasts.show(
+            this.translate.instant('CLUB_TESTS.ARCHIVED_TOAST', { name: test.name }),
+            'success',
+          );
+        },
+        error: () => undefined,
+      });
   }
 
   ownResult(results: ClubTestResult[], currentUserId: string | null): ClubTestResult | undefined {

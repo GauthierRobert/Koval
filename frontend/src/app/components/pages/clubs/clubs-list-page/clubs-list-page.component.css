@@ -147,17 +147,13 @@
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);
   color: var(--text-color);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .discover-row__desc {
   font-size: var(--text-sm);
   color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .discover-row__meta {

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { TranslateService } from '@ngx-translate/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   ClubService,
@@ -6,6 +7,7 @@ import {
   getEffectiveLinkedTrainings,
 } from '../../../../../services/club.service';
 import { ClubSessionService } from '../../../../../services/club-session.service';
+import { ErrorToastService } from '../../../../../services/error-toast.service';
 import { formatDayTime, getMonday } from '../../../../../utils/date.utils';
 import { TrainingActionModalComponent } from '../../../../shared/training-action-modal/training-action-modal.component';
 
@@ -35,6 +37,9 @@ export class ClubSessionTrainingComponent {
   private readonly clubService = inject(ClubService);
   private readonly clubSessions = inject(ClubSessionService);
 
+  private readonly toasts = inject(ErrorToastService);
+  private readonly translate = inject(TranslateService);
+
   readonly clubId = input.required<string>();
   /** The session that gets the workout; the dialog is open while there is one. */
   readonly session = input<ClubTrainingSession | null>(null);
@@ -57,9 +62,14 @@ export class ClubSessionTrainingComponent {
     };
   });
 
-  /** Reloads the week of the session, so its card shows the new workout. */
+  /** Says it, and reloads the week of the session so its card shows the new workout. */
   onCompleted(): void {
-    const scheduledAt = this.session()?.scheduledAt;
+    const { title, scheduledAt } = this.session() ?? {};
+    this.toasts.show(
+      this.translate.instant('CLUB_SESSIONS.LINKED_TOAST', { title }),
+      'success',
+      4000,
+    );
     this.closed.emit();
     const monday = getMonday(scheduledAt ? new Date(scheduledAt) : new Date());
     this.clubSessions.loadSessionsForRange(

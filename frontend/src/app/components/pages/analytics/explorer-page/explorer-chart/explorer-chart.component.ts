@@ -1,8 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ExplorerChartType } from '../../../../../services/performance-analytics.service';
 import { isTouchScreen } from '../../../../../utils/pointer.util';
+import { ChartReaderComponent } from '../../../../shared/chart-reader/chart-reader.component';
 import { PLOT_H, PlotGeometry } from '../explorer-geometry';
 
 /**
@@ -13,7 +21,7 @@ import { PLOT_H, PlotGeometry } from '../explorer-geometry';
 @Component({
   selector: 'app-explorer-chart',
   standalone: true,
-  imports: [RouterLink, TranslatePipe],
+  imports: [ChartReaderComponent, RouterLink, TranslatePipe],
   templateUrl: './explorer-chart.component.html',
   styleUrls: [
     '../../power-page/power-curve-plot/power-curve-plot.component.css',
@@ -22,11 +30,15 @@ import { PLOT_H, PlotGeometry } from '../explorer-geometry';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ExplorerChartComponent {
+  private readonly translate = inject(TranslateService);
+
   readonly type = input.required<ExplorerChartType>();
   readonly geometry = input.required<PlotGeometry>();
   readonly yLabel = input('');
   readonly xLabel = input('');
   readonly ariaLabel = input('');
+  /** What the chart shows, in one sentence. */
+  readonly summary = input('');
 
   readonly hintKey = computed(() => {
     const what = this.type() === 'DISTRIBUTION' ? 'RANGE' : 'SESSION';
@@ -55,21 +67,21 @@ export class ExplorerChartComponent {
     return bar ? { index, title: bar.title, sessionId: null, count: bar.count } : null;
   });
 
+  /** The arrows walk through the sessions or bars in order. */
+  readonly count = computed(() => this.geometry().dots.length || this.geometry().bars.length);
+  readonly reading = computed(() => {
+    const c = this.current();
+    if (!c || c.count === null) return c?.title ?? null;
+    const key = c.count === 1 ? 'EXPLORER.ONE_SESSION' : 'EXPLORER.N_SESSIONS';
+    return `${c.title}, ${this.translate.instant(key, { count: c.count })}`;
+  });
+
   onMove(event: PointerEvent): void {
     if (event.pointerType === 'mouse') this.hovered.set(this.nearest(event));
   }
 
   onClick(event: MouseEvent): void {
     this.kept.set(this.nearest(event));
-  }
-
-  /** Arrow keys walk through the sessions or bars in order. */
-  step(event: Event, by: number): void {
-    event.preventDefault();
-    const count = this.geometry().dots.length || this.geometry().bars.length;
-    if (!count) return;
-    const from = this.kept() ?? (by > 0 ? -1 : count);
-    this.kept.set(Math.min(count - 1, Math.max(0, from + by)));
   }
 
   private nearest(event: MouseEvent): number | null {

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { FormsModule } from '@angular/forms';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ClubTrainingSession } from '../../../../../../../services/club.service';
 import { ClubSessionService } from '../../../../../../../services/club-session.service';
 import { SaveErrorComponent } from '../../../../../../shared/save-error/save-error.component';
@@ -23,6 +24,8 @@ import { confirmSessionCancellation, confirmSessionDeletion } from '../club-sess
 })
 export class CancelSessionDialogsComponent {
   private readonly sessionService = inject(ClubSessionService);
+  private readonly announcer = inject(LiveAnnouncer);
+  private readonly translate = inject(TranslateService);
 
   readonly clubId = input.required<string>();
   readonly changed = output<void>();
@@ -62,7 +65,7 @@ export class CancelSessionDialogsComponent {
       session,
       this.scope(),
       this.reason,
-      this.callbacks,
+      this.callbacks('CANCELLED_SAID', session.title),
     );
   }
 
@@ -74,16 +77,22 @@ export class CancelSessionDialogsComponent {
       this.clubId(),
       session,
       this.scope(),
-      this.callbacks,
+      this.callbacks('DELETED_SAID', session.title),
     );
   }
 
-  private readonly callbacks = {
-    reload: () => this.changed.emit(),
-    onClose: () => this.close(),
-    onError: (err: unknown) => {
-      this.busy.set(false);
-      this.failure.set(err);
-    },
-  };
+  /** The card shows the result ("Cancelled", or it is gone); `said` tells a screen reader. */
+  private callbacks(said: string, title: string) {
+    return {
+      reload: () => {
+        this.changed.emit();
+        void this.announcer.announce(this.translate.instant(`CLUB_SESSIONS.${said}`, { title }));
+      },
+      onClose: () => this.close(),
+      onError: (err: unknown) => {
+        this.busy.set(false);
+        this.failure.set(err);
+      },
+    };
+  }
 }

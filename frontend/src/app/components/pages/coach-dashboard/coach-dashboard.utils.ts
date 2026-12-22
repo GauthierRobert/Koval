@@ -30,13 +30,14 @@ export function deriveAthleteMetrics(data: PmcDataPoint[]): AthleteMetrics | nul
   const real = data.filter((d) => !d.predicted);
   if (!real.length) return null;
   const latest = real[real.length - 1];
-  const tenDaysAgo = real.length > 10 ? real[real.length - 11] : null;
+  // Over 7 days, like the Form page the coach can open from here.
+  const weekAgo = real.length > 7 ? real[real.length - 8] : null;
   return {
     ctl: latest?.ctl ?? 0,
     atl: latest?.atl ?? 0,
     tsb: latest?.tsb ?? 0,
-    ctlTrend: tenDaysAgo ? latest.ctl - tenDaysAgo.ctl : 0,
-    atlTrend: tenDaysAgo ? latest.atl - tenDaysAgo.atl : 0,
+    ctlTrend: weekAgo ? latest.ctl - weekAgo.ctl : 0,
+    atlTrend: weekAgo ? latest.atl - weekAgo.atl : 0,
   };
 }
 

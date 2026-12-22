@@ -39,6 +39,7 @@ import {
   shiftAnchor,
   toDateKey,
 } from './calendar.utils';
+import { KeepFocusDirective } from '../../shared/keep-focus/keep-focus.directive';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { CalendarEmptyHintComponent } from './empty-hint/calendar-empty-hint.component';
 import { CalendarMissingNoticeComponent } from './missing-notice/calendar-missing-notice.component';
@@ -68,6 +69,7 @@ function readStorage<T>(key: string, fallback: T): T {
     CalendarDialogsComponent,
     CalendarEmptyHintComponent,
     CalendarMissingNoticeComponent,
+    KeepFocusDirective,
     LoadErrorComponent,
   ],
   providers: [CalendarDragState, CalendarDataService, CalendarDialogsState],
@@ -154,9 +156,9 @@ export class CalendarComponent {
 
   @HostListener('document:keydown', ['$event'])
   onKey(event: KeyboardEvent): void {
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
     const target = event.target as HTMLElement | null;
-    if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+    if (target?.closest('input, textarea, select, [contenteditable="true"], [role="menu"]')) return;
     // Not under a dialog, nor behind a ride started from here (it has its own keys).
     if (this.shell.covered() || document.querySelector('[aria-modal="true"]')) return;
     const handlers: Record<string, () => void> = {

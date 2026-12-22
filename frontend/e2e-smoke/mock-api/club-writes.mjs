@@ -3,6 +3,7 @@
  * and test results. The fixtures are rebuilt on every request (their dates follow the clock), so
  * the changes are stored apart, by id, and laid over them.
  */
+import { registerClubPeople } from './club-people.mjs';
 import {
   clubTestDetail,
   clubTestIterations,
@@ -93,12 +94,13 @@ const upcomingOf = (sessions, seriesId) =>
   );
 
 /** Registered before the read-only club routes: the first match answers. */
-export function registerClubWrites({ route, getState, clubSessionsFor }) {
+export function registerClubWrites({ route, getState, clubSessionsFor, refuse }) {
   const change = (id, values) => {
     const { changed } = editsOf(getState());
     changed[id] = { ...changed[id], ...values };
   };
   const find = (clubId, id) => clubSessionsFor(clubId).find((s) => s.id === id);
+  registerClubPeople({ route, getState, clubSessionsFor, changeSession: change, refuse });
 
   route('POST', '/api/clubs', ({ body }) => {
     const club = {
@@ -106,32 +108,12 @@ export function registerClubWrites({ route, getState, clubSessionsFor }) {
       id: newId('c'),
       memberCount: 1,
       currentMemberRole: 'OWNER',
+      currentMembershipStatus: 'ACTIVE',
       membershipStatus: 'ACTIVE_OWNER',
       createdAt: localIso(new Date()),
     };
     getState().clubs.push(club);
     return club;
-  });
-
-  route('POST', '/api/clubs/:id/join', ({ params }) => {
-    const state = getState();
-    const club = state.publicClubs.find((c) => c.id === params.id);
-    if (club && !state.clubs.some((c) => c.id === club.id)) {
-      state.clubs.push({
-        ...club,
-        memberCount: club.memberCount + 1,
-        currentMemberRole: 'MEMBER',
-        currentMembershipStatus: 'ACTIVE',
-        membershipStatus: 'ACTIVE_MEMBER',
-      });
-    }
-    state.publicClubs = state.publicClubs.filter((c) => c !== club);
-    return null;
-  });
-  route('DELETE', '/api/clubs/:id/leave', ({ params }) => {
-    const state = getState();
-    state.clubs = state.clubs.filter((c) => c.id !== params.id);
-    return null;
   });
 
   route('POST', '/api/clubs/:id/sessions', ({ params, body }) => {
@@ -156,6 +138,58 @@ export function registerClubWrites({ route, getState, clubSessionsFor }) {
   route('DELETE', '/api/clubs/:id/sessions/:sessionId', ({ params }) => {
     editsOf(getState()).removed.push(params.sessionId);
     return null;
+  });
+
+  route('PUT', '/api/clubs/:id/sessions/:sessionId/cancel', ({ params, body }) => {
+    change(params.sessionId, { cancelled: true, cancellationReason: body?.reason ?? null });
+    return null;
+  });
+  // Like the backend: the copy lands a week later, open to everyone again, outside the series.
+  route('POST', '/api/clubs/:id/sessions/:sessionId/duplicate', ({ params }) => {
+    const state = getState();
+    const source = find(params.id, params.sessionId) ?? refuse(404, 'Session not found');
+    const day = new Date(source.scheduledAt);
+    day.setDate(day.getDate() + 7);
+    const copy = {
+      ...source,
+      id: newId('cs'),
+      createdBy: state.user.id,
+      createdAt: localIso(new Date()),
+      scheduledAt: localIso(day),
+      participantIds: [],
+      waitingList: [],
+      cancelled: false,
+      cancellationReason: null,
+      recurringTemplateId: null,
+    };
+    editsOf(state).added.push(copy);
+    return copy;
+  });
+  // One workout per club group (none = the whole club), as the backend does.
+  route('PUT', '/api/clubs/:id/sessions/:sessionId/link-training', ({ params, body }) => {
+    const state = getState();
+    const session = find(params.id, params.sessionId) ?? refuse(404, 'Session not found');
+    const training =
+      state.trainings.find((t) => t.id === body?.trainingId) ?? refuse(404, 'Training not found');
+    const clubGroupId = body.clubGroupId ?? undefined;
+    const link = {
+      clubGroupId,
+      clubGroupName: (state.clubGroups ?? []).find((g) => g.id === clubGroupId)?.name,
+      trainingId: training.id,
+      trainingTitle: training.title,
+      trainingDescription: training.description,
+    };
+    const others = (session.linkedTrainings ?? []).filter((l) => l.clubGroupId !== clubGroupId);
+    change(params.sessionId, { linkedTrainings: [...others, link] });
+    return find(params.id, params.sessionId);
+  });
+  route('PUT', '/api/clubs/:id/sessions/:sessionId/unlink-training', ({ params, body }) => {
+    const session = find(params.id, params.sessionId) ?? refuse(404, 'Session not found');
+    const clubGroupId = body?.clubGroupId ?? undefined;
+    change(params.sessionId, {
+      linkedTrainings: (session.linkedTrainings ?? []).filter((l) => l.clubGroupId !== clubGroupId),
+    });
+    return find(params.id, params.sessionId);
   });
 
   route('GET', '/api/clubs/:id/recurring-sessions', ({ params }) =>
@@ -289,9 +323,11 @@ const PRESETS = [
 /** A test result per athlete and period: a second one replaces the first. */
 function registerTestWrites({ route, getState }) {
   const base = '/api/clubs/:id/tests/:testId/iterations';
+  // A test created here starts without a period, whatever the fixtures say about unknown ids.
+  const isFixture = (testId) => clubTests().some((t) => t.id === testId);
   const periodsOf = (testId) => {
     const { periods } = editsOf(getState());
-    return (periods[testId] ??= clubTestIterations(testId));
+    return (periods[testId] ??= isFixture(testId) ? clubTestIterations(testId) : []);
   };
   const resultsOf = (testId, itId) => {
     const { results } = editsOf(getState());
@@ -317,6 +353,23 @@ function registerTestWrites({ route, getState }) {
     testsOf().unshift(test);
     return test;
   });
+  // A test made or edited here is read back as it was saved.
+  route('GET', '/api/clubs/:id/tests/:testId', ({ params }) => {
+    const test = testsOf().find((t) => t.id === params.testId);
+    return {
+      ...(isFixture(params.testId)
+        ? clubTestDetail(params.testId)
+        : { segments: [], referenceUpdates: [] }),
+      ...test,
+    };
+  });
+  route('PUT', '/api/clubs/:id/tests/:testId', ({ params, body }) =>
+    Object.assign(
+      testsOf().find((t) => t.id === params.testId),
+      body,
+      { segmentCount: body.segments?.length ?? 0, ruleCount: body.referenceUpdates?.length ?? 0 },
+    ),
+  );
   route('POST', '/api/clubs/:id/tests/:testId/archive', ({ params }) => {
     const test = testsOf().find((t) => t.id === params.testId);
     return Object.assign(test, { archived: true });
@@ -333,7 +386,9 @@ function registerTestWrites({ route, getState }) {
   route('POST', base, ({ params, body }) => {
     const periods = periodsOf(params.testId);
     if (body.closeCurrent) for (const it of periods) it.status = 'CLOSED';
-    const { segments, referenceUpdates } = clubTestDetail(params.testId);
+    const { segments, referenceUpdates } = isFixture(params.testId)
+      ? clubTestDetail(params.testId)
+      : testsOf().find((t) => t.id === params.testId);
     const period = {
       id: newId('it'),
       testId: params.testId,

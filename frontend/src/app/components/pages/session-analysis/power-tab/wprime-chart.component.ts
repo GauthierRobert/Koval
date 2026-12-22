@@ -13,11 +13,14 @@ import { AnalysisPanelComponent } from '../analysis-panel/analysis-panel.compone
 import { WPrimeBalance } from '../analysis/power';
 import { formatElapsed, lowerBound, timeTicks } from '../analysis/series';
 import { elementWidth } from '../analysis/use-width';
+import { ChartReaderComponent } from '../../../shared/chart-reader/chart-reader.component';
 import { formatFixed } from '../../../shared/format/format.utils';
 import { PercentTextPipe } from '../../../../utils/percent.pipe';
+import { formatPercent } from '../../../../utils/percent.util';
 import { formatEffortDuration } from '../../../../utils/effort-duration.util';
 
 const M = { top: 10, right: 10, bottom: 24, left: 40 };
+const KEY_STEP_SEC = 60;
 const PCT_TICKS = [0, 25, 50, 75, 100];
 
 /**
@@ -27,7 +30,13 @@ const PCT_TICKS = [0, 25, 50, 75, 100];
 @Component({
   selector: 'app-wprime-chart',
   standalone: true,
-  imports: [DecimalPipe, PercentTextPipe, TranslatePipe, AnalysisPanelComponent],
+  imports: [
+    ChartReaderComponent,
+    DecimalPipe,
+    PercentTextPipe,
+    TranslatePipe,
+    AnalysisPanelComponent,
+  ],
   template: `
     <app-analysis-panel
       [heading]="'ANALYSIS.POWER.WPRIME_TITLE' | translate"
@@ -52,8 +61,7 @@ const PCT_TICKS = [0, 25, 50, 75, 100];
           <svg
             [attr.width]="g.w"
             [attr.height]="height()"
-            role="img"
-            [attr.aria-label]="'ANALYSIS.POWER.WPRIME_ARIA' | translate: { pct: data().minPct }"
+            aria-hidden="true"
             (pointermove)="onMove($event)"
             (pointerleave)="hover.set(null)"
           >
@@ -100,8 +108,21 @@ const PCT_TICKS = [0, 25, 50, 75, 100];
               <circle class="dot" [attr.cx]="h.x" [attr.cy]="h.y" r="4" />
             }
           </svg>
+          <app-chart-reader
+            [label]="'ANALYSIS.POWER.WPRIME_TITLE' | translate"
+            [summary]="'ANALYSIS.POWER.WPRIME_ARIA' | translate: { pct: data().minPct }"
+            [count]="steps()"
+            [index]="stepAt()"
+            [reading]="reading()"
+            (indexChange)="hover.set($event === null ? null : indexOfStep($event))"
+          />
           @if (hoverGeo(); as h) {
-            <div class="tip" [style.left.px]="h.x" [class.flip]="h.x > g.w * 0.66">
+            <div
+              class="tip"
+              aria-hidden="true"
+              [style.left.px]="h.x"
+              [class.flip]="h.x > g.w * 0.66"
+            >
               <span class="tip-time">{{ h.time }}</span>
               <span class="tip-value">{{ h.pct | pct }}</span>
               <span class="tip-sub">{{ h.kj }} kJ</span>
@@ -199,6 +220,26 @@ export class WPrimeChartComponent {
       kj: formatFixed(j / 1000, 1),
     };
   });
+
+  /** The arrows go minute by minute: a point per second would take an hour to walk through. */
+  readonly steps = computed(() => {
+    const { t } = this.data();
+    return t.length ? Math.floor((t[t.length - 1] - t[0]) / KEY_STEP_SEC) + 1 : 0;
+  });
+  readonly stepAt = computed(() => {
+    const i = this.hover();
+    const { t } = this.data();
+    return i === null ? null : Math.round((t[i] - t[0]) / KEY_STEP_SEC);
+  });
+  readonly reading = computed(() => {
+    const h = this.hoverGeo();
+    return h && `${h.time}: ${formatPercent(h.pct)}, ${h.kj} kJ`;
+  });
+
+  indexOfStep(step: number): number {
+    const { t } = this.data();
+    return Math.min(t.length - 1, lowerBound(t, t[0] + step * KEY_STEP_SEC));
+  }
 
   onMove(e: PointerEvent): void {
     const g = this.geo();

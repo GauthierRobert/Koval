@@ -1,4 +1,4 @@
-@let activeTab = activeTab$ | async;
+@let activeTab = shownTab$ | async;
 <div class="club-page" [class.is-chat-fullscreen]="activeTab === 'chat' && chatView() === 'chat'">
   @if (selectedClub$ | async; as club) {
     @let isPending = club.currentMembershipStatus === 'PENDING';
@@ -13,7 +13,7 @@
     />
 
     @if (club.visibility === 'PRIVATE' && club.currentMembershipStatus !== 'ACTIVE') {
-      <main class="tab-body">
+      <div class="tab-body">
         <app-empty-state
           glyph="lock"
           [title]="
@@ -24,19 +24,24 @@
             (isPending ? 'CLUB_DETAIL.LOCKED_PENDING_TEXT' : 'CLUB_DETAIL.LOCKED_TEXT') | translate
           "
         />
-      </main>
+      </div>
     } @else {
       <!-- ═══ Tabs ═══ -->
-      <nav class="club-tabs">
-        <app-club-tab-bar
-          [active]="activeTab"
-          [pendingCount]="canReviewRequests(club) ? ((pendingCount$ | async) ?? 0) : 0"
-          (selectTab)="selectTab($event, activeTab)"
-        />
-      </nav>
+      @if (club.currentMembershipStatus === 'ACTIVE') {
+        <div class="club-tabs">
+          <app-club-tab-bar
+            [active]="activeTab"
+            [pendingCount]="canReviewRequests(club) ? ((pendingCount$ | async) ?? 0) : 0"
+            (selectTab)="selectTab($event, activeTab)"
+          />
+        </div>
+      } @else {
+        <!-- A visitor may read the agenda of a public club, nothing else. -->
+        <p class="visitor-note">{{ 'CLUB_DETAIL.VISITOR_NOTE' | translate }}</p>
+      }
 
       <!-- ═══ Tab body ═══ -->
-      <main
+      <div
         class="tab-body"
         [class.tab-body--wide]="activeTab === 'chat' || activeTab === 'race-goals'"
       >
@@ -50,7 +55,13 @@
           </div>
         }
         @if (activeTab === 'sessions') {
-          <div role="tabpanel" id="tabpanel-sessions" aria-labelledby="tab-btn-sessions">
+          <div
+            [attr.role]="club.currentMembershipStatus === 'ACTIVE' ? 'tabpanel' : null"
+            id="tabpanel-sessions"
+            [attr.aria-labelledby]="
+              club.currentMembershipStatus === 'ACTIVE' ? 'tab-btn-sessions' : null
+            "
+          >
             @defer (on immediate) {
               <app-club-sessions-tab
                 [club]="club"
@@ -115,7 +126,7 @@
             }
           </div>
         }
-      </main>
+      </div>
     }
 
     <app-club-session-training
@@ -124,7 +135,7 @@
       (closed)="trainingSession.set(null)"
     />
   } @else if (loadFailure$ | async; as failure) {
-    <main class="tab-body">
+    <div class="tab-body">
       @if (failure === 'missing') {
         <h1 class="sr-only">{{ 'CLUB_DETAIL.MISSING_TITLE' | translate }}</h1>
         <app-empty-state
@@ -143,7 +154,7 @@
           (retry)="loadClub(clubId())"
         />
       }
-    </main>
+    </div>
   } @else {
     <div class="club-skeleton" aria-busy="true" aria-hidden="true">
       <div class="skeleton skeleton-block skeleton-crumb"></div>

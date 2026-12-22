@@ -1,13 +1,15 @@
 @if (vm$ | async; as vm) {
   <!-- ───────── Sidebar (desktop) / drawer (mobile) ───────── -->
-  <aside
+  <div
     #sidenav
     id="app-sidenav"
     tabindex="-1"
     class="sidenav"
     [class.is-collapsed]="vm.collapsed"
     [class.is-open]="vm.drawerOpen"
-    [attr.aria-label]="'NAV.MAIN_LABEL' | translate"
+    [attr.role]="vm.drawerOpen ? 'dialog' : null"
+    [attr.aria-modal]="vm.drawerOpen ? true : null"
+    [attr.aria-label]="vm.drawerOpen ? ('NAV.MAIN_LABEL' | translate) : null"
     [cdkTrapFocus]="vm.drawerOpen"
   >
     <div class="sidenav-head">
@@ -61,7 +63,7 @@
       <kbd class="search-kbd">{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
     </button>
 
-    <nav class="sidenav-scroll">
+    <nav class="sidenav-scroll" [attr.aria-label]="'NAV.MAIN_LABEL' | translate">
       @for (group of vm.groups; track group.id) {
         <div class="nav-group">
           @if (group.labelKey) {
@@ -120,7 +122,7 @@
         (connectedApps)="openConnectedApps()"
       />
     </div>
-  </aside>
+  </div>
 
   @if (vm.drawerOpen) {
     <div

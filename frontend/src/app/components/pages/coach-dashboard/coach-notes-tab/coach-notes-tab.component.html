@@ -1,4 +1,4 @@
-<div class="notes-tab" role="tabpanel" aria-labelledby="coach-tab-notes">
+<div appKeepFocus class="notes-tab">
   <div class="note-compose glass">
     <label class="section-label" for="coach-note-draft">{{
       'COACH_NOTES.NEW_NOTE' | translate
@@ -12,10 +12,13 @@
       [placeholder]="'COACH_NOTES.PLACEHOLDER' | translate"
       [value]="draft()"
       [attr.aria-invalid]="draftMissing() ? 'true' : null"
+      [attr.aria-describedby]="draftMissing() ? 'coach-note-error' : null"
       (input)="setDraft($any($event.target).value)"
     ></textarea>
     @if (draftMissing()) {
-      <p class="modal-error" role="alert">{{ 'COACH_NOTES.EMPTY_DRAFT' | translate }}</p>
+      <p id="coach-note-error" class="modal-error" role="alert">
+        {{ 'COACH_NOTES.EMPTY_DRAFT' | translate }}
+      </p>
     }
     @if (editingId() === null) {
       <app-save-error [error]="failure()" />
@@ -61,10 +64,21 @@
             }
             @if (isMine(note) && editingId() !== note.id) {
               <span class="note-actions">
-                <button type="button" class="btn-ghost-neutral small" (click)="startEdit(note)">
+                <button
+                  type="button"
+                  class="btn-ghost-neutral small"
+                  [attr.data-edit-note]="note.id"
+                  [attr.aria-label]="'COACH_NOTES.EDIT_ARIA' | translate: { text: excerpt(note) }"
+                  (click)="startEdit(note)"
+                >
                   {{ 'COMMON.EDIT' | translate }}
                 </button>
-                <button type="button" class="btn-ghost small" (click)="remove(note)">
+                <button
+                  type="button"
+                  class="btn-ghost small"
+                  [attr.aria-label]="'COACH_NOTES.DELETE_ARIA' | translate: { text: excerpt(note) }"
+                  (click)="remove(note)"
+                >
                   {{ 'COMMON.DELETE' | translate }}
                 </button>
               </span>
@@ -74,6 +88,7 @@
             <textarea
               class="note-input"
               rows="4"
+              data-testid="coach-note-edit"
               [attr.aria-label]="'COACH_NOTES.EDIT_LABEL' | translate"
               [maxLength]="maxLength"
               [value]="editDraft()"
@@ -81,7 +96,7 @@
             ></textarea>
             <app-save-error [error]="failure()" />
             <div class="note-compose-actions note-compose-actions--end">
-              <button type="button" class="btn-ghost-neutral small" (click)="cancelEdit()">
+              <button type="button" class="btn-ghost-neutral small" (click)="cancelEdit(note)">
                 {{ 'COMMON.CANCEL' | translate }}
               </button>
               <button

@@ -33,7 +33,7 @@ app-privacy-policy .lang-switch {
 }
 
 app-privacy-policy .lang-switch .active {
-  color: var(--accent-color);
+  color: var(--accent-text);
   border-color: var(--accent-border);
   background: var(--accent-subtle);
 }
@@ -58,7 +58,7 @@ app-privacy-policy .policy :is(h1) {
 app-privacy-policy .policy :is(h2) {
   font-size: var(--text-lg);
   margin: var(--space-xl) 0 var(--space-sm);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 app-privacy-policy .policy :is(h3) {
@@ -76,7 +76,7 @@ app-privacy-policy .policy :is(ul) {
 }
 
 app-privacy-policy .policy :is(a) {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 app-privacy-policy .policy :is(table) {

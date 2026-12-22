@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, Input, signal } from '@angular/core';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ClubGroup, ClubService } from '../../../../../../../services/club.service';
+import { ErrorToastService } from '../../../../../../../services/error-toast.service';
 
 import { ConfirmDialogService } from '../../../../../../shared/confirm-dialog/confirm-dialog.service';
 import { LoadErrorComponent } from '../../../../../../shared/load-error/load-error.component';
@@ -25,6 +27,8 @@ export class ClubGroupsPanelComponent {
   private clubService = inject(ClubService);
   private confirmDialog = inject(ConfirmDialogService);
   private translate = inject(TranslateService);
+  private toasts = inject(ErrorToastService);
+  private announcer = inject(LiveAnnouncer);
   readonly groups$ = this.clubService.groups$;
   readonly phase$ = this.clubService.groupsPhase$;
 
@@ -58,6 +62,9 @@ export class ClubGroupsPanelComponent {
       next: () => {
         this.creating.set(false);
         this.newGroupName.set('');
+        void this.announcer.announce(
+          this.translate.instant('CLUB_MEMBERS.GROUP_CREATED_SAID', { group: name }),
+        );
       },
       // The toast says why; the name stays typed.
       error: () => this.creating.set(false),
@@ -73,6 +80,13 @@ export class ClubGroupsPanelComponent {
       danger: true,
     });
     if (!confirmed) return;
-    this.clubService.deleteGroup(this.clubId, group.id).subscribe({ error: () => undefined });
+    this.clubService.deleteGroup(this.clubId, group.id).subscribe({
+      next: () =>
+        this.toasts.show(
+          this.translate.instant('CLUB_MEMBERS.GROUP_DELETED_TOAST', { group: group.name }),
+          'success',
+        ),
+      error: () => undefined,
+    });
   }
 }

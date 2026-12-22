@@ -1,6 +1,7 @@
 import { DecouplingAnalysis } from '../analysis/decoupling';
 import { niceTicks, timeTicks } from '../analysis/series';
-import { formatPercent } from '../../../../utils/percent.util';
+import { formatSigned } from '../../../shared/format/format.utils';
+import { percentSign } from '../../../../utils/percent.util';
 import { formatEffortDuration } from '../../../../utils/effort-duration.util';
 
 export const DRIFT_MARGIN = { top: 30, right: 12, bottom: 26, left: 44 };
@@ -96,10 +97,9 @@ export function driftGeometry(d: DecouplingAnalysis, w: number, h: number): Drif
 }
 
 /** `+6%`, `−2%`, `0`. */
-export function signedPct(v: number): string {
-  const r = Math.round(v);
-  if (r === 0) return '0';
-  return `${r > 0 ? '+' : '−'}${formatPercent(Math.abs(r))}`;
+export function signedPct(v: number, decimals = 0): string {
+  const text = formatSigned(v, decimals);
+  return text === '0' ? text : text + percentSign();
 }
 
 /**

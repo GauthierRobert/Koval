@@ -12,6 +12,7 @@ import { Loadable } from '../../../../utils/loadable.util';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { SegmentedComponent } from '../../../shared/segmented/segmented.component';
 import { DayPipe } from '../../../shared/format/when.pipes';
+import { SignedPipe } from '../../../shared/format/signed.pipe';
 import { DurationPipe } from '../../../shared/format/duration.pipe';
 import { effectivenessSummary } from './effectiveness-summary';
 
@@ -31,6 +32,7 @@ import { effectivenessSummary } from './effectiveness-summary';
     TranslatePipe,
     DayPipe,
     DurationPipe,
+    SignedPipe,
   ],
   templateUrl: './coach-effectiveness-tab.component.html',
   styleUrl: './coach-effectiveness-tab.component.css',

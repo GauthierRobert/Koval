@@ -354,7 +354,7 @@
     "ROLE_COACH": "Coach",
     "ROLE_ATHLETE": "Athlete",
     "PALETTE_TITLE": "Command palette",
-    "PALETTE_PLACEHOLDER": "Search pages, clubs, actions",
+    "PALETTE_PLACEHOLDER": "Search pages, workouts, actions",
     "PALETTE_NAVIGATE": "navigate",
     "PALETTE_OPEN": "open",
     "PALETTE_HINT_ACTION": "Action",
@@ -370,8 +370,11 @@
     "TAB_DASHBOARD": "Home",
     "ACCOUNT_MENU": "Account menu of {{name}}",
     "PALETTE_HINT_ACCOUNT": "Account",
-    "PALETTE_NO_MATCH": "Nothing matches “{{query}}”. Try the name of a page, a club or an app.",
-    "SWITCH_LANGUAGE": "Passer en français"
+    "PALETTE_NO_MATCH": "Nothing matches “{{query}}”. Try the name of a page, a workout or an app.",
+    "SWITCH_LANGUAGE": "Passer en français",
+    "PALETTE_RESULTS": "Results: {{count}}",
+    "PALETTE_LIST": "Results",
+    "ACTION_DEVICES": "Pair a trainer or sensors"
   },
   "SIDEBAR": {
     "WORKOUTS_TITLE": "Workouts",
@@ -463,7 +466,6 @@
     "APP_DESC_ZWIFT": "Ride your cycling workouts in Zwift with a .zwo file",
     "APP_UNAVAILABLE": "Unavailable",
     "APP_FILE_BASED": "File",
-    "APP_LINKED_TOAST": "Account linked",
     "CONNECT_FAILED": "The connection failed. Please try again.",
     "UNLINK_CONFIRM_TITLE": "Unlink {{name}}?",
     "UNLINK_CONFIRM_MESSAGE": "Koval will stop importing from {{name}} and sending workouts to it. Activities already imported are kept.",
@@ -471,7 +473,6 @@
     "SUUNTO_AUTO_PUSH_HINT": "Each planned workout is sent to your watch as a SuuntoPlus guide. Turning it on sends the next 4 weeks.",
     "WAHOO_AUTO_PUSH_HINT": "Planned rides and runs appear on your ELEMNT and in the Wahoo app, from 6 days before. Turning it on sends the next 4 weeks.",
     "NOLIO_AUTO_SYNC_HINT": "Each planned workout appears in your Nolio calendar on its day, and follows when it is moved, edited or removed. Turning it on sends the next 4 weeks.",
-    "IMPORT_RESULT": "{{imported}} new, {{duplicates}} already there, {{errors}} failed",
     "NOLIO_NEEDS_OWN_APP": "Set up your own Nolio API app below to connect.",
     "ZWIFT_LEGACY_LINK": "This old link no longer works: unlink it and use .zwo files.",
     "ZWIFT_GUIDE_TITLE": "How to ride a workout in Zwift",
@@ -494,7 +495,12 @@
     "UNLINK_SIGN_IN_CONFIRM_MESSAGE": "Koval will stop exchanging activities and workouts with {{name}}, and you can no longer sign in with it. Activities already imported are kept.",
     "NOLIO_BYO_LOAD_FAILED": "The settings of your own Nolio app could not be loaded.",
     "NOLIO_BYO_CLIENT_ID_REQUIRED": "Paste the client ID shown in Nolio.",
-    "NOLIO_BYO_CLIENT_SECRET_REQUIRED": "Paste the client secret shown in Nolio."
+    "NOLIO_BYO_CLIENT_SECRET_REQUIRED": "Paste the client secret shown in Nolio.",
+    "IMPORT_NOTHING_NEW": "nothing new, your activities are up to date",
+    "IMPORT_NEW": "new activities: {{count}}",
+    "IMPORT_KNOWN": "already in Koval: {{count}}",
+    "IMPORT_FAILED": "failed: {{count}}",
+    "UNLINKED_TOAST": "{{name}} is no longer connected"
   },
   "OAUTH_CLIENTS": {
     "TITLE": "AI assistants",
@@ -549,8 +555,6 @@
     "BTN_EDIT_TITLE": "Edit in builder",
     "BTN_DUPLICATE_TITLE": "Duplicate",
     "BTN_DELETE_TITLE": "Delete workout",
-    "BTN_FAVORITE_TITLE": "Mark as favorite",
-    "BTN_UNFAVORITE_TITLE": "Remove from favorites",
     "EMPTY_NO_TRAININGS": "No workouts yet",
     "EMPTY_HINT": "Build one from ready-made blocks, or describe it to the AI. Then plan it on your calendar or ride it.",
     "SEARCH_PLACEHOLDER": "Search workouts",
@@ -574,11 +578,11 @@
     "CONFIRM": "Add this tag",
     "FILTER_LABEL": "Tags",
     "FILTER_FAVORITES": "Favorites",
-    "STAR_ADD": "Mark as favorite",
-    "STAR_REMOVE": "Remove from favorites",
     "REMOVE_ARIA": "Remove tag {{tag}}",
     "INPUT_ARIA": "New tag",
-    "SUGGESTIONS_ARIA": "Tags you already use"
+    "SUGGESTIONS_ARIA": "Tags you already use",
+    "STAR_REMOVE_ON": "Remove {{title}} from favorites",
+    "STAR_ADD_ON": "Mark {{title}} as favorite"
   },
   "LOGIN": {
     "TITLE": "Welcome to Koval",
@@ -885,7 +889,9 @@
     "SPORT_BIKE": "Bike",
     "SPORT_RUN": "Run",
     "EMPTY": "No volume data",
-    "WEEK_OF": "Week of {{date}}"
+    "WEEK_OF": "Week of {{date}}",
+    "ARIA_MONTH": "Monthly training volume by sport",
+    "SUMMARY": "{{count}} bars, the latest: {{latest}}."
   },
   "AI_CHAT": {
     "SIDEBAR_SESSIONS_TITLE": "Sessions",
@@ -1021,7 +1027,10 @@
     "LINK_PLAN_FAILED": "Your planned workouts could not be loaded",
     "LINK_CLUB_FAILED": "Your club sessions could not be loaded",
     "LINK_CHOOSE": "Choose what this activity was.",
-    "REMOVE_MESSAGE_GONE": "“{{title}}” on {{date}} leaves your calendar, along with its feedback."
+    "REMOVE_MESSAGE_GONE": "“{{title}}” on {{date}} leaves your calendar, along with its feedback.",
+    "ACTION_MORE_ON": "More actions for {{title}}",
+    "ACTION_COMPLETE_ON": "Mark {{title}} as done",
+    "REMOVED": "Workout removed from the calendar"
   },
   "CALENDAR_WEEK": {
     "CLUB_SESSION_BTN_JOIN": "Join",
@@ -1091,7 +1100,9 @@
     "BTN_JOIN_CLUB": "Join club",
     "NAME_REQUIRED": "Give your club a name.",
     "LOAD_FAILED": "Your clubs could not be loaded",
-    "BROWSE_FAILED": "Public clubs could not be loaded"
+    "BROWSE_FAILED": "Public clubs could not be loaded",
+    "JOIN_ARIA": "Join {{name}}",
+    "OPEN_CLUB": "Open the club"
   },
   "CLUB_JOIN": {
     "TITLE_JOINING": "Joining club",
@@ -1152,7 +1163,7 @@
     "HEADER_MEMBER_COUNT_ONE": "1 member",
     "INVITE_COPIED_TOAST": "Invite link copied. Send it to your training partners.",
     "MORE_ACTIONS": "More club actions",
-    "TAB_PENDING_ARIA": "{{count}} join requests waiting",
+    "TAB_PENDING_ARIA": "join requests waiting: {{count}}",
     "LEAVE_CONFIRM_TITLE": "Leave {{name}}?",
     "LEAVE_CONFIRM": "You lose access to its sessions and chat. You can join again at any time.",
     "LEAVE_CONFIRM_PRIVATE": "You lose access to its sessions and chat. An admin will have to accept you again if you change your mind.",
@@ -1164,7 +1175,12 @@
     "INVITE_RETRY": "Reload invite link",
     "INVITE_FAILED_ARIA": "Invite: the link could not be loaded, try again",
     "INVITE_NOT_COPIED": "The link could not be copied. Share the code {{code}} instead.",
-    "INVITE_FAILED": "The invite link could not be loaded. Check your connection and try again."
+    "INVITE_FAILED": "The invite link could not be loaded. Check your connection and try again.",
+    "VISITOR_NOTE": "You are visiting this club. Join it to sign up for sessions and to see its chat, members and race goals.",
+    "JOINED_TOAST": "You are now a member of {{name}}",
+    "REQUESTED_TOAST": "Request sent. An admin of {{name}} has to accept it.",
+    "LEFT_TOAST": "You left {{name}}",
+    "REQUEST_CANCELLED_TOAST": "Your request to {{name}} is cancelled"
   },
   "CLUB_FEED": {
     "EMPTY_ICON_LABEL": "No activity yet. Be the first to do something!",
@@ -1326,7 +1342,6 @@
     "SHOW_OTHER_GROUPS": "Show other groups' sessions",
     "FORM_LABEL_GPX": "GPX route file",
     "PROPOSED_BY": "by {{name}}",
-    "UNLINK_TRAINING_ARIA": "Unlink",
     "HINT_TITLE_REQUIRED": "Add a title",
     "HINT_SPORT_REQUIRED": "Pick a sport",
     "NAV_PREV_WEEK": "Previous week",
@@ -1406,7 +1421,22 @@
     "CANCEL_SERIES_EFFECT": "Every upcoming session is marked as cancelled and nothing new is added. Members are notified.",
     "BTN_DELETE_SERIES": "Delete series",
     "BTN_DELETE_SESSION": "Delete session",
-    "FORM_MEETING_POINT_REMOVE": "Remove meeting point"
+    "FORM_MEETING_POINT_REMOVE": "Remove meeting point",
+    "JOIN_ARIA": "Join {{title}}",
+    "JOIN_WAITLIST_ARIA": "Join waitlist for {{title}}",
+    "LEAVE_ARIA": "Leave {{title}}",
+    "LEAVE_WAITLIST_ARIA": "Leave waitlist for {{title}}",
+    "ATTENDING_OF_MAX": "{{count}} going, {{max}} places",
+    "JOINED_SAID": "You are going to {{title}}",
+    "ON_WAITLIST_SAID": "{{title}} is full: you are on the waiting list",
+    "LEFT_WAITLIST_SAID": "You left the waiting list for {{title}}",
+    "CANCELLED_SAID": "{{title}} is cancelled",
+    "DELETED_SAID": "{{title}} is deleted",
+    "SAVED_SAID": "{{title}} is saved",
+    "UNLINK_ARIA": "Take {{training}} off the session",
+    "UNLINKED_TOAST": "{{training}} is no longer part of {{title}}",
+    "UNLINK_GROUP_ARIA": "Take {{training}} for {{group}} off the session",
+    "LINKED_TOAST": "Workout added to {{title}}"
   },
   "CLUB_OPEN_SESSIONS": {
     "HEADING": "Meetups",
@@ -1471,7 +1501,13 @@
     "APPROVED_TOAST": "{{name}} is now a member",
     "DECLINED_TOAST": "The request from {{name}} was declined",
     "REMOVE_CONFIRM_BODY_PRIVATE": "They lose access to the club's sessions, groups and chat. To come back, they need an invite or your approval.",
-    "INSIGHTS_LOAD_FAILED": "Member activity could not be loaded"
+    "INSIGHTS_LOAD_FAILED": "Member activity could not be loaded",
+    "APPROVE_ARIA": "Approve {{name}}",
+    "DECLINE_ARIA": "Decline {{name}}",
+    "REMOVED_TOAST": "{{name}} is no longer in the club",
+    "ROLE_CHANGED_TOAST": "{{name}} now has the role {{role}}",
+    "GROUP_CREATED_SAID": "Group {{group}} created",
+    "GROUP_DELETED_TOAST": "Group {{group}} deleted"
   },
   "CLUB_STATS": {
     "SECTION_THIS_WEEK": "This week",
@@ -1690,7 +1726,6 @@
     "TAB_EFFECTIVENESS": "Effectiveness",
     "PLANS_TITLE": "Training plans",
     "PLANS_WEEK_OF": "Week {{current}} of {{total}}",
-    "PLANS_ADHERENCE": "done",
     "PLANS_EMPTY": "No training plans yet",
     "PLACEHOLDER_SELECT_ATHLETE": "Select an athlete",
     "BTN_INVITE_ATHLETES": "Invite athletes",
@@ -1701,7 +1736,9 @@
     "EMPTY_RACE_GOALS_CAPTION": "Races this athlete adds to their goals appear here with a countdown.",
     "PLANS_EMPTY_CAPTION": "The plans this athlete follows appear here, with the week they are in and how much they have done.",
     "NO_RECORDED_SESSIONS_CAPTION": "Sessions arrive from the apps this athlete has connected, or when they finish a ride in Koval.",
-    "VOLUME_EMPTY": "Weekly volume appears after the first recorded session."
+    "VOLUME_EMPTY": "Weekly volume appears after the first recorded session.",
+    "PLANS_DONE": "{{percent}} done",
+    "PLANS_OPEN": "Open the plan"
   },
   "GROUP_MANAGEMENT": {
     "HEADER_SUBTITLE": "Plan for several athletes at once.",
@@ -1744,7 +1781,12 @@
     "ERR_MAX": "Enter a whole number from 1, or leave it empty for no limit",
     "ERR_PICK": "Choose at least one athlete",
     "FULL_HINT": "The group is full with this choice.",
-    "ADD_ONE": "Add 1 athlete"
+    "ADD_ONE": "Add 1 athlete",
+    "ADD_ATHLETES_ARIA": "Add athletes to {{name}}",
+    "ASSIGN_ARIA": "Assign workout to {{name}}",
+    "COPY_INVITE_ARIA": "Copy invite link for {{name}}",
+    "ADDED_SAID": "{{count}} athletes added to {{name}}",
+    "ADDED_SAID_ONE": "1 athlete added to {{name}}"
   },
   "LIVE_SESSION": {
     "RIDE_CONTROLS_LABEL": "Ride adjustments",
@@ -1895,7 +1937,8 @@
     "NOT_FOUND_HINT": "It may have been deleted, or it is not shared with you.",
     "BACK_TO_LIBRARY": "Back to my workouts",
     "LOAD_FAILED_TITLE": "Your workouts could not be loaded",
-    "OPEN_FAILED_TITLE": "This workout could not be opened"
+    "OPEN_FAILED_TITLE": "This workout could not be opened",
+    "SHOW_RESULTS_ONE": "Show {{count}} workout"
   },
   "WORKOUT_HISTORY": {
     "SIDEBAR_TITLE": "Activities",
@@ -2009,7 +2052,7 @@
     "EMPTY_HINT_ADD": "Connect Strava, upload a FIT file or log an activity to see your analysis here.",
     "PENDING_RACE": "Race day?",
     "PENDING_LINK": "Planned?",
-    "ROW_ACTIONS": "More actions for {{title}}",
+    "ROW_ACTIONS": "More actions for {{title}}, {{date}}",
     "EMPTY_MAIN_NO_DATA": "The analysis of your activities will appear here.",
     "BTN_DELETE": "Delete",
     "DELETE_TITLE": "Delete this activity?",
@@ -2049,7 +2092,12 @@
     "LINK_DIALOG_FAILED": "The activities of this day could not be loaded",
     "IMPORT_FAILED": "This file was not imported. {{reason}}",
     "IMPORT_NO_DETAILS": "The activity was added without its recording. Import the same file again to complete it.",
-    "DELETE_CONFIRM_PLANNED": "\"{{title}}\" and its recording will be removed from your history, and the planned workout it completed goes back to pending. This cannot be undone."
+    "DELETE_CONFIRM_PLANNED": "\"{{title}}\" and its recording will be removed from your history, and the planned workout it completed goes back to pending. This cannot be undone.",
+    "GO_TO_ACTIVITY": "Go to the open activity",
+    "GO_TO_LIST": "Back to the list of activities",
+    "BTN_UNLINK_FROM_PLAN": "Unlink from planned workout",
+    "PLAN_LINKED": "Linked. The planned workout is marked as completed.",
+    "PLAN_UNLINKED": "Unlinked. The planned workout is back to do."
   },
   "SESSION_ANALYSIS": {
     "CHART_ROUTE_MAP": "Route",
@@ -2124,9 +2172,9 @@
     "REFERENCE": "Reference",
     "REFERENCE_SHORT": "Ref.",
     "MAKE_REFERENCE": "Use as reference",
-    "MAKE_REFERENCE_ARIA": "Use {{title}} as the reference",
+    "MAKE_REFERENCE_ARIA": "Use {{letter}}, {{title}}, as the reference",
     "REMOVE": "Remove from comparison",
-    "REMOVE_ARIA": "Remove {{title}} from the comparison",
+    "REMOVE_ARIA": "Remove {{letter}}, {{title}}, from the comparison",
     "ADD_SESSION": "Add an activity",
     "SESSION_LETTER": "Activity {{letter}}",
     "TABS_ARIA": "Comparison views",
@@ -2167,7 +2215,7 @@
     "METRIC_EFFICIENCY": "Aerobic efficiency",
     "METRIC_EFFICIENCY_HINT": "Output per heartbeat (power or speed ÷ heart rate). Higher is better.",
     "METRIC_RPE": "Perceived effort",
-    "TIMELINE_HINT": "Drag across a chart to focus on a section: its averages update.",
+    "TIMELINE_HINT": "Drag across a chart to focus on a section: its averages update. With the keyboard: Shift + arrows.",
     "DISPLAY_OPTIONS": "Display options",
     "LAYOUT": "Chart layout",
     "LAYOUT_STACK": "Stacked",
@@ -2218,7 +2266,9 @@
     "PICKER_FAILED": "Your activities could not be loaded",
     "PICKER_NO_RESULTS_TITLE": "No activity found",
     "MISSING_TITLE": "These activities cannot be compared",
-    "TIMELINE_FAILED": "This recording could not be loaded"
+    "TIMELINE_FAILED": "This recording could not be loaded",
+    "TIMELINE_ARIA": "Timeline of {{letter}}, {{title}}",
+    "POWER_CURVE_ARIA": "Best power of each activity by duration, from 5 seconds up. The table below gives the values."
   },
   "PACING": {
     "PAGE_TITLE": "Race pacing",
@@ -2488,7 +2538,9 @@
     "RACE_LOAD_FAILED_HINT": "Try again, or use your own course files below.",
     "BLOCKED_VALUE_MISSING": "To generate a plan, fill in: {{field}}.",
     "BLOCKED_VALUE_RANGE": "{{field}}: enter a value between {{min}} and {{max}} {{unit}}.",
-    "RACE_GONE": "This race no longer exists. Use your own course files below."
+    "RACE_GONE": "This race no longer exists. Use your own course files below.",
+    "MAP_START": "Start",
+    "MAP_FINISH": "Finish"
   },
   "PMC": {
     "BACK_TO_COACH": "← Back to coach",
@@ -2786,7 +2838,6 @@
     "WEEK_ACTION_REMOVE": "Delete week",
     "CONFIRM_REMOVE_WEEK": "Delete week {{n}} and its workouts? Later weeks move up.",
     "ADD_WEEK": "Add a week",
-    "ADD_WORKOUT_TO": "Add a workout on",
     "EMPTY_PLAN_TITLE": "Build your first week",
     "EMPTY_PLAN_HINT": "Choose a day below to add a workout. From a week's menu, you can then copy it to the following weeks.",
     "DRAFT_HINT": "Complete the weeks below, then activate the plan: you choose the start date and its workouts ({{count}} so far) are scheduled for you or your athletes.",
@@ -2850,7 +2901,7 @@
     "WEEK_STOPPED": "Stopped here",
     "WEEK_FINISHED": "{{done}} of {{total}} done",
     "WORKOUT_COUNT": "{{count}} workouts",
-    "WORKOUT_COUNT_ONE": "1 workout",
+    "WORKOUT_COUNT_ONE": "{{count}} workout",
     "WEEK_COUNT": "{{count}} weeks",
     "WEEK_COUNT_ONE": "1 week",
     "STOPPED_IN_WEEK": "Stopped in week {{week}} of {{total}}",
@@ -2892,7 +2943,17 @@
     "MISSED_COUNT_ONE": "1 missed",
     "MISSED_COUNT": "{{count}} missed",
     "SKIPPED_COUNT_ONE": "1 skipped",
-    "SKIPPED_COUNT": "{{count}} skipped"
+    "SKIPPED_COUNT": "{{count}} skipped",
+    "ADD_WORKOUT_TO_DAY": "Add a workout on {{day}}, week {{week}}",
+    "TOAST_ACTIVATED": "Plan activated: its workouts are on the calendar",
+    "TOAST_RESUMED": "Plan resumed: its workouts are back on the calendar",
+    "TOAST_PAUSED": "Plan paused",
+    "TOAST_COMPLETED": "Plan completed",
+    "TOAST_DELETED": "Plan deleted",
+    "LEFT_THIS_WEEK_ONE": "{{count}} left this week",
+    "MOVE_DAY_BEFORE": "Move to the day before",
+    "MOVE_DAY_AFTER": "Move to the day after",
+    "MOVED_TO_DAY": "Moved to {{day}}, week {{week}}"
   },
   "GOALS": {
     "SECTION_UPCOMING": "Upcoming",
@@ -3562,7 +3623,9 @@
     "UNREAD_COUNT": "Unread: {{count}}",
     "UNREAD": "unread",
     "EMPTY_HINT": "Assigned workouts, imported activities and club news will show up here.",
-    "LOAD_FAILED": "Notifications could not be loaded"
+    "LOAD_FAILED": "Notifications could not be loaded",
+    "ALL_READ": "All notifications are marked as read",
+    "DELETED": "Notification deleted"
   },
   "CLUB_TESTS": {
     "TITLE": "Fitness tests",
@@ -3741,7 +3804,13 @@
     "DURATION_PLACEHOLDER": "e.g. 1200",
     "CUSTOM_KEY_PLACEHOLDER": "e.g. 1 min power",
     "CUSTOM_KEY_REQUIRED": "Give this value a name.",
-    "FORMULA_REQUIRED": "Enter a formula, for example by clicking an effort below."
+    "FORMULA_REQUIRED": "Enter a formula, for example by clicking an effort below.",
+    "APPLY_REFS_ARIA": "Save to profile: {{name}}",
+    "EDIT_RESULT_ARIA": "Edit the result of {{name}}",
+    "SAVED_SAID": "Test saved",
+    "PERIOD_STARTED_SAID": "{{label}} started",
+    "RESULT_SAVED_SAID": "Result saved",
+    "ARCHIVED_TOAST": "{{name}} is archived"
   },
   "RACE_BRIEFING": {
     "EYEBROW": "Race-day briefing",
@@ -3934,7 +4003,18 @@
     "DATE_TODAY": "Today",
     "DATE_YESTERDAY": "Yesterday",
     "JOIN_TO_POST": "Join this room to send messages.",
-    "SEND_ARIA": "Send message"
+    "SEND_ARIA": "Send message",
+    "EDIT_ARIA": "Edit your message: {{text}}",
+    "DELETE_ARIA": "Delete your message: {{text}}",
+    "DELETE_CONFIRM_TITLE": "Delete this message?",
+    "DELETE_CONFIRM_TEXT": "The others will see “message deleted” in its place. This cannot be undone.",
+    "MESSAGES_ARIA": "Messages",
+    "LEAVE_CONFIRM_TITLE": "Leave this chat?",
+    "LEAVE_CONFIRM_TEXT": "You will no longer get its messages. If you open it again, you are back in it.",
+    "LEFT_DONE": "You left the chat {{name}}",
+    "LEFT_NOTE": "You left {{name}}. Pick a room to go on; picking this one again puts you back in it.",
+    "MUTED_DONE": "This chat is muted",
+    "UNMUTED_DONE": "This chat is no longer muted"
   },
   "AI_FEEDBACK": {
     "TITLE": "AI analysis",
@@ -4328,8 +4408,7 @@
     "PROJECTED": "Projected from your plan",
     "PLANNED": "planned",
     "HOVER_HINT": "Point at the chart to read a day",
-    "CHART_ARIA": "Fitness and fatigue over time",
-    "FORM_BARS_ARIA": "Daily form: above zero fresh, below zero fatigued",
+    "CHART_ARIA": "Fitness, fatigue and form, day by day",
     "TODAY": "Today",
     "RACE_DAY": "On race day",
     "PROJECTED_FROM": "Projected from {{count}} planned training days.",
@@ -4375,7 +4454,8 @@
     "WEEK_HARD": "Harder than usual: {{pct}}% above your last 4 weeks ({{tss}} a week).",
     "WEEK_VERY_HARD": "Much harder than usual: {{pct}}% above your last 4 weeks ({{tss}} a week). Plan easy days next.",
     "LOAD_FAILED": "Your form could not be loaded",
-    "GOALS_FAILED": "The races could not be loaded, so they are missing here."
+    "GOALS_FAILED": "The races could not be loaded, so they are missing here.",
+    "CHART_SUMMARY": "From {{from}} to {{to}}. {{today}}."
   },
   "POWER": {
     "TITLE": "Power",
@@ -4427,7 +4507,8 @@
     "HEADLINE_VS_PREVIOUS": "Against the period before: {{list}}.",
     "HEADLINE_VS_LAST_YEAR": "Against the same period last year: {{list}}.",
     "LOAD_FAILED": "Your power records could not be loaded",
-    "PERIOD_FAILED": "The best efforts of this period could not be loaded."
+    "PERIOD_FAILED": "The best efforts of this period could not be loaded.",
+    "CURVE_SUMMARY": "All-time best from {{first}} for {{short}} to {{last}} for {{long}}."
   },
   "RUNNING": {
     "SUBTITLE": "Your best paces, race predictions and aerobic fitness.",
@@ -4501,7 +4582,9 @@
     "AEROBIC_CHART_EMPTY_HINT": "Record a steady run of 30 min or more with a heart rate sensor.",
     "LOAD_FAILED": "Your running analysis could not be loaded",
     "PACE_FAILED": "Your pace curve could not be loaded",
-    "AEROBIC_FAILED": "Your aerobic fitness could not be loaded"
+    "AEROBIC_FAILED": "Your aerobic fitness could not be loaded",
+    "CURVE_SUMMARY": "All-time best from {{first}} for {{short}} to {{last}} for {{long}}.",
+    "AEROBIC_SUMMARY": "{{count}} runs counted, the latest: {{last}}."
   },
   "THRESHOLDS": {
     "TITLE": "Thresholds & zones",
@@ -4644,7 +4727,7 @@
       "ZOOM_IN": "Zoom in",
       "CLEAR_SELECTION": "Clear",
       "FULL_SESSION": "Full activity",
-      "ARIA": "Activity timeline. Use the arrow keys to move through the activity, Escape to clear the selection.",
+      "ARIA": "Activity timeline",
       "HINT_DESKTOP": "Drag to select a section · Ctrl + scroll to zoom · Double-click to reset",
       "HINT_TOUCH": "Slide to read values · Press and hold, then drag to select",
       "SMOOTHING": "Smoothing",
@@ -4660,7 +4743,10 @@
       "LOAD_ERROR": "The recording could not be loaded",
       "NO_DATA": "No recording for this activity",
       "NO_DATA_HINT": "The timeline and the analyses need the recorded file (FIT).",
-      "LOAD_ERROR_HINT": "The timeline, zones, laps and curves come back with it."
+      "LOAD_ERROR_HINT": "The timeline, zones, laps and curves come back with it.",
+      "KEYS": "Arrows read the activity, Shift + arrows select a section, + and − zoom, Escape clears",
+      "SPOKEN_SESSION": "Whole activity, {{duration}}. {{values}}",
+      "SPOKEN_SELECTION": "Section from {{from}} to {{to}}. {{values}}"
     },
     "HERO": {
       "GROUP": "Group · {{ count }} activities",
@@ -4968,7 +5054,12 @@
     "CONFIRM_DELETE": "It is deleted for good, for you and for the athlete.",
     "LOAD_ERROR": "The notes could not be loaded",
     "EMPTY_DRAFT": "Write something first",
-    "DELETE_TITLE": "Delete this note?"
+    "DELETE_TITLE": "Delete this note?",
+    "EDIT_ARIA": "Edit note: {{text}}",
+    "DELETE_ARIA": "Delete note: {{text}}",
+    "ADDED_SAID": "Note added",
+    "SAVED_SAID": "Note saved",
+    "DELETED_SAID": "Note deleted"
   },
   "COACH_COMPLIANCE": {
     "TITLE": "Planned vs done",
@@ -5002,7 +5093,6 @@
     "TAB_ZONES": "Zones",
     "ASSIGN_WORKOUT": "Assign workout",
     "ASSIGN_ON": "Assign a workout on {{day}}",
-    "MORE_ACTIONS": "More actions",
     "COPY_WEEK_HINT": "Copy this week's workouts to another week or athletes",
     "SHARE_WORKOUT": "Share a workout",
     "SHARE_WORKOUT_HINT": "Give a group access to one of your workouts",
@@ -5406,7 +5496,8 @@
     "REPLACED": "“{{title}}” was replaced",
     "REMOVE_MESSAGE": "“{{title}}” on {{date}} leaves {{name}}'s calendar, along with any feedback on it. The workout itself is not deleted.",
     "REPLACE_TITLE": "Replace {{title}}",
-    "REPLACE_HALF_DONE": "The new workout is planned, but {{title}} is still there too. Remove it from the week."
+    "REPLACE_HALF_DONE": "The new workout is planned, but {{title}} is still there too. Remove it from the week.",
+    "REMOVED_SAID": "{{title}} removed"
   },
   "COMPARE": {
     "FAILED": "The period to compare with could not be loaded."
@@ -5558,5 +5649,17 @@
     "STEEP_DESCENT": "Steep descent",
     "DESCENT": "Descent",
     "NOTABLE_SECTION": "Section to note"
+  },
+  "PAGE_TITLES": {
+    "HOME": "Training planner",
+    "PRIVACY": "Privacy policy",
+    "ACTIVITY": "Activity",
+    "COMPARE": "Compare activities",
+    "BRIEFING": "Race briefing",
+    "PLAN": "Training plan",
+    "WELCOME": "Welcome",
+    "INVITATION": "Invitation",
+    "CLUB": "Club",
+    "LOGIN": "Log in"
   }
 }

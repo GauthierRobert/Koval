@@ -105,6 +105,26 @@ describe('ModalStackService', () => {
     expect(back).toHaveBeenCalledTimes(1);
   });
 
+  it('is settled only once the step back of a closed dialog has landed', async () => {
+    vi.spyOn(history, 'pushState');
+    const back = vi.spyOn(history, 'back').mockImplementation(() => {});
+    const ref = service.register({ dismiss: () => {} });
+    const state = vi
+      .spyOn(history, 'state', 'get')
+      .mockReturnValue({ [MODAL_HISTORY_KEY]: ref.id });
+    const settled = vi.fn();
+
+    ref.release();
+    void service.whenSettled().then(settled);
+    await vi.waitFor(() => expect(back).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(settled).not.toHaveBeenCalled();
+
+    state.mockReturnValue(null);
+    popTo(null);
+    await vi.waitFor(() => expect(settled).toHaveBeenCalled(), { timeout: 200 });
+  });
+
   it('adds no history entry for a dialog opened during a navigation (guards)', () => {
     const push = vi.spyOn(history, 'pushState');
     const router = TestBed.inject(Router);

@@ -77,6 +77,10 @@
                     class="link link--accent"
                     (click)="apply.emit(res)"
                     data-testid="btn-apply-refs"
+                    [attr.aria-label]="
+                      'CLUB_TESTS.APPLY_REFS_ARIA'
+                        | translate: { name: res.athleteDisplayName ?? res.athleteId }
+                    "
                   >
                     {{ 'CLUB_TESTS.APPLY_REFS' | translate }}
                   </button>
@@ -86,6 +90,10 @@
                   class="link"
                   (click)="edit.emit(res)"
                   data-testid="btn-edit-result"
+                  [attr.aria-label]="
+                    'CLUB_TESTS.EDIT_RESULT_ARIA'
+                      | translate: { name: res.athleteDisplayName ?? res.athleteId }
+                  "
                 >
                   {{ 'CLUB_TESTS.EDIT_RESULT' | translate }}
                 </button>

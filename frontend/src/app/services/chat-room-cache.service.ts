@@ -44,6 +44,25 @@ export class ChatRoomCacheService {
     this.setPersistedRoomId(key, detail.id);
   }
 
+  /**
+   * Changes the room itself, not a copy: the open chat shows the same object, and its next "mute"
+   * must start from what the last one did.
+   */
+  patchRoom(roomId: string, change: Partial<ChatRoomDetail>): void {
+    for (const { detail } of this.entries.values()) {
+      if (detail.id === roomId) Object.assign(detail, change);
+    }
+  }
+
+  /** Forgets a room the user left: opening it again must ask the server for a place in it. */
+  forgetRoom(roomId: string): void {
+    for (const [key, { detail }] of [...this.entries]) {
+      if (detail.id !== roomId) continue;
+      this.entries.delete(key);
+      this.clearPersistedRoomId(key);
+    }
+  }
+
   replaceMessages(key: string, messages: ChatMessage[]): void {
     const existing = this.entries.get(key);
     if (!existing) return;

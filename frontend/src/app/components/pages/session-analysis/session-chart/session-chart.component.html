@@ -32,7 +32,7 @@
       [base]="pinBase()"
       [overlay]="pinOverlay()"
       [labels]="pinLabels()"
-      [ariaLabel]="'ANALYSIS.CHART.ARIA' | translate"
+      [reader]="reader()"
       [pointer]="pointer"
       (keyed)="onKey($event)"
     />
@@ -47,14 +47,17 @@
       [base]="restBase()"
       [overlay]="restOverlay()"
       [labels]="restLabels()"
-      [ariaLabel]="'ANALYSIS.CHART.ARIA' | translate"
+      [reader]="primaryKey() ? null : reader()"
       [pointer]="pointer"
       (keyed)="onKey($event)"
     />
   }
 
   <p class="hint">
-    <span class="hint-desktop">{{ 'ANALYSIS.CHART.HINT_DESKTOP' | translate }}</span>
+    <span class="hint-desktop" aria-hidden="true">
+      {{ 'ANALYSIS.CHART.HINT_DESKTOP' | translate }}<br />
+      {{ 'ANALYSIS.CHART.KEYS' | translate }}
+    </span>
     <span class="hint-touch">{{ 'ANALYSIS.CHART.HINT_TOUCH' | translate }}</span>
   </p>
 </div>

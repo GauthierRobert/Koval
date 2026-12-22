@@ -70,6 +70,7 @@
       enterkeyhint="search"
       [ngModel]="searchQuery"
       (ngModelChange)="onSearchChange($event)"
+      (keydown.arrowdown)="$event.preventDefault(); focusList()"
       [placeholder]="'TRAINING_ACTION.PLACEHOLDER_SEARCH' | translate"
       [attr.aria-label]="'TRAINING_ACTION.PLACEHOLDER_SEARCH' | translate"
       [disabled]="loading"
@@ -80,6 +81,7 @@
     <div
       class="ui-seg sport-filter"
       role="radiogroup"
+      appRovingRadios
       [attr.aria-label]="'BUILDER.FIELD_SPORT' | translate"
     >
       <button
@@ -111,13 +113,16 @@
     <div
       class="training-list"
       role="listbox"
-      [attr.aria-label]="'TRAINING_ACTION.PLACEHOLDER_SEARCH' | translate"
+      tabindex="-1"
+      #list
+      [attr.aria-label]="'WORKOUT_SELECTION.PANEL_TITLE' | translate"
+      (keydown)="onListKey($event, list)"
     >
-      @for (t of filteredTrainings; track t.id) {
+      @for (t of filteredTrainings; track t.id; let first = $first) {
         <div
           class="training-item"
           role="option"
-          tabindex="0"
+          [attr.tabindex]="isTabStop(t, first) ? 0 : -1"
           [attr.aria-selected]="selectedTrainingId === t.id"
           [class.selected]="selectedTrainingId === t.id"
           (click)="onSelectTraining(t)"

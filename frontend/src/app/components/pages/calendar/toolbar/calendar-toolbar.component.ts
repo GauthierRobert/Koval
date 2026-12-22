@@ -21,12 +21,19 @@ import {
   periodTitle,
 } from '../calendar.utils';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { RovingRadiosDirective } from '../../../shared/roving-radios/roving-radios.directive';
 
 /** The period as the page title, then prev / today / next, week / month and the club filter. */
 @Component({
   selector: 'app-calendar-toolbar',
   standalone: true,
-  imports: [IconComponent, DatePipe, TranslatePipe, CalendarFilterPanelComponent],
+  imports: [
+    IconComponent,
+    DatePipe,
+    TranslatePipe,
+    CalendarFilterPanelComponent,
+    RovingRadiosDirective,
+  ],
   templateUrl: './calendar-toolbar.component.html',
   styleUrl: './calendar-toolbar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

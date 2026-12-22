@@ -125,7 +125,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     route: '/history',
     icon: 'history',
     group: 'training',
-    keywords: 'activities completed fit',
+    keywords: 'activities completed fit import upload export csv download activites seances',
   },
   {
     id: 'goals',
@@ -141,7 +141,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     route: '/races',
     icon: 'flag',
     group: 'training',
-    keywords: 'events catalog triathlon marathon',
+    keywords: 'events catalog triathlon marathon courses',
   },
   {
     id: 'pacing',
@@ -184,7 +184,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
     route: '/thresholds',
     icon: 'threshold',
     group: 'analytics',
-    keywords: 'ftp threshold pace css weight zones physiology reference values vo2 critical power',
+    keywords:
+      'ftp threshold pace css weight zones physiology reference values vo2 critical power heart rate max lthr profile frequence cardiaque profil seuil poids',
   },
 
   {
@@ -193,7 +194,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     route: '/clubs',
     icon: 'users',
     group: 'community',
-    keywords: 'team group rides feed',
+    keywords: 'team group rides feed tests leaderboard members',
   },
 
   {

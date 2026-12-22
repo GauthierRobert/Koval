@@ -4,7 +4,7 @@
   [class.toolbar--month]="range().mode === 'month'"
 >
   <div class="page-header__text period">
-    <h1 class="page-title period-title" aria-live="polite">
+    <h1 class="page-title period-title" aria-live="polite" aria-atomic="true">
       <span class="sr-only">{{ 'CALENDAR.HEADING' | translate }}: </span>
       {{ title() }}
       <span class="period-year">{{ range().periodEnd | date: 'y' }}</span>
@@ -64,6 +64,7 @@
     <div
       class="ui-seg segmented"
       role="radiogroup"
+      appRovingRadios
       [attr.aria-label]="'CALENDAR.VIEW_LABEL' | translate"
     >
       <button

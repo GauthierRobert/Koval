@@ -18,7 +18,7 @@ export class ProviderLinkReport {
   private readonly toasts = inject(ErrorToastService);
 
   linked(provider: string): void {
-    if (this.tellOpener({ success: true })) return;
+    if (this.tellOpener({ success: true, provider })) return;
     this.sayHere(this.translate.instant('AUTH_CALLBACK.LINKED', { provider }), 'success');
   }
 
@@ -41,7 +41,7 @@ export class ProviderLinkReport {
     this.sayHere(message, 'error');
   }
 
-  private tellOpener(result: { success: boolean; error?: string }): boolean {
+  private tellOpener(result: { success: boolean; provider?: string; error?: string }): boolean {
     const opener = window.opener as Window | null;
     if (!opener) return false;
     opener.postMessage({ type: 'ACCOUNT_LINKED', ...result }, window.location.origin);

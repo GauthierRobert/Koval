@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PmcDataPoint } from '../../../../services/metrics.service';
+import { SignedPipe } from '../../../shared/format/signed.pipe';
 import { FORM_BANDS, formZone, gaugePercent } from '../../../../utils/form-zone.util';
 
 /** Today's form in words, on the form scale, and the three numbers behind it. */
 @Component({
   selector: 'app-form-status',
   standalone: true,
-  imports: [DecimalPipe, TranslatePipe],
+  imports: [DecimalPipe, SignedPipe, TranslatePipe],
   templateUrl: './form-status.component.html',
   styleUrl: './form-status.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

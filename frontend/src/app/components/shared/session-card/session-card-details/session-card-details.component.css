@@ -101,8 +101,9 @@
   gap: var(--space-xs);
 }
 
-.d-linked-item.is-dimmed {
-  opacity: 0.55;
+.d-linked-item.is-dimmed .d-linked-item__title {
+  font-weight: var(--weight-normal);
+  color: var(--text-muted);
 }
 
 .d-linked-item__btn {

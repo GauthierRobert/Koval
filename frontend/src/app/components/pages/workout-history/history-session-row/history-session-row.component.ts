@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { ConnectedPosition } from '@angular/cdk/overlay';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SavedSession, sessionMovingSeconds } from '../../../../services/history.service';
 import { alignmentZone, effectiveAlignmentScore } from '../../../../models/alignment.model';
@@ -32,8 +33,9 @@ const MENU_POSITIONS: ConnectedPosition[] = [
     IconComponent,
     TranslatePipe,
     SportIconComponent,
-    CdkConnectedOverlay,
-    CdkOverlayOrigin,
+    CdkMenu,
+    CdkMenuItem,
+    CdkMenuTrigger,
   ],
   templateUrl: './history-session-row.component.html',
   styleUrl: './history-session-row.component.css',
@@ -49,7 +51,6 @@ export class HistorySessionRowComponent {
   readonly action = output<{ kind: SessionRowAction; session: SavedSession }>();
 
   readonly positions = MENU_POSITIONS;
-  menuOpen = false;
 
   readonly date = computed(() => formatRowDate(this.session().date));
   readonly duration = computed(() => formatDuration(sessionMovingSeconds(this.session())));
@@ -61,13 +62,7 @@ export class HistorySessionRowComponent {
   });
   readonly color = computed(() => sportColor(this.session().sportType));
 
-  toggleMenu(event: Event): void {
-    event.stopPropagation();
-    this.menuOpen = !this.menuOpen;
-  }
-
   run(kind: SessionRowAction): void {
-    this.menuOpen = false;
     this.action.emit({ kind, session: this.session() });
   }
 }

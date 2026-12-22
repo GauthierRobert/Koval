@@ -7,6 +7,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { TranslateService } from '@ngx-translate/core';
 import { User } from '../../../../services/auth.service';
 import { ScheduledWorkout } from '../../../../services/coach.service';
@@ -42,6 +43,7 @@ export class WorkoutDialogsComponent {
   private readonly roster = inject(CoachRosterStore);
   private readonly workoutActions = inject(CoachWorkoutActionsService);
   private readonly toasts = inject(ErrorToastService);
+  private readonly announcer = inject(LiveAnnouncer);
   private readonly translate = inject(TranslateService);
 
   /** The athlete open on the page, if any. */
@@ -112,6 +114,8 @@ export class WorkoutDialogsComponent {
       return;
     }
     if (done?.announce) this.sayAssigned(done.athletes.length);
+    // The week next to the dialog shows it; a screen reader hears it.
+    else void this.announcer.announce(this.translate.instant('COACH_BULK.ASSIGN_GROUP_DONE_ONE'));
     this.workoutActions.notifyChanged();
   }
 

@@ -11,7 +11,7 @@
       role="tab"
       [id]="'tab-btn-' + tab.id"
       [attr.aria-selected]="active() === tab.id"
-      [attr.aria-controls]="'tabpanel-' + tab.id"
+      [attr.aria-controls]="active() === tab.id ? 'tabpanel-' + tab.id : null"
       [attr.tabindex]="active() === tab.id ? 0 : -1"
       [attr.data-testid]="'tab-' + tab.id"
       (click)="selectTab.emit(tab.id)"

@@ -726,6 +726,7 @@ export class HistoryService {
       message,
       {
         label: undoLabel,
+        undo: true,
         onClick: () => this.unlinkFromSchedule(saved.id).subscribe(),
       },
       'success',

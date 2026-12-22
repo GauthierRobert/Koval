@@ -35,6 +35,11 @@
   color: var(--text-muted);
 }
 
+/* The field fills the head of the panel: the line under it shows the focus. */
+.palette-search:focus-within {
+  border-bottom-color: var(--accent-color);
+}
+
 .palette-input[type='text'] {
   flex: 1;
   min-width: 0;

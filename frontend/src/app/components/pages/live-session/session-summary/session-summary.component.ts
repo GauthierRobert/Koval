@@ -23,7 +23,8 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 import { formatTimeHMS, formatDuration } from '../../../shared/format/format.utils';
 import type { RideOutcome } from '../grandma-game/ride-progress';
 import { GameRecapComponent } from '../grandma-game/ui/game-recap/game-recap.component';
-import { PercentTextPipe } from '../../../../utils/percent.pipe';
+import { SignedPipe } from '../../../shared/format/signed.pipe';
+import { percentSign } from '../../../../utils/percent.util';
 
 /** From this share of the planned time, the workout counts as done. */
 const FINISHED_SHARE = 0.9;
@@ -32,7 +33,7 @@ const FINISHED_SHARE = 0.9;
   selector: 'app-session-summary',
   standalone: true,
   imports: [
-    PercentTextPipe,
+    SignedPipe,
     CommonModule,
     CdkTrapFocus,
     RouterLink,
@@ -45,6 +46,7 @@ const FINISHED_SHARE = 0.9;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SessionSummaryComponent {
+  readonly percent = percentSign();
   @Input() summary!: SessionSummary;
   @Input() saveStatus: SaveStatus = 'idle';
   /** Length of the workout as planned; 0 for a free ride or an open-ended workout. */

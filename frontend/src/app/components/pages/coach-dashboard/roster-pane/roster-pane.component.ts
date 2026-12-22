@@ -61,6 +61,11 @@ export class RosterPaneComponent {
     return !!this.activeTagFilter || !!this.activeClubFilter || this.search.trim().length > 0;
   }
 
+  /** A chip cut by the edge of the row counts as visible for the browser: bring all of it in. */
+  showChip(event: FocusEvent): void {
+    (event.target as HTMLElement).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
   onRowClick(athlete: User): void {
     if (this.multiSelectMode) this.toggleAthleteSelection.emit(athlete);
     else this.selectAthlete.emit(athlete);

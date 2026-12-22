@@ -21,6 +21,7 @@ import { CloseOnEscapeDirective } from '../close-on-escape/close-on-escape.direc
 import { EmptyStateComponent } from '../empty-state/empty-state.component';
 import { NotificationTextPipe } from '../format/server-text.pipes';
 import { IconComponent } from '../icon/icon.component';
+import { KeepFocusDirective } from '../keep-focus/keep-focus.directive';
 import { LoadErrorComponent } from '../load-error/load-error.component';
 
 @Component({
@@ -35,6 +36,7 @@ import { LoadErrorComponent } from '../load-error/load-error.component';
     TranslatePipe,
     NotificationTextPipe,
     CloseOnEscapeDirective,
+    KeepFocusDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './notification-center.component.html',

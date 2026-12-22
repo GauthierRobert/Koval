@@ -1,6 +1,6 @@
 import { inject, NgZone } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { BehaviorSubject, EMPTY, Observable } from 'rxjs';
 import { finalize, tap } from 'rxjs/operators';
 import { AuthService, User } from './auth.service';
 
@@ -59,6 +59,7 @@ export abstract class ProviderSyncService {
     const params = query
       ? `?${new URLSearchParams(Object.entries(query).map(([k, v]) => [k, String(v)])).toString()}`
       : '';
+    if (this.importingSubject.value) return EMPTY; // pressed twice
     this.importingSubject.next(true);
     return this.http
       .post<T>(`${this.baseUrl}/import-history${params}`, {})

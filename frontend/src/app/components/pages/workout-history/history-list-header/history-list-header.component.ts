@@ -1,13 +1,7 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  inject,
-  input,
-  output,
-  OutputEmitterRef,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
-import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { ConnectedPosition } from '@angular/cdk/overlay';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { HistoryAddMenuComponent } from '../history-add-menu/history-add-menu.component';
@@ -36,8 +30,9 @@ const MENU_POSITIONS: ConnectedPosition[] = [
     TranslatePipe,
     SportIconComponent,
     HistoryAddMenuComponent,
-    CdkConnectedOverlay,
-    CdkOverlayOrigin,
+    CdkMenu,
+    CdkMenuItem,
+    CdkMenuTrigger,
   ],
   templateUrl: './history-list-header.component.html',
   styleUrl: './history-list-header.component.css',
@@ -62,10 +57,4 @@ export class HistoryListHeaderComponent {
 
   readonly sports = SPORTS;
   readonly positions = MENU_POSITIONS;
-  menuOpen = false;
-
-  run(action: OutputEmitterRef<void>): void {
-    this.menuOpen = false;
-    action.emit();
-  }
 }

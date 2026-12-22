@@ -24,6 +24,17 @@
   -webkit-backdrop-filter: blur(12px);
 }
 
+/* What a visitor of a public club reads where members have the tabs. */
+.visitor-note {
+  width: 100%;
+  max-width: var(--club-max);
+  margin: 0 auto;
+  padding: var(--space-md) var(--club-gutter) 0;
+  box-sizing: border-box;
+  font-size: var(--text-base);
+  color: var(--text-muted);
+}
+
 /* ═══ Body ═════════════════════════════════════════════════ */
 .tab-body {
   flex: 1;

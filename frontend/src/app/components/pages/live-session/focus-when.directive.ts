@@ -16,10 +16,11 @@ export class FocusWhenDirective {
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly injector = inject(Injector);
   private readonly modals = inject(ModalStackService);
-  private on = false;
+  private on: unknown = false;
 
-  @Input() set appFocusWhen(on: boolean) {
-    if (on && !this.on) afterNextRender(() => this.focus(), { injector: this.injector });
+  /** True, or the name of what the host shows: another name takes the focus again. */
+  @Input() set appFocusWhen(on: unknown) {
+    if (on && on !== this.on) afterNextRender(() => this.focus(), { injector: this.injector });
     this.on = on;
   }
 

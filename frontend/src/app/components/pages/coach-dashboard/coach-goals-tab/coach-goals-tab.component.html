@@ -1,4 +1,4 @@
-<div role="tabpanel" aria-labelledby="coach-tab-goals">
+<div>
   @let goals = (athleteGoals$ | async) ?? [];
   @if (phase === 'ready') {
     @if (goals.length > 0) {
@@ -33,7 +33,7 @@
                 </span>
                 <span class="goal-sport">{{ 'SPORT.' + goal.sport | translate }}</span>
               </div>
-              <h3 class="goal-title">{{ goal.title }}</h3>
+              <h2 class="goal-title">{{ goal.title }}</h2>
               <ul class="ui-meta goal-meta">
                 @if (date) {
                   <li>{{ date | day: 'year' }}</li>
@@ -47,7 +47,7 @@
                 @if (goal.targetTime) {
                   <li>
                     {{ 'COACH_DASHBOARD.GOALS_COL_TARGET_TIME' | translate }}
-                    <strong>{{ goal.targetTime }}</strong>
+                    <strong>{{ goal.targetTime | targetTime }}</strong>
                   </li>
                 }
               </ul>

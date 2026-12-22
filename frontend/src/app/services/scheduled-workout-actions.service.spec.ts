@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { TranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConfirmDialogService } from '../components/shared/confirm-dialog/confirm-dialog.service';
 import { AuthService } from './auth.service';
@@ -24,6 +24,7 @@ describe('ScheduledWorkoutActionsService skip', () => {
     markSkipped: vi.fn(() => of({ ...workout, status: 'SKIPPED' })),
     markSkippedAs: vi.fn(async () => true),
     markCompleted: vi.fn(() => of({ ...workout, status: 'COMPLETED' })),
+    deleteScheduledWorkout: vi.fn(() => of(undefined)),
   };
   const ask = vi.fn(async (_question: { message: string }) => false);
   let user$: BehaviorSubject<{ id: string } | null>;
@@ -66,6 +67,26 @@ describe('ScheduledWorkoutActionsService skip', () => {
     expect(toasts).toEqual([]);
   });
 
+  it('waits while the athlete is on the Undo toast', () => {
+    toast.hold(true);
+    vi.advanceTimersByTime(20000);
+    expect(calendar.markSkipped).not.toHaveBeenCalled();
+    expect(toasts).toHaveLength(1);
+    toast.hold(false);
+    expect(calendar.markSkipped).toHaveBeenCalledExactlyOnceWith('w1');
+    expect(toasts).toEqual([]);
+  });
+
+  it('never reaches the server when undone, even late', () => {
+    toast.hold(true);
+    vi.advanceTimersByTime(20000);
+    toast.runAction(toasts[0].id);
+    toast.hold(false);
+    vi.advanceTimersByTime(20000);
+    expect(statusShown()).toBe('PENDING');
+    expect(calendar.markSkipped).not.toHaveBeenCalled();
+  });
+
   it('never reaches the server when undone', () => {
     toast.runAction(toasts[0].id);
     vi.advanceTimersByTime(20000);
@@ -78,6 +99,27 @@ describe('ScheduledWorkoutActionsService skip', () => {
     vi.advanceTimersByTime(20000);
     expect(calendar.markCompleted).toHaveBeenCalledOnce();
     expect(calendar.markSkipped).not.toHaveBeenCalled();
+  });
+
+  it('is not lost when marking the workout done fails', () => {
+    calendar.markCompleted.mockReturnValueOnce(throwError(() => new Error('503')));
+    actions.complete(workout).subscribe({ error: () => undefined });
+    expect(statusShown()).toBe('SKIPPED');
+    vi.advanceTimersByTime(8000);
+    expect(calendar.markSkipped).toHaveBeenCalledExactlyOnceWith('w1');
+  });
+
+  it('is not lost when removing the workout fails, and goes with it otherwise', async () => {
+    ask.mockResolvedValue(true);
+    calendar.deleteScheduledWorkout.mockReturnValueOnce(throwError(() => new Error('503')));
+    actions.remove(workout).subscribe({ error: () => undefined });
+    await vi.advanceTimersByTimeAsync(10);
+    expect(statusShown()).toBe('SKIPPED');
+    actions.remove(workout).subscribe();
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(calendar.deleteScheduledWorkout).toHaveBeenCalledTimes(2);
+    expect(calendar.markSkipped).not.toHaveBeenCalled();
+    ask.mockResolvedValue(false);
   });
 
   it('is sent, and no longer undoable, when the app goes away', () => {

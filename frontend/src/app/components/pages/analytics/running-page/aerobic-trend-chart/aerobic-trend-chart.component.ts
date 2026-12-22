@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
 import { TranslatePipe } from '@ngx-translate/core';
 import { AerobicTrend } from '../../../../../services/running-analytics.service';
 import { byWeek, formatDay, formatPace, paceOf } from '../running.utils';
+import { ChartReaderComponent } from '../../../../shared/chart-reader/chart-reader.component';
 import { formatFixed } from '../../../../shared/format/format.utils';
 
 const H = 280;
@@ -15,7 +16,7 @@ const time = (date: string) => new Date(date + 'T12:00:00').getTime();
 @Component({
   selector: 'app-aerobic-trend-chart',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [ChartReaderComponent, TranslatePipe],
   templateUrl: './aerobic-trend-chart.component.html',
   styleUrls: [
     '../../power-page/power-curve-plot/power-curve-plot.component.css',
@@ -31,6 +32,11 @@ export class AerobicTrendChartComponent {
   readonly readout = computed(() => {
     const dots = this.geometry().dots;
     return dots.find((d) => d.id === this.picked()) ?? dots.at(-1) ?? null;
+  });
+
+  readonly pickedIndex = computed(() => {
+    const at = this.geometry().dots.findIndex((d) => d.id === this.picked());
+    return at < 0 ? null : at;
   });
 
   readonly geometry = computed(() => {

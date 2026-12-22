@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { OverlayModule } from '@angular/cdk/overlay';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { TRAINING_TYPE_COLORS, TrainingType } from '../../../../models/training.model';
@@ -29,7 +29,7 @@ import { connectedSyncProviders } from '../../../../services/workout-sync.servic
 @Component({
   selector: 'app-calendar-entry-card',
   standalone: true,
-  imports: [IconComponent, OverlayModule, SportIconComponent, TranslatePipe],
+  imports: [CdkMenu, CdkMenuItem, CdkMenuTrigger, IconComponent, SportIconComponent, TranslatePipe],
   templateUrl: './calendar-entry-card.component.html',
   styleUrl: './calendar-entry-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -79,14 +79,7 @@ export class CalendarEntryCardComponent {
     if (workout) this.action.emit({ type: 'complete', workout });
   }
 
-  toggleMenu(event: Event): void {
-    event.stopPropagation();
-    this.menuOpen.update((open) => !open);
-  }
-
-  runMenuItem(item: CardMenuItem, event: Event): void {
-    event.stopPropagation();
-    this.menuOpen.set(false);
+  runMenuItem(item: CardMenuItem): void {
     const { workout, removable, session } = this.view();
     switch (item.id) {
       case 'skip':
@@ -121,7 +114,6 @@ export class CalendarEntryCardComponent {
   onDragStart(event: DragEvent): void {
     const workout = this.view().workout;
     if (!workout || !this.drag) return;
-    this.menuOpen.set(false);
     event.dataTransfer?.setData('text/plain', workout.id);
     if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copyMove';
     this.drag.start(workout);

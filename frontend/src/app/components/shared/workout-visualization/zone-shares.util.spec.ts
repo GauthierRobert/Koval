@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WorkoutBlock } from '../../../models/training.model';
-import { blockColor, intensityToColor } from '../../../services/zone-classification.service';
+import { blockColor, zoneColorAt } from '../../../services/zone-classification.service';
 import { withRamps } from '../block-helpers/block-helpers';
 import { zoneShares } from './zone-shares.util';
 
@@ -41,7 +41,7 @@ describe('withRamps', () => {
       { type: 'INTERVAL', label: '', repetitions: 2, elements: [warmup] },
     ]);
     expect(ramp).toMatchObject({ type: 'RAMP', label: 'Warm-up' });
-    expect(blockColor(ramp)).toBe(intensityToColor(62.5));
+    expect(blockColor(ramp)).toBe(zoneColorAt(62.5));
     expect(set.elements?.[0].type).toBe('RAMP');
   });
 

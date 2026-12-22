@@ -71,7 +71,7 @@
       </ul>
       @if (linked.length > 0) {
         <div class="sc-linked-row">
-          @for (glt of linked; track glt.trainingId) {
+          @for (glt of linked; track glt.clubGroupId ?? '') {
             <span class="sc-linked">
               <svg
                 appIcon="workout"
@@ -92,7 +92,7 @@
       }
       @if (!cancelled && session.openToAll && session.clubGroupId) {
         <span class="sc-open">{{ getOpenToAllLabel() }}</span>
-      } @else if (!cancelled && !isPast() && !going && !waiting && !canJoin()) {
+      } @else if (isMember && !cancelled && !isPast() && !going && !waiting && !canJoin()) {
         <span class="sc-open">{{ getCannotJoinReason() }}</span>
       }
     </div>
@@ -111,13 +111,8 @@
       } @else if (isFull() && !cancelled) {
         <span class="ui-tag">{{ 'CLUB_SESSIONS.BADGE_FULL' | translate }}</span>
       }
-      <span
-        class="sc-count"
-        [attr.aria-label]="
-          'CLUB_SESSIONS.DETAIL_ATTENDING' | translate: { count: session.participantIds.length }
-        "
-      >
-        @if (session.participantIds.length > 0) {
+      <span class="sc-count" role="img" [attr.aria-label]="attendanceLabel()">
+        @if (getAvatarInitials().length > 0) {
           <span class="sc-avatars" aria-hidden="true">
             @for (i of getAvatarInitials(); track $index) {
               <span class="sc-avatar">{{ i }}</span>
@@ -151,12 +146,16 @@
 
     <!-- Actions -->
     <div class="sc-actions">
-      @if (!cancelled && !isPast()) {
+      @if (isMember && !cancelled && !isPast()) {
         @if (going || waiting) {
           <button
             type="button"
             class="btn-ghost btn-sm small"
             [disabled]="busy"
+            [attr.aria-label]="
+              (going ? 'CLUB_SESSIONS.LEAVE_ARIA' : 'CLUB_SESSIONS.LEAVE_WAITLIST_ARIA')
+                | translate: { title: session.title }
+            "
             (click)="leave.emit(session)"
           >
             {{
@@ -173,6 +172,10 @@
             [disabled]="busy || !canJoin()"
             [attr.aria-busy]="busy"
             [title]="canJoin() ? '' : getCannotJoinReason()"
+            [attr.aria-label]="
+              (isFull() ? 'CLUB_SESSIONS.JOIN_WAITLIST_ARIA' : 'CLUB_SESSIONS.JOIN_ARIA')
+                | translate: { title: session.title }
+            "
             (click)="join.emit(session)"
           >
             {{

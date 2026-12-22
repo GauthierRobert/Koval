@@ -1,5 +1,17 @@
 <div class="chart-wrap" [class.compact]="compact">
-  <div class="charts-stack" #stack (mouseleave)="onMouseLeave()">
+  <div
+    class="charts-stack"
+    #stack
+    [attr.role]="label ? 'slider' : null"
+    [attr.tabindex]="label ? 0 : null"
+    [attr.aria-label]="label || null"
+    [attr.aria-valuemin]="label ? 0 : null"
+    [attr.aria-valuemax]="label ? records.length - 1 : null"
+    [attr.aria-valuenow]="label ? (brush.endIdx() ?? hover.idx() ?? 0) : null"
+    [attr.aria-valuetext]="label ? spoken : null"
+    (keydown)="interaction.onChartKey($event)"
+    (mouseleave)="onMouseLeave()"
+  >
     @if (view.isZoomed()) {
       <button
         type="button"

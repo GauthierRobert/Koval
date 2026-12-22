@@ -1,4 +1,4 @@
-<div role="tabpanel" aria-labelledby="coach-tab-context" class="coach-context-tab">
+<div class="coach-context-tab">
   @let phase = context.phase$ | async;
   @let ctx = context.value$ | async;
   @if (phase === 'ready' && ctx) {

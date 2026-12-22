@@ -9,12 +9,14 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { PlanStatusTagComponent } from '../plan-status-tag/plan-status-tag.component';
 import { pausedWeek, planTiming, planWorkouts, weekWorkouts } from '../plan-status';
+import { CountKeyPipe } from '../../../shared/format/count-key.pipe';
 
 /** One plan in the list: what it is, where the athlete stands in it, and what comes next. */
 @Component({
   selector: 'app-plan-card',
   standalone: true,
   imports: [
+    CountKeyPipe,
     DatePipe,
     RouterLink,
     TranslatePipe,

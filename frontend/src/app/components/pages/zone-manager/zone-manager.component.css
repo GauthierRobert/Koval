@@ -1,20 +1,3 @@
-.create {
-  position: relative;
-}
-
-.menu-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 49;
-}
-
-.create-menu {
-  position: absolute;
-  top: calc(100% + var(--space-sm));
-  right: 0;
-  z-index: 50;
-}
-
 .zones-grid {
   display: grid;
   grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);

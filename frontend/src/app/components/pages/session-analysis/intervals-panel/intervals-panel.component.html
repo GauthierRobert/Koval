@@ -69,6 +69,7 @@
         class="row"
         [class.active]="activeKey() === v.row.key"
         [attr.aria-pressed]="activeKey() === v.row.key"
+        [attr.aria-label]="spoken(v)"
         (click)="pinned.emit(v.row)"
       >
         <span class="idx num">{{ v.row.index }}</span>
@@ -120,7 +121,7 @@
     }
   </div>
   @if (listed().length < views().length) {
-    <button type="button" class="btn-ghost-neutral show-all" (click)="expanded.set(true)">
+    <button type="button" class="btn-ghost-neutral show-all" (click)="showAll()">
       {{ 'ANALYSIS.INTERVALS.SHOW_ALL' | translate: { count: views().length } }}
     </button>
   }

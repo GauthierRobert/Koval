@@ -26,6 +26,7 @@ import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog
 import { IconComponent } from '../../shared/icon/icon.component';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { SaveErrorComponent } from '../../shared/save-error/save-error.component';
+import { TakeFocusDirective } from '../../shared/take-focus/take-focus.directive';
 import { LoadErrorLineComponent } from '../analytics/load-error-line/load-error-line.component';
 import { SegmentedComponent, SegmentedOption } from '../../shared/segmented/segmented.component';
 import { CpTestComponent } from './cp-test/cp-test.component';
@@ -90,6 +91,7 @@ const RACE_PACES: { key: ThresholdKey; label: string }[] = [
     LoadErrorComponent,
     LoadErrorLineComponent,
     SaveErrorComponent,
+    TakeFocusDirective,
   ],
   templateUrl: './thresholds-page.component.html',
   styleUrl: './thresholds-page.component.css',
@@ -243,6 +245,8 @@ export class ThresholdsPageComponent implements ConfirmLeave {
     this.edits$.next({});
     this.save$.next(IDLE);
     this.reveal$.next(false);
+    // The bar with the button that was pressed goes away.
+    this.document.getElementById('thresholds-title')?.focus({ preventScroll: true });
   }
 
   retryUser(): void {

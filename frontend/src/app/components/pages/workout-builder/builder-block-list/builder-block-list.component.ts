@@ -13,7 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { combineLatest, distinctUntilChanged, map } from 'rxjs';
+import { combineLatest, distinctUntilChanged, map, pairwise } from 'rxjs';
 import { BuilderStateService } from '../builder-state.service';
 import { BuilderUnitsService } from '../builder-units.service';
 import { BuilderDeckService } from '../builder-deck.service';
@@ -29,6 +29,7 @@ import { buildRows } from '../model/builder-view';
 
 import { formatDuration } from '../../../shared/format/format.utils';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { KeepFocusDirective } from '../../../shared/keep-focus/keep-focus.directive';
 
 /** A ready-made workout as offered in the empty state, for the current sport. */
 interface TemplateView {
@@ -62,6 +63,7 @@ const TEMPLATE_TYPE: Record<string, TrainingType> = {
     TranslatePipe,
     BuilderBlockRowComponent,
     BuilderInspectorComponent,
+    KeepFocusDirective,
   ],
   templateUrl: './builder-block-list.component.html',
   styleUrl: './builder-block-list.component.css',
@@ -92,6 +94,21 @@ export class BuilderBlockListComponent {
     this.deck.appended$
       .pipe(takeUntilDestroyed())
       .subscribe(() => afterNextRender(() => this.showLast(), { injector: this.injector }));
+    this.state.selectionPath$.pipe(pairwise(), takeUntilDestroyed()).subscribe(([open, now]) => {
+      if (open && !now) {
+        afterNextRender(() => this.focusRow(open), { injector: this.injector });
+      }
+    });
+  }
+
+  /** The editor that had the focus is gone: back to the block it was opened from. */
+  private focusRow(path: BlockPath): void {
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const item = this.host.nativeElement.querySelectorAll('.item')[path.index];
+    const rows = item?.querySelectorAll<HTMLElement>(
+      path.child < 0 ? '.row-main, .repeat-title' : '.row-main',
+    );
+    rows?.[Math.max(path.child, 0)]?.focus({ preventScroll: true });
   }
 
   /** A shape added at the end may be below the screen: bring it into view. */

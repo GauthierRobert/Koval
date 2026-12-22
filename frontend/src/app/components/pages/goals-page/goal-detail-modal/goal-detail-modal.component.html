@@ -49,7 +49,7 @@
       @if (v.goal.targetTime) {
         <div>
           <dt>{{ 'GOALS.META_TARGET_TIME' | translate }}</dt>
-          <dd class="mono">{{ v.goal.targetTime }}</dd>
+          <dd>{{ v.goal.targetTime | targetTime }}</dd>
         </div>
       }
     </dl>

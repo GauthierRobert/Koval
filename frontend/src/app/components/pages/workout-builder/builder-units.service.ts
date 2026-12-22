@@ -7,7 +7,7 @@ import { AuthService, User } from '../../../services/auth.service';
 import { DurationEstimationService } from '../../../services/duration-estimation.service';
 import {
   blockColor,
-  intensityToColor,
+  zoneColorAt,
   ZoneClassificationService,
 } from '../../../services/zone-classification.service';
 import { legSportAt } from '../../shared/workout-sheet/brick-legs.utils';
@@ -102,7 +102,7 @@ export class BuilderUnitsService {
         return list[this.zones.classifyZone(pct, defs)] ?? null;
       },
       color: (block, leg) => blockColor(block, leg ?? 'CYCLING'),
-      colorOf: (pct, leg) => intensityToColor(pct, leg ?? 'CYCLING'),
+      colorOf: (pct, leg) => zoneColorAt(pct, leg ?? 'CYCLING'),
       secondsOf: (leaf) => this.duration.estimateDuration(leaf, training, null),
       hasThreshold: (leg) => !!threshold(leg),
     };

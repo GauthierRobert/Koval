@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, HostListener, inject, OnInit } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  inject,
+  Injector,
+  OnInit,
+} from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -8,6 +16,7 @@ import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { formatDuration } from '../../shared/format/format.utils';
+import { SegmentedComponent, SegmentedOption } from '../../shared/segmented/segmented.component';
 import { SaveErrorComponent } from '../../shared/save-error/save-error.component';
 import { BuilderRestoredComponent } from './builder-restored/builder-restored.component';
 import { BuilderStateService } from './builder-state.service';
@@ -45,6 +54,7 @@ type Mode = 'BLOCKS' | 'TEXT';
     IconComponent,
     LoadErrorComponent,
     SaveErrorComponent,
+    SegmentedComponent,
     BuilderHeaderComponent,
     BuilderRestoredComponent,
     BuilderProfileComponent,
@@ -73,8 +83,13 @@ export class WorkoutBuilderComponent implements OnInit {
   readonly work = inject(BuilderWorkService);
   private units = inject(BuilderUnitsService);
   private shell = inject(ShellUiService);
+  private injector = inject(Injector);
 
   mode: Mode = 'BLOCKS';
+  readonly modes: SegmentedOption<Mode>[] = [
+    { value: 'BLOCKS', label: 'WORKOUT_BUILDER.MODE_BLOCKS' },
+    { value: 'TEXT', label: 'WORKOUT_BUILDER.MODE_TEXT' },
+  ];
   isEditing = false;
   readonly unreadText$ = this.typing.unread$;
 
@@ -125,6 +140,14 @@ export class WorkoutBuilderComponent implements OnInit {
 
   setMode(mode: Mode): void {
     this.mode = mode;
+  }
+
+  /** From a link that goes away with the blocks: the cursor goes where one writes. */
+  writeText(): void {
+    this.setMode('TEXT');
+    afterNextRender(() => document.getElementById('wb-notation')?.focus(), {
+      injector: this.injector,
+    });
   }
 
   select(path: { index: number; child: number } | null): void {

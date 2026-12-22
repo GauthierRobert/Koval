@@ -1,3 +1,4 @@
+import { TargetTimePipe } from '../../../../../shared/format/target-time.pipe';
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -40,6 +41,7 @@ function currentSeasonStartYear(now = new Date()): number {
   selector: 'app-club-race-goals-tab',
   standalone: true,
   imports: [
+    TargetTimePipe,
     SegmentedComponent,
     IconComponent,
     CommonModule,

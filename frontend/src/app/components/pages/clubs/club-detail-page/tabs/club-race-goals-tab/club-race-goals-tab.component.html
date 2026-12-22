@@ -201,7 +201,7 @@
             }
             <span class="sheet-name">{{ p.displayName }}</span>
             @if (p.targetTime) {
-              <span class="sheet-target">{{ p.targetTime }}</span>
+              <span class="sheet-target">{{ p.targetTime | targetTime }}</span>
             }
             <span
               class="ui-tag"

@@ -6,7 +6,7 @@
 @let failed = isMine && !!(failed$ | async);
 @let hasMore = isMine && !!(hasMore$ | async);
 
-<div class="panel">
+<div class="panel" appKeepFocus>
   <header class="panel-hd">
     <!-- The page title while the library is the page; a section title next to a workout. -->
     @if (activeId) {
@@ -109,6 +109,12 @@
       }
     </div>
   </div>
+
+  <p class="sr-only" role="status">
+    @if (hasActiveFilters$ | async) {
+      {{ 'PLANS.WORKOUT_COUNT' | countKey: count | translate: { count } }}
+    }
+  </p>
 
   <app-training-filter-sheet
     [open]="filtersOpen"

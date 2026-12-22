@@ -28,6 +28,7 @@ import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.com
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { sortPlans } from '../plan-status';
+import { KeepFocusDirective } from '../../../shared/keep-focus/keep-focus.directive';
 
 /**
  * The athlete's plans, the one being followed first. `?goalId=` (from Goals and Races) opens the
@@ -37,6 +38,7 @@ import { sortPlans } from '../plan-status';
   selector: 'app-plan-list-page',
   standalone: true,
   imports: [
+    KeepFocusDirective,
     AsyncPipe,
     TranslatePipe,
     IconComponent,

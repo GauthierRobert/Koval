@@ -36,6 +36,7 @@ import {
   clubTests,
 } from './club-goals-tests.mjs';
 import { registerClubWrites, withClubEdits } from './club-writes.mjs';
+import { isActiveMember, isMembersOnly, visitedClubSessions } from './club-people.mjs';
 import { applyRich, athleteOfSession, richClubSessions, richRoute } from './rich.mjs';
 
 const args = process.argv.slice(2);
@@ -122,12 +123,28 @@ route('GET', '/__mock/last-settings', () => state.lastSettings ?? null);
 route('PATCH', '/api/auth/me/zone-reference', () => null);
 route('POST', '/api/auth/cgu/accept', () => ({ ...state.user, needsCguAcceptance: false }));
 route('POST', '/api/auth/onboarding', (req) => {
-  Object.assign(state.user, req.body, { needsOnboarding: false });
+  Object.assign(state.user, req.body, { needsOnboarding: false, needsCguAcceptance: false });
   return { token: 'mock-token', user: state.user };
 });
-route('GET', '/api/auth/strava', () => ({ authUrl: 'about:blank' }));
-route('GET', '/api/auth/google', () => ({ authUrl: 'about:blank' }));
-route('GET', '/api/auth/polar', () => ({ authUrl: 'about:blank' }));
+// Consent page of a provider that says yes at once: straight back to the callback of the app. The
+// app adds its own `state` to a sign-in; a link carries the one the backend signed.
+const consentUrl = (req, path, state) =>
+  req.origin
+    ? `${req.origin}/auth/${path}?code=mock-code${state ? `&state=${state}` : ''}`
+    : 'about:blank';
+const SIGNED_STATE = 'u-1.9999999999.mock';
+const signIn = () => ({ token: 'mock-token', user: state.user });
+route('GET', '/api/auth/strava', (req) => ({ authUrl: consentUrl(req, 'callback') }));
+route('GET', '/api/auth/google', (req) => ({ authUrl: consentUrl(req, 'google/callback') }));
+route('GET', '/api/auth/polar', (req) => ({ authUrl: consentUrl(req, 'polar/callback') }));
+route('GET', '/api/auth/strava/callback', signIn);
+route('GET', '/api/auth/google/callback', signIn);
+route('GET', '/api/auth/polar/callback', signIn);
+const linkApp = (key) => {
+  state.user.linkedAccounts = { ...state.user.linkedAccounts, [key]: true };
+  return state.user;
+};
+route('POST', '/api/auth/link/:provider/callback', (req) => linkApp(req.params.provider));
 route('GET', '/api/auth/garmin', () => ({ authUrl: 'about:blank' }));
 route('GET', '/api/auth/nolio', () => ({ authUrl: 'about:blank' }));
 
@@ -172,6 +189,25 @@ route('DELETE', '/api/integration/:provider', (req) => {
   };
   if (AUTO_SYNC_KEY[provider]) state.user[AUTO_SYNC_KEY[provider]] = false;
   return state.user;
+});
+
+route('GET', '/api/integration/:provider/auth', (req) => ({
+  authUrl: consentUrl(req, `${req.params.provider}/callback`, SIGNED_STATE),
+}));
+route('POST', '/api/integration/:provider/callback', (req) =>
+  linkApp(LINKED_ACCOUNT_KEY[req.params.provider] ?? req.params.provider),
+);
+// "Import history": three new activities the first time, nothing new after that.
+route('POST', '/api/integration/:provider/import-history', (req) => {
+  state.importedFrom ??= new Set();
+  const again = state.importedFrom.has(req.params.provider);
+  state.importedFrom.add(req.params.provider);
+  return {
+    totalFetched: 5,
+    newlyImported: again ? 0 : 3,
+    skippedDuplicates: again ? 5 : 2,
+    skippedErrors: 0,
+  };
 });
 
 // ---- Nolio: user's own API app ---------------------------------------------------
@@ -398,7 +434,46 @@ route('GET', '/api/analytics/power/critical-power', (req) =>
   criticalPowerHistory(state, req.query),
 );
 route('GET', '/api/analytics/power/durability', (req) => durability(state, req.query));
-route('GET', '/api/sessions/:id/link-candidates', () => []);
+// Planned workouts an activity may be the result of: like the backend, same sport, within 3 days,
+// still pending. Linking completes the workout, unlinking puts it back.
+route('GET', '/api/sessions/:id/link-candidates', (req) => {
+  const s = state.sessions.find((x) => x.id === req.params.id) ?? notFound();
+  const day = (iso) => Date.parse(String(iso).slice(0, 10)) / 86400e3;
+  return state.schedule
+    .filter((w) => w.status === 'PENDING' && w.sportType === s.sportType)
+    .map((w) => ({ w, apart: Math.abs(day(w.scheduledDate) - day(s.completedAt)) }))
+    .filter(({ apart }) => apart <= 3)
+    .sort((a, b) => a.apart - b.apart)
+    .map(({ w, apart }) => ({
+      scheduledWorkoutId: w.id,
+      title: w.title,
+      sport: w.sportType,
+      scheduledDate: w.scheduledDate,
+      plannedDurationSeconds: w.totalDurationSeconds,
+      totalScore: apart ? 50 : 80,
+      sportScore: 30,
+      dateScore: apart ? 0 : 30,
+      durationScore: 20,
+      titleScore: 10,
+    }));
+});
+route('POST', '/api/sessions/:id/link/:workoutId', (req) => {
+  const s = state.sessions.find((x) => x.id === req.params.id) ?? notFound();
+  const w = state.schedule.find((x) => x.id === req.params.workoutId) ?? notFound();
+  w.status = 'COMPLETED';
+  w.sessionId = s.id;
+  return Object.assign(s, { scheduledWorkoutId: w.id });
+});
+route('POST', '/api/sessions/:id/unlink-schedule', (req) => {
+  const s = state.sessions.find((x) => x.id === req.params.id) ?? notFound();
+  const w = state.schedule.find((x) => x.id === s.scheduledWorkoutId);
+  if (w) Object.assign(w, { status: 'PENDING', sessionId: null });
+  return Object.assign(s, { scheduledWorkoutId: null });
+});
+route('POST', '/api/sessions/:id/mark-unplanned', (req) => {
+  const s = state.sessions.find((x) => x.id === req.params.id) ?? notFound();
+  return Object.assign(s, { unplanned: true });
+});
 route('GET', '/api/sessions/:id/race-candidates', () => []);
 route('GET', '/api/sessions/:id/similar', (req) => similarSessions(state, req.params.id));
 route('POST', '/api/sessions/compare', (req) => {
@@ -408,6 +483,25 @@ route('POST', '/api/sessions/compare', (req) => {
 });
 route('GET', '/api/sessions/:id/analyses', () => []);
 route('GET', '/api/sessions/alignment/history', () => []);
+route('GET', '/api/sessions/:id/alignment/estimate', () => ({
+  score: 92,
+  factors: [
+    { name: 'tss', weight: 0.5, planned: 55, actual: 50, ratioPercent: 91 },
+    { name: 'duration', weight: 0.5, planned: 2400, actual: 2280, ratioPercent: 95 },
+  ],
+}));
+for (const who of ['athlete', 'coach']) {
+  route('PUT', `/api/sessions/:id/alignment/${who}`, (req) => {
+    const s = state.sessions.find((x) => x.id === req.params.id) ?? notFound();
+    s.alignmentScore = {
+      ...s.alignmentScore,
+      [`${who}Score`]: req.body.score,
+      [`${who}Note`]: req.body.note,
+      [`${who}SetAt`]: new Date().toISOString(),
+    };
+    return s;
+  });
+}
 route(
   'GET',
   '/api/sessions/:id',
@@ -415,6 +509,12 @@ route(
 );
 route('PATCH', '/api/sessions/:id', (req) => {
   const s = state.sessions.find((x) => x.id === req.params.id);
+  // Like the backend: without another load, the rating gives one.
+  const rpe = req.body?.rpe;
+  if (s && rpe && (s.tss == null || s.tssSource === 'RPE')) {
+    s.tss = Math.round((s.totalDurationSeconds / 3600) * (rpe / 10) ** 2 * 100);
+    s.tssSource = 'RPE';
+  }
   return Object.assign(s ?? {}, req.body);
 });
 route('DELETE', '/api/sessions/:id', (req) => {
@@ -524,14 +624,18 @@ const collection = (base, key) => {
     return null;
   });
 };
+// Before `/api/clubs/:id` of the club files: the first match answers.
+route('GET', '/api/clubs/my-roles', () =>
+  state.clubs.map((c) => ({ clubId: c.id, clubName: c.name, role: c.currentMemberRole })),
+);
 registerClubWrites({
   route,
   getState: () => state,
   clubSessionsFor: (clubId) => clubSessionsFor(clubId),
+  refuse: (status, message, code) => {
+    throw new HttpError(status, message, code);
+  },
 });
-route('GET', '/api/clubs/my-roles', () =>
-  state.clubs.map((c) => ({ clubId: c.id, clubName: c.name, role: c.currentMemberRole })),
-);
 // Club feed: a pinned spotlight plus a mix of announcements and completions (empty for a new account).
 const hoursAgo = (h) => new Date(Date.now() - h * 3600_000).toISOString().slice(0, 19);
 const clubFeed = () => ({
@@ -649,12 +753,6 @@ const clubFeed = () => ({
 route('GET', '/api/clubs/:id/feed', () =>
   state.clubs.length ? clubFeed() : { pinned: [], items: [], page: 0, hasMore: false },
 );
-// Paged like the backend: a page shorter than `size` is the last one.
-route('GET', '/api/clubs/:id/members', (req) => {
-  const page = Math.max(Number(req.query.get('page') ?? 0), 0);
-  const size = Math.min(Math.max(Number(req.query.get('size') ?? 100), 1), 200);
-  return (state.clubMembers ?? []).slice(page * size, (page + 1) * size);
-});
 route('GET', '/api/clubs/:id/invite-codes', (req) => [
   { id: 'ic-1', code: 'RIDE4K2X', clubId: req.params.id, active: true, currentUses: 3, maxUses: 0 },
 ]);
@@ -674,7 +772,6 @@ route('GET', '/api/clubs/:id/tests/:testId', (req) => clubTestDetail(req.params.
 route('GET', '/api/clubs/:id/tests', () => (hasClubs() ? clubTests() : []));
 route('GET', '/api/clubs/:id/stats/extended', () => state.clubStats ?? null);
 route('GET', '/api/clubs/:id/members/pending', () => state.clubPending ?? []);
-route('GET', '/api/clubs/:id/groups', () => state.clubGroups ?? []);
 route(
   'GET',
   '/api/clubs/:id/feed/engagement-insights',
@@ -753,7 +850,8 @@ const clubSessionsFor = (clubId) =>
   withClubEdits(
     state,
     clubId,
-    (state.rich && richClubSessions(clubId, dayOffset)) || baseClubSessions(clubId),
+    (state.rich && richClubSessions(clubId, dayOffset)) ||
+      (clubId === 'c-1' ? baseClubSessions(clubId) : visitedClubSessions(clubId, dayOffset)),
   );
 const baseClubSessions = (clubId) => [
   {
@@ -859,86 +957,28 @@ route('GET', '/api/clubs/:id/sessions/:sessionId/route', (req) =>
   sessionRoute(req.params.sessionId),
 );
 route('GET', '/api/clubs/:id/sessions', (req) =>
-  state.clubs.some((c) => c.id === req.params.id)
-    ? clubSessionsFor(req.params.id).map((base) => {
-        const cs = {
-          ...base,
-          ...state.cancelledSessions?.[base.id],
-          ...state.sessionLinks?.[base.id],
-        };
-        // What the caller joined or left since; untouched sessions stay as in the fixtures.
-        const joined = rsvp()[cs.id];
-        if (joined === undefined) return cs;
-        const others = (cs.participantIds ?? []).filter((id) => id !== state.user.id);
-        return { ...cs, participantIds: joined ? [...others, state.user.id] : others };
-      })
+  // A public club shows its agenda to visitors too.
+  [...state.clubs, ...state.publicClubs].some((c) => c.id === req.params.id)
+    ? clubSessionsFor(req.params.id)
     : [],
 );
-// "Copy to next week": the copy one week later, not stored.
-route('PUT', '/api/clubs/:id/sessions/:sessionId/cancel', (req) => {
-  state.cancelledSessions = {
-    ...state.cancelledSessions,
-    [req.params.sessionId]: { cancelled: true, cancellationReason: req.body?.reason ?? null },
-  };
-  return null;
-});
-// One workout per club group (none = the whole club), as the backend does.
-route('PUT', '/api/clubs/:id/sessions/:sessionId/link-training', (req) => {
-  const { sessionId } = req.params;
-  const session = clubSessionsFor(req.params.id).find((cs) => cs.id === sessionId) ?? notFound();
-  const known = state.sessionLinks?.[sessionId]?.linkedTrainings ?? session.linkedTrainings ?? [];
-  const training = state.trainings.find((t) => t.id === req.body?.trainingId) ?? notFound();
-  const clubGroupId = req.body.clubGroupId ?? undefined;
-  const linkedTrainings = [
-    ...known.filter((l) => l.clubGroupId !== clubGroupId),
-    {
-      clubGroupId,
-      trainingId: training.id,
-      trainingTitle: training.title,
-      trainingDescription: training.description,
-    },
-  ];
-  state.sessionLinks = { ...state.sessionLinks, [sessionId]: { linkedTrainings } };
-  return { ...session, linkedTrainings };
-});
-route('POST', '/api/clubs/:id/sessions/:sessionId/duplicate', (req) => {
-  const source = clubSessionsFor(req.params.id).find((s) => s.id === req.params.sessionId);
-  if (!source) return null;
-  const day = new Date(source.scheduledAt);
-  day.setDate(day.getDate() + 7);
-  return { ...source, id: `${source.id}-copy`, scheduledAt: day.toISOString().slice(0, 19) };
-});
 // The calendar's view of the same sessions, from the caller's side (joined / waiting list).
-const rsvp = () => (state.clubSessionRsvp ??= {});
 const calendarClubSession = (club, cs) => {
-  const override = rsvp()[cs.id];
-  const participantIds = (cs.participantIds ?? []).filter((id) => id !== state.user.id);
   const waiting = (cs.waitingList ?? []).findIndex((w) => w.userId === state.user.id);
-  const joined = override ?? cs.participantIds?.includes(state.user.id) ?? false;
   return {
     ...cs,
     clubName: club.name,
-    participantIds: joined ? [...participantIds, state.user.id] : participantIds,
-    joined,
-    onWaitingList: override === undefined && waiting >= 0,
+    joined: cs.participantIds?.includes(state.user.id) ?? false,
+    onWaitingList: waiting >= 0,
     waitingListPosition: waiting + 1,
     linkedTrainingTitle: cs.linkedTrainings?.[0]?.trainingTitle,
   };
 };
 route('GET', '/api/schedule/club-sessions', () =>
-  state.clubs.flatMap((club) =>
-    clubSessionsFor(club.id).map((cs) => calendarClubSession(club, cs)),
-  ),
+  state.clubs
+    .filter((club) => isActiveMember(state, club.id))
+    .flatMap((club) => clubSessionsFor(club.id).map((cs) => calendarClubSession(club, cs))),
 );
-for (const [method, joined] of [
-  ['POST', true],
-  ['DELETE', false],
-]) {
-  route(method, '/api/clubs/:id/sessions/:sessionId/join', (req) => {
-    rsvp()[req.params.sessionId] = joined;
-    return null;
-  });
-}
 const currentEdition = (clubId) => ({
   id: 'ge-1',
   clubId,
@@ -1020,109 +1060,6 @@ route('POST', '/api/clubs/redeem-invite', (req) => {
     throw new HttpError(400, 'This invite code is no longer valid.');
   return { id: 'm-new', clubId: 'c-1', userId: state.user.id, role: 'MEMBER', status: 'ACTIVE' };
 });
-// Club chat: one club-wide room the user belongs to, with a short conversation.
-const chatRoom = (clubId) => ({
-  id: 'room-1',
-  scope: 'CLUB',
-  clubId,
-  scopeRefId: null,
-  title: state.clubs.find((c) => c.id === clubId)?.name ?? 'Club',
-  joinable: true,
-  archived: false,
-  createdAt: dayOffset(-30),
-  createdBy: state.user.id,
-  lastMessageAt: dayOffset(0, 9),
-  currentUserIsMember: true,
-  currentUserMuted: false,
-  currentUserLastReadAt: dayOffset(0, 9),
-  otherUserId: null,
-});
-const chatMessages = () =>
-  (state.chatMessages ??= [
-    {
-      id: 'cm-1',
-      roomId: 'room-1',
-      senderId: 'u-2',
-      senderDisplayName: 'BraveFalcon-7',
-      senderProfilePicture: null,
-      content: 'Who is in for Saturday? Forecast says dry.',
-      createdAt: dayOffset(-1, 18),
-      editedAt: null,
-      deleted: false,
-      type: 'TEXT',
-    },
-    {
-      id: 'cm-2',
-      roomId: 'room-1',
-      senderId: 'u-3',
-      senderDisplayName: 'CalmHeron-19',
-      senderProfilePicture: null,
-      content: 'Count me in. Meeting at the usual café at 7:00.',
-      createdAt: dayOffset(-1, 19),
-      editedAt: null,
-      deleted: false,
-      type: 'TEXT',
-    },
-    {
-      id: 'cm-3',
-      roomId: 'room-1',
-      senderId: 'u-me',
-      senderDisplayName: 'Alex Rider',
-      senderProfilePicture: null,
-      content: 'Same here, bringing spare tubes.',
-      createdAt: dayOffset(0, 9),
-      editedAt: null,
-      deleted: false,
-      type: 'TEXT',
-    },
-  ]);
-route('GET', '/api/chat/rooms', () => {
-  const last = chatMessages().at(-1);
-  return [
-    {
-      ...chatRoom('c-1'),
-      muted: false,
-      lastMessagePreview: last.content,
-      lastMessageSenderId: last.senderId,
-      unreadCount: 0,
-    },
-  ];
-});
-route('GET', '/api/chat/rooms/by-parent', (req) => chatRoom(req.query.get('clubId')));
-route('GET', '/api/chat/rooms/:roomId', () => chatRoom('c-1'));
-route('GET', '/api/chat/rooms/:roomId/messages', (req) =>
-  req.query.get('before') ? [] : chatMessages(),
-);
-route('POST', '/api/chat/rooms/:roomId/messages', (req) => {
-  const m = {
-    id: `cm-${Date.now()}`,
-    roomId: req.params.roomId,
-    senderId: state.user.id,
-    senderDisplayName: state.user.displayName,
-    senderProfilePicture: null,
-    content: req.body.content,
-    createdAt: new Date().toISOString().slice(0, 19),
-    editedAt: null,
-    deleted: false,
-    type: 'TEXT',
-  };
-  chatMessages().push(m);
-  return m;
-});
-route('PATCH', '/api/chat/messages/:id', (req) => {
-  const m = chatMessages().find((x) => x.id === req.params.id);
-  if (!m) throw new HttpError(404, 'Message not found');
-  Object.assign(m, { content: req.body.content, editedAt: new Date().toISOString().slice(0, 19) });
-  return m;
-});
-route('POST', '/api/chat/rooms/direct', (req) => ({
-  ...chatRoom(null),
-  scope: 'DIRECT',
-  scopeRefId: [state.user.id, req.body.otherUserId].sort().join('_'),
-  title: 'Direct message',
-  joinable: false,
-  otherUserId: req.body.otherUserId,
-}));
 route('GET', '/api/clubs/mine', () => state.clubs);
 route('GET', '/api/clubs/public', () => state.publicClubs);
 collection('/api/clubs', 'clubs');
@@ -1552,6 +1489,23 @@ collection('/api/zones', 'zones');
 collection('/api/groups', 'groups');
 
 // AI assistants page (/oauth-clients): MCP clients holding a token, and the skill bundles.
+// Connecting one: /oauth/authorize asks for its name, then gets the address to go back to.
+route('GET', '/oauth/client-info', () => ({ clientName: 'Claude Desktop' }));
+route('POST', '/oauth/authorize/consent', (req) => {
+  state.oauthClients = [
+    ...state.oauthClients.filter((c) => c.id !== 'oc-new'),
+    {
+      id: 'oc-new',
+      clientName: 'Claude Desktop',
+      clientIdPrefix: 'mcp_c0de',
+      createdAt: new Date().toISOString(),
+      lastUsedAt: null,
+    },
+  ];
+  const back = new URL(req.body.redirect_uri);
+  back.searchParams.set('code', 'mock-code');
+  return { redirectUrl: back.toString() };
+});
 route('GET', '/api/oauth/clients', () => state.oauthClients);
 route('DELETE', '/api/oauth/clients/:id', (req) => {
   state.oauthClients = state.oauthClients.filter((c) => c.id !== req.params.id);
@@ -1925,6 +1879,9 @@ const server = http.createServer(async (req, res) => {
 
   const r = routes.find((x) => x.method === req.method && x.regex.test(url.pathname));
   try {
+    if (req.method === 'GET' && isMembersOnly(state, url.pathname)) {
+      throw new HttpError(403, 'You must be an active member of this club', 'CLUB_NOT_A_MEMBER');
+    }
     const special = state.rich
       ? richRoute(state, req.method, url.pathname, { query: url.searchParams, body }, { volume })
       : undefined;
@@ -1934,7 +1891,7 @@ const server = http.createServer(async (req, res) => {
     } else if (r) {
       const m = url.pathname.match(r.regex);
       const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
-      const request = { params, query: url.searchParams, body };
+      const request = { params, query: url.searchParams, body, origin: req.headers.origin };
       result = await handleAs(url.pathname, r, request);
     } else {
       const key = `${req.method} ${url.pathname}`;

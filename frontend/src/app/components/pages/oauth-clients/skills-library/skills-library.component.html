@@ -18,7 +18,7 @@
 
   @if (failed()) {
     <app-load-error
-      [bare]="true"
+      line
       [title]="'OAUTH_CLIENTS.SKILLS_LOAD_FAILED' | translate"
       (retry)="retry.emit()"
     />

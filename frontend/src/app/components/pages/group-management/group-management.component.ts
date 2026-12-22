@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { toObservable } from '@angular/core/rxjs-interop';
@@ -14,6 +15,7 @@ import { EmptyStateComponent } from '../../shared/empty-state/empty-state.compon
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { failureMessage } from '../../../utils/failure-message.util';
 import { Loadable, LoadPhase } from '../../../utils/loadable.util';
+import { KeepFocusDirective } from '../../shared/keep-focus/keep-focus.directive';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { GroupCardComponent, GroupView } from './group-card/group-card.component';
 import { GroupAthletesModalComponent } from './group-athletes-modal/group-athletes-modal.component';
@@ -34,6 +36,7 @@ import {
     GroupCardComponent,
     GroupFormModalComponent,
     IconComponent,
+    KeepFocusDirective,
     TrainingActionModalComponent,
     TranslatePipe,
   ],
@@ -47,6 +50,7 @@ export class GroupManagementComponent implements OnInit {
   private readonly translate = inject(TranslateService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly toasts = inject(ErrorToastService);
+  private readonly announcer = inject(LiveAnnouncer);
 
   private readonly groups = new Loadable<Group[]>([]);
   private readonly athletes = new Loadable<User[]>([]);
@@ -210,6 +214,10 @@ export class GroupManagementComponent implements OnInit {
         this.stopSaving();
         this.addingTo.set(null);
         this.loadGroups();
+        const key = added === 1 ? 'ADDED_SAID_ONE' : 'ADDED_SAID';
+        void this.announcer.announce(
+          this.translate.instant(`GROUP_MANAGEMENT.${key}`, { count: added, name: group.name }),
+        );
       },
       // The dialog stays, with the athletes who did not get in; the others show in the group.
       error: (err: unknown) => {
@@ -230,6 +238,7 @@ export class GroupManagementComponent implements OnInit {
           }),
           {
             label: this.translate.instant('CALENDAR.UNDO'),
+            undo: true,
             onClick: () => this.addAthletes([athlete], group),
           },
         );
@@ -302,7 +311,11 @@ export class GroupManagementComponent implements OnInit {
     this.isScheduleModalOpen = true;
   }
 
+  /** Nothing on this page shows a planned workout, so say it. */
   onScheduled(): void {
+    const count = this.assigningAthletes.length;
+    const key = count === 1 ? 'ASSIGN_GROUP_DONE_ONE' : 'ASSIGN_GROUP_DONE';
+    this.toasts.show(this.translate.instant(`COACH_BULK.${key}`, { count }), 'success');
     this.isScheduleModalOpen = false;
     this.assigningGroupId = null;
     this.assigningAthletes = [];

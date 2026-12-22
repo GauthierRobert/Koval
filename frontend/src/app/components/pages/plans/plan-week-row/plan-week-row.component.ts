@@ -1,10 +1,12 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   ElementRef,
   EventEmitter,
   HostListener,
   inject,
+  Injector,
   Input,
   Output,
 } from '@angular/core';
@@ -26,6 +28,7 @@ import { dateOfKey, mondayOf, workoutStatus } from '../plan-status';
 import { PLAN_DAYS, weekTotals, WeekTotals, WorkoutSlot } from '../plan-editing';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { CountKeyPipe } from '../../../shared/format/count-key.pipe';
 
 /** Where a dragged workout landed. */
 export interface WorkoutDrop {
@@ -50,6 +53,7 @@ export interface OpenedWorkout {
   selector: 'app-plan-week-row',
   standalone: true,
   imports: [
+    CountKeyPipe,
     IconComponent,
     CommonModule,
     FormsModule,
@@ -65,7 +69,8 @@ export interface OpenedWorkout {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlanWeekRowComponent {
-  private host = inject(ElementRef<HTMLElement>);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private injector = inject(Injector);
 
   @Input({ required: true }) week!: PlanWeek;
   @Input({ required: true }) trainingMap = new Map<string, Training>();
@@ -89,6 +94,8 @@ export class PlanWeekRowComponent {
   @Output() addWorkout = new EventEmitter<DayOfWeek>();
   @Output() editWorkout = new EventEmitter<WorkoutSlot>();
   @Output() removeWorkout = new EventEmitter<WorkoutSlot>();
+  /** Moved by one day from the menu, for those who do not drag. */
+  @Output() shifted = new EventEmitter<{ slot: WorkoutSlot; delta: -1 | 1 }>();
   @Output() moved = new EventEmitter<WorkoutDrop>();
   @Output() action = new EventEmitter<WeekAction>();
   @Output() metaChange = new EventEmitter<{ label?: string; targetTss?: number }>();
@@ -96,7 +103,6 @@ export class PlanWeekRowComponent {
   readonly DAYS = PLAN_DAYS;
   readonly menuPositions = MENU_BELOW_END;
   private readonly today = toDateKey(new Date());
-  menuOpen = false;
   editingMeta = false;
   editLabel = '';
   editTss: number | null = null;
@@ -181,38 +187,39 @@ export class PlanWeekRowComponent {
   }
 
   runAction(action: WeekAction): void {
-    this.menuOpen = false;
     this.action.emit(action);
   }
 
   startEditMeta(): void {
-    this.menuOpen = false;
     this.editingMeta = true;
     this.editLabel = this.week.label ?? '';
     this.editTss = this.week.targetTss ?? null;
+    this.focusAfterRender('.meta-edit input');
+  }
+
+  closeMeta(): void {
+    if (!this.editingMeta) return;
+    this.editingMeta = false;
+    this.focusAfterRender('.menu-trigger');
+  }
+
+  /** The form and the week's header take each other's place, and the focus with them. */
+  private focusAfterRender(selector: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
+      injector: this.injector,
+    });
   }
 
   saveMeta(): void {
-    this.editingMeta = false;
+    this.closeMeta();
     this.metaChange.emit({
       label: this.editLabel.trim() || undefined,
       targetTss: this.editTss ?? undefined,
     });
   }
 
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent): void {
-    if (
-      this.menuOpen &&
-      !this.host.nativeElement.querySelector('.week-menu')?.contains(event.target as Node)
-    ) {
-      this.menuOpen = false;
-    }
-  }
-
   @HostListener('keydown.escape')
   onEscape(): void {
-    this.menuOpen = false;
-    this.editingMeta = false;
+    this.closeMeta();
   }
 }

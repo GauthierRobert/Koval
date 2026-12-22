@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { TranslateService } from '@ngx-translate/core';
 import { from, Observable } from 'rxjs';
 import { filter, switchMap, tap } from 'rxjs/operators';
@@ -23,10 +24,12 @@ export class CoachWorkoutActionsService {
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly toast = inject(ErrorToastService);
   private readonly translate = inject(TranslateService);
+  private readonly announcer = inject(LiveAnnouncer);
 
   readonly changed$ = this.shared.changed$;
 
   move(workout: ScheduledWorkout, dateKey: string): Observable<ScheduledWorkout> {
+    // Says it itself, in the toast that offers to undo.
     return this.shared.move(workout, dateKey);
   }
 
@@ -47,7 +50,17 @@ export class CoachWorkoutActionsService {
     ).pipe(
       filter((confirmed) => confirmed),
       switchMap(() => this.unassign(workout.id)),
-      tap(() => this.shared.notifyChanged()),
+      tap(() => {
+        this.sayRemoved(workout);
+        this.shared.notifyChanged();
+      }),
+    );
+  }
+
+  /** The week behind the dialog shows the change; a screen reader hears it. */
+  private sayRemoved(workout: ScheduledWorkout): void {
+    void this.announcer.announce(
+      this.translate.instant('COACH_WORKOUT.REMOVED_SAID', { title: workoutTitle(workout) }),
     );
   }
 

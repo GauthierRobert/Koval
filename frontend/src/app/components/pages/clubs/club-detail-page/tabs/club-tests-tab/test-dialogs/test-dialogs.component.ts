@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { TranslateService } from '@ngx-translate/core';
 import { finalize, Observable } from 'rxjs';
 import { ClubDetail } from '../../../../../../../models/club.model';
@@ -53,6 +54,7 @@ export class TestDialogsComponent {
   private readonly translate = inject(TranslateService);
   private readonly toasts = inject(ErrorToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly announcer = inject(LiveAnnouncer);
   readonly members$ = inject(ClubService).allMembers$;
 
   readonly club = input.required<ClubDetail>();
@@ -78,7 +80,9 @@ export class TestDialogsComponent {
   }
 
   saveEdited(req: UpdateClubTestRequest): void {
-    this.submit(this.testService.updateTest(this.club().id, this.test().id, req));
+    this.submit(this.testService.updateTest(this.club().id, this.test().id, req), () =>
+      this.say('SAVED_SAID'),
+    );
   }
 
   startPeriod(label: string): void {
@@ -90,11 +94,15 @@ export class TestDialogsComponent {
         endDate: null,
         closeCurrent: true,
       }),
+      () => this.say('PERIOD_STARTED_SAID', { label }),
     );
   }
 
   saveResult(req: RecordResultRequest, iterationId: string): void {
-    this.submit(this.testService.recordResult(this.club().id, this.test().id, iterationId, req));
+    this.submit(
+      this.testService.recordResult(this.club().id, this.test().id, iterationId, req),
+      () => this.say('RESULT_SAVED_SAID'),
+    );
   }
 
   applyReferences(ruleIds: string[], iterationId: string, result: ClubTestResult): void {
@@ -108,6 +116,11 @@ export class TestDialogsComponent {
       ),
       () => this.toasts.show(this.translate.instant('CLUB_TESTS.APPLIED_TOAST'), 'success'),
     );
+  }
+
+  /** The page behind the dialog shows the change; a screen reader hears it. */
+  private say(key: string, params?: Record<string, string>): void {
+    void this.announcer.announce(this.translate.instant(`CLUB_TESTS.${key}`, params));
   }
 
   /** Sends what a dialog holds: it closes once saved, and stays open with the reason if not. */

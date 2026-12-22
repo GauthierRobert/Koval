@@ -2,7 +2,7 @@
   @for (card of cards(); track card.id) {
     <li class="card-item" [class.is-reference]="card.isReference" [style.--series]="card.color">
       <div class="card-top">
-        <span class="letter" aria-hidden="true">{{ card.letter }}</span>
+        <span class="letter">{{ card.letter }}</span>
         @if (card.isReference) {
           <span class="ui-tag ref-tag ref-tag--full">{{
             'SESSION_COMPARE.REFERENCE' | translate
@@ -19,7 +19,8 @@
               class="icon-btn"
               [title]="'SESSION_COMPARE.MAKE_REFERENCE' | translate"
               [attr.aria-label]="
-                'SESSION_COMPARE.MAKE_REFERENCE_ARIA' | translate: { title: card.title }
+                'SESSION_COMPARE.MAKE_REFERENCE_ARIA'
+                  | translate: { letter: card.letter, title: card.title }
               "
               (click)="makeReference.emit(card.id)"
             >
@@ -37,7 +38,10 @@
               type="button"
               class="icon-btn icon-btn--danger"
               [title]="'SESSION_COMPARE.REMOVE' | translate"
-              [attr.aria-label]="'SESSION_COMPARE.REMOVE_ARIA' | translate: { title: card.title }"
+              [attr.aria-label]="
+                'SESSION_COMPARE.REMOVE_ARIA'
+                  | translate: { letter: card.letter, title: card.title }
+              "
               (click)="remove.emit(card.id)"
             >
               <svg appIcon="close" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>

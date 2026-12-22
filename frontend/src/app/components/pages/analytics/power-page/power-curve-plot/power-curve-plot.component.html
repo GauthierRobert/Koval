@@ -17,12 +17,15 @@
     }
   </div>
   <div class="plot" (click)="onClick($event)">
-    <svg
-      viewBox="0 0 1000 340"
-      preserveAspectRatio="none"
-      role="img"
-      [attr.aria-label]="'POWER.CURVE_ARIA' | translate"
-    >
+    <app-chart-reader
+      [label]="'POWER.CURVE_ARIA' | translate"
+      [summary]="'POWER.CURVE_SUMMARY' | translate: ends()"
+      [count]="allTime().length"
+      [index]="readIndex()"
+      [reading]="reading()"
+      (indexChange)="read($event)"
+    />
+    <svg viewBox="0 0 1000 340" preserveAspectRatio="none" aria-hidden="true">
       @for (line of g.grid; track line.value) {
         <path class="grid" [attr.d]="'M0 ' + line.y + 'H1000'" vector-effect="non-scaling-stroke" />
       }
@@ -49,6 +52,7 @@
         class="tooltip"
         [class.flip]="s.flip"
         [style.--at]="s.left + '%'"
+        aria-hidden="true"
         data-testid="power-curve-tooltip"
       >
         <span class="tooltip-label">{{ 'POWER.BEST_FOR' | translate: { duration: s.label } }}</span>

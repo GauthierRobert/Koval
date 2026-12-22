@@ -10,6 +10,7 @@ import {
   PlanPreviewResponse,
   WorkoutPreview,
 } from '../../../../models/notation.model';
+import { CountKeyPipe } from '../../format/count-key.pipe';
 
 /** Duration ("1h 05m"), or a distance when the workout has no duration. */
 export function formatAmount(
@@ -23,7 +24,7 @@ export function formatAmount(
 @Component({
   selector: 'app-notation-preview',
   standalone: true,
-  imports: [NotationErrorPipe, TranslatePipe, SportIconComponent],
+  imports: [CountKeyPipe, NotationErrorPipe, TranslatePipe, SportIconComponent],
   templateUrl: './notation-preview.component.html',
   styleUrl: './notation-preview.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

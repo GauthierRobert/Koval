@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import {
@@ -59,6 +60,7 @@ interface Picking {
 export class PlanWeeksComponent {
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly translate = inject(TranslateService);
+  private readonly announcer = inject(LiveAnnouncer);
   private readonly injector = inject(Injector);
   private readonly phone = inject(BreakpointObserver).isMatched('(max-width: 900px)');
 
@@ -165,6 +167,34 @@ export class PlanWeeksComponent {
 
   moveWorkout(drop: WorkoutDrop): void {
     this.apply(edit.moveWorkout(this.plan(), drop.from, drop.to));
+  }
+
+  /** From the menu: the focus goes along, so the workout can be moved on day by day. */
+  shiftWorkout(slot: WorkoutSlot, delta: -1 | 1): void {
+    const plan = this.plan();
+    const to = edit.neighbourDay(slot, delta, plan.weeks.length);
+    if (!to) return;
+    this.setOpen(to.weekNumber, true);
+    const index =
+      plan.weeks
+        .find((w) => w.weekNumber === to.weekNumber)
+        ?.days.find((d) => d.dayOfWeek === to.day)?.trainingIds.length ?? 0;
+    this.moveWorkout({ from: slot, to: { ...to, index } });
+    void this.announcer.announce(
+      this.translate.instant('PLANS.MOVED_TO_DAY', {
+        day: this.translate.instant(`NOTATION_IMPORT.DAYS.${to.day}`),
+        week: to.weekNumber,
+      }),
+    );
+    afterNextRender(
+      () => {
+        const menus = document.querySelectorAll<HTMLElement>(
+          `[data-week="${to.weekNumber}"] [data-day="${to.day}"] .workout-more`,
+        );
+        menus[menus.length - 1]?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   removeWorkout(slot: WorkoutSlot): void {

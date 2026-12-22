@@ -1,10 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   EventEmitter,
   Input,
   Output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -17,11 +19,13 @@ import { LoadErrorComponent } from '../../load-error/load-error.component';
 import { EmptyStateComponent } from '../../empty-state/empty-state.component';
 import { SportIconComponent } from '../../sport-icon/sport-icon.component';
 import { DurationPipe } from '../../format/duration.pipe';
+import { RovingRadiosDirective } from '../../roving-radios/roving-radios.directive';
 
 @Component({
   selector: 'app-training-search-list',
   standalone: true,
   imports: [
+    RovingRadiosDirective,
     DurationPipe,
     CommonModule,
     FormsModule,
@@ -59,6 +63,7 @@ export class TrainingSearchListComponent {
   /** Double-click / Enter on an item: pick it and confirm in one go. */
   @Output() chooseTraining = new EventEmitter<Training>();
 
+  private readonly list = viewChild<ElementRef<HTMLElement>>('list');
   readonly changing = signal(false);
 
   /** Local sport filter; only offered when the library mixes sports. */
@@ -80,6 +85,29 @@ export class TrainingSearchListComponent {
         (!this.sportFilter || t.sportType === this.sportFilter) &&
         (!q || t.title?.toLowerCase().includes(q) || t.description?.toLowerCase().includes(q)),
     );
+  }
+
+  /** One Tab stop for the whole list, on the chosen workout; the arrow keys move in it. */
+  isTabStop(t: Training, first: boolean): boolean {
+    const chosen = this.filteredTrainings.some((x) => x.id === this.selectedTrainingId);
+    return chosen ? t.id === this.selectedTrainingId : first;
+  }
+
+  onListKey(event: KeyboardEvent, list: HTMLElement): void {
+    const options = [...list.querySelectorAll<HTMLElement>('[role="option"]')];
+    const at = options.indexOf(event.target as HTMLElement);
+    const last = options.length - 1;
+    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: last }[event.key];
+    if (at < 0 || to === undefined) return;
+    event.preventDefault();
+    const next = Math.min(last, Math.max(0, to));
+    options[next].focus();
+    this.onSelectTraining(this.filteredTrainings[next]);
+  }
+
+  /** From the search field: down into the results. */
+  focusList(): void {
+    this.list()?.nativeElement.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
   }
 
   onChoose(t: Training): void {

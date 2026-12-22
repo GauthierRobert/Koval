@@ -6,6 +6,14 @@ export function copySystem(system: ZoneSystem): ZoneSystem {
   return { ...system, zones: system.zones.map((z) => ({ ...z })) };
 }
 
+/** The first free "Z1, Z2…": the labels may have been renamed, or one in the middle removed. */
+export function nextZoneLabel(zones: Zone[]): string {
+  const taken = new Set(zones.map((z) => z.label.trim()));
+  let n = zones.length + 1;
+  while (taken.has(`Z${n}`)) n++;
+  return `Z${n}`;
+}
+
 /** True when the copy differs from the saved system in something the coach can edit. */
 export function isSystemDirty(draft: ZoneSystem, saved: ZoneSystem): boolean {
   return editable(draft) !== editable(saved);

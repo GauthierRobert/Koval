@@ -1,7 +1,13 @@
 @let athlete = row();
 @let name = athlete.displayName || athlete.athleteId;
 <div class="row">
-  <button type="button" class="row-open" data-testid="compliance-row" (click)="openAthlete.emit()">
+  <button
+    type="button"
+    class="row-open"
+    data-testid="compliance-row"
+    [attr.data-athlete]="athlete.athleteId"
+    (click)="openAthlete.emit()"
+  >
     <app-coach-avatar [name]="name" [picture]="athlete.profilePicture" />
     <span class="row-main">
       <span class="row-name">{{ name }}</span>

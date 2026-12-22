@@ -14,12 +14,15 @@ import { DEFAULT_ZONES_BY_SPORT } from '../../../../services/default-zones';
 import { SportType, Zone, ZoneReferenceType, ZoneSystem } from '../../../../services/zone';
 import { ZoneClassificationService } from '../../../../services/zone-classification.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { KeepFocusDirective } from '../../../shared/keep-focus/keep-focus.directive';
 import { SaveErrorComponent } from '../../../shared/save-error/save-error.component';
+import { TakeFocusDirective } from '../../../shared/take-focus/take-focus.directive';
 import { defaultHeartRateZones, isHeartRateReference } from '../heart-rate-zones';
 import { REFERENCES_BY_SPORT } from '../zone-references';
 import {
   copySystem,
   isSystemDirty,
+  nextZoneLabel,
   replacedDefault,
   toSaved,
   ZoneNotice,
@@ -37,7 +40,14 @@ export type ZoneSaveState = 'idle' | 'saving' | 'saved';
 @Component({
   selector: 'app-zone-system-editor',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, IconComponent, SaveErrorComponent],
+  imports: [
+    FormsModule,
+    TranslatePipe,
+    IconComponent,
+    KeepFocusDirective,
+    SaveErrorComponent,
+    TakeFocusDirective,
+  ],
   templateUrl: './zone-system-editor.component.html',
   styleUrl: './zone-system-editor.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -118,8 +128,18 @@ export class ZoneSystemEditorComponent {
   }
 
   revert(): void {
-    if (this.isNew) this.discard.emit();
-    else this.start(this.system());
+    if (this.isNew) {
+      this.discard.emit();
+      return;
+    }
+    this.start(this.system());
+    // The bar with the button that was pressed goes away.
+    this.focus();
+  }
+
+  /** Puts the keyboard at the start of the editor: Tab goes to the name. */
+  focus(): void {
+    this.host.nativeElement.querySelector<HTMLElement>('.editor')?.focus({ preventScroll: true });
   }
 
   private start(system: ZoneSystem): void {
@@ -176,7 +196,7 @@ export class ZoneSystemEditorComponent {
     const zones = this.draft.zones;
     const last = zones[zones.length - 1];
     zones.push({
-      label: `Z${zones.length + 1}`,
+      label: nextZoneLabel(zones),
       low: last ? last.high + 1 : 0,
       high: last ? last.high + 20 : 50,
       description: '',

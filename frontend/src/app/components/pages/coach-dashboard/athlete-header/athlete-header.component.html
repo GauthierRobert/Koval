@@ -11,7 +11,7 @@
     </button>
     <app-coach-avatar class="avatar" size="lg" [name]="name" [picture]="athlete.profilePicture" />
     <div class="identity-text">
-      <h1 class="page-title name">{{ name }}</h1>
+      <h1 class="page-title name" data-athlete-name>{{ name }}</h1>
       <div class="meta">
         @if (athlete.alias && athlete.alias !== athlete.displayName) {
           <span class="alias">&#64;{{ athlete.alias }}</span>
@@ -49,7 +49,7 @@
       data-testid="more-actions-btn"
       [cdkMenuTriggerFor]="moreMenu"
       [cdkMenuPosition]="menuPositions"
-      [attr.aria-label]="'COACH_PAGE.MORE_ACTIONS' | translate"
+      [attr.aria-label]="'GROUP_MANAGEMENT.MORE_ARIA' | translate: { name }"
     >
       <svg appIcon="more" width="18" height="18" aria-hidden="true"></svg>
     </button>
@@ -101,18 +101,29 @@
   </div>
 </ng-template>
 
-<dl class="kpis" [class.desktop-only]="compact" data-testid="athlete-kpis">
+<dl
+  class="kpis"
+  [class.desktop-only]="compact"
+  data-testid="athlete-kpis"
+  [attr.aria-busy]="metricsLoading"
+>
   <div class="kpi desktop-only">
     <dt>{{ 'COACH_PAGE.KPI_FITNESS' | translate }}</dt>
     <dd>
-      <span class="kpi-value">{{ metrics ? (metrics.ctl | number: '1.0-0') : '–' }}</span>
+      @if (metrics) {
+        <span class="kpi-value">{{ metrics.ctl | number: '1.0-0' }}</span>
+      } @else if (metricsLoading) {
+        <span class="skeleton kpi-skeleton" aria-hidden="true"></span>
+      } @else {
+        <span class="kpi-value">–</span>
+      }
       @if (metrics && metrics.ctlTrend !== 0) {
         <span
           class="kpi-trend"
           [class.up]="metrics.ctlTrend > 0"
           [class.down]="metrics.ctlTrend < 0"
         >
-          {{ metrics.ctlTrend > 0 ? '+' : '' }}{{ metrics.ctlTrend | number: '1.0-1' }}
+          {{ 'FORM.FITNESS_DELTA' | translate: { delta: metrics.ctlTrend | signed: 1 } }}
         </span>
       }
     </dd>
@@ -120,10 +131,16 @@
   <div class="kpi desktop-only">
     <dt>{{ 'COACH_PAGE.KPI_FATIGUE' | translate }}</dt>
     <dd>
-      <span class="kpi-value">{{ metrics ? (metrics.atl | number: '1.0-0') : '–' }}</span>
+      @if (metrics) {
+        <span class="kpi-value">{{ metrics.atl | number: '1.0-0' }}</span>
+      } @else if (metricsLoading) {
+        <span class="skeleton kpi-skeleton" aria-hidden="true"></span>
+      } @else {
+        <span class="kpi-value">–</span>
+      }
       @if (metrics && metrics.atlTrend !== 0) {
         <span class="kpi-trend kpi-trend--neutral">
-          {{ metrics.atlTrend > 0 ? '+' : '' }}{{ metrics.atlTrend | number: '1.0-1' }}
+          {{ 'FORM.FITNESS_DELTA' | translate: { delta: metrics.atlTrend | signed: 1 } }}
         </span>
       }
     </dd>
@@ -132,12 +149,12 @@
     <dt>{{ 'COACH_PAGE.KPI_FORM' | translate }}</dt>
     <dd>
       @if (metrics) {
-        <span class="kpi-value"
-          >{{ metrics.tsb > 0 ? '+' : '' }}{{ metrics.tsb | number: '1.0-0' }}</span
-        >
+        <span class="kpi-value">{{ metrics.tsb | signed }}</span>
         <span class="form-tag" [attr.data-zone]="formZone(metrics.tsb)">
           {{ 'FORM.ZONE_' + formZone(metrics.tsb).toUpperCase() | translate }}
         </span>
+      } @else if (metricsLoading) {
+        <span class="skeleton kpi-skeleton" aria-hidden="true"></span>
       } @else {
         <span class="kpi-value">–</span>
       }

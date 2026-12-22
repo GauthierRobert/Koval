@@ -3,6 +3,7 @@ import { ZoneSystem } from '../../../services/zone';
 import {
   copySystem,
   isSystemDirty,
+  nextZoneLabel,
   replacedDefault,
   toSaved,
   zoneNotice,
@@ -34,6 +35,15 @@ describe('zone system draft', () => {
     const draft = copySystem(system);
     draft.zones[0].description = '';
     expect(isSystemDirty(draft, system)).toBe(false);
+  });
+});
+
+describe('nextZoneLabel', () => {
+  it('takes the first free name, also after one in the middle was removed', () => {
+    const zones = system.zones;
+    expect(nextZoneLabel(zones)).toBe('Z3');
+    expect(nextZoneLabel([zones[0], { ...zones[1], label: 'Z3' }])).toBe('Z4');
+    expect(nextZoneLabel([])).toBe('Z1');
   });
 });
 

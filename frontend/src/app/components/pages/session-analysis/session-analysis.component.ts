@@ -198,7 +198,7 @@ export class SessionAnalysisComponent {
   /** A finding asks for the section that explains it. */
   openSection(id: AnalysisSectionId): void {
     if (!this.openSections().has(id)) this.toggleSection(id);
-    afterNextRender(() => this.scrollTo(`#${sectionElementId(id)}`), { injector: this.injector });
+    afterNextRender(() => this.goTo(`#${sectionElementId(id)}`), { injector: this.injector });
   }
 
   toggleSection(id: AnalysisSectionId): void {
@@ -236,10 +236,11 @@ export class SessionAnalysisComponent {
     }
   }
 
-  private scrollTo(selector: string): void {
-    this.host.nativeElement
-      .querySelector(selector)
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  /** Shows a section, and leaves the keyboard on its title rather than on the link far above. */
+  private goTo(selector: string): void {
+    const section = this.host.nativeElement.querySelector(selector);
+    section?.querySelector<HTMLElement>('.toggle')?.focus({ preventScroll: true });
+    section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   selectRpe(session: SavedSession, rpe: number): void {

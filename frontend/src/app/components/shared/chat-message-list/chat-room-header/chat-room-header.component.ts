@@ -1,17 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ChatRoomDetail, ChatRoomScope } from '../../../../models/chat.models';
+import { MENU_BELOW_END } from '../../../../utils/menu-positions.util';
 import { IconComponent } from '../../icon/icon.component';
 
 /** Which room is open, and what can be done with it: join, mute, leave. */
 @Component({
   selector: 'app-chat-room-header',
   standalone: true,
-  imports: [IconComponent, TranslatePipe],
+  imports: [CdkMenu, CdkMenuItem, CdkMenuTrigger, IconComponent, TranslatePipe],
   templateUrl: './chat-room-header.component.html',
   styleUrl: './chat-room-header.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:click)': 'menuOpen.set(false)' },
 })
 export class ChatRoomHeaderComponent {
   readonly room = input.required<ChatRoomDetail>();
@@ -25,7 +26,7 @@ export class ChatRoomHeaderComponent {
   readonly leaveRoom = output<void>();
   readonly toggleMute = output<void>();
 
-  readonly menuOpen = signal(false);
+  readonly menuPositions = MENU_BELOW_END;
 
   readonly scopeIcon = computed(() => {
     if (this.scope() === 'GROUP') return 'group';
@@ -40,16 +41,4 @@ export class ChatRoomHeaderComponent {
     this.isClubRoom() ? (this.clubName() ?? '').trim().charAt(0).toUpperCase() : '',
   );
   readonly showClubLogo = computed(() => !!this.clubLogoUrl() && this.isClubRoom());
-
-  toggleMenu(event: Event): void {
-    event.stopPropagation();
-    this.menuOpen.update((open) => !open);
-  }
-
-  runMenuAction(action: 'join' | 'mute' | 'leave'): void {
-    this.menuOpen.set(false);
-    if (action === 'join') this.joinRoom.emit();
-    else if (action === 'mute') this.toggleMute.emit();
-    else this.leaveRoom.emit();
-  }
 }

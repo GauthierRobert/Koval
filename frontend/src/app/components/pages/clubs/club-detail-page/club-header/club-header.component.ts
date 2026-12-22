@@ -5,6 +5,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { canManageClub, ClubDetail } from '../../../../../services/club.service';
 import { MENU_BELOW_END } from '../../../../../utils/menu-positions.util';
 import { IconComponent } from '../../../../shared/icon/icon.component';
+import { KeepFocusDirective } from '../../../../shared/keep-focus/keep-focus.directive';
 import { ClubInviteButtonComponent } from './club-invite-button/club-invite-button.component';
 
 /**
@@ -20,6 +21,7 @@ import { ClubInviteButtonComponent } from './club-invite-button/club-invite-butt
     CdkMenuTrigger,
     ClubInviteButtonComponent,
     IconComponent,
+    KeepFocusDirective,
     RouterLink,
     TranslatePipe,
   ],

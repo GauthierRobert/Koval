@@ -415,7 +415,7 @@ test.describe('activity list', () => {
     const menu = page.getByRole('menu', { name: 'Add an activity' });
     await expect(menu.getByText('Import from Strava')).toBeVisible();
     await expect(menu.getByRole('menuitem', { name: /Upload a FIT file/ })).toBeVisible();
-    await menu.getByRole('button', { name: 'Last month' }).click();
+    await menu.getByRole('menuitem', { name: 'Last month' }).click();
     await expect(menu).toBeHidden();
     await expect(
       page.getByText(/Imported \d+ activities from Strava|Already up to date/),
@@ -449,7 +449,7 @@ test.describe('club sessions', () => {
   test('a member opens a session, joins it, and can undo leaving', async ({ page, problems }) => {
     await page.goto('/clubs/c-1');
     const card = page.locator('app-session-card', {
-      has: page.getByRole('button', { name: 'Join', exact: true }),
+      has: page.getByRole('button', { name: /^Join / }),
     });
     const title = await card.first().getByTestId('session-toggle').innerText();
     const session = page.locator('app-session-card', { hasText: title }).first();
@@ -459,11 +459,11 @@ test.describe('club sessions', () => {
     await expect(session.getByTestId('session-toggle')).toHaveAttribute('aria-expanded', 'true');
     await expect(page).toHaveURL(/\/clubs\/c-1/);
 
-    await session.getByRole('button', { name: 'Join', exact: true }).click();
-    await session.getByRole('button', { name: 'Leave', exact: true }).click();
+    await session.getByRole('button', { name: /^Join / }).click();
+    await session.getByRole('button', { name: /^Leave / }).click();
     await expect(page.getByText(`You left ${title}`)).toBeVisible();
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
-    await expect(session.getByRole('button', { name: 'Leave', exact: true })).toBeVisible();
+    await expect(session.getByRole('button', { name: /^Leave / })).toBeVisible();
     expect(problems.errors).toEqual([]);
   });
 });
@@ -592,7 +592,7 @@ test.describe('coach invite link', () => {
     await page.goto('/join/EXPIRED');
     await page.getByRole('button', { name: 'Join', exact: true }).click();
     await expect(page.locator('.join-card [role="alert"]')).toContainText(
-      "This invite can't be used anymore",
+      'This invite code has expired. Ask for a new one.',
     );
     // The rejected redemption is the scenario under test, not a problem.
     const unexpected = problems.errors.filter((e) => !e.includes('/api/coach/redeem-invite'));

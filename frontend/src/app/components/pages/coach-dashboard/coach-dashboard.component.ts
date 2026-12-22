@@ -9,7 +9,15 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { combineLatest, distinctUntilChanged, filter, map, Observable, take } from 'rxjs';
+import {
+  combineLatest,
+  debounceTime,
+  distinctUntilChanged,
+  filter,
+  map,
+  Observable,
+  take,
+} from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService, User } from '../../../services/auth.service';
 import { TrainingService } from '../../../services/training.service';
@@ -17,10 +25,13 @@ import { AthleteCompliance } from '../../../services/coach-planning.service';
 import { Training } from '../../../models/training.model';
 import { ErrorToastService } from '../../../services/error-toast.service';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
+import { ChartPanelSkeletonComponent } from '../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { InviteCodeModalComponent } from '../../shared/invite-code-modal/invite-code-modal.component';
 import { ShareTrainingModalComponent } from '../../shared/share-training-modal/share-training-modal.component';
+import { AthleteFocusDirective } from './athlete-focus.directive';
+import { KeepFocusDirective } from '../../shared/keep-focus/keep-focus.directive';
 import { DirectMessageModalComponent } from '../../shared/direct-message-modal/direct-message-modal.component';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { SegmentedComponent, SegmentedOption } from '../../shared/segmented/segmented.component';
@@ -40,7 +51,7 @@ import { CoachTab, toCoachTab } from './coach-dashboard-tabs';
  * Coach page. Desktop: the roster on the left, the open athlete (or the roster's
  * week when none is open) on the right. Phones: master/detail, the roster or the
  * week first, the athlete full screen. The open athlete and tab live in the URL
- * (`?athleteId=&tab=`), so links, notifications and the back button all work.
+ * (`?athleteId=&tab=&session=`), so links, notifications and the back button all work.
  * Data lives in the two component-scoped stores; this class keeps routing and dialogs.
  */
 @Component({
@@ -52,10 +63,13 @@ import { CoachTab, toCoachTab } from './coach-dashboard-tabs';
     IconComponent,
     EmptyStateComponent,
     LoadErrorComponent,
+    ChartPanelSkeletonComponent,
     SegmentedComponent,
     InviteCodeModalComponent,
     ShareTrainingModalComponent,
     DirectMessageModalComponent,
+    AthleteFocusDirective,
+    KeepFocusDirective,
     RosterPaneComponent,
     AthleteHeaderComponent,
     AthleteTabsComponent,
@@ -90,6 +104,12 @@ export class CoachDashboardComponent implements OnInit {
     distinctUntilChanged(),
   );
 
+  /** A link to one athlete, while the roster loads: their page is on its way, not the week's. */
+  readonly openingAthlete$ = combineLatest([
+    this.route.queryParamMap,
+    this.roster.athletesPhase$,
+  ]).pipe(map(([params, phase]) => phase === 'loading' && params.has('athleteId')));
+
   /** Phones without an open athlete: the roster's week (who needs attention) or the full list. */
   readonly mobileView = signal<'roster' | 'week'>('week');
   readonly mobileViews = [
@@ -120,6 +140,7 @@ export class CoachDashboardComponent implements OnInit {
     });
     this.loadTrainings();
     this.syncSelectionWithUrl();
+    this.syncSessionWithUrl();
   }
 
   /** The roster and what is shown next to it; also "Try again". */
@@ -145,6 +166,23 @@ export class CoachDashboardComponent implements OnInit {
       .subscribe(([athleteId, athletes]) => this.openFromUrl(athleteId, athletes));
   }
 
+  /** `?session=` drives the open session of the open athlete. */
+  private syncSessionWithUrl(): void {
+    const athleteId$ = this.detail.selectedAthlete$.pipe(map((athlete) => athlete?.id));
+    const sessionId$ = this.route.queryParamMap.pipe(map((params) => params.get('session')));
+    combineLatest([athleteId$, sessionId$])
+      .pipe(
+        // One navigation changes both: the old session is not the new athlete's.
+        debounceTime(0),
+        distinctUntilChanged((a, b) => a[0] === b[0] && a[1] === b[1]),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(([athleteId, id]) => {
+        if (athleteId && id) this.detail.openSession({ id }, () => this.showSession(null));
+        else this.detail.closeSession();
+      });
+  }
+
   private openFromUrl(athleteId: string | null, athletes: User[]): void {
     const open = this.detail.selectedAthlete;
     if (!athleteId) {
@@ -168,7 +206,7 @@ export class CoachDashboardComponent implements OnInit {
     if (this.detail.selectedAthlete?.id === athlete.id) return;
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { athleteId: athlete.id, tab: null },
+      queryParams: { athleteId: athlete.id, tab: null, session: null },
       queryParamsHandling: 'merge',
     });
   }
@@ -186,7 +224,7 @@ export class CoachDashboardComponent implements OnInit {
   backToRoster(): void {
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { athleteId: null, tab: null },
+      queryParams: { athleteId: null, tab: null, session: null },
       queryParamsHandling: 'merge',
     });
   }
@@ -194,7 +232,7 @@ export class CoachDashboardComponent implements OnInit {
   setTab(tab: CoachTab): void {
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { tab: tab === 'performance' ? null : tab },
+      queryParams: { tab: tab === 'performance' ? null : tab, session: null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
@@ -243,10 +281,15 @@ export class CoachDashboardComponent implements OnInit {
     return athlete?.displayName || athlete?.alias || '';
   }
 
-  /** The recorded session of a completed workout, in the sessions tab of the open athlete. */
-  openWorkoutSession(sessionId: string): void {
-    this.detail.openSession({ id: sessionId });
-    this.setTab('history');
+  /** A recorded session, in the sessions tab of the open athlete; null goes back to the list. */
+  showSession(sessionId: string | null): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: 'history', session: sessionId },
+      queryParamsHandling: 'merge',
+      // Opening it is a step the back button undoes; closing it is not.
+      replaceUrl: !sessionId,
+    });
   }
 
   /** Copies may land in the displayed week: refresh it. The dialog stays open, with its result. */

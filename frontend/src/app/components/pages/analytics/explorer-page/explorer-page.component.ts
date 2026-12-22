@@ -19,6 +19,8 @@ import { ExplorerControlsComponent } from './explorer-controls/explorer-controls
 import { ExplorerSavedChartsComponent } from './explorer-saved-charts/explorer-saved-charts.component';
 import { MetricDef, metricDef } from './explorer-metrics';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { KeepFocusDirective } from '../../../shared/keep-focus/keep-focus.directive';
+import { TakeFocusDirective } from '../../../shared/take-focus/take-focus.directive';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { LoadErrorLineComponent } from '../load-error-line/load-error-line.component';
 import { PeriodPickerComponent } from '../period-picker/period-picker.component';
@@ -38,6 +40,8 @@ import { buildExplorerView, DEFAULT_CONFIG, ExplorerConfig, savedAs } from './ex
     RouterLink,
     TranslatePipe,
     EmptyStateComponent,
+    KeepFocusDirective,
+    TakeFocusDirective,
     LoadErrorComponent,
     LoadErrorLineComponent,
     PeriodPickerComponent,

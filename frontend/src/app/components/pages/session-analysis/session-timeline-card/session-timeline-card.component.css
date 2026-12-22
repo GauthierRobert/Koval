@@ -4,6 +4,26 @@
   display: contents;
   --tl-pad: var(--card-padding);
   --tl-radius: var(--card-radius);
+
+  /* Frame of the theme packs that outline their cards: each block draws its own outer sides. */
+  --tl-edge: transparent;
+  --tl-cast: transparent;
+  --tl-sides:
+    inset var(--border-width) 0 0 var(--tl-edge),
+    inset calc(-1 * var(--border-width)) 0 0 var(--tl-edge);
+  --tl-bottom:
+    inset 0 calc(-1 * var(--border-width)) 0 var(--tl-edge), 4px 0 0 var(--tl-cast),
+    4px 4px 0 var(--tl-cast);
+}
+
+:host-context([data-theme-pack='fluo-90s']) {
+  --tl-edge: var(--border-color);
+  --tl-cast: var(--info-color);
+}
+
+:host-context([data-theme-pack='fluo-90s'][data-theme='light']) {
+  --tl-edge: var(--border-color-strong);
+  --tl-cast: var(--secondary-color);
 }
 
 .tl-head,
@@ -21,11 +41,16 @@
   gap: var(--space-md);
   padding-bottom: 0;
   border-radius: var(--tl-radius) var(--tl-radius) 0 0;
+  box-shadow:
+    var(--tl-sides),
+    inset 0 var(--border-width) 0 var(--tl-edge),
+    4px 0 0 var(--tl-cast);
 }
 
 .tl-body {
   padding-top: var(--space-sm);
   border-radius: 0 0 var(--tl-radius) var(--tl-radius);
+  box-shadow: var(--tl-sides), var(--tl-bottom);
 }
 
 .timeline-head {

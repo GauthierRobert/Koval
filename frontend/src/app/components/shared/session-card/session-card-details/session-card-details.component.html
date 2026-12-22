@@ -63,7 +63,7 @@
       </div>
       @if (linked.length > 0) {
         <ul class="d-linked">
-          @for (glt of linked; track glt.trainingId) {
+          @for (glt of linked; track glt.clubGroupId ?? '') {
             <li class="d-linked-item" [class.is-dimmed]="!isInUserGroup(glt)">
               <button
                 type="button"
@@ -85,7 +85,12 @@
                   type="button"
                   class="btn-icon btn-icon--sm btn-icon--danger"
                   (click)="unlinkTraining.emit(glt)"
-                  [attr.aria-label]="'CLUB_SESSIONS.UNLINK_TRAINING_ARIA' | translate"
+                  [attr.aria-label]="
+                    (glt.clubGroupName
+                      ? 'CLUB_SESSIONS.UNLINK_GROUP_ARIA'
+                      : 'CLUB_SESSIONS.UNLINK_ARIA'
+                    ) | translate: { training: glt.trainingTitle ?? '', group: glt.clubGroupName }
+                  "
                 >
                   <svg
                     appIcon="close"

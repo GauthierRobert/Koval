@@ -6,12 +6,13 @@ import { daysUntil } from '../../../shared/format/format.utils';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { DayPipe } from '../../../shared/format/when.pipes';
+import { TargetTimePipe } from '../../../shared/format/target-time.pipe';
 
 /** Countdown to the next race goal, or an invitation to set one. */
 @Component({
   selector: 'app-dashboard-goal-card',
   standalone: true,
-  imports: [IconComponent, DayPipe, RouterLink, TranslatePipe],
+  imports: [TargetTimePipe, IconComponent, DayPipe, RouterLink, TranslatePipe],
   templateUrl: './dashboard-goal-card.component.html',
   styleUrl: './dashboard-goal-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

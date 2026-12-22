@@ -4,11 +4,16 @@ import {
   inject,
   Input,
   OnChanges,
+  signal,
   SimpleChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { map } from 'rxjs';
+import { PlanService } from '../../../../services/plan.service';
+import { IconComponent } from '../../../shared/icon/icon.component';
+import { PlanAnalyticsPanelComponent } from '../../plans/plan-analytics-panel/plan-analytics-panel.component';
 import { AthletePlanSummary, CoachService } from '../../../../services/coach.service';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
@@ -23,7 +28,10 @@ import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.com
     EmptyStateComponent,
     LoadErrorComponent,
     CommonModule,
+    IconComponent,
+    PlanAnalyticsPanelComponent,
     PlanStatusTagComponent,
+    RouterLink,
     TranslatePipe,
     SportIconComponent,
   ],
@@ -35,7 +43,12 @@ export class CoachPlansTabComponent implements OnChanges {
   @Input() athleteId!: string;
 
   private readonly coachService = inject(CoachService);
-  private readonly router = inject(Router);
+
+  /** The server shows a plan to whoever made it or follows it: not every plan of an athlete. */
+  readonly readable$ = inject(PlanService).plans$.pipe(
+    map((plans) => new Set(plans.map((plan) => plan.id))),
+  );
+  readonly openPlan = signal<string | null>(null);
 
   protected readonly loaded = new Loadable<AthletePlanSummary[]>([]);
 
@@ -50,15 +63,6 @@ export class CoachPlansTabComponent implements OnChanges {
       (context) => this.coachService.getAthletePlans(this.athleteId, context),
       this.athleteId,
     );
-  }
-
-  adherencePercent(plan: AthletePlanSummary): number | null {
-    if (!plan.analytics || plan.analytics.totalTargetTss <= 0) return null;
-    return plan.analytics.overallAdherencePercent;
-  }
-
-  openPlan(plan: AthletePlanSummary): void {
-    this.router.navigate(['/plans', plan.planId]);
   }
 
   trackByPlanId(plan: AthletePlanSummary): string {

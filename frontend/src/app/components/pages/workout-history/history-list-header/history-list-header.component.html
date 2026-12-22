@@ -8,13 +8,10 @@
     type="button"
     class="head__icon"
     data-testid="history-list-menu"
-    cdkOverlayOrigin
-    #origin="cdkOverlayOrigin"
-    aria-haspopup="menu"
-    [attr.aria-expanded]="menuOpen"
+    [cdkMenuTriggerFor]="listMenu"
+    [cdkMenuPosition]="positions"
     [attr.aria-label]="'WORKOUT_HISTORY.LIST_OPTIONS' | translate"
     [title]="'WORKOUT_HISTORY.LIST_OPTIONS' | translate"
-    (click)="menuOpen = !menuOpen"
   >
     <svg appIcon="more" width="16" height="16" aria-hidden="true"></svg>
   </button>
@@ -25,25 +22,15 @@
   />
 </div>
 
-<ng-template
-  cdkConnectedOverlay
-  [cdkConnectedOverlayOrigin]="origin"
-  [cdkConnectedOverlayOpen]="menuOpen"
-  [cdkConnectedOverlayPositions]="positions"
-  [cdkConnectedOverlayHasBackdrop]="true"
-  cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
-  (backdropClick)="menuOpen = false"
-  (overlayKeydown)="$event.key === 'Escape' && (menuOpen = false)"
-  (detach)="menuOpen = false"
->
-  <div class="ui-menu" role="menu">
+<ng-template #listMenu>
+  <div class="ui-menu" cdkMenu>
     <button
       type="button"
-      role="menuitem"
       class="ui-menu__item"
-      [disabled]="empty()"
+      cdkMenuItem
+      [cdkMenuItemDisabled]="empty()"
       [title]="'WORKOUT_HISTORY.EXPORT_CSV_TITLE' | translate"
-      (click)="run(exportCsv)"
+      (cdkMenuItemTriggered)="exportCsv.emit()"
     >
       <svg appIcon="download" aria-hidden="true"></svg>
       {{ 'WORKOUT_HISTORY.BTN_EXPORT_CSV' | translate }}
@@ -51,10 +38,10 @@
     @if (canHide()) {
       <button
         type="button"
-        role="menuitem"
         class="ui-menu__item"
         data-testid="history-hide-list"
-        (click)="run(hideList)"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="hideList.emit()"
       >
         <svg appIcon="chevron-left" aria-hidden="true"></svg>
         {{ 'WORKOUT_HISTORY.SIDEBAR_HIDE' | translate }}

@@ -53,7 +53,12 @@
   }
 
   @if (hasFilters && allAthletes.length > 0) {
-    <div class="roster-filters" role="group" [attr.aria-label]="'COACH_ROSTER.FILTERS' | translate">
+    <div
+      class="roster-filters"
+      (focusin)="showChip($event)"
+      role="group"
+      [attr.aria-label]="'COACH_ROSTER.FILTERS' | translate"
+    >
       <button
         type="button"
         class="filter-chip"
@@ -124,6 +129,7 @@
               type="button"
               class="row"
               data-testid="athlete-row"
+              [attr.data-athlete]="athlete.id"
               [class.is-selected]="selected"
               [class.is-checked]="checked"
               [attr.aria-current]="selected ? 'true' : null"

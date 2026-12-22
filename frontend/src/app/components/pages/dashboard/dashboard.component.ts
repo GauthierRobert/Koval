@@ -49,6 +49,7 @@ import { formSnapshot } from './dashboard-form.utils';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { ModalShellComponent } from '../../shared/modal-shell/modal-shell.component';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
+import { KeepFocusDirective } from '../../shared/keep-focus/keep-focus.directive';
 
 /** Weeks of volume shown by the training-load chart (it plots the last 10). */
 const VOLUME_DAYS = 70;
@@ -57,6 +58,7 @@ const VOLUME_DAYS = 70;
   selector: 'app-dashboard',
   standalone: true,
   imports: [
+    KeepFocusDirective,
     IconComponent,
     LoadErrorComponent,
     ModalShellComponent,

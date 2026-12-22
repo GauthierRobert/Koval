@@ -31,6 +31,7 @@
     <!-- The athlete's own actions: a coach reads the session. -->
     @if (!coachAthleteId()) {
       <app-session-actions
+        [planned]="!!s.scheduledWorkoutId"
         (compareClicked)="compareClicked.emit()"
         (planLinkClicked)="planLinkClicked.emit()"
         (linkClicked)="linkClicked.emit()"
@@ -163,13 +164,12 @@
 </ng-template>
 
 @if (isGroup()) {
-  <div class="linked ui-seg" role="tablist" [attr.aria-label]="'ANALYSIS.HERO.LINKED' | translate">
+  <div class="linked ui-seg" role="group" [attr.aria-label]="'ANALYSIS.HERO.LINKED' | translate">
     @for (l of linkedSessions(); track l.id) {
       <button
         type="button"
-        role="tab"
         class="ui-seg__btn linked-btn"
-        [attr.aria-selected]="l.id === s.id"
+        [attr.aria-pressed]="l.id === s.id"
         (click)="navTo.emit(l.id)"
       >
         <app-sport-icon [sport]="l.sportType" [size]="14" />

@@ -4,12 +4,6 @@
   cursor: pointer;
 }
 
-.plot:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 6px;
-  border-radius: var(--radius-sm);
-}
-
 .legend {
   margin-bottom: var(--space-xs);
 }

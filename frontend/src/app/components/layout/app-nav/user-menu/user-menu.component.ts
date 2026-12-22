@@ -6,11 +6,13 @@ import {
   inject,
   input,
   output,
+  OutputEmitterRef,
   signal,
   viewChild,
 } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { Router } from '@angular/router';
+import { ModalStackService } from '../../../shared/modal-shell/modal-stack.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../../services/auth.service';
 import { ShellUiService } from '../../../../services/shell-ui.service';
@@ -37,6 +39,7 @@ const STEPS: Record<string, number | 'first' | 'last'> = {
   host: { '[class.is-collapsed]': 'collapsed()' },
 })
 export class UserMenuComponent {
+  private readonly modals = inject(ModalStackService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly shell = inject(ShellUiService);
@@ -68,11 +71,16 @@ export class UserMenuComponent {
     this.open.set(false);
   }
 
-  /** Closes the menu (and the mobile drawer it sits in), then runs the entry. */
-  run(action: () => void): void {
+  /**
+   * Closes the menu (and the mobile drawer it sits in), then runs the entry. The focus goes back
+   * to the account button first: a dialog gives it back to what had it when it opened.
+   */
+  run(action: (() => void) | OutputEmitterRef<void>): void {
     this.close();
+    this.trigger()?.nativeElement.focus();
     this.shell.closeDrawer();
-    action();
+    if (typeof action === 'function') action();
+    else action.emit();
   }
 
   openSettings(): void {
@@ -92,10 +100,21 @@ export class UserMenuComponent {
   }
 
   toggleLanguage(): void {
-    switchLanguage(this.translate.getCurrentLang() === 'fr' ? 'en' : 'fr');
+    // Once the drawer has left the history, or the reload would keep its step.
+    this.run(() => {
+      void this.modals
+        .whenSettled()
+        .then(() => switchLanguage(this.translate.getCurrentLang() === 'fr' ? 'en' : 'fr'));
+    });
   }
 
   onMenuKey(event: KeyboardEvent): void {
+    if (event.key === 'Tab') {
+      // The menu is one stop: Tab leaves it, from the account button.
+      this.close();
+      this.trigger()?.nativeElement.focus();
+      return;
+    }
     const step = STEPS[event.key];
     if (step === undefined) return;
     event.preventDefault();

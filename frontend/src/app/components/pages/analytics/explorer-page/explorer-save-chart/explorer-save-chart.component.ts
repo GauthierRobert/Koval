@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ErrorResponse } from '../../../../../models/error-response.model';
+import { KeepFocusDirective } from '../../../../shared/keep-focus/keep-focus.directive';
 import { SaveErrorComponent } from '../../../../shared/save-error/save-error.component';
 
 /**
@@ -23,11 +24,15 @@ import { SaveErrorComponent } from '../../../../shared/save-error/save-error.com
 @Component({
   selector: 'app-explorer-save-chart',
   standalone: true,
-  imports: [SaveErrorComponent, TranslatePipe],
+  imports: [KeepFocusDirective, SaveErrorComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (naming()) {
-      <form class="name-form" (submit)="$event.preventDefault(); submit(nameInput.value)">
+      <form
+        class="name-form"
+        appKeepFocus
+        (submit)="$event.preventDefault(); submit(nameInput.value)"
+      >
         <label for="explorer-chart-name">{{ 'EXPLORER.CHART_NAME' | translate }}</label>
         <input
           #nameInput
@@ -60,7 +65,13 @@ import { SaveErrorComponent } from '../../../../shared/save-error/save-error.com
         <app-save-error [error]="error()" [message]="tooMany()" />
       </form>
     } @else {
-      <button type="button" class="btn-ghost-neutral" data-testid="explorer-save" (click)="open()">
+      <button
+        #openButton
+        type="button"
+        class="btn-ghost-neutral"
+        data-testid="explorer-save"
+        (click)="open()"
+      >
         {{ 'EXPLORER.SAVE_CHART' | translate }}
       </button>
     }
@@ -110,6 +121,7 @@ export class ExplorerSaveChartComponent {
   readonly naming = signal(false);
   readonly nameMissing = signal(false);
 
+  private readonly openButton = viewChild<ElementRef<HTMLButtonElement>>('openButton');
   private readonly field = viewChild<ElementRef<HTMLInputElement>>('nameInput');
 
   /** The one refusal the athlete can act on, in their language. */
@@ -135,6 +147,9 @@ export class ExplorerSaveChartComponent {
   close(): void {
     this.naming.set(false);
     this.nameMissing.set(false);
+    afterNextRender(() => this.openButton()?.nativeElement.focus({ preventScroll: true }), {
+      injector: this.injector,
+    });
   }
 
   submit(name: string): void {

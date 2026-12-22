@@ -10,7 +10,7 @@
     @let user = vm.user;
     @let apps = vm.apps;
 
-    <div class="apps">
+    <div class="apps" appKeepFocus>
       <p class="apps-summary" role="status">
         {{ 'SETTINGS.APPS_CONNECTED_SUMMARY' | translate: { count: vm.connectedCount } }}
       </p>

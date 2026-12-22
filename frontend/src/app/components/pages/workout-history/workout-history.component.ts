@@ -25,12 +25,14 @@ import {
 } from 'rxjs/operators';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 import { ResponsiveService } from '../../../services/responsive.service';
+import { PlanLinkToasts } from './plan-link/plan-link-toasts.service';
 import { HistoryService, SavedSession } from '../../../services/history.service';
 import { CsvExportService } from '../../../services/csv-export.service';
 import { AuthService } from '../../../services/auth.service';
 import { StravaSyncService } from '../../../services/strava-sync.service';
 import { goalDate, RaceGoalService } from '../../../services/race-goal.service';
 import { IconComponent } from '../../shared/icon/icon.component';
+import { KeepFocusDirective } from '../../shared/keep-focus/keep-focus.directive';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { SessionAnalysisComponent } from '../session-analysis/session-analysis.component';
@@ -40,6 +42,8 @@ import { HistoryFitImportService } from './history-fit-import.service';
 import { linkPatches, pendingActionFor } from './history-list.utils';
 import { SessionFileService } from './session-file.service';
 import { hasAnyFilter, HistoryFiltersStore } from './history-filters.store';
+import { HistoryFocus } from './history-focus';
+import { readListHidden, storeListHidden } from './history-list-hidden';
 import { HistoryListHeaderComponent } from './history-list-header/history-list-header.component';
 import { SessionRowAction } from './history-session-row/history-session-row.component';
 import { HistoryActivityListComponent } from './history-activity-list/history-activity-list.component';
@@ -54,17 +58,6 @@ import {
   LinkSessionsModalComponent,
 } from './link-sessions-modal/link-sessions-modal.component';
 import { LinkToScheduleModalComponent } from './link-to-schedule-modal/link-to-schedule-modal.component';
-
-const LIST_HIDDEN_KEY = 'koval.history.listHidden';
-
-/** The activity list is shown unless the user hid it last time. */
-function readListHidden(): boolean {
-  try {
-    return localStorage.getItem(LIST_HIDDEN_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Activity history: the list of recorded sessions (grouped by week) next to the analysis of
@@ -88,6 +81,7 @@ function readListHidden(): boolean {
     ManualSessionModalComponent,
     LinkSessionsModalComponent,
     LinkToScheduleModalComponent,
+    KeepFocusDirective,
   ],
   providers: [HistoryFiltersStore, HistoryFitImportService],
   templateUrl: './workout-history.component.html',
@@ -100,6 +94,7 @@ export class WorkoutHistoryComponent implements OnInit {
   @ViewChild(LinkSessionsModalComponent) linkModal?: LinkSessionsModalComponent;
 
   readonly historyService = inject(HistoryService);
+  readonly focus = inject(HistoryFocus);
   private readonly filters = inject(HistoryFiltersStore);
   private readonly fitImport = inject(HistoryFitImportService);
   private readonly sessionFile = inject(SessionFileService);
@@ -154,6 +149,7 @@ export class WorkoutHistoryComponent implements OnInit {
   readonly linkModalOpen = signal(false);
   readonly linkAnchor = signal<SavedSession | null>(null);
   linkScheduleSession: SavedSession | null = null;
+  private readonly planLinks = inject(PlanLinkToasts);
   /** Anchor session for the comparison picker. null = picker closed. */
   compareAnchor: SavedSession | null = null;
 
@@ -161,6 +157,7 @@ export class WorkoutHistoryComponent implements OnInit {
   readonly importError$ = this.fitImport.error$;
 
   ngOnInit(): void {
+    this.focus.arrived();
     // Keep the service selection in step with the route.
     combineLatest([this.sessionIdParam$, this.sessions$.pipe(distinctUntilChanged())])
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -227,11 +224,10 @@ export class WorkoutHistoryComponent implements OnInit {
   // ── List ───────────────────────────────────────────────────────
   setListHidden(hidden: boolean): void {
     this.listHidden = hidden;
-    try {
-      localStorage.setItem(LIST_HIDDEN_KEY, hidden ? '1' : '0');
-    } catch {
-      /* storage unavailable — keep in-memory state only */
-    }
+    storeListHidden(hidden);
+    // The control that was used goes away with the list, or with the bar that showed it again.
+    if (hidden) this.focus.toActivity();
+    else this.focus.toList();
   }
 
   pendingAction(
@@ -252,7 +248,7 @@ export class WorkoutHistoryComponent implements OnInit {
   }
 
   backToList(): void {
-    this.router.navigate(['/history']);
+    void this.router.navigate(['/history']);
   }
 
   clearFilters(): void {
@@ -269,7 +265,12 @@ export class WorkoutHistoryComponent implements OnInit {
   }
 
   open(sessionId: string): void {
-    this.router.navigate(['/history', sessionId]);
+    void this.router.navigate(['/history', sessionId]).then(() => this.focus.toActivity(sessionId));
+  }
+
+  onPlanLink(session: SavedSession): void {
+    if (session.scheduledWorkoutId) this.planLinks.unlink(session);
+    else this.linkScheduleSession = session;
   }
 
   onRowAction({ kind, session }: { kind: SessionRowAction; session: SavedSession }): void {
@@ -278,7 +279,7 @@ export class WorkoutHistoryComponent implements OnInit {
         this.compareAnchor = session;
         break;
       case 'linkPlan':
-        this.linkScheduleSession = session;
+        this.onPlanLink(session);
         break;
       case 'linkSessions':
         this.openLinkModal(session);
@@ -307,6 +308,8 @@ export class WorkoutHistoryComponent implements OnInit {
       danger: true,
     });
     if (!confirmed) return;
+    // Deleted from its row: the focus stays in the list, on the next row (appKeepFocus).
+    const fromList = this.focus.inList();
     const wasOpen = this.route.snapshot.paramMap.get('sessionId') === session.id;
     this.historyService
       .deleteSession(session.id)
@@ -319,7 +322,9 @@ export class WorkoutHistoryComponent implements OnInit {
           if (!wasOpen) return;
           const next =
             !mobile && remaining.length > 0 ? ['/history', remaining[0].id] : ['/history'];
-          this.router.navigate(next, { replaceUrl: true });
+          void this.router.navigate(next, { replaceUrl: true }).then(() => {
+            if (!fromList && next.length > 1) this.focus.toActivity();
+          });
         },
         error: () => undefined, // surfaced by the error interceptor
       });
@@ -354,9 +359,7 @@ export class WorkoutHistoryComponent implements OnInit {
   }
 
   download(session: SavedSession): void {
-    this.sessionFile.download(session).subscribe({
-      error: () => undefined, // surfaced by the error interceptor
-    });
+    this.sessionFile.download(session).subscribe({ error: () => undefined }); // said in a toast
   }
 
   // ── Adding activities ──────────────────────────────────────────
@@ -364,7 +367,7 @@ export class WorkoutHistoryComponent implements OnInit {
     this.historyService.createManualSession(payload).subscribe({
       next: (saved) => {
         this.manualModalOpen.set(false);
-        void this.router.navigate(['/history', saved.id]);
+        this.open(saved.id);
       },
       error: (err) => this.manualModal?.failed(err),
     });
@@ -388,7 +391,7 @@ export class WorkoutHistoryComponent implements OnInit {
       .import(file)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (saved) => this.router.navigate(['/history', saved.id]),
+        next: (saved) => this.open(saved.id),
         error: () => undefined, // shown inline (importError$)
       });
   }

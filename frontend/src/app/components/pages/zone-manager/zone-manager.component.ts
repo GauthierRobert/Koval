@@ -1,14 +1,19 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
+  Injector,
   OnInit,
   signal,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { ConnectedPosition } from '@angular/cdk/overlay';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../services/auth.service';
 import { DEFAULT_ZONES_BY_SPORT } from '../../../services/default-zones';
@@ -30,6 +35,9 @@ import {
 } from './zone-system-editor/zone-system-editor.component';
 
 const SPORTS: SportType[] = ['CYCLING', 'RUNNING', 'SWIMMING'];
+const MENU_POSITIONS: ConnectedPosition[] = [
+  { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 6 },
+];
 
 /**
  * The coach's zone systems: the list by sport, and the editor of the one that is open. A wide
@@ -39,6 +47,9 @@ const SPORTS: SportType[] = ['CYCLING', 'RUNNING', 'SWIMMING'];
   selector: 'app-zone-manager',
   standalone: true,
   imports: [
+    CdkMenu,
+    CdkMenuItem,
+    CdkMenuTrigger,
     TranslatePipe,
     IconComponent,
     SportIconComponent,
@@ -59,10 +70,13 @@ export class ZoneManagerComponent implements OnInit, ConfirmLeave {
   private readonly translate = inject(TranslateService);
   private readonly confirm = inject(ConfirmDialogService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private readonly editor = viewChild(ZoneSystemEditorComponent);
 
   readonly sports = SPORTS;
+  readonly menuPositions = MENU_POSITIONS;
   readonly referenceLabelKey = referenceLabelKey;
 
   /** Null until they are known: a skeleton, or an error when the load failed. */
@@ -79,7 +93,6 @@ export class ZoneManagerComponent implements OnInit, ConfirmLeave {
   readonly saveState = signal<ZoneSaveState>('idle');
   readonly saveError = signal<unknown>(null);
   readonly deleting = signal(false);
-  readonly createMenuOpen = signal(false);
   readonly aiOpen = signal(false);
 
   ngOnInit(): void {
@@ -109,11 +122,13 @@ export class ZoneManagerComponent implements OnInit, ConfirmLeave {
     if (system && system.id === this.selected()?.id) return;
     if (!(await this.canLeaveEditor())) return;
     this.open(system);
+    // On a phone the list and the editor replace each other.
+    if (!system) this.focusList();
+    else if (!isWide()) this.focusEditor();
   }
 
   /** Starts a system in the editor; it is stored, and athletes see it, once the coach saves it. */
   async create(sport: SportType): Promise<void> {
-    this.createMenuOpen.set(false);
     if (!(await this.canLeaveEditor())) return;
     this.open({
       name: this.translate.instant('ZONE_MANAGER.SPORT_ZONES_OPTION', {
@@ -124,12 +139,14 @@ export class ZoneManagerComponent implements OnInit, ConfirmLeave {
       referenceType: REFERENCES_BY_SPORT[sport][0].value,
       zones: DEFAULT_ZONES_BY_SPORT[sport].map((z) => ({ ...z })),
     });
+    this.focusEditor();
   }
 
   /** A new system was given up: back to the list, or to a system on a wide screen. */
   discardNew(): void {
     this.open(null);
     this.openFirst();
+    this.focusList();
   }
 
   /** The backend also takes the default over from the system that had it. */
@@ -171,7 +188,9 @@ export class ZoneManagerComponent implements OnInit, ConfirmLeave {
           this.deleting.set(false);
           this.systems.update((all) => (all ?? []).filter((s) => s.id !== id));
           this.open(null);
+          this.openFirst();
           this.load();
+          this.focusList();
         },
         error: () => this.deleting.set(false),
       });
@@ -201,9 +220,28 @@ export class ZoneManagerComponent implements OnInit, ConfirmLeave {
    * resolve against most often. A phone stays on the list.
    */
   private openFirst(): void {
-    if (!window.matchMedia('(min-width: 769px)').matches) return;
+    if (!isWide()) return;
     const all = this.groups().flatMap((g) => g.systems);
     this.selected.set(all.find((s) => s.defaultForSport) ?? all[0] ?? null);
+  }
+
+  private focusEditor(): void {
+    afterNextRender(() => this.editor()?.focus(), { injector: this.injector });
+  }
+
+  /** The open system in the list, else the first one, else the page title. */
+  private focusList(): void {
+    afterNextRender(
+      () => {
+        const page = this.host.nativeElement;
+        const target =
+          page.querySelector<HTMLElement>('.system[aria-current="true"]') ??
+          page.querySelector<HTMLElement>('.system') ??
+          page.querySelector<HTMLElement>('.page-title');
+        target?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   private async canLeaveEditor(): Promise<boolean> {
@@ -214,6 +252,10 @@ export class ZoneManagerComponent implements OnInit, ConfirmLeave {
       danger: true,
     });
   }
+}
+
+function isWide(): boolean {
+  return window.matchMedia('(min-width: 769px)').matches;
 }
 
 /** The list with `saved` added or updated, and any default it took over given up. */

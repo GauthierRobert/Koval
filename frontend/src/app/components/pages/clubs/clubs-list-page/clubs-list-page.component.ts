@@ -16,9 +16,11 @@ import {
 } from 'rxjs';
 import { ClubService, ClubSummary } from '../../../../services/club.service';
 import { SkeletonComponent } from '../../../shared/skeleton/skeleton.component';
+import { KeepFocusDirective } from '../../../shared/keep-focus/keep-focus.directive';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 
+import { ErrorToastService } from '../../../../services/error-toast.service';
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { CalendarService } from '../../../../services/calendar.service';
@@ -44,6 +46,7 @@ const NEXT_SESSION_DAYS = 21;
     TranslatePipe,
     SkeletonComponent,
     JoinCodeModalComponent,
+    KeepFocusDirective,
     LoadErrorComponent,
     EmptyStateComponent,
     CreateClubModalComponent,
@@ -59,6 +62,7 @@ export class ClubsListPageComponent implements OnInit {
   private calendarService = inject(CalendarService);
   private confirmDialog = inject(ConfirmDialogService);
   private translate = inject(TranslateService);
+  private toasts = inject(ErrorToastService);
 
   readonly userClubs$ = this.clubService.userClubs$;
   readonly userClubsPhase$ = this.clubService.userClubsPhase$;
@@ -131,14 +135,22 @@ export class ClubsListPageComponent implements OnInit {
     this.router.navigate(['/clubs', id]);
   }
 
-  join(clubId: string, event: Event): void {
+  join(club: ClubSummary, event: Event): void {
     event.preventDefault();
     event.stopPropagation();
-    this.joiningClubId$.next(clubId);
-    this.clubService.joinClub(clubId).subscribe({
+    this.joiningClubId$.next(club.id);
+    this.clubService.joinClub(club.id).subscribe({
       next: () => {
         this.joiningClubId$.next(null);
         this.joined$.next();
+        // The club moves up to "Your clubs", often off the screen: say it, and lead there.
+        this.toasts.showWithAction(
+          this.translate.instant('CLUB_DETAIL.JOINED_TOAST', { name: club.name }),
+          {
+            label: this.translate.instant('CLUBS_LIST.OPEN_CLUB'),
+            onClick: () => this.openClub(club.id),
+          },
+        );
       },
       error: () => this.joiningClubId$.next(null),
     });

@@ -47,10 +47,7 @@
           | translate: { count: p.durationWeeks }
       }}
       ·
-      {{
-        (planned(p) === 1 ? 'PLANS.WORKOUT_COUNT_ONE' : 'PLANS.WORKOUT_COUNT')
-          | translate: { count: planned(p) }
-      }}
+      {{ 'PLANS.WORKOUT_COUNT' | countKey: planned(p) | translate: { count: planned(p) } }}
     </span>
   </p>
 }

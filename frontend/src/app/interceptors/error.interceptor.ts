@@ -18,6 +18,14 @@ export const SILENT_STATUSES = new HttpContextToken<readonly number[]>(() => [])
 export const pageShowsNotFound = (): HttpContext => new HttpContext().set(SILENT_STATUSES, [404]);
 
 /**
+ * Context of a request whose failure is said in the page (`<app-load-error>`, a message beside the
+ * button): no toast repeats it.
+ *
+ *   loadState(() => this.goals.getGoals(pageShowsFailure()), this.retry$)
+ */
+export const pageShowsFailure = (): HttpContext => new HttpContext().set(SILENT_ERRORS, true);
+
+/**
  * Resolved lazily: the translation loader itself goes through HttpClient (and this interceptor), so
  * injecting TranslateService up front would be a circular dependency.
  */

@@ -46,8 +46,10 @@
                   class="hero-star"
                   [active]="!!training.favorite"
                   [label]="
-                    (training.favorite ? 'TRAINING_TAGS.STAR_REMOVE' : 'TRAINING_TAGS.STAR_ADD')
-                      | translate
+                    (training.favorite
+                      ? 'TRAINING_TAGS.STAR_REMOVE_ON'
+                      : 'TRAINING_TAGS.STAR_ADD_ON'
+                    ) | translate: { title: training.title }
                   "
                   (toggled)="onToggleFavorite()"
                 />

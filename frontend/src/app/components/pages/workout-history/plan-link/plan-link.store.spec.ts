@@ -3,6 +3,7 @@ import { firstValueFrom, NEVER, of, throwError } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { HistoryService, LinkCandidate, SavedSession } from '../../../../services/history.service';
+import { PlanLinkToasts } from './plan-link-toasts.service';
 import { matchLabelKey, matchReasonKeys, PlanLinkStore } from './plan-link.store';
 
 const candidate = (id: string, extra: Partial<LinkCandidate> = {}) =>
@@ -21,6 +22,7 @@ describe('PlanLinkStore', () => {
     linkToScheduledWorkout: vi.fn(),
     markUnplanned: vi.fn(),
   };
+  const toasts = { linked: vi.fn() };
   let store: PlanLinkStore;
   const settled = () =>
     firstValueFrom(store.state$.pipe(filter((s) => !!s && s.status !== 'loading')));
@@ -28,7 +30,11 @@ describe('PlanLinkStore', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     TestBed.configureTestingModule({
-      providers: [PlanLinkStore, { provide: HistoryService, useValue: history }],
+      providers: [
+        PlanLinkStore,
+        { provide: HistoryService, useValue: history },
+        { provide: PlanLinkToasts, useValue: toasts },
+      ],
     });
     store = TestBed.inject(PlanLinkStore);
   });
@@ -70,6 +76,18 @@ describe('PlanLinkStore', () => {
     expect(store.saveError()).toBeNull();
     store.link().subscribe({ error: () => undefined });
     expect(history.linkToScheduledWorkout).toHaveBeenCalledTimes(2);
+  });
+
+  it('says what linking did, once it is saved', () => {
+    store.open({ id: 's1' } as SavedSession);
+    store.selectedId.set('a');
+    history.linkToScheduledWorkout.mockReturnValue(throwError(() => new Error('down')));
+    store.link().subscribe({ error: () => undefined });
+    expect(toasts.linked).not.toHaveBeenCalled();
+
+    history.linkToScheduledWorkout.mockReturnValue(of({}));
+    store.link().subscribe();
+    expect(toasts.linked).toHaveBeenCalledExactlyOnceWith('s1');
   });
 
   it('says a match in words', () => {

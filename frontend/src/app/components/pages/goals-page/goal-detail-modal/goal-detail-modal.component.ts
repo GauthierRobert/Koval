@@ -6,12 +6,14 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 import { GoalNextStepsComponent } from '../goal-next-steps/goal-next-steps.component';
 import { GoalView, sportIcon } from '../goal-utils';
 import { DayPipe } from '../../../shared/format/when.pipes';
+import { TargetTimePipe } from '../../../shared/format/target-time.pipe';
 
 /** One goal opened from the list, or just saved: its facts and what to do next. */
 @Component({
   selector: 'app-goal-detail-modal',
   standalone: true,
   imports: [
+    TargetTimePipe,
     DayPipe,
     TranslatePipe,
     ModalShellComponent,

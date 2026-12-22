@@ -51,9 +51,7 @@
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
   color: var(--text-color);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .progress {

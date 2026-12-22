@@ -74,7 +74,7 @@
           @let ctlChange = abs(form.ctlDelta) | number: '1.0-1';
           {{ deltaKey(form.ctlDelta) | translate: { value: ctlChange } }}
           @if (!isFlat(form.ctlDelta) && form.rampPct !== null) {
-            ({{ form.rampPct >= 0 ? '+' : '' }}{{ form.rampPct | number: '1.0-0' }}%)
+            ({{ form.rampPct | signed }}%)
           }
         </dd>
       }

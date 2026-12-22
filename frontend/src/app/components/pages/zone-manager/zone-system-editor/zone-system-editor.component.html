@@ -1,5 +1,10 @@
 @if (draft) {
-  <section class="editor ui-panel" [attr.aria-label]="system().name" data-testid="zone-editor">
+  <section
+    class="editor ui-panel"
+    tabindex="-1"
+    [attr.aria-label]="system().name"
+    data-testid="zone-editor"
+  >
     <label class="field">
       <span>{{ 'ZONE_MANAGER.LABEL_NAME' | translate }}</span>
       <input
@@ -8,10 +13,13 @@
         autocomplete="off"
         [(ngModel)]="draft.name"
         [attr.aria-invalid]="attempted && !draft.name.trim() ? 'true' : null"
+        [attr.aria-describedby]="attempted && !draft.name.trim() ? 'zone-name-problem' : null"
         [placeholder]="'ZONE_MANAGER.ZONE_PLACEHOLDER_SYSTEM_NAME' | translate"
       />
       @if (attempted && !draft.name.trim()) {
-        <span class="problem" role="alert">{{ 'ZONE_MANAGER.PROBLEM_NAME' | translate }}</span>
+        <span class="problem" id="zone-name-problem" role="alert">{{
+          'ZONE_MANAGER.PROBLEM_NAME' | translate
+        }}</span>
       }
     </label>
 
@@ -81,7 +89,7 @@
       </span>
     </label>
 
-    <div class="zones">
+    <div class="zones" appKeepFocus>
       <h2 class="ui-head__title">{{ 'ZONE_MANAGER.ZONES_TITLE' | translate }}</h2>
       <div class="bar" aria-hidden="true">
         @for (zone of draft.zones; track $index) {
@@ -109,6 +117,7 @@
             maxlength="20"
             [attr.aria-label]="'ZONE_MANAGER.COL_LABEL' | translate"
             [attr.aria-invalid]="zone.label.trim() ? null : 'true'"
+            [attr.aria-describedby]="problem($index) ? 'zone-problem-' + $index : null"
           />
           <span class="range">
             <input
@@ -117,6 +126,7 @@
               [(ngModel)]="zone.low"
               [attr.aria-label]="'ZONE_MANAGER.RANGE_FROM' | translate"
               [attr.aria-invalid]="problem($index) ? 'true' : null"
+              [attr.aria-describedby]="problem($index) ? 'zone-problem-' + $index : null"
             />
             <span aria-hidden="true">–</span>
             <input
@@ -125,6 +135,7 @@
               [(ngModel)]="zone.high"
               [attr.aria-label]="'ZONE_MANAGER.RANGE_TO' | translate"
               [attr.aria-invalid]="problem($index) ? 'true' : null"
+              [attr.aria-describedby]="problem($index) ? 'zone-problem-' + $index : null"
             />
             <span aria-hidden="true">%</span>
           </span>
@@ -147,7 +158,9 @@
             <svg appIcon="close" width="16" height="16" aria-hidden="true"></svg>
           </button>
           @if (problem($index); as key) {
-            <p class="problem" role="alert">{{ key | translate }}</p>
+            <p class="problem" [id]="'zone-problem-' + $index" role="alert">
+              {{ key | translate }}
+            </p>
           } @else if (notice($index); as n) {
             <p class="notice" role="status">{{ n.key | translate: n.params }}</p>
           }
@@ -225,7 +238,7 @@
       </button>
     </div>
   } @else if (saveState() === 'saved') {
-    <p class="ui-save-bar ui-save-bar--done" role="status">
+    <p class="ui-save-bar ui-save-bar--done" role="status" appTakeFocus>
       <svg appIcon="check" width="16" height="16" aria-hidden="true"></svg>
       {{ 'ZONE_MANAGER.BTN_SAVED' | translate }}
     </p>

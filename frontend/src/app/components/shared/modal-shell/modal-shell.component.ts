@@ -23,6 +23,7 @@ import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
 import { ModalStackRef, ModalStackService } from './modal-stack.service';
 import { TypedFields } from './typed-fields';
 import { SheetDragTracker, sheetDragOffset, shouldDismissSheet } from './sheet-drag';
+import { returnFocus } from '../../../utils/return-focus.util';
 
 import { IconComponent } from '../icon/icon.component';
 
@@ -112,6 +113,7 @@ export class ModalShellComponent implements OnInit, OnDestroy {
   private drag: { tracker: SheetDragTracker; pointerId: number } | null = null;
   private readonly typedFields = new TypedFields();
   private asking = false;
+  private greyedOut: MutationObserver | null = null;
   private closeTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
@@ -132,10 +134,11 @@ export class ModalShellComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.closeTimer) clearTimeout(this.closeTimer);
+    this.greyedOut?.disconnect();
     this.stackRef?.release();
     this.stackRef = null;
     this.host.nativeElement.remove();
-    this.restoreFocus();
+    returnFocus(this.previousFocus, this.document);
   }
 
   /**
@@ -262,23 +265,33 @@ export class ModalShellComponent implements OnInit, OnDestroy {
     }
   }
 
-  private restoreFocus(): void {
-    const el = this.previousFocus;
-    if (el && el.isConnected && typeof el.focus === 'function') el.focus({ preventScroll: true });
-  }
-
   /**
    * When the focused element disappears (a step changes, a list re-renders) focus falls back to
    * <body>, outside the trap: bring it back to the dialog.
    */
   onFocusOut(event: FocusEvent): void {
     if (event.relatedTarget) return;
+    const left = event.target as HTMLElement;
     setTimeout(() => {
       const active = this.document.activeElement;
       if (this.stackRef?.isTop() && (!active || active === this.document.body)) {
         this.panel().nativeElement.focus({ preventScroll: true });
+        if (left.isConnected && left.matches(':disabled')) this.returnWhenEnabled(left);
       }
     });
+  }
+
+  /** A button greyed out while it saves gets the focus back, unless it went somewhere meanwhile. */
+  private returnWhenEnabled(button: HTMLElement): void {
+    this.greyedOut?.disconnect();
+    this.greyedOut = new MutationObserver(() => {
+      if (button.matches(':disabled')) return;
+      this.greyedOut?.disconnect();
+      if (this.document.activeElement === this.panel().nativeElement) {
+        button.focus({ preventScroll: true });
+      }
+    });
+    this.greyedOut.observe(button, { attributes: true, attributeFilter: ['disabled'] });
   }
 
   // ── On-screen keyboard ─────────────────────────────────────────

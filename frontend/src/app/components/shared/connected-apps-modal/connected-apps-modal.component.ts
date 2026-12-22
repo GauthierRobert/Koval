@@ -34,6 +34,7 @@ import {
   ConnectedAppSwitchComponent,
 } from './connected-app-options/connected-app-options.component';
 import { ZwiftGuideComponent } from './zwift-guide/zwift-guide.component';
+import { KeepFocusDirective } from '../keep-focus/keep-focus.directive';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 import { buildConnectedApps, countConnected } from './connected-apps.state';
 import { openAuthPopup } from './auth-popup';
@@ -77,6 +78,7 @@ interface HistoryImportResult {
     ConnectedAppImportComponent,
     NolioPersonalAppComponent,
     ZwiftGuideComponent,
+    KeepFocusDirective,
   ],
   templateUrl: './connected-apps-modal.component.html',
   styleUrl: './connected-apps-modal.component.css',
@@ -129,7 +131,10 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
     if (event.data?.type !== 'ACCOUNT_LINKED') return;
     if (event.data.success) {
       this.authService.refreshUser();
-      this.toast.show(this.translate.instant('SETTINGS.APP_LINKED_TOAST'), 'success');
+      this.toast.show(
+        this.translate.instant('AUTH_CALLBACK.LINKED', { provider: String(event.data.provider) }),
+        'success',
+      );
     } else if (event.data.error) {
       this.toast.show(String(event.data.error), 'error');
     }
@@ -245,7 +250,10 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
     disconnect[provider]()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => this.unlinking.set(false),
+        next: () => {
+          this.unlinking.set(false);
+          this.toast.show(this.translate.instant('SETTINGS.UNLINKED_TOAST', { name }), 'success');
+        },
         error: (err) => {
           this.unlinking.set(false);
           this.reportError(err, name);
@@ -305,15 +313,28 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
   private importHistory(result$: Observable<HistoryImportResult>, label: string): void {
     result$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (r) => {
-        const summary = this.translate.instant('SETTINGS.IMPORT_RESULT', {
-          imported: r.newlyImported,
-          duplicates: r.skippedDuplicates,
-          errors: r.skippedErrors,
-        });
-        this.toast.show(`${label}: ${summary}`, 'success');
+        const text = this.importSummary(r);
+        this.toast.show(`${label}: ${text}`, r.skippedErrors > 0 ? 'warning' : 'success', 8000);
       },
       error: (err) => this.reportError(err, label),
     });
+  }
+
+  /** Only what there is to say: "0 already there, 0 failed" is noise. */
+  private importSummary(r: HistoryImportResult): string {
+    if (!r.newlyImported && !r.skippedErrors) {
+      return this.translate.instant('SETTINGS.IMPORT_NOTHING_NEW') as string;
+    }
+    return (
+      [
+        ['SETTINGS.IMPORT_NEW', r.newlyImported],
+        ['SETTINGS.IMPORT_KNOWN', r.skippedDuplicates],
+        ['SETTINGS.IMPORT_FAILED', r.skippedErrors],
+      ] as const
+    )
+      .filter(([, count]) => count > 0)
+      .map(([key, count]) => this.translate.instant(key, { count }) as string)
+      .join(' · ');
   }
 
   /** One toast that names the app, in place of the nameless one of the error interceptor. */

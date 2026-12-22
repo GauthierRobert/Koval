@@ -50,6 +50,7 @@ import {
   TrainingActionTab,
   TrainingActionTarget,
 } from './training-action-form';
+import { RovingRadiosDirective } from '../roving-radios/roving-radios.directive';
 
 export type { TrainingActionMode, TrainingActionVm };
 
@@ -57,6 +58,7 @@ export type { TrainingActionMode, TrainingActionVm };
   selector: 'app-training-action-modal',
   standalone: true,
   imports: [
+    RovingRadiosDirective,
     CommonModule,
     TranslatePipe,
     ModalShellComponent,

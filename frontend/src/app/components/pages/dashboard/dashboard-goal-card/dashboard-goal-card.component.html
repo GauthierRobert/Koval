@@ -37,7 +37,7 @@
       </span>
       @if (goal.targetTime) {
         <span class="ui-tag">{{
-          'DASHBOARD.GOAL_TARGET' | translate: { time: goal.targetTime }
+          'DASHBOARD.GOAL_TARGET' | translate: { time: (goal.targetTime | targetTime) }
         }}</span>
       }
       @if (weeks !== null && weeks >= 4) {

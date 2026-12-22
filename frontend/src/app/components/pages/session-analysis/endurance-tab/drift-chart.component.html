@@ -8,7 +8,7 @@
 <!-- Live readout: the values at the hovered moment (second-half averages when idle).
      Each item keys its series with a short line, so it is also the legend. -->
 @let r = readout();
-<dl class="readout" aria-live="polite">
+<dl class="readout">
   <div class="ro">
     <dt><span class="key key-hr"></span>{{ 'ANALYSIS.ENDURANCE.LEGEND_HR' | translate }}</dt>
     <dd>{{ r.hr }}<small>bpm</small></dd>
@@ -60,14 +60,10 @@
     <svg
       [attr.width]="g.w"
       [attr.height]="height()"
-      role="img"
-      tabindex="0"
-      [attr.aria-label]="'ANALYSIS.ENDURANCE.DRIFT_ARIA' | translate: { pct: data().pct }"
+      aria-hidden="true"
       (pointermove)="onMove($event)"
       (pointerdown)="onMove($event)"
       (pointerleave)="hover.set(null)"
-      (keydown)="onKey($event)"
-      (blur)="hover.set(null)"
     >
       <defs>
         <clipPath [attr.id]="clipId + '-up'"><path [attr.d]="g.clipUp" /></clipPath>
@@ -181,6 +177,15 @@
         <circle class="dot hr" [attr.cx]="h.x" [attr.cy]="h.yHr" r="4.5" />
       }
     </svg>
+    <app-chart-reader
+      [label]="'ANALYSIS.ENDURANCE.DRIFT_TITLE' | translate"
+      [summary]="'ANALYSIS.ENDURANCE.DRIFT_ARIA' | translate: { pct: data().pct }"
+      [count]="data().points.length"
+      [index]="hover()"
+      [reading]="reading()"
+      (indexChange)="hover.set($event)"
+      (blur)="hover.set(null)"
+    />
   }
 </div>
 

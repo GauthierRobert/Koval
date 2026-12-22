@@ -20,17 +20,20 @@
     </header>
 
     <div class="strava__ranges" role="group" aria-labelledby="strava-import-title">
-      @for (range of ranges; track range.days) {
-        <button
-          type="button"
-          class="strava__range"
-          data-testid="strava-sync-btn"
-          [disabled]="syncing"
-          (click)="import(range.days)"
-        >
-          {{ range.labelKey | translate }}
-        </button>
-      }
+      <!-- The "Add activity" menu passes its own buttons: they have to be items of that menu. -->
+      <ng-content>
+        @for (range of ranges; track range.days) {
+          <button
+            type="button"
+            class="strava__range"
+            data-testid="strava-sync-btn"
+            [disabled]="syncing"
+            (click)="import(range.days)"
+          >
+            {{ range.labelKey | translate }}
+          </button>
+        }
+      </ng-content>
     </div>
 
     <p class="strava__foot" role="status">

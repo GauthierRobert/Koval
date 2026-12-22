@@ -1,5 +1,5 @@
 @if (state$ | async; as state) {
-  <main class="login-page">
+  <div class="login-page">
     <div class="backdrop" aria-hidden="true">
       <div class="glow glow-a"></div>
       <div class="glow glow-b"></div>
@@ -49,7 +49,7 @@
         </p>
       }
 
-      <div class="providers" [attr.aria-busy]="state.pending !== null">
+      <div class="providers" appKeepFocus [attr.aria-busy]="state.pending !== null">
         <button
           type="button"
           class="provider strava"
@@ -150,5 +150,5 @@
       {{ 'LOGIN.LEGAL_AND' | translate }}
       <a [href]="privacyUrl" target="_blank" rel="noopener">{{ 'LOGIN.PRIVACY' | translate }}</a>.
     </footer>
-  </main>
+  </div>
 }

@@ -354,7 +354,7 @@
     "ROLE_COACH": "Coach",
     "ROLE_ATHLETE": "Athlète",
     "PALETTE_TITLE": "Palette de commandes",
-    "PALETTE_PLACEHOLDER": "Page, club ou action",
+    "PALETTE_PLACEHOLDER": "Chercher une page, une séance, une action",
     "PALETTE_NAVIGATE": "naviguer",
     "PALETTE_OPEN": "ouvrir",
     "PALETTE_HINT_ACTION": "Action",
@@ -370,8 +370,11 @@
     "TAB_DASHBOARD": "Accueil",
     "ACCOUNT_MENU": "Menu du compte de {{name}}",
     "PALETTE_HINT_ACCOUNT": "Compte",
-    "PALETTE_NO_MATCH": "Aucun résultat pour « {{query}} ». Essayez le nom d’une page, d’un club ou d’une application.",
-    "SWITCH_LANGUAGE": "Switch to English"
+    "PALETTE_NO_MATCH": "Aucun résultat pour « {{query}} ». Essayez le nom d’une page, d’une séance ou d’une application.",
+    "SWITCH_LANGUAGE": "Switch to English",
+    "PALETTE_RESULTS": "Résultats : {{count}}",
+    "PALETTE_LIST": "Résultats",
+    "ACTION_DEVICES": "Connecter un home trainer ou des capteurs"
   },
   "SIDEBAR": {
     "WORKOUTS_TITLE": "Séances",
@@ -463,7 +466,6 @@
     "APP_DESC_ZWIFT": "Roulez vos séances vélo dans Zwift grâce à un fichier .zwo",
     "APP_UNAVAILABLE": "Indisponible",
     "APP_FILE_BASED": "Fichier",
-    "APP_LINKED_TOAST": "Compte associé",
     "CONNECT_FAILED": "La connexion a échoué. Veuillez réessayer.",
     "UNLINK_CONFIRM_TITLE": "Dissocier {{name}} ?",
     "UNLINK_CONFIRM_MESSAGE": "Koval n’importera plus rien depuis {{name}} et n’y enverra plus de séances. Les activités déjà importées sont conservées.",
@@ -471,7 +473,6 @@
     "SUUNTO_AUTO_PUSH_HINT": "Chaque séance planifiée est envoyée sur votre montre en guide SuuntoPlus. L’activation envoie les 4 prochaines semaines.",
     "WAHOO_AUTO_PUSH_HINT": "Vos sorties vélo et course planifiées apparaissent sur votre ELEMNT et dans l’app Wahoo, 6 jours à l’avance. L’activation envoie les 4 prochaines semaines.",
     "NOLIO_AUTO_SYNC_HINT": "Chaque séance planifiée apparaît dans votre calendrier Nolio à sa date, et suit ses déplacements, modifications et suppressions. L’activation envoie les 4 prochaines semaines.",
-    "IMPORT_RESULT": "{{imported}} nouvelle(s), {{duplicates}} déjà présente(s), {{errors}} en échec",
     "NOLIO_NEEDS_OWN_APP": "Configurez votre propre app API Nolio ci-dessous pour vous connecter.",
     "ZWIFT_LEGACY_LINK": "Cette ancienne liaison ne fonctionne plus : dissociez-la et utilisez les fichiers .zwo.",
     "ZWIFT_GUIDE_TITLE": "Rouler une séance dans Zwift",
@@ -494,7 +495,12 @@
     "UNLINK_SIGN_IN_CONFIRM_MESSAGE": "Koval n’échangera plus d’activités ni de séances avec {{name}}, et vous ne pourrez plus vous connecter avec. Les activités déjà importées sont conservées.",
     "NOLIO_BYO_LOAD_FAILED": "Les réglages de votre app Nolio n’ont pas pu être chargés.",
     "NOLIO_BYO_CLIENT_ID_REQUIRED": "Collez le client ID affiché dans Nolio.",
-    "NOLIO_BYO_CLIENT_SECRET_REQUIRED": "Collez le secret client affiché dans Nolio."
+    "NOLIO_BYO_CLIENT_SECRET_REQUIRED": "Collez le secret client affiché dans Nolio.",
+    "IMPORT_NOTHING_NEW": "rien de nouveau, vos activités sont à jour",
+    "IMPORT_NEW": "nouvelles activités : {{count}}",
+    "IMPORT_KNOWN": "déjà dans Koval : {{count}}",
+    "IMPORT_FAILED": "échecs : {{count}}",
+    "UNLINKED_TOAST": "{{name}} n’est plus connecté"
   },
   "OAUTH_CLIENTS": {
     "TITLE": "Assistants IA",
@@ -549,8 +555,6 @@
     "BTN_EDIT_TITLE": "Modifier dans le constructeur",
     "BTN_DUPLICATE_TITLE": "Dupliquer",
     "BTN_DELETE_TITLE": "Supprimer la séance",
-    "BTN_FAVORITE_TITLE": "Ajouter aux favoris",
-    "BTN_UNFAVORITE_TITLE": "Retirer des favoris",
     "EMPTY_NO_TRAININGS": "Aucune séance pour l’instant",
     "EMPTY_HINT": "Composez-en une avec des blocs tout prêts, ou décrivez-la à l’IA. Vous pourrez ensuite la planifier ou la rouler.",
     "SEARCH_PLACEHOLDER": "Rechercher une séance",
@@ -574,11 +578,11 @@
     "CONFIRM": "Ajouter ce tag",
     "FILTER_LABEL": "Tags",
     "FILTER_FAVORITES": "Favoris",
-    "STAR_ADD": "Ajouter aux favoris",
-    "STAR_REMOVE": "Retirer des favoris",
     "REMOVE_ARIA": "Retirer le tag {{tag}}",
     "INPUT_ARIA": "Nouveau tag",
-    "SUGGESTIONS_ARIA": "Tags déjà utilisés"
+    "SUGGESTIONS_ARIA": "Tags déjà utilisés",
+    "STAR_REMOVE_ON": "Retirer {{title}} des favoris",
+    "STAR_ADD_ON": "Ajouter {{title}} aux favoris"
   },
   "LOGIN": {
     "TITLE": "Bienvenue sur Koval",
@@ -885,7 +889,9 @@
     "SPORT_BIKE": "Vélo",
     "SPORT_RUN": "Course",
     "EMPTY": "Aucune donnée de volume",
-    "WEEK_OF": "Semaine du {{date}}"
+    "WEEK_OF": "Semaine du {{date}}",
+    "ARIA_MONTH": "Volume d’entraînement mensuel par sport",
+    "SUMMARY": "{{count}} barres, la dernière : {{latest}}."
   },
   "AI_CHAT": {
     "SIDEBAR_SESSIONS_TITLE": "Sessions",
@@ -1021,7 +1027,10 @@
     "LINK_PLAN_FAILED": "Vos séances prévues n’ont pas pu être chargées",
     "LINK_CLUB_FAILED": "Vos séances de club n’ont pas pu être chargées",
     "LINK_CHOOSE": "Choisissez à quoi correspond cette activité.",
-    "REMOVE_MESSAGE_GONE": "« {{title}} » du {{date}} sera retirée de votre calendrier, avec son ressenti."
+    "REMOVE_MESSAGE_GONE": "« {{title}} » du {{date}} sera retirée de votre calendrier, avec son ressenti.",
+    "ACTION_MORE_ON": "Plus d’actions pour {{title}}",
+    "ACTION_COMPLETE_ON": "Marquer {{title}} comme faite",
+    "REMOVED": "Séance retirée du calendrier"
   },
   "CALENDAR_WEEK": {
     "CLUB_SESSION_BTN_JOIN": "Rejoindre",
@@ -1091,7 +1100,9 @@
     "BTN_JOIN_CLUB": "Rejoindre le club",
     "NAME_REQUIRED": "Donnez un nom à votre club.",
     "LOAD_FAILED": "Vos clubs n’ont pas pu être chargés",
-    "BROWSE_FAILED": "Les clubs publics n’ont pas pu être chargés"
+    "BROWSE_FAILED": "Les clubs publics n’ont pas pu être chargés",
+    "JOIN_ARIA": "Rejoindre {{name}}",
+    "OPEN_CLUB": "Ouvrir le club"
   },
   "CLUB_JOIN": {
     "TITLE_JOINING": "Rejoindre le club",
@@ -1152,7 +1163,7 @@
     "HEADER_MEMBER_COUNT_ONE": "1 membre",
     "INVITE_COPIED_TOAST": "Lien d’invitation copié. Envoyez-le à vos partenaires d’entraînement.",
     "MORE_ACTIONS": "Plus d’actions du club",
-    "TAB_PENDING_ARIA": "{{count}} demandes d’adhésion en attente",
+    "TAB_PENDING_ARIA": "demandes d’adhésion en attente : {{count}}",
     "LEAVE_CONFIRM_TITLE": "Quitter {{name}} ?",
     "LEAVE_CONFIRM": "Vous n’aurez plus accès à ses séances ni au chat. Vous pourrez revenir à tout moment.",
     "LEAVE_CONFIRM_PRIVATE": "Vous n’aurez plus accès à ses séances ni au chat. Un admin devra vous accepter à nouveau si vous changez d’avis.",
@@ -1164,7 +1175,12 @@
     "INVITE_RETRY": "Recharger l’invitation",
     "INVITE_FAILED_ARIA": "Inviter : le lien n’a pas pu être chargé, réessayer",
     "INVITE_NOT_COPIED": "Le lien n’a pas pu être copié. Donnez plutôt le code {{code}}.",
-    "INVITE_FAILED": "Le lien d’invitation n’a pas pu être chargé. Vérifiez votre connexion et réessayez."
+    "INVITE_FAILED": "Le lien d’invitation n’a pas pu être chargé. Vérifiez votre connexion et réessayez.",
+    "VISITOR_NOTE": "Vous visitez ce club. Rejoignez-le pour vous inscrire aux séances et voir son chat, ses membres et ses objectifs.",
+    "JOINED_TOAST": "Vous êtes maintenant membre de {{name}}",
+    "REQUESTED_TOAST": "Demande envoyée. Un admin de {{name}} doit l’accepter.",
+    "LEFT_TOAST": "Vous avez quitté {{name}}",
+    "REQUEST_CANCELLED_TOAST": "Votre demande à {{name}} est annulée"
   },
   "CLUB_FEED": {
     "EMPTY_ICON_LABEL": "Aucune activité pour l’instant. Sois le premier à faire quelque chose !",
@@ -1326,7 +1342,6 @@
     "SHOW_OTHER_GROUPS": "Afficher les séances des autres groupes",
     "FORM_LABEL_GPX": "Fichier GPX de parcours",
     "PROPOSED_BY": "par {{name}}",
-    "UNLINK_TRAINING_ARIA": "Délier",
     "HINT_TITLE_REQUIRED": "Ajoutez un titre",
     "HINT_SPORT_REQUIRED": "Choisissez un sport",
     "NAV_PREV_WEEK": "Semaine précédente",
@@ -1406,7 +1421,22 @@
     "CANCEL_SERIES_EFFECT": "Toutes les séances à venir sont marquées comme annulées et rien ne s’ajoute plus. Les membres sont prévenus.",
     "BTN_DELETE_SERIES": "Supprimer la série",
     "BTN_DELETE_SESSION": "Supprimer la séance",
-    "FORM_MEETING_POINT_REMOVE": "Retirer le point de rendez-vous"
+    "FORM_MEETING_POINT_REMOVE": "Retirer le point de rendez-vous",
+    "JOIN_ARIA": "Rejoindre {{title}}",
+    "JOIN_WAITLIST_ARIA": "Liste d’attente pour {{title}}",
+    "LEAVE_ARIA": "Quitter {{title}}",
+    "LEAVE_WAITLIST_ARIA": "Quitter la liste d’attente pour {{title}}",
+    "ATTENDING_OF_MAX": "{{count}} inscrits, {{max}} places",
+    "JOINED_SAID": "Vous participez à {{title}}",
+    "ON_WAITLIST_SAID": "{{title}} est complète : vous êtes sur la liste d’attente",
+    "LEFT_WAITLIST_SAID": "Vous avez quitté la liste d’attente pour {{title}}",
+    "CANCELLED_SAID": "{{title}} est annulée",
+    "DELETED_SAID": "{{title}} est supprimée",
+    "SAVED_SAID": "{{title}} est enregistrée",
+    "UNLINK_ARIA": "Retirer {{training}} de la séance",
+    "UNLINKED_TOAST": "{{training}} ne fait plus partie de {{title}}",
+    "UNLINK_GROUP_ARIA": "Retirer {{training}} pour {{group}} de la séance",
+    "LINKED_TOAST": "Entraînement ajouté à {{title}}"
   },
   "CLUB_OPEN_SESSIONS": {
     "HEADING": "Sorties",
@@ -1471,7 +1501,13 @@
     "APPROVED_TOAST": "{{name}} est maintenant membre",
     "DECLINED_TOAST": "La demande de {{name}} a été refusée",
     "REMOVE_CONFIRM_BODY_PRIVATE": "Cette personne n’aura plus accès aux séances, aux groupes ni au chat du club. Pour revenir, il lui faudra une invitation ou votre accord.",
-    "INSIGHTS_LOAD_FAILED": "L’activité des membres n’a pas pu être chargée"
+    "INSIGHTS_LOAD_FAILED": "L’activité des membres n’a pas pu être chargée",
+    "APPROVE_ARIA": "Approuver {{name}}",
+    "DECLINE_ARIA": "Refuser {{name}}",
+    "REMOVED_TOAST": "{{name}} ne fait plus partie du club",
+    "ROLE_CHANGED_TOAST": "{{name}} a maintenant le rôle {{role}}",
+    "GROUP_CREATED_SAID": "Groupe {{group}} créé",
+    "GROUP_DELETED_TOAST": "Groupe {{group}} supprimé"
   },
   "CLUB_STATS": {
     "SECTION_THIS_WEEK": "Cette semaine",
@@ -1690,7 +1726,6 @@
     "TAB_EFFECTIVENESS": "Efficacité",
     "PLANS_TITLE": "Plans d’entraînement",
     "PLANS_WEEK_OF": "Semaine {{current}} sur {{total}}",
-    "PLANS_ADHERENCE": "fait",
     "PLANS_EMPTY": "Aucun plan d’entraînement",
     "PLACEHOLDER_SELECT_ATHLETE": "Sélectionnez un athlète",
     "BTN_INVITE_ATHLETES": "Inviter des athlètes",
@@ -1701,7 +1736,9 @@
     "EMPTY_RACE_GOALS_CAPTION": "Les courses que l’athlète ajoute à ses objectifs apparaissent ici, avec le compte à rebours.",
     "PLANS_EMPTY_CAPTION": "Les plans suivis par l’athlète apparaissent ici, avec la semaine en cours et la part réalisée.",
     "NO_RECORDED_SESSIONS_CAPTION": "Les séances arrivent des applications connectées par l’athlète, ou quand il termine une sortie dans Koval.",
-    "VOLUME_EMPTY": "Le volume hebdomadaire apparaît après la première séance enregistrée."
+    "VOLUME_EMPTY": "Le volume hebdomadaire apparaît après la première séance enregistrée.",
+    "PLANS_DONE": "{{percent}} fait",
+    "PLANS_OPEN": "Ouvrir le plan"
   },
   "GROUP_MANAGEMENT": {
     "HEADER_SUBTITLE": "Planifiez pour plusieurs athlètes à la fois.",
@@ -1744,7 +1781,12 @@
     "ERR_MAX": "Indiquez un nombre entier à partir de 1, ou laissez vide pour ne pas limiter",
     "ERR_PICK": "Choisissez au moins un athlète",
     "FULL_HINT": "Le groupe est complet avec ce choix.",
-    "ADD_ONE": "Ajouter 1 athlète"
+    "ADD_ONE": "Ajouter 1 athlète",
+    "ADD_ATHLETES_ARIA": "Ajouter des athlètes à {{name}}",
+    "ASSIGN_ARIA": "Assigner une séance à {{name}}",
+    "COPY_INVITE_ARIA": "Copier le lien d’invitation pour {{name}}",
+    "ADDED_SAID": "{{count}} athlètes ajoutés à {{name}}",
+    "ADDED_SAID_ONE": "1 athlète ajouté à {{name}}"
   },
   "LIVE_SESSION": {
     "RIDE_CONTROLS_LABEL": "Réglages de la sortie",
@@ -1895,7 +1937,8 @@
     "NOT_FOUND_HINT": "Elle a peut-être été supprimée, ou elle n’est pas partagée avec vous.",
     "BACK_TO_LIBRARY": "Retour à mes séances",
     "LOAD_FAILED_TITLE": "Vos séances n’ont pas pu être chargées",
-    "OPEN_FAILED_TITLE": "Cette séance n’a pas pu être ouverte"
+    "OPEN_FAILED_TITLE": "Cette séance n’a pas pu être ouverte",
+    "SHOW_RESULTS_ONE": "Voir {{count}} séance"
   },
   "WORKOUT_HISTORY": {
     "SIDEBAR_TITLE": "Activités",
@@ -2009,7 +2052,7 @@
     "EMPTY_HINT_ADD": "Connectez Strava, importez un fichier FIT ou saisissez une activité pour voir votre analyse ici.",
     "PENDING_RACE": "Jour de course ?",
     "PENDING_LINK": "Prévue ?",
-    "ROW_ACTIONS": "Plus d’actions pour {{title}}",
+    "ROW_ACTIONS": "Plus d’actions pour {{title}}, {{date}}",
     "EMPTY_MAIN_NO_DATA": "L’analyse de vos activités apparaîtra ici.",
     "BTN_DELETE": "Supprimer",
     "DELETE_TITLE": "Supprimer cette activité ?",
@@ -2049,7 +2092,12 @@
     "LINK_DIALOG_FAILED": "Les activités de ce jour n’ont pas pu être chargées",
     "IMPORT_FAILED": "Ce fichier n’a pas été importé. {{reason}}",
     "IMPORT_NO_DETAILS": "L’activité a été ajoutée sans son enregistrement. Importez à nouveau le même fichier pour la compléter.",
-    "DELETE_CONFIRM_PLANNED": "« {{title}} » et son enregistrement seront retirés de votre historique, et la séance prévue qu’elle validait repassera en attente. Cette action est irréversible."
+    "DELETE_CONFIRM_PLANNED": "« {{title}} » et son enregistrement seront retirés de votre historique, et la séance prévue qu’elle validait repassera en attente. Cette action est irréversible.",
+    "GO_TO_ACTIVITY": "Aller à l’activité ouverte",
+    "GO_TO_LIST": "Revenir à la liste des activités",
+    "BTN_UNLINK_FROM_PLAN": "Dissocier de la séance prévue",
+    "PLAN_LINKED": "Activité liée. La séance prévue est marquée comme réalisée.",
+    "PLAN_UNLINKED": "Lien supprimé. La séance prévue est de nouveau à faire."
   },
   "SESSION_ANALYSIS": {
     "CHART_ROUTE_MAP": "Parcours",
@@ -2124,9 +2172,9 @@
     "REFERENCE": "Référence",
     "REFERENCE_SHORT": "Réf.",
     "MAKE_REFERENCE": "Utiliser comme référence",
-    "MAKE_REFERENCE_ARIA": "Utiliser {{title}} comme référence",
+    "MAKE_REFERENCE_ARIA": "Utiliser {{letter}}, {{title}}, comme référence",
     "REMOVE": "Retirer de la comparaison",
-    "REMOVE_ARIA": "Retirer {{title}} de la comparaison",
+    "REMOVE_ARIA": "Retirer {{letter}}, {{title}}, de la comparaison",
     "ADD_SESSION": "Ajouter une activité",
     "SESSION_LETTER": "Activité {{letter}}",
     "TABS_ARIA": "Vues de la comparaison",
@@ -2167,7 +2215,7 @@
     "METRIC_EFFICIENCY": "Efficacité aérobie",
     "METRIC_EFFICIENCY_HINT": "Production par battement (puissance ou vitesse ÷ fréquence cardiaque). Plus haut, c’est mieux.",
     "METRIC_RPE": "Effort ressenti",
-    "TIMELINE_HINT": "Faites glisser sur une courbe pour isoler une portion : ses moyennes se mettent à jour.",
+    "TIMELINE_HINT": "Faites glisser sur une courbe pour isoler une portion : ses moyennes se mettent à jour. Au clavier : Maj + flèches.",
     "DISPLAY_OPTIONS": "Options d’affichage",
     "LAYOUT": "Disposition des courbes",
     "LAYOUT_STACK": "Empilées",
@@ -2218,7 +2266,9 @@
     "PICKER_FAILED": "Vos activités n’ont pas pu être chargées",
     "PICKER_NO_RESULTS_TITLE": "Aucune activité trouvée",
     "MISSING_TITLE": "Ces activités ne peuvent pas être comparées",
-    "TIMELINE_FAILED": "Cet enregistrement n’a pas pu être chargé"
+    "TIMELINE_FAILED": "Cet enregistrement n’a pas pu être chargé",
+    "TIMELINE_ARIA": "Chronologie de {{letter}}, {{title}}",
+    "POWER_CURVE_ARIA": "Meilleure puissance de chaque activité par durée, à partir de 5 secondes. Le tableau ci-dessous donne les valeurs."
   },
   "PACING": {
     "PAGE_TITLE": "Allure de course",
@@ -2488,7 +2538,9 @@
     "RACE_LOAD_FAILED_HINT": "Réessayez, ou utilisez vos propres fichiers de parcours ci-dessous.",
     "BLOCKED_VALUE_MISSING": "Pour générer un plan, renseignez : {{field}}.",
     "BLOCKED_VALUE_RANGE": "{{field}} : saisissez une valeur entre {{min}} et {{max}} {{unit}}.",
-    "RACE_GONE": "Cette course n’existe plus. Utilisez vos propres fichiers de parcours ci-dessous."
+    "RACE_GONE": "Cette course n’existe plus. Utilisez vos propres fichiers de parcours ci-dessous.",
+    "MAP_START": "Départ",
+    "MAP_FINISH": "Arrivée"
   },
   "PMC": {
     "BACK_TO_COACH": "← Retour au coach",
@@ -2786,7 +2838,6 @@
     "WEEK_ACTION_REMOVE": "Supprimer la semaine",
     "CONFIRM_REMOVE_WEEK": "Supprimer la semaine {{n}} et ses séances ? Les semaines suivantes remontent.",
     "ADD_WEEK": "Ajouter une semaine",
-    "ADD_WORKOUT_TO": "Ajouter une séance le",
     "EMPTY_PLAN_TITLE": "Construisez votre première semaine",
     "EMPTY_PLAN_HINT": "Choisissez un jour ci-dessous pour ajouter une séance. Depuis le menu d’une semaine, vous pourrez ensuite la copier sur les suivantes.",
     "DRAFT_HINT": "Complétez les semaines ci-dessous, puis activez le plan : vous choisissez la date de début et ses séances ({{count}} pour l’instant) sont planifiées pour vous ou vos athlètes.",
@@ -2809,7 +2860,7 @@
     "EMPTY_OTHER_WAYS": "Autres façons de créer un plan",
     "STATUS_CANCELLED": "Annulé",
     "WEEK_OF": "Semaine {{week}} sur {{total}}",
-    "LEFT_THIS_WEEK": "{{count}} restants cette semaine",
+    "LEFT_THIS_WEEK": "{{count}} restantes cette semaine",
     "FROM_DATE": "dès le {{date}}",
     "NEXT_FILL": "Ajouter des séances",
     "NEXT_ACTIVATE": "Relire et activer",
@@ -2819,7 +2870,7 @@
     "BTN_CALENDAR": "Ouvrir le calendrier",
     "MORE_ACTIONS": "Plus d’actions",
     "EDIT_DETAILS": "Modifier le titre et la description",
-    "DONE_OF": "{{done}} séances faites sur {{total}}",
+    "DONE_OF": "Séances faites : {{done}} sur {{total}}",
     "DURATION": "Durée",
     "WORKOUTS": "Séances",
     "PLANNED_LOAD": "Charge prévue",
@@ -2850,7 +2901,7 @@
     "WEEK_STOPPED": "Arrêt ici",
     "WEEK_FINISHED": "{{done}} sur {{total}} faites",
     "WORKOUT_COUNT": "{{count}} séances",
-    "WORKOUT_COUNT_ONE": "1 séance",
+    "WORKOUT_COUNT_ONE": "{{count}} séance",
     "WEEK_COUNT": "{{count}} semaines",
     "WEEK_COUNT_ONE": "1 semaine",
     "STOPPED_IN_WEEK": "Arrêté en semaine {{week}} sur {{total}}",
@@ -2892,7 +2943,17 @@
     "MISSED_COUNT_ONE": "1 manquée",
     "MISSED_COUNT": "{{count}} manquées",
     "SKIPPED_COUNT_ONE": "1 sautée",
-    "SKIPPED_COUNT": "{{count}} sautées"
+    "SKIPPED_COUNT": "{{count}} sautées",
+    "ADD_WORKOUT_TO_DAY": "Ajouter une séance le {{day}}, semaine {{week}}",
+    "TOAST_ACTIVATED": "Plan activé : ses séances sont dans le calendrier",
+    "TOAST_RESUMED": "Plan repris : ses séances sont de retour dans le calendrier",
+    "TOAST_PAUSED": "Plan mis en pause",
+    "TOAST_COMPLETED": "Plan terminé",
+    "TOAST_DELETED": "Plan supprimé",
+    "LEFT_THIS_WEEK_ONE": "{{count}} restante cette semaine",
+    "MOVE_DAY_BEFORE": "Déplacer à la veille",
+    "MOVE_DAY_AFTER": "Déplacer au lendemain",
+    "MOVED_TO_DAY": "Déplacée à : {{day}}, semaine {{week}}"
   },
   "GOALS": {
     "SECTION_UPCOMING": "À venir",
@@ -3562,7 +3623,9 @@
     "UNREAD_COUNT": "Non lues : {{count}}",
     "UNREAD": "non lue",
     "EMPTY_HINT": "Les séances assignées, les activités importées et les nouvelles de vos clubs apparaîtront ici.",
-    "LOAD_FAILED": "Les notifications n’ont pas pu être chargées"
+    "LOAD_FAILED": "Les notifications n’ont pas pu être chargées",
+    "ALL_READ": "Toutes les notifications sont marquées comme lues",
+    "DELETED": "Notification supprimée"
   },
   "CLUB_TESTS": {
     "TITLE": "Tests de forme",
@@ -3741,7 +3804,13 @@
     "DURATION_PLACEHOLDER": "ex. 1200",
     "CUSTOM_KEY_PLACEHOLDER": "ex. Puissance 1 min",
     "CUSTOM_KEY_REQUIRED": "Donnez un nom à cette valeur.",
-    "FORMULA_REQUIRED": "Saisissez une formule, par exemple en cliquant sur un effort ci-dessous."
+    "FORMULA_REQUIRED": "Saisissez une formule, par exemple en cliquant sur un effort ci-dessous.",
+    "APPLY_REFS_ARIA": "Enregistrer sur le profil : {{name}}",
+    "EDIT_RESULT_ARIA": "Modifier le résultat de {{name}}",
+    "SAVED_SAID": "Test enregistré",
+    "PERIOD_STARTED_SAID": "{{label}} : période commencée",
+    "RESULT_SAVED_SAID": "Résultat enregistré",
+    "ARCHIVED_TOAST": "{{name}} est archivé"
   },
   "RACE_BRIEFING": {
     "EYEBROW": "Briefing de course",
@@ -3934,7 +4003,18 @@
     "DATE_TODAY": "Aujourd’hui",
     "DATE_YESTERDAY": "Hier",
     "JOIN_TO_POST": "Rejoignez ce salon pour envoyer des messages.",
-    "SEND_ARIA": "Envoyer le message"
+    "SEND_ARIA": "Envoyer le message",
+    "EDIT_ARIA": "Modifier votre message : {{text}}",
+    "DELETE_ARIA": "Supprimer votre message : {{text}}",
+    "DELETE_CONFIRM_TITLE": "Supprimer ce message ?",
+    "DELETE_CONFIRM_TEXT": "Les autres verront « message supprimé » à la place. C’est définitif.",
+    "MESSAGES_ARIA": "Messages",
+    "LEAVE_CONFIRM_TITLE": "Quitter ce chat ?",
+    "LEAVE_CONFIRM_TEXT": "Vous n’en recevrez plus les messages. Si vous l’ouvrez à nouveau, vous en ferez de nouveau partie.",
+    "LEFT_DONE": "Vous avez quitté le chat {{name}}",
+    "LEFT_NOTE": "Vous avez quitté {{name}}. Choisissez un salon pour continuer ; choisir à nouveau celui-ci vous y ramène.",
+    "MUTED_DONE": "Ce chat est en sourdine",
+    "UNMUTED_DONE": "Ce chat n’est plus en sourdine"
   },
   "AI_FEEDBACK": {
     "TITLE": "Analyse par l’IA",
@@ -4328,8 +4408,7 @@
     "PROJECTED": "Projection selon votre plan",
     "PLANNED": "prévu",
     "HOVER_HINT": "Pointez le graphique pour lire une journée",
-    "CHART_ARIA": "Condition et fatigue dans le temps",
-    "FORM_BARS_ARIA": "Forme quotidienne : au-dessus de zéro frais, en dessous fatigué",
+    "CHART_ARIA": "Condition, fatigue et forme, jour par jour",
     "TODAY": "Aujourd’hui",
     "RACE_DAY": "Le jour de la course",
     "PROJECTED_FROM": "Projection à partir de {{count}} jours d’entraînement planifiés.",
@@ -4375,7 +4454,8 @@
     "WEEK_HARD": "Plus dure que d’habitude : {{pct}} % au-dessus de vos 4 semaines précédentes ({{tss}} par semaine).",
     "WEEK_VERY_HARD": "Bien plus dure que d’habitude : {{pct}} % au-dessus de vos 4 semaines précédentes ({{tss}} par semaine). Prévoyez des jours faciles.",
     "LOAD_FAILED": "Votre forme n’a pas pu être chargée",
-    "GOALS_FAILED": "Les courses n’ont pas pu être chargées : elles manquent ici."
+    "GOALS_FAILED": "Les courses n’ont pas pu être chargées : elles manquent ici.",
+    "CHART_SUMMARY": "Du {{from}} au {{to}}. {{today}}."
   },
   "POWER": {
     "TITLE": "Puissance",
@@ -4427,7 +4507,8 @@
     "HEADLINE_VS_PREVIOUS": "Face à la période précédente : {{list}}.",
     "HEADLINE_VS_LAST_YEAR": "Face à la même période l’an dernier : {{list}}.",
     "LOAD_FAILED": "Vos records de puissance n’ont pas pu être chargés",
-    "PERIOD_FAILED": "Les meilleurs efforts de cette période n’ont pas pu être chargés."
+    "PERIOD_FAILED": "Les meilleurs efforts de cette période n’ont pas pu être chargés.",
+    "CURVE_SUMMARY": "Records de {{first}} sur {{short}} à {{last}} sur {{long}}."
   },
   "RUNNING": {
     "SUBTITLE": "Vos meilleures allures, prédictions de course et endurance aérobie.",
@@ -4501,7 +4582,9 @@
     "AEROBIC_CHART_EMPTY_HINT": "Enregistrez une sortie régulière de 30 min ou plus avec un capteur cardiaque.",
     "LOAD_FAILED": "Votre analyse de course n’a pas pu être chargée",
     "PACE_FAILED": "Votre courbe d’allure n’a pas pu être chargée",
-    "AEROBIC_FAILED": "Votre condition aérobie n’a pas pu être chargée"
+    "AEROBIC_FAILED": "Votre condition aérobie n’a pas pu être chargée",
+    "CURVE_SUMMARY": "Records de {{first}} sur {{short}} à {{last}} sur {{long}}.",
+    "AEROBIC_SUMMARY": "{{count}} sorties comptées, la dernière : {{last}}."
   },
   "THRESHOLDS": {
     "TITLE": "Seuils & zones",
@@ -4644,7 +4727,7 @@
       "ZOOM_IN": "Zoomer",
       "CLEAR_SELECTION": "Effacer",
       "FULL_SESSION": "Activité entière",
-      "ARIA": "Chronologie de l’activité. Utilisez les flèches pour parcourir l’activité, Échap pour effacer la sélection.",
+      "ARIA": "Chronologie de l’activité",
       "HINT_DESKTOP": "Glissez pour sélectionner une portion · Ctrl + molette pour zoomer · Double-clic pour réinitialiser",
       "HINT_TOUCH": "Glissez pour lire les valeurs · Appui long puis glissez pour sélectionner",
       "SMOOTHING": "Lissage",
@@ -4660,7 +4743,10 @@
       "LOAD_ERROR": "L’enregistrement n’a pas pu être chargé",
       "NO_DATA": "Pas d’enregistrement pour cette activité",
       "NO_DATA_HINT": "La chronologie et les analyses ont besoin du fichier enregistré (FIT).",
-      "LOAD_ERROR_HINT": "La chronologie, les zones, les tours et les courbes reviendront avec lui."
+      "LOAD_ERROR_HINT": "La chronologie, les zones, les tours et les courbes reviendront avec lui.",
+      "KEYS": "Les flèches parcourent l’activité, Maj + flèches sélectionnent une portion, + et − zooment, Échap efface",
+      "SPOKEN_SESSION": "Toute l’activité, {{duration}}. {{values}}",
+      "SPOKEN_SELECTION": "Portion de {{from}} à {{to}}. {{values}}"
     },
     "HERO": {
       "GROUP": "Groupe · {{ count }} activités",
@@ -4968,7 +5054,12 @@
     "CONFIRM_DELETE": "Elle est supprimée définitivement, pour vous et pour l’athlète.",
     "LOAD_ERROR": "Les notes n’ont pas pu être chargées",
     "EMPTY_DRAFT": "Écrivez d’abord quelque chose",
-    "DELETE_TITLE": "Supprimer cette note ?"
+    "DELETE_TITLE": "Supprimer cette note ?",
+    "EDIT_ARIA": "Modifier la note : {{text}}",
+    "DELETE_ARIA": "Supprimer la note : {{text}}",
+    "ADDED_SAID": "Note ajoutée",
+    "SAVED_SAID": "Note enregistrée",
+    "DELETED_SAID": "Note supprimée"
   },
   "COACH_COMPLIANCE": {
     "TITLE": "Prévu et fait",
@@ -5002,7 +5093,6 @@
     "TAB_ZONES": "Zones",
     "ASSIGN_WORKOUT": "Assigner une séance",
     "ASSIGN_ON": "Assigner une séance le {{day}}",
-    "MORE_ACTIONS": "Plus d’actions",
     "COPY_WEEK_HINT": "Copier les séances de cette semaine vers une autre semaine ou d’autres athlètes",
     "SHARE_WORKOUT": "Partager une séance",
     "SHARE_WORKOUT_HINT": "Donner accès à l’une de vos séances à un groupe",
@@ -5406,7 +5496,8 @@
     "REPLACED": "« {{title}} » a été remplacée",
     "REMOVE_MESSAGE": "« {{title}} » du {{date}} sera retirée du calendrier de {{name}}, avec son éventuel ressenti. La séance elle-même n’est pas supprimée.",
     "REPLACE_TITLE": "Remplacer {{title}}",
-    "REPLACE_HALF_DONE": "La nouvelle séance est planifiée, mais {{title}} est toujours là. Retirez-la de la semaine."
+    "REPLACE_HALF_DONE": "La nouvelle séance est planifiée, mais {{title}} est toujours là. Retirez-la de la semaine.",
+    "REMOVED_SAID": "{{title}} : retirée"
   },
   "COMPARE": {
     "FAILED": "La période de comparaison n’a pas pu être chargée."
@@ -5558,5 +5649,17 @@
     "STEEP_DESCENT": "Descente raide",
     "DESCENT": "Descente",
     "NOTABLE_SECTION": "Passage à noter"
+  },
+  "PAGE_TITLES": {
+    "HOME": "Planification d’entraînement",
+    "PRIVACY": "Politique de confidentialité",
+    "ACTIVITY": "Activité",
+    "COMPARE": "Comparer des activités",
+    "BRIEFING": "Briefing de course",
+    "PLAN": "Plan d’entraînement",
+    "WELCOME": "Bienvenue",
+    "INVITATION": "Invitation",
+    "CLUB": "Club",
+    "LOGIN": "Se connecter"
   }
 }

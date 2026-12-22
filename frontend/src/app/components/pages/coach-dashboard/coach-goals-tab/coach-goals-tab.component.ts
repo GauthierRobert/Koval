@@ -1,3 +1,4 @@
+import { TargetTimePipe } from '../../../shared/format/target-time.pipe';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -13,7 +14,14 @@ import { DayPipe } from '../../../shared/format/when.pipes';
 @Component({
   selector: 'app-coach-goals-tab',
   standalone: true,
-  imports: [EmptyStateComponent, LoadErrorComponent, AsyncPipe, TranslatePipe, DayPipe],
+  imports: [
+    TargetTimePipe,
+    EmptyStateComponent,
+    LoadErrorComponent,
+    AsyncPipe,
+    TranslatePipe,
+    DayPipe,
+  ],
   templateUrl: './coach-goals-tab.component.html',
   styleUrl: './coach-goals-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

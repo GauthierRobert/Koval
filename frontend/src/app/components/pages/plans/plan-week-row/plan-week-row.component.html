@@ -50,7 +50,8 @@
             <span class="load-done">{{ 'PLANS.WEEK_FINISHED' | translate: f }}</span>
           } @else {
             {{
-              (totals.workouts === 1 ? 'PLANS.WORKOUT_COUNT_ONE' : 'PLANS.WORKOUT_COUNT')
+              'PLANS.WORKOUT_COUNT'
+                | countKey: totals.workouts
                 | translate: { count: totals.workouts }
             }}
           }
@@ -78,24 +79,28 @@
           <button
             type="button"
             class="menu-trigger"
-            [attr.aria-expanded]="menuOpen"
-            aria-haspopup="menu"
             [attr.aria-label]="'PLANS.WEEK_ACTIONS' | translate: { n: week.weekNumber }"
-            (click)="menuOpen = !menuOpen"
+            [cdkMenuTriggerFor]="weekMenu"
+            [cdkMenuPosition]="menuPositions"
             data-testid="week-menu"
           >
             <svg appIcon="more" width="16" height="16" aria-hidden="true"></svg>
           </button>
-          @if (menuOpen) {
-            <div class="ui-menu menu" role="menu">
-              <button type="button" class="ui-menu__item" role="menuitem" (click)="startEditMeta()">
+          <ng-template #weekMenu>
+            <div class="ui-menu" cdkMenu>
+              <button
+                type="button"
+                class="ui-menu__item"
+                cdkMenuItem
+                (cdkMenuItemTriggered)="startEditMeta()"
+              >
                 {{ 'PLANS.WEEK_ACTION_EDIT' | translate }}
               </button>
               <button
                 type="button"
                 class="ui-menu__item"
-                role="menuitem"
-                (click)="runAction('duplicate')"
+                cdkMenuItem
+                (cdkMenuItemTriggered)="runAction('duplicate')"
                 data-testid="week-duplicate"
               >
                 {{ 'PLANS.WEEK_ACTION_DUPLICATE' | translate }}
@@ -104,8 +109,8 @@
                 <button
                   type="button"
                   class="ui-menu__item"
-                  role="menuitem"
-                  (click)="runAction('copyToFollowing')"
+                  cdkMenuItem
+                  (cdkMenuItemTriggered)="runAction('copyToFollowing')"
                 >
                   {{ 'PLANS.WEEK_ACTION_COPY_FOLLOWING' | translate }}
                 </button>
@@ -114,8 +119,8 @@
                 <button
                   type="button"
                   class="ui-menu__item"
-                  role="menuitem"
-                  (click)="runAction('clear')"
+                  cdkMenuItem
+                  (cdkMenuItemTriggered)="runAction('clear')"
                 >
                   {{ 'PLANS.WEEK_ACTION_CLEAR' | translate }}
                 </button>
@@ -124,14 +129,14 @@
                 <button
                   type="button"
                   class="ui-menu__item ui-menu__item--danger"
-                  role="menuitem"
-                  (click)="runAction('remove')"
+                  cdkMenuItem
+                  (cdkMenuItemTriggered)="runAction('remove')"
                 >
                   {{ 'PLANS.WEEK_ACTION_REMOVE' | translate }}
                 </button>
               }
             </div>
-          }
+          </ng-template>
         </div>
       }
     } @else {
@@ -152,7 +157,7 @@
           [attr.aria-label]="'PLANS.EDIT_WEEK_TSS_PLACEHOLDER' | translate"
           [placeholder]="'PLANS.EDIT_WEEK_TSS_PLACEHOLDER' | translate"
         />
-        <button type="button" class="btn-ghost-neutral small" (click)="editingMeta = false">
+        <button type="button" class="btn-ghost-neutral small" (click)="closeMeta()">
           {{ 'COMMON.CANCEL' | translate }}
         </button>
         <button type="submit" class="btn-primary small">{{ 'COMMON.SAVE' | translate }}</button>
@@ -164,7 +169,11 @@
     <div class="week-days">
       @for (day of DAYS; track day) {
         @let planDay = dayOf(day);
-        <div class="day-slot" [class.has-workout]="planDay?.trainingIds?.length">
+        <div
+          class="day-slot"
+          [attr.data-day]="day"
+          [class.has-workout]="planDay?.trainingIds?.length"
+        >
           <div class="day-head">
             <span class="day-label">{{ 'NOTATION_IMPORT.DAYS.' + day | translate }}</span>
             <span class="day-date">{{ dateOf(day) }}</span>
@@ -244,6 +253,29 @@
                         <svg appIcon="repeat" aria-hidden="true"></svg>
                         {{ 'PLANS.CHANGE_WORKOUT' | translate }}
                       </button>
+                      @if (week.weekNumber > 1 || day !== DAYS[0]) {
+                        <button
+                          type="button"
+                          class="ui-menu__item"
+                          cdkMenuItem
+                          (cdkMenuItemTriggered)="shifted.emit({ slot: slot(day, i), delta: -1 })"
+                        >
+                          <svg appIcon="arrow-left" aria-hidden="true"></svg>
+                          {{ 'PLANS.MOVE_DAY_BEFORE' | translate }}
+                        </button>
+                      }
+                      @if (!isLast || day !== DAYS[6]) {
+                        <button
+                          type="button"
+                          class="ui-menu__item"
+                          cdkMenuItem
+                          (cdkMenuItemTriggered)="shifted.emit({ slot: slot(day, i), delta: 1 })"
+                          data-testid="plan-move-after"
+                        >
+                          <svg appIcon="arrow-right" aria-hidden="true"></svg>
+                          {{ 'PLANS.MOVE_DAY_AFTER' | translate }}
+                        </button>
+                      }
                       <button
                         type="button"
                         class="ui-menu__item ui-menu__item--danger"
@@ -268,9 +300,9 @@
               class="day-add"
               (click)="addWorkout.emit(day)"
               [attr.aria-label]="
-                ('PLANS.ADD_WORKOUT_TO' | translate) +
-                ' ' +
-                ('NOTATION_IMPORT.DAYS.' + day | translate)
+                'PLANS.ADD_WORKOUT_TO_DAY'
+                  | translate
+                    : { day: ('NOTATION_IMPORT.DAYS.' + day | translate), week: week.weekNumber }
               "
             >
               <svg appIcon="plus" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>

@@ -1,11 +1,4 @@
-import {
-  Columns,
-  formatPaceValue,
-  MetricKey,
-  nearestIndex,
-  niceTicks,
-  timeTicks,
-} from '../analysis/series';
+import { Columns, formatPaceValue, MetricKey, niceTicks, timeTicks } from '../analysis/series';
 import { formatEffortDuration } from '../../../../utils/effort-duration.util';
 
 /** One horizontal band of the stacked chart: a single metric with its own y-scale. */
@@ -184,16 +177,4 @@ export function clampView(
   if (span >= d1 - d0) return null;
   const start = Math.max(d0, Math.min(a, d1 - span));
   return [start, start + span];
-}
-
-/** Keyboard cursor: moves 1/50 of the visible window per arrow press. */
-export function stepIndex(
-  xs: Float64Array,
-  [x0, x1]: [number, number],
-  current: number | null,
-  direction: 1 | -1,
-): number {
-  const cur = current ?? nearestIndex(xs, x0);
-  const target = xs[cur] + (direction * (x1 - x0)) / 50;
-  return Math.max(0, Math.min(xs.length - 1, nearestIndex(xs, target)));
 }

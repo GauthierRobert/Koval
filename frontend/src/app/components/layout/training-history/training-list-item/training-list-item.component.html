@@ -80,10 +80,8 @@
       size="sm"
       [active]="!!training.favorite"
       [label]="
-        (training.favorite
-          ? 'TRAINING_HISTORY.BTN_UNFAVORITE_TITLE'
-          : 'TRAINING_HISTORY.BTN_FAVORITE_TITLE'
-        ) | translate
+        (training.favorite ? 'TRAINING_TAGS.STAR_REMOVE_ON' : 'TRAINING_TAGS.STAR_ADD_ON')
+          | translate: { title: training.title }
       "
       (toggled)="onToggleFavorite($event)"
     />

@@ -36,6 +36,7 @@
       (editWorkout)="pickInstead(week, $event)"
       (removeWorkout)="removeWorkout($event)"
       (moved)="moveWorkout($event)"
+      (shifted)="shiftWorkout($event.slot, $event.delta)"
       (action)="onWeekAction(week, $event)"
       (metaChange)="onWeekMeta(week, $event)"
     />

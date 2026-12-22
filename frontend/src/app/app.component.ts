@@ -25,7 +25,9 @@ import { ConfirmDialogHostComponent } from './components/shared/confirm-dialog/c
 import { ConfirmDialogService } from './components/shared/confirm-dialog/confirm-dialog.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { initialLang } from './utils/locale.util';
+import { PageTitleService } from './services/page-title.service';
 import { ShellUiService } from './services/shell-ui.service';
+import { ThemeService } from './services/theme.service';
 
 /** Routes rendered without the app shell (sidebar / tab bar). */
 const BARE_PATHS = ['', '/', '/login', '/oauth/authorize', '/privacy', '/onboarding'];
@@ -93,6 +95,9 @@ export class AppComponent {
     private translate: TranslateService,
     private router: Router,
   ) {
+    // Started here, not with the navigation: sign-in, onboarding and consent have none.
+    inject(ThemeService);
+    inject(PageTitleService).followNavigation(this.router);
     this.showChrome$ = this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
       map((e) => e.urlAfterRedirects),

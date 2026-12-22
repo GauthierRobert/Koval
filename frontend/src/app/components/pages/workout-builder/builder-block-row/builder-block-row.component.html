@@ -1,3 +1,4 @@
+@let name = (row.customName || (row.nameKey | translate)) + (row.amount ? ' ' + row.amount : '');
 <div class="row" [class.selected]="row.selected" [class.nested]="nested" data-testid="builder-row">
   <button type="button" class="row-main" [attr.aria-expanded]="row.selected" (click)="pick.emit()">
     <svg class="pic" viewBox="0 0 56 32" aria-hidden="true">
@@ -26,7 +27,7 @@
         type="button"
         class="btn-icon"
         [title]="'WORKOUT_BUILDER.REPEAT_BLOCK' | translate"
-        [attr.aria-label]="'WORKOUT_BUILDER.REPEAT_BLOCK' | translate"
+        [attr.aria-label]="('WORKOUT_BUILDER.REPEAT_BLOCK' | translate) + ' · ' + name"
         (click)="repeat.emit()"
       >
         <svg appIcon="repeat" width="17" height="17" stroke-width="2" aria-hidden="true"></svg>
@@ -36,7 +37,7 @@
       type="button"
       class="btn-icon"
       [title]="'WORKOUT_BUILDER.DUPLICATE' | translate"
-      [attr.aria-label]="'WORKOUT_BUILDER.DUPLICATE' | translate"
+      [attr.aria-label]="('WORKOUT_BUILDER.DUPLICATE' | translate) + ' · ' + name"
       (click)="duplicate.emit()"
     >
       <svg appIcon="copy" width="17" height="17" stroke-width="2" aria-hidden="true"></svg>
@@ -45,7 +46,7 @@
       type="button"
       class="btn-icon btn-icon--danger"
       [title]="'WORKOUT_BUILDER.DELETE' | translate"
-      [attr.aria-label]="'WORKOUT_BUILDER.DELETE' | translate"
+      [attr.aria-label]="('WORKOUT_BUILDER.DELETE' | translate) + ' · ' + name"
       (click)="remove.emit()"
     >
       <svg appIcon="trash" width="17" height="17" stroke-width="2" aria-hidden="true"></svg>

@@ -3,7 +3,7 @@
 <div class="page zones-page" [class.has-selection]="open">
   <header class="page-header">
     <div class="page-header__text">
-      <h1 class="page-title">{{ 'NAV.ZONES' | translate }}</h1>
+      <h1 class="page-title" tabindex="-1">{{ 'NAV.ZONES' | translate }}</h1>
       <p class="page-subtitle">{{ 'ZONE_MANAGER.SUBTITLE' | translate }}</p>
     </div>
     @if (!failed()) {
@@ -12,32 +12,33 @@
           <svg appIcon="sparkles" width="16" height="16" aria-hidden="true"></svg>
           {{ 'ZONE_MANAGER.BTN_CREATE_WITH_AI' | translate }}
         </button>
-        <div class="create" (keydown.escape)="createMenuOpen.set(false)">
-          <button
-            type="button"
-            class="btn-primary"
-            [attr.aria-expanded]="createMenuOpen()"
-            aria-haspopup="menu"
-            (click)="createMenuOpen.set(!createMenuOpen())"
-          >
-            <svg appIcon="plus" width="16" height="16" aria-hidden="true"></svg>
-            {{ 'ZONE_MANAGER.BTN_NEW' | translate }}
-          </button>
-          @if (createMenuOpen()) {
-            <div class="menu-backdrop" aria-hidden="true" (click)="createMenuOpen.set(false)"></div>
-            <div class="ui-menu create-menu" role="menu">
-              @for (sport of sports; track sport) {
-                <button type="button" class="ui-menu__item" role="menuitem" (click)="create(sport)">
-                  <app-sport-icon [sport]="sport" [size]="16" />
-                  {{
-                    'ZONE_MANAGER.SPORT_ZONES_OPTION'
-                      | translate: { sport: 'SPORT.' + sport | translate }
-                  }}
-                </button>
-              }
-            </div>
-          }
-        </div>
+        <button
+          type="button"
+          class="btn-primary"
+          [cdkMenuTriggerFor]="createMenu"
+          [cdkMenuPosition]="menuPositions"
+        >
+          <svg appIcon="plus" width="16" height="16" aria-hidden="true"></svg>
+          {{ 'ZONE_MANAGER.BTN_NEW' | translate }}
+        </button>
+        <ng-template #createMenu>
+          <div class="ui-menu" cdkMenu>
+            @for (sport of sports; track sport) {
+              <button
+                type="button"
+                class="ui-menu__item"
+                cdkMenuItem
+                (cdkMenuItemTriggered)="create(sport)"
+              >
+                <app-sport-icon [sport]="sport" [size]="16" />
+                {{
+                  'ZONE_MANAGER.SPORT_ZONES_OPTION'
+                    | translate: { sport: 'SPORT.' + sport | translate }
+                }}
+              </button>
+            }
+          </div>
+        </ng-template>
       </div>
     }
   </header>

@@ -20,7 +20,7 @@
         <span>{{ v.weekLabel }}</span>
       }
       @if (v.left) {
-        <span>{{ 'PLANS.LEFT_THIS_WEEK' | translate: { count: v.left } }}</span>
+        <span>{{ 'PLANS.LEFT_THIS_WEEK' | countKey: v.left | translate: { count: v.left } }}</span>
       }
     </span>
   }
@@ -49,10 +49,7 @@
           | translate: { count: v.weeks }
       }}
       ·
-      {{
-        (v.workouts === 1 ? 'PLANS.WORKOUT_COUNT_ONE' : 'PLANS.WORKOUT_COUNT')
-          | translate: { count: v.workouts }
-      }}
+      {{ 'PLANS.WORKOUT_COUNT' | countKey: v.workouts | translate: { count: v.workouts } }}
       @if (p.startDate && p.status !== 'DRAFT') {
         · {{ 'PLANS.FROM_DATE' | translate: { date: (p.startDate | date: 'mediumDate') } }}
       }

@@ -52,6 +52,8 @@ export class SessionCardComponent {
   @Input() clubId = '';
   @Input() isCoach = false;
   @Input() canCreate = false;
+  /** Visitors of a public club read its agenda; signing up is for members. */
+  @Input() isMember = true;
   /** Joining or leaving is on its way to the server. */
   @Input() busy = false;
 
@@ -150,11 +152,20 @@ export class SessionCardComponent {
       : `${count}/${this.session.maxParticipants}`;
   }
 
+  attendanceLabel(): string {
+    const count = this.session.participantIds.length;
+    const max = this.session.maxParticipants;
+    return max == null
+      ? this.translate.instant('CLUB_SESSIONS.DETAIL_ATTENDING', { count })
+      : this.translate.instant('CLUB_SESSIONS.ATTENDING_OF_MAX', { count, max });
+  }
+
   getAvatarInitials(): string[] {
-    return this.session.participantIds.slice(0, 3).map((id) => {
-      const name = this.members.find((m) => m.userId === id)?.displayName || id;
-      return name.charAt(0).toUpperCase();
-    });
+    return this.session.participantIds
+      .map((id) => this.members.find((m) => m.userId === id)?.displayName ?? '')
+      .filter(Boolean)
+      .slice(0, 3)
+      .map((name) => name.charAt(0).toUpperCase());
   }
 
   getLinkedTrainings(): GroupLinkedTraining[] {

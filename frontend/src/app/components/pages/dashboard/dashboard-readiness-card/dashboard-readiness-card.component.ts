@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { gaugePercent } from '../../../../utils/form-zone.util';
 import { FormSnapshot } from '../dashboard-form.utils';
+import { SignedPipe } from '../../../shared/format/signed.pipe';
 
 /** Arc length of the 270° gauge (r = 50). */
 const GAUGE_ARC = 235.6;
@@ -12,7 +13,7 @@ const GAUGE_ARC = 235.6;
 @Component({
   selector: 'app-dashboard-readiness-card',
   standalone: true,
-  imports: [DecimalPipe, RouterLink, TranslatePipe],
+  imports: [SignedPipe, DecimalPipe, RouterLink, TranslatePipe],
   templateUrl: './dashboard-readiness-card.component.html',
   styleUrl: './dashboard-readiness-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

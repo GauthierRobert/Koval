@@ -3,16 +3,22 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { SportIconComponent } from '../../../../shared/sport-icon/sport-icon.component';
 import { PlanAiGoalType, PlanAiSport } from '../../../../../models/plan-generation.model';
 import { GOAL_TYPES, PlanAiAnswers, SPORTS } from '../plan-ai.model';
+import { RovingRadiosDirective } from '../../../../shared/roving-radios/roving-radios.directive';
 
 /** Sport and goal: the two choices everything else depends on. */
 @Component({
   selector: 'app-ai-goal-step',
   standalone: true,
-  imports: [TranslatePipe, SportIconComponent],
+  imports: [RovingRadiosDirective, TranslatePipe, SportIconComponent],
   template: `
     <fieldset class="modal-field">
       <legend>{{ 'PLAN_AI.SPORT_LABEL' | translate }}</legend>
-      <div class="ai-cards" role="radiogroup" [attr.aria-label]="'PLAN_AI.SPORT_LABEL' | translate">
+      <div
+        class="ai-cards"
+        role="radiogroup"
+        appRovingRadios
+        [attr.aria-label]="'PLAN_AI.SPORT_LABEL' | translate"
+      >
         @for (s of sports; track s) {
           <button
             type="button"
@@ -34,7 +40,12 @@ import { GOAL_TYPES, PlanAiAnswers, SPORTS } from '../plan-ai.model';
 
     <fieldset class="modal-field">
       <legend>{{ 'PLAN_AI.GOAL_LABEL' | translate }}</legend>
-      <div class="ai-rows" role="radiogroup" [attr.aria-label]="'PLAN_AI.GOAL_LABEL' | translate">
+      <div
+        class="ai-rows"
+        role="radiogroup"
+        appRovingRadios
+        [attr.aria-label]="'PLAN_AI.GOAL_LABEL' | translate"
+      >
         @for (g of goalTypes; track g) {
           <button
             type="button"

@@ -18,13 +18,24 @@ export function segmentVariable(seg: TestSegment): string {
   return seg.id ? `#seg_${seg.id}` : '';
 }
 
-/** Formula as a person reads it: `#seg_ab12 * 0.95` becomes `20 min all-out × 0.95`. */
+/** Division that turns a time into a pace, as the ready-made tests write it. */
+const PACE_CALLS = /#secondsPer(Km|100m)\(([^,]+), *(\d+)\)/g;
+
+function paceAsDivision(_call: string, per: string, time: string, meters: string): string {
+  const parts = Number(meters) / (per === 'Km' ? 1000 : 100);
+  return `${/ [-+] /.test(time) ? `(${time})` : time} / ${parts}`;
+}
+
+/** Formula as a person reads it: `#round(#seg_ab12 * 0.95)` becomes `20 min all-out × 0.95`. */
 export function readableFormula(expression: string, segments: TestSegment[]): string {
   const named = segments
     .filter((seg) => seg.id && seg.label)
     .sort((a, b) => b.id.length - a.id.length)
-    .reduce((text, seg) => text.replaceAll(segmentVariable(seg), seg.label), expression);
-  return named.replaceAll(' * ', ' × ').replaceAll(' / ', ' ÷ ');
+    .reduce(
+      (text, seg) => text.replaceAll(segmentVariable(seg), seg.label),
+      expression.replace(PACE_CALLS, paceAsDivision).replace(/^#round\((.*)\)$/, '$1'),
+    );
+  return named.replaceAll(' * ', ' × ').replaceAll(' / ', ' ÷ ').replaceAll(' - ', ' − ');
 }
 
 /** What the backend would refuse, each as a translation key next to the field it is about. */

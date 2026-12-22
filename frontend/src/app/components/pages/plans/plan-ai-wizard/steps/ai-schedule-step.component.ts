@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { TranslatePipe } from '@ngx-translate/core';
 import { DayCode } from '../../../../../models/plan-generation.model';
 import { DAYS, PlanAiAnswers } from '../plan-ai.model';
+import { RovingRadiosDirective } from '../../../../shared/roving-radios/roving-radios.directive';
 
 /** When and how much: start, length, training days, sessions and hours. */
 @Component({
   selector: 'app-ai-schedule-step',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [RovingRadiosDirective, TranslatePipe],
   template: `
     <div class="modal-form">
       <div class="modal-field">
@@ -168,7 +169,12 @@ import { DAYS, PlanAiAnswers } from '../plan-ai.model';
       </div>
       <fieldset class="modal-field">
         <legend>{{ 'PLAN_AI.INDOOR' | translate }}</legend>
-        <div class="ui-seg" role="radiogroup" [attr.aria-label]="'PLAN_AI.INDOOR' | translate">
+        <div
+          class="ui-seg"
+          role="radiogroup"
+          appRovingRadios
+          [attr.aria-label]="'PLAN_AI.INDOOR' | translate"
+        >
           @for (opt of indoorOptions; track opt.key) {
             <button
               type="button"

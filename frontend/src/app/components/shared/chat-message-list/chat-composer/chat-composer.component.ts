@@ -1,11 +1,15 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
+  ElementRef,
   EventEmitter,
+  inject,
   Input,
   OnChanges,
   Output,
   SimpleChanges,
+  ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -16,6 +20,8 @@ export interface ChatMessageEdit {
   messageId: string;
   content: string;
 }
+
+const joinDrafts = (...parts: string[]) => parts.filter(Boolean).join('\n');
 
 /**
  * Message composer of a chat room. Sends new messages, or — while {@link editing} is set — edits
@@ -37,13 +43,26 @@ export class ChatComposerComponent implements OnChanges {
   @Output() saveEdit = new EventEmitter<ChatMessageEdit>();
   @Output() cancelEdit = new EventEmitter<void>();
 
+  private readonly cdr = inject(ChangeDetectorRef);
+
   draft = '';
+  /** What was being written when an edit started; it comes back afterwards. */
+  private unsent = '';
+
+  @ViewChild('input') private readonly input?: ElementRef<HTMLTextAreaElement>;
 
   ngOnChanges(changes: SimpleChanges): void {
     const change = changes['editing'];
     if (!change) return;
-    if (this.editing) this.draft = this.editing.content;
-    else if (change.previousValue) this.draft = '';
+    if (this.editing) {
+      if (!change.previousValue) this.unsent = this.draft;
+      this.draft = this.editing.content;
+    } else if (change.previousValue) {
+      this.draft = this.unsent;
+      this.unsent = '';
+    } else return;
+    // The text to change is here, not where the "edit" button was; afterwards, typing goes on.
+    this.input?.nativeElement.focus();
   }
 
   submit(): void {
@@ -60,6 +79,13 @@ export class ChatComposerComponent implements OnChanges {
     if (this.sending) return;
     this.send.emit(text);
     this.draft = '';
+  }
+
+  /** The message did not leave: its text comes back, before anything typed since. */
+  giveBack(text: string): void {
+    if (this.editing) this.unsent = joinDrafts(text, this.unsent);
+    else this.draft = joinDrafts(text, this.draft);
+    this.cdr.markForCheck();
   }
 
   onKeydown(event: KeyboardEvent): void {

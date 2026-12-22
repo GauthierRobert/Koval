@@ -14,26 +14,28 @@
     <div class="pacing-form">
       <header class="page-header">
         <div class="page-header__text">
-          <h1 class="page-title">{{ 'PACING.PAGE_TITLE' | translate }}</h1>
+          <h1 class="page-title" tabindex="-1">{{ 'PACING.PAGE_TITLE' | translate }}</h1>
           <p class="page-subtitle">{{ 'PACING.PAGE_SUBTITLE' | translate }}</p>
         </div>
       </header>
 
-      @if (savedPlans?.length) {
-        <app-saved-pacing-plans
-          [plans]="savedPlans!"
-          [busyId]="busyId"
-          (open)="openSaved($event)"
-          (remove)="removeSaved($event)"
-        />
-      } @else if (savedPlansFailed$ | async) {
-        <div class="ui-panel saved-failed" role="status">
-          <span>{{ 'PACING.SAVED.LOAD_FAILED' | translate }}</span>
-          <button type="button" class="btn-ghost-neutral small" (click)="retrySavedPlans()">
-            {{ 'COMMON.RETRY' | translate }}
-          </button>
-        </div>
-      }
+      <div appKeepFocus role="group" [attr.aria-label]="'PACING.SAVED.TITLE' | translate">
+        @if (savedPlans?.length) {
+          <app-saved-pacing-plans
+            [plans]="savedPlans!"
+            [busyId]="busyId"
+            (open)="openSaved($event)"
+            (remove)="removeSaved($event)"
+          />
+        } @else if (savedPlansFailed$ | async) {
+          <div class="ui-panel saved-failed" role="status">
+            <span>{{ 'PACING.SAVED.LOAD_FAILED' | translate }}</span>
+            <button type="button" class="btn-ghost-neutral small" (click)="retrySavedPlans()">
+              {{ 'COMMON.RETRY' | translate }}
+            </button>
+          </div>
+        }
+      </div>
 
       <app-pacing-form
         [race]="linkedRace"

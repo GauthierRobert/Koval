@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { OAuthClientItem } from '../../../../services/oauth-client.service';
+import { KeepFocusDirective } from '../../../shared/keep-focus/keep-focus.directive';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { formatDayHeader } from '../../../../utils/date.utils';
 
@@ -15,7 +16,7 @@ interface ConnectedAppRow {
 @Component({
   selector: 'app-connected-apps',
   standalone: true,
-  imports: [TranslatePipe, IconComponent],
+  imports: [TranslatePipe, IconComponent, KeepFocusDirective],
   templateUrl: './connected-apps.component.html',
   styleUrl: './connected-apps.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -7,6 +7,7 @@ import { GoalView, sportIcon } from '../goal-utils';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { DayPipe } from '../../../shared/format/when.pipes';
+import { TargetTimePipe } from '../../../shared/format/target-time.pipe';
 
 const COLLAPSED_COUNT = 4;
 
@@ -14,7 +15,7 @@ const COLLAPSED_COUNT = 4;
 @Component({
   selector: 'app-goal-history',
   standalone: true,
-  imports: [IconComponent, DayPipe, RouterLink, TranslatePipe, SportIconComponent],
+  imports: [TargetTimePipe, IconComponent, DayPipe, RouterLink, TranslatePipe, SportIconComponent],
   templateUrl: './goal-history.component.html',
   styleUrl: './goal-history.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

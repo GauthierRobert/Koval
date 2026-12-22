@@ -37,7 +37,7 @@
         <app-calendar-empty-hint />
       }
 
-      <div class="body" [attr.aria-busy]="vm.loading">
+      <div class="body" appKeepFocus [attr.aria-busy]="vm.loading">
         @if (vm.range.mode === 'week') {
           <app-calendar-week-view
             [days]="vm.days"

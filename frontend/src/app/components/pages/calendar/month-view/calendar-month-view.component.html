@@ -11,6 +11,8 @@
       @for (d of row.days; track d.day.key) {
         <div
           class="month-cell"
+          role="group"
+          [attr.aria-label]="d.day.date | date: 'fullDate'"
           [class.today]="d.day.isToday"
           [class.other-month]="!d.inPeriod"
           [class.is-selected]="selected()?.day?.key === d.day.key"
@@ -32,6 +34,9 @@
               class="cell-num"
               (click)="focusDay(d.day.key, $event)"
               [title]="'CALENDAR.OPEN_WEEK' | translate"
+              [attr.aria-label]="
+                (d.day.date | date: 'd MMMM') + ', ' + ('CALENDAR.OPEN_WEEK' | translate)
+              "
               [attr.aria-current]="d.day.isToday ? 'date' : null"
             >
               {{ d.day.date | date: 'd' }}
@@ -41,7 +46,9 @@
               class="cell-add add-btn"
               (click)="action.emit({ type: 'add', dateKey: d.day.key })"
               [title]="'CALENDAR_WEEK.BTN_ADD_TRAINING_TITLE' | translate"
-              [attr.aria-label]="'CALENDAR_WEEK.BTN_ADD_TRAINING_TITLE' | translate"
+              [attr.aria-label]="
+                'CALENDAR.ADD_ON' | translate: { date: (d.day.date | date: 'd MMMM') }
+              "
             >
               <svg appIcon="plus" width="14" height="14" aria-hidden="true"></svg>
             </button>
@@ -63,7 +70,16 @@
               />
             }
             @if (d.entries.length > visible) {
-              <button type="button" class="cell-more" (click)="focusDay(d.day.key, $event)">
+              <button
+                type="button"
+                class="cell-more"
+                (click)="focusDay(d.day.key, $event)"
+                [attr.aria-label]="
+                  (d.day.date | date: 'd MMMM') +
+                  ': ' +
+                  ('CALENDAR.MORE' | translate: { count: d.entries.length - visible })
+                "
+              >
                 {{ 'CALENDAR.MORE' | translate: { count: d.entries.length - visible } }}
               </button>
             }

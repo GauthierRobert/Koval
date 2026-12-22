@@ -107,9 +107,7 @@
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);
   color: var(--text-color);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .row__sub {

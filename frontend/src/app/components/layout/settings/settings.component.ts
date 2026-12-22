@@ -12,11 +12,13 @@ import {
   ThemeService,
   THEME_PACKS,
 } from '../../../services/theme.service';
+import { ModalStackService } from '../../shared/modal-shell/modal-stack.service';
 import { switchLanguage } from '../../../utils/locale.util';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { UiIconName } from '../../shared/icon/ui-icon.shapes';
 import { ModalShellComponent } from '../../shared/modal-shell/modal-shell.component';
+import { RovingRadiosDirective } from '../../shared/roving-radios/roving-radios.directive';
 import { SegmentedComponent, SegmentedOption } from '../../shared/segmented/segmented.component';
 
 type Role = 'ATHLETE' | 'COACH';
@@ -32,12 +34,20 @@ interface SettingsLink {
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [AsyncPipe, TranslatePipe, ModalShellComponent, SegmentedComponent, IconComponent],
+  imports: [
+    AsyncPipe,
+    TranslatePipe,
+    ModalShellComponent,
+    SegmentedComponent,
+    IconComponent,
+    RovingRadiosDirective,
+  ],
   templateUrl: './settings.component.html',
   styleUrls: ['./settings.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsComponent {
+  private readonly modals = inject(ModalStackService);
   private authService = inject(AuthService);
   private translateService = inject(TranslateService);
   private readonly confirm = inject(ConfirmDialogService);
@@ -96,7 +106,10 @@ export class SettingsComponent {
   }
 
   setLang(lang: string): void {
-    if (lang !== this.currentLang) switchLanguage(lang);
+    if (lang === this.currentLang) return;
+    // Reloading with the dialog open would leave its history step: the next "back" would do nothing.
+    this.close();
+    void this.modals.whenSettled().then(() => switchLanguage(lang));
   }
 
   async setRole(role: Role): Promise<void> {

@@ -37,7 +37,8 @@ interface ReadoutChip {
   imports: [DecimalPipe, TranslatePipe, IconComponent],
   template: `
     <div class="readout" [attr.data-mode]="readoutMode()">
-      <div class="readout-context" aria-live="polite">
+      <!-- The timeline says each moment itself when its arrows are used. -->
+      <div class="readout-context" [attr.aria-live]="readoutMode() === 'hover' ? 'off' : 'polite'">
         @switch (readoutMode()) {
           @case ('hover') {
             @let h = hoverLabel();
@@ -74,7 +75,9 @@ interface ReadoutChip {
             class="metric-chip"
             [attr.data-metric]="c.key"
             [attr.aria-pressed]="c.on"
-            [attr.aria-label]="c.label | translate"
+            [attr.aria-label]="
+              (c.label | translate) + (c.item ? ' ' + c.item.value + ' ' + c.unit : '')
+            "
             [title]="c.label | translate"
             (click)="metricToggle.emit(c.key)"
           >

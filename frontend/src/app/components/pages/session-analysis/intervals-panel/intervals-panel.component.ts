@@ -1,5 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AnalysisPanelComponent } from '../analysis-panel/analysis-panel.component';
 import { IntervalRow } from '../analysis/intervals';
 import { formatElapsed, formatPaceValue } from '../analysis/series';
@@ -59,6 +70,8 @@ export class IntervalsPanelComponent {
   readonly activeKey = input<string | null>(null);
   readonly pinned = output<IntervalRow>();
 
+  private readonly translate = inject(TranslateService);
+
   private readonly choice = signal<'laps' | 'auto' | null>(null);
   readonly formatElapsed = formatElapsed;
 
@@ -112,6 +125,9 @@ export class IntervalsPanelComponent {
     });
   });
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
+
   readonly expanded = signal(false);
   readonly listed = computed(() => {
     const views = this.views();
@@ -120,6 +136,14 @@ export class IntervalsPanelComponent {
     const picked = views.findIndex((v) => v.row.key === this.activeKey());
     return picked >= FIRST_ROWS ? views : views.slice(0, FIRST_ROWS);
   });
+
+  /** The button goes away with the rows it held back: the focus goes on to the first of them. */
+  showAll(): void {
+    this.expanded.set(true);
+    const focusRow = () =>
+      this.host.querySelectorAll<HTMLElement>('button.row')[FIRST_ROWS]?.focus();
+    afterNextRender({ read: focusRow }, { injector: this.injector });
+  }
 
   /** Name of the main column: what was measured, not "output". */
   readonly outputLabel = computed(() => {
@@ -146,6 +170,23 @@ export class IntervalsPanelComponent {
   }
 
   readonly cadenceUnit = computed(() => (this.sport() === 'RUNNING' ? 'spm' : 'rpm'));
+
+  /** A row in words: its cells are bare figures under column titles a button cannot refer to. */
+  spoken({ row, output, outputUnit, target, extra }: IntervalView): string {
+    const type = this.translate.instant(this.typeKey(row.type));
+    const goal = target && this.translate.instant('ANALYSIS.INTERVALS.TARGET', { target });
+    return [
+      `${row.index}. ${row.label}`,
+      row.zoneLabel,
+      type,
+      formatElapsed(row.durationSec),
+      output && `${output} ${outputUnit}`,
+      goal,
+      extra.replaceAll(' · ', ', '),
+    ]
+      .filter(Boolean)
+      .join(', ');
+  }
 
   setSource(s: 'laps' | 'auto'): void {
     this.choice.set(s);

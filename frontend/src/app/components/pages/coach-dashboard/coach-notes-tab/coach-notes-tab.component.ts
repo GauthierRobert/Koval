@@ -1,11 +1,15 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   inject,
+  Injector,
   Input,
   signal,
 } from '@angular/core';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -13,6 +17,7 @@ import { Observable } from 'rxjs';
 import { CoachNote } from '../../../../models/coach-note.model';
 import { COACH_NOTE_MAX_LENGTH, CoachNoteService } from '../../../../services/coach-note.service';
 import { AuthService } from '../../../../services/auth.service';
+import { KeepFocusDirective } from '../../../shared/keep-focus/keep-focus.directive';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { SaveErrorComponent } from '../../../shared/save-error/save-error.component';
 import { Loadable } from '../../../../utils/loadable.util';
@@ -25,6 +30,7 @@ import { DayPipe, TimeOfDayPipe } from '../../../shared/format/when.pipes';
   standalone: true,
   imports: [
     AsyncPipe,
+    KeepFocusDirective,
     LoadErrorComponent,
     SaveErrorComponent,
     TranslatePipe,
@@ -41,6 +47,9 @@ export class CoachNotesTabComponent {
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly announcer = inject(LiveAnnouncer);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   private id = '';
   protected readonly notes = new Loadable<CoachNote[]>([]);
@@ -85,24 +94,49 @@ export class CoachNotesTabComponent {
     const body = this.draft().trim();
     this.draftMissing.set(!body);
     if (!body || !this.id) return;
-    this.run(this.noteService.create$(this.id, body), () => this.draft.set(''));
+    this.run(this.noteService.create$(this.id, body), 'ADDED_SAID', (note) => {
+      this.draft.set('');
+      this.notes.set([note, ...this.notes.value]);
+    });
   }
 
   startEdit(note: CoachNote): void {
     this.failure.set(null);
     this.editingId.set(note.id);
     this.editDraft.set(note.body);
+    // The "edit" button is gone: go on in the field that replaced the note.
+    this.focusLater('[data-testid="coach-note-edit"]');
   }
 
-  cancelEdit(): void {
+  /** Names the note in the labels of its buttons. */
+  excerpt(note: CoachNote): string {
+    return note.body.length > 40 ? `${note.body.slice(0, 40)}…` : note.body;
+  }
+
+  cancelEdit(note: CoachNote): void {
     this.failure.set(null);
+    this.closeEdit(note);
+  }
+
+  /** Back to the "edit" button the field replaced. */
+  private closeEdit(note: CoachNote): void {
     this.editingId.set(null);
+    this.focusLater(`[data-edit-note="${note.id}"]`);
+  }
+
+  private focusLater(selector: string): void {
+    afterNextRender(() => this.host.querySelector<HTMLElement>(selector)?.focus(), {
+      injector: this.injector,
+    });
   }
 
   saveEdit(note: CoachNote): void {
     const body = this.editDraft().trim();
     if (!body) return;
-    this.run(this.noteService.update$(note.id, body), () => this.editingId.set(null));
+    this.run(this.noteService.update$(note.id, body), 'SAVED_SAID', (saved) => {
+      this.notes.set(this.notes.value.map((n) => (n.id === saved.id ? saved : n)));
+      this.closeEdit(saved);
+    });
   }
 
   async remove(note: CoachNote): Promise<void> {
@@ -113,17 +147,21 @@ export class CoachNotesTabComponent {
       danger: true,
     });
     if (!confirmed) return;
-    this.run(this.noteService.delete$(note.id));
+    this.run(this.noteService.delete$(note.id), 'DELETED_SAID', () =>
+      this.notes.set(this.notes.value.filter((n) => n.id !== note.id)),
+    );
   }
 
-  private run(request: Observable<unknown>, onDone?: () => void): void {
+  private run<T>(request: Observable<T>, said: string, onDone: (answer: T) => void): void {
     if (this.busy()) return;
     this.busy.set(true);
     this.failure.set(null);
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
+      next: (answer) => {
         this.busy.set(false);
-        onDone?.();
+        // Shown at once; the reload below brings what others wrote meanwhile.
+        onDone(answer);
+        void this.announcer.announce(this.translate.instant(`COACH_NOTES.${said}`));
         this.load();
       },
       error: (err: unknown) => {

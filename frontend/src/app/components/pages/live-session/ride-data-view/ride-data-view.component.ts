@@ -4,7 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { LiveMetrics } from '../../../../services/sensor-fusion.util';
 import { isFreeRide } from '../../../../services/free-ride';
 import { ActiveSessionState } from '../../../../services/workout-execution.service';
-import { intensityToColor } from '../../../../services/zone-classification.service';
+import { zoneColorAt } from '../../../../services/zone-classification.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { formatTimeMS } from '../../../shared/format/format.utils';
 import {
@@ -80,7 +80,7 @@ export class RideDataViewComponent {
   get zoneColor(): string | null {
     const p = this.targetPercent;
     const sport = this.state.training?.sportType;
-    return p > 0 ? intensityToColor(p, sport === 'BRICK' || !sport ? 'CYCLING' : sport) : null;
+    return p > 0 ? zoneColorAt(p, sport === 'BRICK' || !sport ? 'CYCLING' : sport) : null;
   }
 
   get elapsed(): string {

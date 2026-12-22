@@ -46,6 +46,17 @@ describe('ProviderSyncService subclasses', () => {
     expect(updateUser).toHaveBeenCalledWith({ id: 'u1' });
   });
 
+  it('imports once when the button is pressed twice', () => {
+    const service = TestBed.inject(PolarSyncService);
+    const done = vi.fn();
+    service.importHistory().subscribe(done);
+    service.importHistory().subscribe(done);
+    http
+      .expectOne((r) => r.url.endsWith('/api/integration/polar/import-history'))
+      .flush({ totalFetched: 0 });
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
   it('flags the history import while it runs, also when it fails', async () => {
     const service = TestBed.inject(SuuntoSyncService);
     const flags: boolean[] = [];

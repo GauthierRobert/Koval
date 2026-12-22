@@ -24,7 +24,9 @@
               </span>
               <span>{{ 'GOALS.PRIORITY_TAG' | translate: { priority: v.goal.priority } }}</span>
               @if (v.goal.targetTime) {
-                <span>{{ 'GOALS.TARGET_SHORT' | translate: { time: v.goal.targetTime } }}</span>
+                <span>{{
+                  'GOALS.TARGET_SHORT' | translate: { time: (v.goal.targetTime | targetTime) }
+                }}</span>
               }
             </span>
           </span>

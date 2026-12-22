@@ -2,6 +2,7 @@
 
 /* A dashboard card on the page background; rows run edge to edge for the hover fill. */
 .history-table {
+  container-type: inline-size;
   padding: var(--space-sm) 0;
   background: var(--card-bg);
   border: var(--card-border);
@@ -15,7 +16,7 @@
 .hist-header,
 .hist-row {
   display: grid;
-  grid-template-columns: 64px 32px minmax(0, 1fr) 72px 64px 56px 56px 64px;
+  grid-template-columns: 4rem 32px minmax(0, 1fr) 4.5rem 4rem 3.5rem 3.5rem 4rem;
   padding: var(--space-sm) var(--card-padding);
   align-items: center;
   gap: var(--space-sm);
@@ -68,11 +69,11 @@
   margin-bottom: var(--space-md);
 }
 
-/* ── Responsive ── */
-@media (max-width: 768px) and (min-width: 561px) {
+/* ── Room for the list, in letters: a large text size counts like a narrow screen ── */
+@container (max-width: 44rem) and (min-width: 30.01rem) {
   .hist-header,
   .hist-row {
-    grid-template-columns: 56px 24px minmax(0, 1fr) 64px 48px;
+    grid-template-columns: 3.5rem 24px minmax(0, 1fr) 4rem 3rem;
   }
 
   .hist-header > span:nth-child(5),
@@ -84,7 +85,7 @@
 }
 
 /* Phone: the title takes a line, the figures sit under it with their units. */
-@media (max-width: 560px) {
+@container (max-width: 30rem) {
   .hist-header {
     display: none;
   }
@@ -121,7 +122,7 @@
   display: none;
 }
 
-@media (max-width: 560px) {
+@container (max-width: 30rem) {
   .hist-unit {
     display: inline;
   }

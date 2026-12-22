@@ -2,7 +2,9 @@
   @if (vm$ | async; as vm) {
     <header class="page-header">
       <div class="page-header__text">
-        <h1 class="page-title">{{ 'THRESHOLDS.TITLE' | translate }}</h1>
+        <h1 class="page-title" id="thresholds-title" tabindex="-1">
+          {{ 'THRESHOLDS.TITLE' | translate }}
+        </h1>
         <p class="page-subtitle">{{ 'THRESHOLDS.SUBTITLE' | translate }}</p>
       </div>
       <div class="page-header__actions">
@@ -251,7 +253,7 @@
         </button>
       </div>
     } @else if (vm.save.status === 'saved') {
-      <p class="ui-save-bar ui-save-bar--done" role="status">
+      <p class="ui-save-bar ui-save-bar--done" role="status" appTakeFocus>
         <svg appIcon="check" width="16" height="16" aria-hidden="true"></svg>
         {{ 'THRESHOLDS.SAVED' | translate }}
       </p>

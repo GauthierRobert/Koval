@@ -29,21 +29,19 @@
   </div>
   <div
     class="plot"
-    tabindex="0"
-    role="group"
-    [attr.aria-label]="hintKey() | translate"
     (pointermove)="onMove($event)"
     (pointerleave)="hovered.set(null)"
     (click)="onClick($event)"
-    (keydown.arrowright)="step($event, 1)"
-    (keydown.arrowleft)="step($event, -1)"
   >
-    <svg
-      [attr.viewBox]="viewBox"
-      preserveAspectRatio="none"
-      role="img"
-      [attr.aria-label]="ariaLabel()"
-    >
+    <app-chart-reader
+      [label]="ariaLabel()"
+      [summary]="summary()"
+      [count]="count()"
+      [index]="kept()"
+      [reading]="reading()"
+      (indexChange)="kept.set($event)"
+    />
+    <svg [attr.viewBox]="viewBox" preserveAspectRatio="none" aria-hidden="true">
       @for (line of g.grid; track line.y) {
         <path class="grid" [attr.d]="'M0 ' + line.y + 'H1000'" vector-effect="non-scaling-stroke" />
       }
@@ -82,7 +80,7 @@
 @if (xLabel()) {
   <p class="axis-label axis-label--x">{{ xLabel() }}</p>
 }
-<p class="readout" aria-live="polite" data-testid="explorer-readout">
+<p class="readout" data-testid="explorer-readout">
   @if (c) {
     <span>
       {{ c.title }}

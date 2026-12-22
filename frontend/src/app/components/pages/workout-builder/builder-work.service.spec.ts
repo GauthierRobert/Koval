@@ -84,6 +84,14 @@ describe('BuilderWorkService', () => {
     expect(open(null).text.unread).toBe('15min W - 3x(10min 95');
   });
 
+  it('opens an older sloping warm-up as a ramp, not as 0 %, without calling it a change', () => {
+    const slope = { type: 'WARMUP', durationSeconds: 600, intensityStart: 45, intensityEnd: 70 };
+    trainings.getTrainingById.mockReturnValue(of({ ...stored, blocks: [slope] }));
+    const { state, work } = open('t1');
+    expect(state.blocks[0]).toMatchObject({ type: 'RAMP', intensityStart: 45, intensityEnd: 70 });
+    expect(work.hasUnsaved()).toBe(false);
+  });
+
   it('keeps nothing once saved, discarded or left on purpose', () => {
     trainings.updateTraining.mockReturnValue(of(stored));
     const first = open('t1');

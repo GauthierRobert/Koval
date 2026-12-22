@@ -8,6 +8,7 @@ import {
   copyWeekToFollowing,
   duplicateWeek,
   moveWorkout,
+  neighbourDay,
   removeWeek,
   removeWorkout,
   replaceWorkout,
@@ -94,6 +95,17 @@ describe('plan editing', () => {
       { weekNumber: 1, day: 'SATURDAY', index: 1 },
     );
     expect(p.weeks[0].days[1].trainingIds).toEqual(['c', 'b']);
+  });
+
+  it('finds the day before and after across weeks, and stops at the ends of the plan', () => {
+    const slot = { weekNumber: 1, day: 'SUNDAY' as const, index: 0 };
+    expect(neighbourDay(slot, 1, 3)).toEqual({ weekNumber: 2, day: 'MONDAY' });
+    expect(neighbourDay({ ...slot, weekNumber: 2, day: 'MONDAY' }, -1, 3)).toEqual({
+      weekNumber: 1,
+      day: 'SUNDAY',
+    });
+    expect(neighbourDay({ ...slot, day: 'MONDAY' }, -1, 3)).toBeNull();
+    expect(neighbourDay({ ...slot, weekNumber: 3 }, 1, 3)).toBeNull();
   });
 
   it('sums planned volume', () => {

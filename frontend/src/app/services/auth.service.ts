@@ -5,6 +5,7 @@ import { BehaviorSubject, Observable } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
 import { Router } from '@angular/router';
 import { environment } from '../../environments/environment';
+import { ModalStackService } from '../components/shared/modal-shell/modal-stack.service';
 import { NotificationService } from './notification.service';
 import { User } from '../models/user.model';
 
@@ -41,6 +42,7 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly notificationService = inject(NotificationService);
+  private readonly modals = inject(ModalStackService);
 
   constructor() {
     this.loadUserFromToken();
@@ -225,6 +227,8 @@ export class AuthService {
       await Promise.all(keys.filter((k) => k.startsWith('ngsw:')).map((k) => caches.delete(k)));
     }
 
+    // The drawer or search it was chosen in is still leaving the browser history.
+    await this.modals.whenSettled();
     window.location.href = '/login';
   }
 

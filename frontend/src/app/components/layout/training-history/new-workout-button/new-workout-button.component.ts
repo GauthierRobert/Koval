@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, output, signal } from '@angular/core';
-import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
+import { ChangeDetectionStrategy, Component, output } from '@angular/core';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { ConnectedPosition } from '@angular/cdk/overlay';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { IconComponent } from '../../../shared/icon/icon.component';
@@ -11,7 +12,7 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 @Component({
   selector: 'app-new-workout-button',
   standalone: true,
-  imports: [CdkConnectedOverlay, CdkOverlayOrigin, RouterLink, TranslatePipe, IconComponent],
+  imports: [CdkMenu, CdkMenuItem, CdkMenuTrigger, RouterLink, TranslatePipe, IconComponent],
   template: `
     <a class="btn-primary main" routerLink="/trainings/new">
       <svg appIcon="plus" width="16" height="16" stroke-width="2.4" aria-hidden="true"></svg>
@@ -20,14 +21,11 @@ import { IconComponent } from '../../../shared/icon/icon.component';
     <button
       type="button"
       class="btn-primary caret"
-      aria-haspopup="menu"
-      [attr.aria-expanded]="open()"
       [attr.aria-label]="'TRAINING_HISTORY.MORE_WAYS' | translate"
       [title]="'TRAINING_HISTORY.MORE_WAYS' | translate"
       data-testid="new-workout-more"
-      cdkOverlayOrigin
-      #origin="cdkOverlayOrigin"
-      (click)="open.set(!open())"
+      [cdkMenuTriggerFor]="ways"
+      [cdkMenuPosition]="positions"
     >
       <svg
         appIcon="chevron-down"
@@ -37,24 +35,14 @@ import { IconComponent } from '../../../shared/icon/icon.component';
         aria-hidden="true"
       ></svg>
     </button>
-    <ng-template
-      cdkConnectedOverlay
-      [cdkConnectedOverlayOrigin]="origin"
-      [cdkConnectedOverlayOpen]="open()"
-      [cdkConnectedOverlayPositions]="positions"
-      [cdkConnectedOverlayViewportMargin]="12"
-      [cdkConnectedOverlayPush]="true"
-      (overlayOutsideClick)="onOutsideClick($event, origin.elementRef.nativeElement)"
-      (overlayKeydown)="$event.key === 'Escape' && open.set(false)"
-      (detach)="open.set(false)"
-    >
-      <div class="ui-menu" role="menu">
+    <ng-template #ways>
+      <div class="ui-menu" cdkMenu>
         <button
           type="button"
           class="ui-menu__item"
-          role="menuitem"
+          cdkMenuItem
           data-testid="create-ai-btn"
-          (click)="choose('ai')"
+          (cdkMenuItemTriggered)="createWithAi.emit()"
         >
           <svg appIcon="sparkles" aria-hidden="true"></svg>
           <span class="way">
@@ -65,9 +53,9 @@ import { IconComponent } from '../../../shared/icon/icon.component';
         <button
           type="button"
           class="ui-menu__item"
-          role="menuitem"
+          cdkMenuItem
           data-testid="import-workouts-btn"
-          (click)="choose('text')"
+          (cdkMenuItemTriggered)="importWorkouts.emit()"
         >
           <svg appIcon="file" aria-hidden="true"></svg>
           <span class="way">
@@ -75,7 +63,7 @@ import { IconComponent } from '../../../shared/icon/icon.component';
             <span>{{ 'TRAINING_HISTORY.WAY_TEXT_DESC' | translate }}</span>
           </span>
         </button>
-        <a class="ui-menu__item" role="menuitem" routerLink="/oauth-clients">
+        <a class="ui-menu__item" cdkMenuItem routerLink="/oauth-clients">
           <svg appIcon="plug" aria-hidden="true"></svg>
           <span class="way">
             <strong>{{ 'TRAINING_HISTORY.WAY_CLAUDE' | translate }}</strong>
@@ -147,22 +135,8 @@ export class NewWorkoutButtonComponent {
   readonly createWithAi = output<void>();
   readonly importWorkouts = output<void>();
 
-  readonly open = signal(false);
-
   readonly positions: ConnectedPosition[] = [
     { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 6 },
     { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 6 },
   ];
-
-  choose(way: 'ai' | 'text'): void {
-    this.open.set(false);
-    if (way === 'ai') this.createWithAi.emit();
-    else this.importWorkouts.emit();
-  }
-
-  /** A click on the arrow itself is left to its own handler, or it would reopen the menu. */
-  onOutsideClick(event: MouseEvent, origin: HTMLElement): void {
-    if (event.target instanceof Node && origin.contains(event.target)) return;
-    this.open.set(false);
-  }
 }

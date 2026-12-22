@@ -23,7 +23,7 @@ import { ModalShellComponent } from './modal-shell.component';
         >
           <p class="body-text">Body</p>
           <input class="name" value="Spring" />
-          <div modal-footer><button class="save">Save</button></div>
+          <div modal-footer><button class="save" [disabled]="busy()">Save</button></div>
         </app-modal-shell>
       }
     </div>
@@ -69,6 +69,27 @@ describe('ModalShellComponent', () => {
     expect(el.querySelector('.modal-shell-footer .save')).toBeTruthy();
     fixture.destroy();
     expect(dialog()).toBeNull();
+  });
+
+  it('gives the focus back to a button that was greyed out while saving', async () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.detectChanges();
+    const save = dialog()!.querySelector<HTMLButtonElement>('.save')!;
+    save.focus();
+
+    fixture.componentInstance.busy.set(true);
+    fixture.detectChanges();
+    // Browsers blur a focused button that becomes disabled; jsdom has to be told.
+    save.blur();
+    save.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(1);
+    expect(document.activeElement).toBe(dialog());
+
+    fixture.componentInstance.busy.set(false);
+    fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(document.activeElement).toBe(save);
+    fixture.destroy();
   });
 
   it('the close button closes after the exit animation', () => {

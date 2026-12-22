@@ -9,15 +9,12 @@
       <li><span class="key key-projected"></span>{{ 'FORM.PROJECTED' | translate }}</li>
     }
   </ul>
-  <p class="readout mono" data-testid="form-chart-readout" aria-live="polite">
+  <p class="readout mono" data-testid="form-chart-readout">
     @if (h) {
       <strong>{{ h.date }}</strong>
       <span>{{ 'FORM.FITNESS' | translate }} {{ h.point.ctl | number: '1.0-0' }}</span>
       <span>{{ 'FORM.FATIGUE' | translate }} {{ h.point.atl | number: '1.0-0' }}</span>
-      <span>
-        {{ 'FORM.FORM' | translate }} {{ h.point.tsb > 0 ? '+' : ''
-        }}{{ h.point.tsb | number: '1.0-0' }}
-      </span>
+      <span> {{ 'FORM.FORM' | translate }} {{ h.point.tsb | signed }} </span>
       @if (h.point.predicted) {
         <span class="readout-planned">{{ 'FORM.PLANNED' | translate }}</span>
       }
@@ -30,22 +27,21 @@
 <div
   #plot
   class="plot"
-  tabindex="0"
-  role="group"
-  [attr.aria-label]="hintKey | translate"
   (pointerdown)="onPointerMove($event)"
   (pointermove)="onPointerMove($event)"
   (pointerleave)="onPointerLeave($event)"
-  (keydown.arrowleft)="step($event, -1)"
-  (keydown.arrowright)="step($event, 1)"
 >
+  <app-chart-reader
+    [label]="'FORM.CHART_ARIA' | translate"
+    [summary]="summary()"
+    [count]="points().length"
+    [index]="hover()"
+    [reading]="reading()"
+    [start]="today()"
+    (indexChange)="hover.set($event)"
+  />
   <div class="lines" [style.--headroom]="headroom() + 'px'">
-    <svg
-      viewBox="0 0 1000 260"
-      preserveAspectRatio="none"
-      role="img"
-      [attr.aria-label]="'FORM.CHART_ARIA' | translate"
-    >
+    <svg viewBox="0 0 1000 260" preserveAspectRatio="none" aria-hidden="true">
       @for (line of g.grid; track line.value) {
         <path class="grid" [attr.d]="'M0 ' + line.y + 'H1000'" vector-effect="non-scaling-stroke" />
       }
@@ -83,12 +79,7 @@
   </div>
 
   <div class="form-band">
-    <svg
-      viewBox="0 0 1000 110"
-      preserveAspectRatio="none"
-      role="img"
-      [attr.aria-label]="'FORM.FORM_BARS_ARIA' | translate"
-    >
+    <svg viewBox="0 0 1000 110" preserveAspectRatio="none" aria-hidden="true">
       <rect
         class="band band-fresh"
         x="0"

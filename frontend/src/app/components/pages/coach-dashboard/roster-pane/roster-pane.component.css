@@ -94,6 +94,7 @@
   gap: var(--space-xs);
   padding: 2px var(--space-md) var(--space-sm);
   overflow-x: auto;
+  scroll-padding: 0 var(--space-md);
   scrollbar-width: none;
   flex-shrink: 0;
 }
@@ -223,9 +224,7 @@
 
 .row-name,
 .row-meta {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .row-name {

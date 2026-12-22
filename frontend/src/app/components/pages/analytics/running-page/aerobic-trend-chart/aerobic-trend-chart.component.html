@@ -15,12 +15,15 @@
     }
   </div>
   <div class="plot" (pointermove)="pick($event)" (pointerdown)="pick($event)">
-    <svg
-      viewBox="0 0 1000 280"
-      preserveAspectRatio="none"
-      role="img"
-      [attr.aria-label]="'RUNNING.AEROBIC_CHART_ARIA' | translate"
-    >
+    <app-chart-reader
+      [label]="'RUNNING.AEROBIC_CHART_ARIA' | translate"
+      [summary]="'RUNNING.AEROBIC_SUMMARY' | translate: { count: g.dots.length, last: r?.title }"
+      [count]="g.dots.length"
+      [index]="pickedIndex()"
+      [reading]="r?.title ?? null"
+      (indexChange)="picked.set($event === null ? null : g.dots[$event].id)"
+    />
+    <svg viewBox="0 0 1000 280" preserveAspectRatio="none" aria-hidden="true">
       @for (line of g.grid; track line.y) {
         <path class="grid" [attr.d]="'M0 ' + line.y + 'H1000'" vector-effect="non-scaling-stroke" />
       }
@@ -45,5 +48,5 @@
   }
 </div>
 @if (r) {
-  <p class="run-readout" aria-live="polite">{{ r.title }}</p>
+  <p class="run-readout">{{ r.title }}</p>
 }

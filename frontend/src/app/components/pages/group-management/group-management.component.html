@@ -1,7 +1,7 @@
 @let phase = (phase$ | async) ?? 'loading';
 @let groups = (groupData$ | async) ?? [];
 @let athletes = (athletes$ | async) ?? [];
-<div class="page">
+<div class="page" appKeepFocus>
   <header class="page-header">
     <div class="page-header__text">
       <h1 class="page-title">{{ 'NAV.GROUPS' | translate }}</h1>

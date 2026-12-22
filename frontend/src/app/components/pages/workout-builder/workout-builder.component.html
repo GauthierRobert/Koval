@@ -117,30 +117,13 @@
                     ></svg>
                   </button>
                 </div>
-                <div
-                  class="ui-seg mode"
-                  role="tablist"
-                  [attr.aria-label]="'WORKOUT_BUILDER.EDITOR_MODE' | translate"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    class="ui-seg__btn"
-                    [attr.aria-selected]="mode === 'BLOCKS'"
-                    (click)="setMode('BLOCKS')"
-                  >
-                    {{ 'WORKOUT_BUILDER.MODE_BLOCKS' | translate }}
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    class="ui-seg__btn"
-                    [attr.aria-selected]="mode === 'TEXT'"
-                    (click)="setMode('TEXT')"
-                  >
-                    {{ 'WORKOUT_BUILDER.MODE_TEXT' | translate }}
-                  </button>
-                </div>
+                <app-segmented
+                  class="mode"
+                  label="WORKOUT_BUILDER.EDITOR_MODE"
+                  [options]="modes"
+                  [value]="mode"
+                  (valueChange)="setMode($event)"
+                />
               </div>
             }
 
@@ -164,7 +147,7 @@
                   </div>
                 </aside>
               }
-              <app-builder-block-list (writeText)="setMode('TEXT')" />
+              <app-builder-block-list (writeText)="writeText()" />
             } @else {
               <app-builder-text-editor />
             }

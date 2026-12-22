@@ -3,6 +3,8 @@ import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MENU_BELOW_END } from '../../../../../utils/menu-positions.util';
 import { IconComponent } from '../../../../shared/icon/icon.component';
+import { RovingRadiosDirective } from '../../../../shared/roving-radios/roving-radios.directive';
+import { KeepFocusDirective } from '../../../../shared/keep-focus/keep-focus.directive';
 
 export interface InputFact {
   key: string;
@@ -13,7 +15,15 @@ export interface InputFact {
 @Component({
   selector: 'app-pacing-results-header',
   standalone: true,
-  imports: [TranslatePipe, IconComponent, CdkMenu, CdkMenuItem, CdkMenuTrigger],
+  imports: [
+    KeepFocusDirective,
+    RovingRadiosDirective,
+    TranslatePipe,
+    IconComponent,
+    CdkMenu,
+    CdkMenuItem,
+    CdkMenuTrigger,
+  ],
   templateUrl: './pacing-results-header.component.html',
   styleUrl: './pacing-results-header.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

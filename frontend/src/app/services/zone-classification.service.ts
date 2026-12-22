@@ -4,45 +4,37 @@ import { User } from './auth.service';
 import { WorkoutBlock } from '../models/training.model';
 import { DEFAULT_ZONES_BY_SPORT, zoneIndex, zoneTargetPercent } from './default-zones';
 
+/** Gray, blue, green, yellow, orange, red, dark red: Z1 to Z7 of the built-in zones. */
+const ZONE_PALETTE = ['#b2bec3', '#3498db', '#2ecc71', '#f1c40f', '#e67e22', '#e74c3c', '#c0392b'];
+
+/** Run and swim have five zones: red and dark red are for efforts well above their Z5 target. */
+const BEYOND_TOP_ZONE: Record<SportType, number[]> = {
+  CYCLING: [],
+  RUNNING: [130, 160],
+  SWIMMING: [140, 160],
+};
+
+const targetsOf = (sport: SportType): number[] => [
+  ...DEFAULT_ZONES_BY_SPORT[sport].map(zoneTargetPercent),
+  ...BEYOND_TOP_ZONE[sport],
+];
+
 /**
- * Color stops along the intensity-percent axis, per sport. Stops are positioned so that each sport's
- * default zone targets (`default-zones.json`) land on a distinct palette color: Z2→blue, Z3→green,
- * Z4→yellow, Z5→orange, and for cycling Z6→red, Z7→dark red. Run/swim (5 zones) reserve red / dark
- * red for efforts well above their Z5 target.
+ * Color stops along the intensity-percent axis, per sport: the target of each built-in zone
+ * (`default-zones.json`) has exactly the palette color of that zone.
  */
 export const INTENSITY_COLOR_STOPS_BY_SPORT: Record<
   SportType,
   ReadonlyArray<{ percent: number; hex: string }>
 > = {
-  CYCLING: [
-    { percent: 0, hex: '#b2bec3' }, // gray      — recovery
-    { percent: 67, hex: '#3498db' }, // blue      — endurance (Z2 target 65)
-    { percent: 80, hex: '#2ecc71' }, // green     — tempo     (Z3 target 83)
-    { percent: 90, hex: '#f1c40f' }, // yellow    — threshold (Z4 target 98)
-    { percent: 102, hex: '#e67e22' }, // orange    — VO2max    (Z5 target 113)
-    { percent: 120, hex: '#e74c3c' }, // red       — anaerobic (Z6 target 135)
-    { percent: 150, hex: '#c0392b' }, // dark red  — neuromuscular (Z7 target 175)
-  ],
-  RUNNING: [
-    { percent: 0, hex: '#b2bec3' }, // gray      — Z1 easy      (target 70)
-    { percent: 78, hex: '#3498db' }, // blue      — Z2 endurance (target 80)
-    { percent: 86, hex: '#2ecc71' }, // green     — Z3 tempo     (target 90)
-    { percent: 96, hex: '#f1c40f' }, // yellow    — Z4 threshold (target 100)
-    { percent: 105, hex: '#e67e22' }, // orange    — Z5 VO2max    (target 110)
-    { percent: 120, hex: '#e74c3c' }, // red       — above Z5
-    { percent: 150, hex: '#c0392b' }, // dark red  — extreme
-  ],
-  SWIMMING: [
-    { percent: 0, hex: '#b2bec3' }, // gray      — far below recovery
-    { percent: 80, hex: '#b2bec3' }, // gray      — Z1 recovery low (anchor — target 84)
-    { percent: 90, hex: '#3498db' }, // blue      — Z2 endurance (target 90)
-    { percent: 97, hex: '#2ecc71' }, // green     — Z3 tempo (target 97)
-    { percent: 103, hex: '#f1c40f' }, // yellow    — Z4 threshold (target 103)
-    { percent: 120, hex: '#e67e22' }, // orange    — Z5 VO2max (target 112)
-    { percent: 140, hex: '#e74c3c' }, // red       — Z5 sprint region
-    { percent: 160, hex: '#c0392b' }, // dark red  — extreme
-  ],
+  CYCLING: colorStops('CYCLING'),
+  RUNNING: colorStops('RUNNING'),
+  SWIMMING: colorStops('SWIMMING'),
 };
+
+function colorStops(sport: SportType): { percent: number; hex: string }[] {
+  return targetsOf(sport).map((percent, i) => ({ percent, hex: ZONE_PALETTE[i] }));
+}
 
 const NEUTRAL_COLOR = '#636e72';
 const TRANSITION_COLOR = '#fd79a8';
@@ -61,8 +53,9 @@ function rgbToHex(r: number, g: number, b: number): string {
 }
 
 /**
- * Percent → color along the zone palette (gray → blue → green → yellow → orange → red → dark red).
- * Stops are tuned per sport so zones land on the expected palette color.
+ * Percent → color along the zone palette (gray → blue → green → yellow → orange → red → dark red),
+ * blending between two zones: for zones of any system. A block or a target takes the color of the
+ * zone it is in, see {@link zoneColorAt}.
  */
 export function intensityToColor(percent: number, sport: SportType = 'CYCLING'): string {
   const stops = INTENSITY_COLOR_STOPS_BY_SPORT[sport];
@@ -81,6 +74,12 @@ export function intensityToColor(percent: number, sport: SportType = 'CYCLING'):
   return stops[stops.length - 1].hex;
 }
 
+/** Color of the built-in zone an intensity falls in: 90 % of FTP is Z3, green like Z3 in a legend. */
+export function zoneColorAt(percent: number, sport: SportType = 'CYCLING'): string {
+  const zones = DEFAULT_ZONES_BY_SPORT[sport];
+  return intensityToColor(zoneTargetPercent(zones[zoneIndex(percent, zones)]), sport);
+}
+
 /** The percent used for coloring a block. RAMP uses mean(start,end). Null when the block has no intensity. */
 export function blockColorIntensity(block: WorkoutBlock): number | null {
   if (block.type === 'PAUSE' || block.type === 'FREE' || block.type === 'TRANSITION') return null;
@@ -93,12 +92,12 @@ export function blockColorIntensity(block: WorkoutBlock): number | null {
   return block.intensityTarget ?? null;
 }
 
-/** Color for a WorkoutBlock — intensity spectrum when available, neutral otherwise. Pure. */
+/** Color for a WorkoutBlock: its zone's (a ramp: the zone of its mean), neutral without intensity. */
 export function blockColor(block: WorkoutBlock, sport: SportType = 'CYCLING'): string {
   if (block.type === 'TRANSITION') return TRANSITION_COLOR;
   const intensity = blockColorIntensity(block);
   if (intensity == null) return NEUTRAL_COLOR;
-  return intensityToColor(intensity, sport);
+  return zoneColorAt(intensity, sport);
 }
 
 @Injectable({ providedIn: 'root' })
@@ -160,7 +159,7 @@ export class ZoneClassificationService {
     return intensityToColor(percent, sport);
   }
 
-  /** Spectrum color for a WorkoutBlock. Uses intensityTarget (mean of start/end for RAMP). */
+  /** Zone color for a WorkoutBlock. Uses intensityTarget (mean of start/end for RAMP). */
   blockColor(block: WorkoutBlock, sport: SportType = 'CYCLING'): string {
     return blockColor(block, sport);
   }

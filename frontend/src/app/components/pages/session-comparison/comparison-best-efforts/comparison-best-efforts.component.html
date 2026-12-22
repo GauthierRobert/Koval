@@ -11,7 +11,7 @@
     <ul class="legend">
       @for (s of identities(); track s.id) {
         <li class="legend-item" [style.--series]="s.color">
-          <span class="letter" aria-hidden="true">{{ s.letter }}</span>
+          <span class="letter">{{ s.letter }}</span>
           <span class="legend-title">{{ s.title }}</span>
         </li>
       }
@@ -36,7 +36,11 @@
               {{ 'SESSION_COMPARE.BEST_EFFORTS_DURATION' | translate }}
             </th>
             @for (s of identities(); track s.id) {
-              <th scope="col" [style.--series]="s.color" [attr.aria-label]="s.title">
+              <th
+                scope="col"
+                [style.--series]="s.color"
+                [attr.aria-label]="s.letter + ', ' + s.title"
+              >
                 <span class="letter">{{ s.letter }}</span>
               </th>
             }

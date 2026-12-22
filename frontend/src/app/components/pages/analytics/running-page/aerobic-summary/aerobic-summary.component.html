@@ -13,7 +13,7 @@
         [attr.data-sign]="v.fit ? (v.fit.changePct >= 0 ? 'up' : 'down') : null"
       >
         @if (v.fit) {
-          {{ v.fit.changePct > 0 ? '+' : '' }}{{ v.fit.changePct | pct: 1 }}
+          {{ v.fit.changePct | signed: 1 }}{{ percent }}
         } @else {
           —
         }

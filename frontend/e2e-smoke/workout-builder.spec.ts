@@ -109,10 +109,10 @@ test.describe('workout builder', () => {
     await expect(editor).toHaveCount(0);
 
     // The text editor is still there and reflects the blocks (on phones it takes the shapes' room).
-    await page.getByRole('tab', { name: 'Text' }).click();
+    await page.getByRole('radio', { name: 'Text' }).click();
     await expect(page.getByTestId('builder-notation')).toHaveValue(/6x\(/);
     await expect(shape(page, 'EASY')).toBeVisible({ visible: p !== 'mobile' });
-    await page.getByRole('tab', { name: 'Blocks' }).click();
+    await page.getByRole('radio', { name: 'Blocks' }).click();
     await shape(page, 'EASY').click();
     await expect(rows(page)).toHaveCount(4);
     await expect(rows(page).nth(3)).toContainText('Recovery');

@@ -23,6 +23,8 @@ interface PlottedPoint {
 
 interface ChartVm {
   width: number;
+  /** Where the plot starts: the labels of the axis keep to the left of it. */
+  left: number;
   points: PlottedPoint[];
   linePath: string;
   bandY: number;
@@ -30,6 +32,11 @@ interface ChartVm {
   baselineY: number;
   yTicks: { y: number; label: number }[];
   xLabels: { x: number; label: string; anchor: string }[];
+}
+
+/** Pixels per rem: the reader's text size, which the labels follow. */
+function rootFontSize(): number {
+  return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 }
 
 /**
@@ -46,7 +53,6 @@ interface ChartVm {
 })
 export class AlignmentEvolutionChartComponent {
   readonly H = 240;
-  readonly padL = 44;
   private readonly padR = 10;
   private readonly padT = 14;
   private readonly padB = 28;
@@ -62,7 +68,8 @@ export class AlignmentEvolutionChartComponent {
   });
 
   private build(data: AlignmentHistoryPoint[], width: number): ChartVm {
-    const plotW = width - this.padL - this.padR;
+    const left = 2.75 * rootFontSize();
+    const plotW = width - left - this.padR;
     const plotH = this.H - this.padT - this.padB;
 
     const scores = data.map((d) => d.effectiveScore);
@@ -70,7 +77,7 @@ export class AlignmentEvolutionChartComponent {
     const yMax = Math.max(120, Math.max(...scores) + 5);
 
     const x = (i: number) =>
-      data.length <= 1 ? this.padL + plotW / 2 : this.padL + (i / (data.length - 1)) * plotW;
+      data.length <= 1 ? left + plotW / 2 : left + (i / (data.length - 1)) * plotW;
     const y = (score: number) => this.padT + (1 - (score - yMin) / (yMax - yMin)) * plotH;
 
     const points: PlottedPoint[] = data.map((d, i) => ({
@@ -89,6 +96,7 @@ export class AlignmentEvolutionChartComponent {
 
     return {
       width,
+      left,
       points,
       linePath,
       bandY: y(110),

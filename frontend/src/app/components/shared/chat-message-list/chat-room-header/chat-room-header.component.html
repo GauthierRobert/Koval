@@ -38,47 +38,55 @@
     </div>
 
     <div class="chat-header__text">
-      <div class="chat-header__title">{{ room().title }}</div>
+      <h2 class="chat-header__title">{{ room().title }}</h2>
       @if (clubName() && clubName() !== room().title) {
         <div class="chat-header__subtitle">{{ clubName() }}</div>
       }
     </div>
 
     @if ((room().joinable && !room().currentUserIsMember) || room().currentUserIsMember) {
-      <div class="chat-header__menu-wrap" (click)="$event.stopPropagation()">
-        <button
-          type="button"
-          class="chat-header__menu-trigger"
-          [class.is-open]="menuOpen()"
-          (click)="toggleMenu($event)"
-          [attr.aria-label]="'CHAT.MORE_OPTIONS_ARIA' | translate"
-        >
-          <svg appIcon="more-vertical" width="18" height="18" aria-hidden="true"></svg>
-        </button>
-        @if (menuOpen()) {
-          <div class="chat-header__menu" role="menu">
-            @if (room().joinable && !room().currentUserIsMember) {
-              <button type="button" class="chat-header__menu-item" (click)="runMenuAction('join')">
-                {{ 'CHAT.JOIN' | translate }}
-              </button>
-            }
-            @if (room().currentUserIsMember) {
-              <button type="button" class="chat-header__menu-item" (click)="runMenuAction('mute')">
-                {{
-                  room().currentUserMuted ? ('CHAT.UNMUTE' | translate) : ('CHAT.MUTE' | translate)
-                }}
-              </button>
-              <button
-                type="button"
-                class="chat-header__menu-item chat-header__menu-item--danger"
-                (click)="runMenuAction('leave')"
-              >
-                {{ 'CHAT.LEAVE' | translate }}
-              </button>
-            }
-          </div>
-        }
-      </div>
+      <button
+        type="button"
+        class="chat-header__menu-trigger"
+        data-testid="chat-more-btn"
+        [cdkMenuTriggerFor]="moreMenu"
+        [cdkMenuPosition]="menuPositions"
+        [attr.aria-label]="'CHAT.MORE_OPTIONS_ARIA' | translate"
+      >
+        <svg appIcon="more-vertical" width="18" height="18" aria-hidden="true"></svg>
+      </button>
     }
   </div>
 </header>
+
+<ng-template #moreMenu>
+  <div class="ui-menu" cdkMenu>
+    @if (room().currentUserIsMember) {
+      <button
+        type="button"
+        class="ui-menu__item"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="toggleMute.emit()"
+      >
+        {{ (room().currentUserMuted ? 'CHAT.UNMUTE' : 'CHAT.MUTE') | translate }}
+      </button>
+      <button
+        type="button"
+        class="ui-menu__item ui-menu__item--danger"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="leaveRoom.emit()"
+      >
+        {{ 'CHAT.LEAVE' | translate }}
+      </button>
+    } @else {
+      <button
+        type="button"
+        class="ui-menu__item"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="joinRoom.emit()"
+      >
+        {{ 'CHAT.JOIN' | translate }}
+      </button>
+    }
+  </div>
+</ng-template>

@@ -1,3 +1,4 @@
+import { LiveAnnouncer } from '@angular/cdk/a11y';
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslateService } from '@ngx-translate/core';
@@ -34,6 +35,7 @@ import { CreateSessionMode } from '../sessions-toolbar/sessions-toolbar.componen
 export class SessionEditorComponent {
   private readonly sessionService = inject(ClubSessionService);
   private readonly toasts = inject(ErrorToastService);
+  private readonly announcer = inject(LiveAnnouncer);
   private readonly translate = inject(TranslateService);
 
   readonly clubId = input.required<string>();
@@ -151,6 +153,8 @@ export class SessionEditorComponent {
     } else if (kind === 'recurring' || kind === 'series') {
       const key = kind === 'series' ? 'SERIES_SAVED_TOAST' : 'SERIES_CREATED_TOAST';
       this.toasts.show(this.translate.instant(`CLUB_SESSIONS.${key}`, { title }), 'success', 4000);
+    } else {
+      void this.announcer.announce(this.translate.instant('CLUB_SESSIONS.SAVED_SAID', { title }));
     }
     this.saved.emit(this.dayToShow(kind, form, session));
   }

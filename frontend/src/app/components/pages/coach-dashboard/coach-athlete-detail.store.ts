@@ -186,7 +186,7 @@ export class CoachAthleteDetailStore {
     );
   }
 
-  openSession(session: Pick<SessionData, 'id'>): void {
+  openSession(session: Pick<SessionData, 'id'>, failed?: () => void): void {
     this.closeSession();
     this.openingSubject.next(true);
     this.sessionRequest = this.coachService.getSessionById(session.id).subscribe({
@@ -200,7 +200,10 @@ export class CoachAthleteDetailStore {
         );
       },
       // Back to the list; the error interceptor says what went wrong.
-      error: () => this.openingSubject.next(false),
+      error: () => {
+        this.openingSubject.next(false);
+        failed?.();
+      },
     });
   }
 

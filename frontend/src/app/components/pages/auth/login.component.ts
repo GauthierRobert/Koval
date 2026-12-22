@@ -11,6 +11,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, EMPTY, Observable, catchError, shareReplay, take, timeout } from 'rxjs';
+import { KeepFocusDirective } from '../../shared/keep-focus/keep-focus.directive';
 import { rememberOAuthState, withOAuthState } from '../../../utils/oauth-state';
 import { cguUrl, privacyUrl } from '../../../utils/locale.util';
 import { AuthService, LoginProvider } from '../../../services/auth.service';
@@ -49,7 +50,7 @@ const URL_TIMEOUT_MS = 20_000;
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [TranslatePipe, AsyncPipe, RouterLink],
+  imports: [TranslatePipe, AsyncPipe, RouterLink, KeepFocusDirective],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

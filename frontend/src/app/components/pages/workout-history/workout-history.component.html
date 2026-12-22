@@ -8,10 +8,16 @@
   <!-- Activity list -->
   <aside
     class="list"
+    appKeepFocus
     [class.mobile-detail-active]="(isListView$ | async) === false"
     [class.is-hidden]="!listShown"
     [attr.aria-label]="'WORKOUT_HISTORY.SIDEBAR_TITLE' | translate"
   >
+    @if (selected && !mobile) {
+      <button type="button" class="btn-ghost-neutral jump" (click)="focus.toActivity()">
+        {{ 'WORKOUT_HISTORY.GO_TO_ACTIVITY' | translate }}
+      </button>
+    }
     <app-history-list-header
       [importing]="importing"
       [canHide]="!mobile"
@@ -71,7 +77,12 @@
   </aside>
 
   <!-- Analysis of the selected activity -->
-  <main class="history-main" [class.mobile-list-active]="isListView$ | async">
+  <div class="history-main" [class.mobile-list-active]="isListView$ | async">
+    @if (selected && listShown && !mobile) {
+      <button type="button" class="btn-ghost-neutral jump" (click)="focus.toList()">
+        {{ 'WORKOUT_HISTORY.GO_TO_LIST' | translate }}
+      </button>
+    }
     @if (selected) {
       @if (!listShown || mobile) {
         <app-history-detail-bar
@@ -87,7 +98,7 @@
         [linkedSessions]="(linkedSessions$ | async) ?? []"
         [pendingAction]="pendingAction(selected, raceDates)"
         (navTo)="open($event)"
-        (planLinkClicked)="linkScheduleSession = $event"
+        (planLinkClicked)="onPlanLink($event)"
         (linkClicked)="openLinkModal($event)"
         (downloadClicked)="download($event)"
         (compareClicked)="compareAnchor = $event"
@@ -143,7 +154,7 @@
         }
       </div>
     }
-  </main>
+  </div>
 </div>
 
 <app-session-picker-modal

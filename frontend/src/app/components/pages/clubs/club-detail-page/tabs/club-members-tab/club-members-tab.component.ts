@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, Input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, map } from 'rxjs';
 import {
   canManageClub,
@@ -11,6 +11,8 @@ import {
   ClubService,
   isClubAdmin,
 } from '../../../../../../services/club.service';
+import { ErrorToastService } from '../../../../../../services/error-toast.service';
+import { KeepFocusDirective } from '../../../../../shared/keep-focus/keep-focus.directive';
 import { LoadErrorComponent } from '../../../../../shared/load-error/load-error.component';
 import { ModalShellComponent } from '../../../../../shared/modal-shell/modal-shell.component';
 import { SaveErrorComponent } from '../../../../../shared/save-error/save-error.component';
@@ -32,6 +34,7 @@ const SEARCH_THRESHOLD = 8;
     CommonModule,
     FormsModule,
     TranslatePipe,
+    KeepFocusDirective,
     LoadErrorComponent,
     ModalShellComponent,
     SaveErrorComponent,
@@ -48,6 +51,8 @@ export class ClubMembersTabComponent {
   @Input() club!: ClubDetail;
 
   private clubService = inject(ClubService);
+  private toasts = inject(ErrorToastService);
+  private translate = inject(TranslateService);
   readonly groups$ = this.clubService.groups$;
   readonly membersPhase$ = this.clubService.membersPhase$;
   readonly query$ = new BehaviorSubject('');
@@ -124,9 +129,23 @@ export class ClubMembersTabComponent {
     if (!id || role === member.role || this.roleChangeInProgress.has(id)) return;
     this.roleChangeInProgress.add(id);
     const done = () => this.roleChangeInProgress.delete(id);
-    this.clubService
-      .updateMemberRole(this.club.id, id, role)
-      .subscribe({ next: done, error: done });
+    this.clubService.updateMemberRole(this.club.id, id, role).subscribe({
+      next: () => {
+        done();
+        this.say('ROLE_CHANGED_TOAST', member, role);
+      },
+      error: done,
+    });
+  }
+
+  private say(key: string, member: ClubMember, role?: ClubMemberRole): void {
+    this.toasts.show(
+      this.translate.instant(`CLUB_MEMBERS.${key}`, {
+        name: member.displayName || member.userId,
+        role: role && this.translate.instant(`MEMBERSHIPS.ROLE_${role}`),
+      }),
+      'success',
+    );
   }
 
   /** Owners manage everyone but themselves; admins manage coaches and members. */
@@ -151,6 +170,7 @@ export class ClubMembersTabComponent {
       next: () => {
         this.removing.set(false);
         this.memberToRemove.set(null);
+        this.say('REMOVED_TOAST', member);
       },
       error: (err: unknown) => {
         this.removing.set(false);

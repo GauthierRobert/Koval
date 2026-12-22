@@ -180,7 +180,7 @@
 /* ── Most active ────────────────────────────────────────── */
 .active__row {
   display: grid;
-  grid-template-columns: 20px 28px minmax(0, 1fr) 72px 96px 88px;
+  grid-template-columns: 1.25rem 28px minmax(0, 1fr) 4.5rem 6rem 5.5rem;
   align-items: center;
   gap: var(--space-md);
   padding: var(--space-sm) var(--card-padding);
@@ -214,9 +214,7 @@
   font-size: var(--text-base);
   font-weight: var(--weight-medium);
   color: var(--text-color);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .active__metric {
@@ -245,7 +243,7 @@
   }
 
   .active__row {
-    grid-template-columns: 16px 28px minmax(0, 1fr) auto;
+    grid-template-columns: 1rem 28px minmax(0, 1fr) auto;
     row-gap: 2px;
   }
 

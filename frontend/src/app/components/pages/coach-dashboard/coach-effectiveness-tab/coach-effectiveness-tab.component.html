@@ -75,8 +75,7 @@
                 [class.positive]="report.curveGains[d] > 0"
                 [class.negative]="report.curveGains[d] < 0"
               >
-                {{ report.curveGains[d] > 0 ? '+' : ''
-                }}{{ report.curveGains[d] | number: '1.0-0' }} W
+                {{ report.curveGains[d] | signed }} W
               </div>
             </div>
           }

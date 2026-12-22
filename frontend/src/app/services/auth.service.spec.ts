@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthService } from './auth.service';
+import { ModalStackService } from '../components/shared/modal-shell/modal-stack.service';
 import { NotificationService } from './notification.service';
 import { SILENT_ERRORS } from '../interceptors/error.interceptor';
 import { User } from '../models/user.model';
@@ -29,6 +30,7 @@ describe('AuthService', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: Router, useValue: { navigate } },
+        { provide: ModalStackService, useValue: { whenSettled: () => Promise.resolve() } },
         { provide: NotificationService, useValue: notifications },
       ],
     });

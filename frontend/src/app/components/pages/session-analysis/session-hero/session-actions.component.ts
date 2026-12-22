@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, output, OutputEmitterRef } from '@angular/core';
-import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { ConnectedPosition } from '@angular/cdk/overlay';
 import { TranslatePipe } from '@ngx-translate/core';
 import { IconComponent } from '../../../shared/icon/icon.component';
 
@@ -14,7 +15,7 @@ const POSITIONS: ConnectedPosition[] = [
 @Component({
   selector: 'app-session-actions',
   standalone: true,
-  imports: [IconComponent, TranslatePipe, CdkConnectedOverlay, CdkOverlayOrigin],
+  imports: [IconComponent, TranslatePipe, CdkMenu, CdkMenuItem, CdkMenuTrigger],
   template: `
     <button
       type="button"
@@ -28,57 +29,64 @@ const POSITIONS: ConnectedPosition[] = [
       type="button"
       class="more"
       data-testid="session-more-btn"
-      cdkOverlayOrigin
-      #origin="cdkOverlayOrigin"
-      aria-haspopup="menu"
-      [attr.aria-expanded]="open"
+      [cdkMenuTriggerFor]="actions"
+      [cdkMenuPosition]="positions"
       [attr.aria-label]="'ANALYSIS.HERO.MORE' | translate"
       [title]="'ANALYSIS.HERO.MORE' | translate"
-      (click)="open = !open"
     >
       <svg appIcon="more" width="18" height="18" aria-hidden="true"></svg>
     </button>
 
-    <ng-template
-      cdkConnectedOverlay
-      [cdkConnectedOverlayOrigin]="origin"
-      [cdkConnectedOverlayOpen]="open"
-      [cdkConnectedOverlayPositions]="positions"
-      [cdkConnectedOverlayHasBackdrop]="true"
-      cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
-      (backdropClick)="open = false"
-      (overlayKeydown)="$event.key === 'Escape' && (open = false)"
-      (detach)="open = false"
-    >
-      <div class="ui-menu" role="menu">
+    <ng-template #actions>
+      <div class="ui-menu" cdkMenu>
         <button
           type="button"
-          role="menuitem"
+          cdkMenuItem
           class="ui-menu__item mobile-only"
-          (click)="run(compareClicked)"
+          (cdkMenuItemTriggered)="compareClicked.emit()"
         >
           <svg appIcon="columns" aria-hidden="true"></svg>
           {{ 'ANALYSIS.HERO.COMPARE_MENU' | translate }}
         </button>
-        <button type="button" role="menuitem" class="ui-menu__item" (click)="run(planLinkClicked)">
+        <button
+          type="button"
+          class="ui-menu__item"
+          cdkMenuItem
+          (cdkMenuItemTriggered)="planLinkClicked.emit()"
+        >
           <svg appIcon="calendar-check" aria-hidden="true"></svg>
-          {{ 'WORKOUT_HISTORY.BTN_LINK_TO_PLAN' | translate }}
+          {{
+            (planned()
+              ? 'WORKOUT_HISTORY.BTN_UNLINK_FROM_PLAN'
+              : 'WORKOUT_HISTORY.BTN_LINK_TO_PLAN'
+            ) | translate
+          }}
         </button>
-        <button type="button" role="menuitem" class="ui-menu__item" (click)="run(linkClicked)">
+        <button
+          type="button"
+          class="ui-menu__item"
+          cdkMenuItem
+          (cdkMenuItemTriggered)="linkClicked.emit()"
+        >
           <svg appIcon="link" aria-hidden="true"></svg>
           {{ 'ANALYSIS.HERO.LINK' | translate }}
         </button>
-        <button type="button" role="menuitem" class="ui-menu__item" (click)="run(downloadClicked)">
+        <button
+          type="button"
+          class="ui-menu__item"
+          cdkMenuItem
+          (cdkMenuItemTriggered)="downloadClicked.emit()"
+        >
           <svg appIcon="download" aria-hidden="true"></svg>
           {{ 'ANALYSIS.HERO.DOWNLOAD' | translate }}
         </button>
         <div class="ui-menu__sep" role="separator"></div>
         <button
           type="button"
-          role="menuitem"
+          cdkMenuItem
           class="ui-menu__item ui-menu__item--danger"
           data-testid="session-delete-btn"
-          (click)="run(deleteClicked)"
+          (cdkMenuItemTriggered)="deleteClicked.emit()"
         >
           <svg appIcon="trash" aria-hidden="true"></svg>
           {{ 'ANALYSIS.HERO.DELETE' | translate }}
@@ -130,18 +138,15 @@ const POSITIONS: ConnectedPosition[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SessionActionsComponent {
-  readonly compareClicked = output<void>();
-  /** Link to a planned workout. */
+  /** The activity is linked to a planned workout: the menu offers to unlink it. */
+  readonly planned = input(false);
+
+  /** Link to a planned workout, or unlink from it. */
   readonly planLinkClicked = output<void>();
+  readonly compareClicked = output<void>();
   readonly linkClicked = output<void>();
   readonly downloadClicked = output<void>();
   readonly deleteClicked = output<void>();
 
   readonly positions = POSITIONS;
-  open = false;
-
-  run(action: OutputEmitterRef<void>): void {
-    this.open = false;
-    action.emit();
-  }
 }

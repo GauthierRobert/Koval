@@ -40,8 +40,8 @@
 .day-cell__num {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: min(1.875rem, 100%);
+  aspect-ratio: 1;
   border-radius: 50%;
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
@@ -98,8 +98,7 @@
   }
 
   .day-cell__num {
-    width: 28px;
-    height: 28px;
+    width: min(1.75rem, 100%);
     font-size: var(--text-base);
   }
 }

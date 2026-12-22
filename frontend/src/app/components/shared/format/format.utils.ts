@@ -81,3 +81,14 @@ export function formatFixed(value: number, decimals: number): string {
     useGrouping: false,
   });
 }
+
+/**
+ * A difference or a balance, with its sign: "+3", "\u22122.5" (the real minus sign, as wide as the
+ * plus), "0". The sign follows the rounded value, so "\u22120" never shows. Nothing known: "\u2014".
+ */
+export function formatSigned(value: number | null | undefined, decimals = 0): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return '\u2014';
+  const rounded = Number(value.toFixed(decimals));
+  const sign = rounded > 0 ? '+' : rounded < 0 ? '\u2212' : '';
+  return sign + formatFixed(Math.abs(rounded), decimals);
+}

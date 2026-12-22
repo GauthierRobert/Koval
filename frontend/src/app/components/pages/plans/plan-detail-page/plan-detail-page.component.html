@@ -2,7 +2,7 @@
   @let calendar = schedule$ | async;
   @let schedule = calendar?.entries ?? [];
   @let library = (library$ | async) ?? 'loading';
-  <div class="page plan-detail">
+  <div appKeepFocus class="page plan-detail">
     <app-plan-header
       [plan]="plan"
       [owner]="isOwner(plan)"
@@ -44,7 +44,7 @@
               <button
                 type="button"
                 class="btn-primary finish"
-                (click)="confirmStatus(plan, 'complete')"
+                (click)="lifecycle.confirm(plan, 'complete')"
               >
                 {{ 'PLANS.BTN_COMPLETE' | translate }}
               </button>
@@ -104,16 +104,16 @@
         />
       }
 
-      @if (startDialogOpen()) {
+      @if (lifecycle.startDialogOpen()) {
         <app-plan-start-dialog
           [plan]="plan"
           [stoppedWeek]="stoppedWeek"
           [athletes]="athletes$ | async"
-          [saving]="starting()"
-          [error]="startError()"
+          [saving]="lifecycle.starting()"
+          [error]="lifecycle.startError()"
           (retryAthletes)="retryAthletes$.next()"
-          (confirmed)="activate(plan, $event)"
-          (closed)="startDialogOpen.set(false)"
+          (confirmed)="lifecycle.activate(plan, $event)"
+          (closed)="lifecycle.startDialogOpen.set(false)"
         />
       }
     }
@@ -147,7 +147,7 @@
       <div class="skeleton skeleton-block skel-week" aria-hidden="true"></div>
     }
   </div>
-} @else {
+} @else if (!lifecycle.deleting()) {
   <div class="page">
     <header class="page-header">
       <h1 class="page-title">{{ 'PLANS.PAGE_TITLE' | translate }}</h1>

@@ -1,5 +1,5 @@
 @let c = club();
-<header class="club-header">
+<header class="club-header" appKeepFocus>
   <a
     class="crumb"
     routerLink="/clubs"
@@ -11,7 +11,7 @@
   </a>
 
   @if (c.logoUrl) {
-    <img class="club-mark" [src]="c.logoUrl" [alt]="'CLUB_DETAIL.LOGO_ALT' | translate" />
+    <img class="club-mark" [src]="c.logoUrl" alt="" />
   } @else {
     <span class="club-mark club-mark--initial" aria-hidden="true">{{
       c.name.trim().charAt(0).toUpperCase()

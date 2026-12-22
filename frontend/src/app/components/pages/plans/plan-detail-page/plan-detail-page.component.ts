@@ -11,25 +11,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import {
-  catchError,
-  combineLatest,
-  distinctUntilChanged,
-  finalize,
-  map,
-  merge,
-  Observable,
-  of,
-  shareReplay,
-  startWith,
-  Subject,
-  switchMap,
-} from 'rxjs';
+import { combineLatest, map, Observable, of, shareReplay, Subject } from 'rxjs';
 import { TrainingPlan } from '../../../../models/plan.model';
 import { Training } from '../../../../models/training.model';
 import { User } from '../../../../models/user.model';
 import { AuthService } from '../../../../services/auth.service';
-import { CalendarService } from '../../../../services/calendar.service';
 import { CoachService, ScheduledWorkout } from '../../../../services/coach.service';
 import { ErrorToastService } from '../../../../services/error-toast.service';
 import { PlanService } from '../../../../services/plan.service';
@@ -37,9 +23,9 @@ import { ScheduledWorkoutActionsService } from '../../../../services/scheduled-w
 import { TrainingService } from '../../../../services/training.service';
 import { LoadState, loadState } from '../../../../utils/load-state.util';
 import { toDateKey } from '../../../../utils/date.utils';
-import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { KeepFocusDirective } from '../../../shared/keep-focus/keep-focus.directive';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { WorkoutDetailModalComponent } from '../../../shared/workout-detail-modal/workout-detail-modal.component';
 import { PlanAnalyticsPanelComponent } from '../plan-analytics-panel/plan-analytics-panel.component';
@@ -47,35 +33,14 @@ import { PlanHeaderAction, PlanHeaderComponent } from '../plan-header/plan-heade
 import { PlanMetaFormComponent } from '../plan-meta-form/plan-meta-form.component';
 import { PlanOverviewComponent } from '../plan-overview/plan-overview.component';
 import { PlanProgressComponent } from '../plan-progress/plan-progress.component';
-import {
-  PlanStart,
-  PlanStartDialogComponent,
-} from '../plan-start-dialog/plan-start-dialog.component';
-import {
-  nextWorkout,
-  pausedWeek,
-  planEnd,
-  PlanTiming,
-  planTiming,
-  shownProgress,
-} from '../plan-status';
+import { PlanStartDialogComponent } from '../plan-start-dialog/plan-start-dialog.component';
+import { nextWorkout, pausedWeek, PlanTiming, planTiming, shownProgress } from '../plan-status';
 import { PlanThisWeekComponent } from '../plan-this-week/plan-this-week.component';
 import { nextStep, planTotals } from '../plan-view';
 import { OpenedWorkout } from '../plan-week-row/plan-week-row.component';
 import { PlanWeeksComponent } from '../plan-weeks/plan-weeks.component';
-
-/** Only an active plan takes its workouts off the calendar when it is deleted (backend). */
-const deleteBody = ({ status }: TrainingPlan): string =>
-  status === 'ACTIVE' || status === 'DRAFT' ? `BODY_${status}` : 'BODY_STOPPED';
-
-/** The athlete's calendar entries of a plan; `failed`: they are the last known ones, if any. */
-interface PlanSchedule {
-  planId: string;
-  entries: ScheduledWorkout[];
-  failed: boolean;
-}
-
-const NO_SCHEDULE: PlanSchedule = { planId: '', entries: [], failed: false };
+import { PlanLifecycleStore } from './plan-lifecycle.store';
+import { PlanScheduleStore } from './plan-schedule.store';
 
 /**
  * A training plan: where the athlete stands and what comes next, then its content. The weeks are
@@ -90,6 +55,7 @@ const NO_SCHEDULE: PlanSchedule = { planId: '', entries: [], failed: false };
     TranslatePipe,
     EmptyStateComponent,
     IconComponent,
+    KeepFocusDirective,
     LoadErrorComponent,
     PlanAnalyticsPanelComponent,
     PlanHeaderComponent,
@@ -101,6 +67,7 @@ const NO_SCHEDULE: PlanSchedule = { planId: '', entries: [], failed: false };
     PlanWeeksComponent,
     WorkoutDetailModalComponent,
   ],
+  providers: [PlanLifecycleStore, PlanScheduleStore],
   templateUrl: './plan-detail-page.component.html',
   styleUrl: './plan-detail-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -112,12 +79,12 @@ export class PlanDetailPageComponent implements OnInit {
   private trainingService = inject(TrainingService);
   private authService = inject(AuthService);
   private coachService = inject(CoachService);
-  private calendar = inject(CalendarService);
   private workoutActions = inject(ScheduledWorkoutActionsService);
   private toast = inject(ErrorToastService);
   private translate = inject(TranslateService);
-  private confirmDialog = inject(ConfirmDialogService);
   private destroyRef = inject(DestroyRef);
+  private scheduleStore = inject(PlanScheduleStore);
+  readonly lifecycle = inject(PlanLifecycleStore);
 
   @ViewChild(PlanWeeksComponent) weeks?: PlanWeeksComponent;
 
@@ -139,16 +106,7 @@ export class PlanDetailPageComponent implements OnInit {
     map((trainings) => new Map<string, Training>(trainings.map((t) => [t.id, t]))),
   );
 
-  /** The athlete's own calendar entries of this plan, in date order; again after every change. */
-  private lastSchedule = NO_SCHEDULE;
-  private readonly retrySchedule$ = new Subject<void>();
-  readonly schedule$: Observable<PlanSchedule> = combineLatest([
-    this.plan$.pipe(distinctUntilChanged()),
-    merge(this.workoutActions.changed$, this.retrySchedule$).pipe(startWith(undefined)),
-  ]).pipe(
-    switchMap(([plan]) => (plan ? this.loadSchedule(plan) : of(NO_SCHEDULE))),
-    shareReplay({ bufferSize: 1, refCount: true }),
-  );
+  readonly schedule$ = this.scheduleStore.schedule$;
 
   /** A coach picks who gets the plan; kept so reopening the dialog does not fetch them again. */
   readonly retryAthletes$ = new Subject<void>();
@@ -156,9 +114,6 @@ export class PlanDetailPageComponent implements OnInit {
     ? loadState(() => this.coachService.getAthletes(), this.retryAthletes$).pipe(shareReplay(1))
     : of(null);
   readonly openedWorkout = signal<ScheduledWorkout | null>(null);
-  readonly startDialogOpen = signal(false);
-  readonly starting = signal(false);
-  readonly startError = signal<unknown>(null);
   editingMeta = false;
 
   // Pure helpers used by the template.
@@ -191,27 +146,8 @@ export class PlanDetailPageComponent implements OnInit {
   /** "Try again" on a plan shown without some of its parts: asks for all of them. */
   retryParts(plan: TrainingPlan): void {
     this.planService.loadFigures(plan.id);
-    this.retrySchedule$.next();
+    this.scheduleStore.retry();
     this.trainingService.loadAllTrainings({ refresh: true, silent: true });
-  }
-
-  private loadSchedule(plan: TrainingPlan): Observable<PlanSchedule> {
-    if (plan.status === 'DRAFT' || !plan.startDate) return of(NO_SCHEDULE);
-    // A resumed plan has a later start date: what was done before it is still part of the plan.
-    const created = plan.createdAt?.slice(0, 10);
-    const from = created && created < plan.startDate ? created : plan.startDate;
-    return this.calendar.getMySchedule(from, planEnd(plan.startDate, plan.weeks.length)).pipe(
-      map((all) => {
-        const entries = all
-          .filter((w) => w.planId === plan.id)
-          .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate));
-        return (this.lastSchedule = { planId: plan.id, entries, failed: false });
-      }),
-      catchError(() => {
-        const known = this.lastSchedule.planId === plan.id ? this.lastSchedule : NO_SCHEDULE;
-        return of({ ...known, failed: true });
-      }),
-    );
   }
 
   /** A plan followed by an athlete is changed, paused and deleted by the person who wrote it. */
@@ -262,73 +198,11 @@ export class PlanDetailPageComponent implements OnInit {
       });
   }
 
-  // ── Status changes ──────────────────────────────────────
-
   onHeaderAction(plan: TrainingPlan, action: PlanHeaderAction, schedule: ScheduledWorkout[]): void {
     if (action === 'edit') this.editingMeta = true;
-    else if (action === 'activate') this.openStartDialog();
+    else if (action === 'activate') this.lifecycle.openStartDialog();
     else if (action === 'next') {
       this.openedWorkout.set(nextWorkout(schedule, toDateKey(new Date())));
-    } else void this.confirmStatus(plan, action);
-  }
-
-  private openStartDialog(): void {
-    this.startError.set(null);
-    this.startDialogOpen.set(true);
-  }
-
-  /** The dialog keeps its choices until the plan is on the calendar. */
-  activate(plan: TrainingPlan, start: PlanStart): void {
-    if (this.starting()) return;
-    this.starting.set(true);
-    this.startError.set(null);
-    this.planService
-      .activatePlan(plan.id, start.startDate, start.athleteIds)
-      .pipe(
-        finalize(() => this.starting.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: () => {
-          this.startDialogOpen.set(false);
-          this.planService.loadFigures(plan.id);
-        },
-        error: (error) => this.startError.set(error),
-      });
-  }
-
-  async confirmStatus(plan: TrainingPlan, action: 'pause' | 'complete' | 'delete'): Promise<void> {
-    const text = (part: string): string =>
-      this.translate.instant(`PLANS.CONFIRM_${action.toUpperCase()}_${part}`, {
-        title: plan.title,
-      });
-    const confirmed = await this.confirmDialog.ask({
-      title: text('TITLE'),
-      message: text(action === 'delete' ? deleteBody(plan) : 'BODY'),
-      confirmLabel: text('BTN'),
-      danger: action === 'delete',
-    });
-    if (!confirmed) return;
-    switch (action) {
-      case 'pause':
-        return this.run(this.planService.pausePlan(plan.id), () =>
-          this.planService.loadFigures(plan.id),
-        );
-      case 'complete':
-        return this.run(this.planService.completePlan(plan.id), () =>
-          this.planService.loadFigures(plan.id),
-        );
-      case 'delete':
-        return this.run(this.planService.deletePlan(plan.id), () =>
-          this.router.navigate(['/plans']),
-        );
-    }
-  }
-
-  /** HTTP failures are toasted by the error interceptor; there is nothing to roll back here. */
-  private run(request: Observable<unknown>, done: () => void): void {
-    request
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: done, error: () => undefined });
+    } else void this.lifecycle.confirm(plan, action);
   }
 }

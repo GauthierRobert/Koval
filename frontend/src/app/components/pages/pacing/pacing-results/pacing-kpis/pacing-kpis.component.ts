@@ -4,7 +4,7 @@ import { PacingPlanResponse, PacingSegment } from '../../../../../services/pacin
 import { basisText, formatPacingClock, fuelText, TranslatedText } from '../pacing-results.format';
 import { uiLocale } from '../../../../../utils/locale.util';
 import { windEffect } from '../../../../../utils/wind.util';
-import { formatFixed } from '../../../../shared/format/format.utils';
+import { formatFixed, formatSigned } from '../../../../shared/format/format.utils';
 
 interface Kpi {
   labelKey: string;
@@ -137,7 +137,7 @@ function windKpi(headwindKmh: number): Kpi {
   const effect = windEffect(headwindKmh);
   return {
     labelKey: 'PACING.RESULTS.KPI_WIND',
-    value: `${headwindKmh > 0 ? '+' : ''}${formatFixed(headwindKmh, 1)} km/h`,
+    value: `${formatSigned(headwindKmh, 1)} km/h`,
     subKey: `PACING.RESULTS.KPI_WIND_${effect.toUpperCase()}`,
   };
 }

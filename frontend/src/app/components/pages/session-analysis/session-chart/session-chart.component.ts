@@ -11,7 +11,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { elementWidth } from '../analysis/use-width';
 import { ChartReadoutBarComponent } from './chart-readout-bar.component';
 import { ChartRibbonComponent } from './chart-ribbon.component';
@@ -33,12 +33,14 @@ import {
   pinnedHeight,
   plotHeight,
   primaryLane,
-  stepIndex,
   zoomWindow,
 } from './chart-layout';
 import { BaseFrame, OverlayFrame, PlotBox, themePalette } from './chart-renderer';
 import { PointerCallbacks } from './chart-pointer';
-import { ChartPlotComponent, PlotLabel } from './chart-plot.component';
+import { handleChartKey } from './chart-keyboard';
+import { ChartPlotComponent, PlotLabel, PlotReader } from './chart-plot.component';
+import { metricLabel } from './chart-readout';
+import { spokenTimeline } from './chart-spoken';
 import { pinOverlapped } from './pin-overlap';
 
 export interface IndexRange {
@@ -94,6 +96,7 @@ export class SessionChartComponent {
   readonly metricToggle = output<MetricKey>();
   readonly selectionChange = output<IndexRange | null>();
 
+  private readonly translate = inject(TranslateService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly pinRef = viewChild.required<ElementRef<HTMLDivElement>>('pin');
   private readonly restRef = viewChild.required<ElementRef<HTMLDivElement>>('rest');
@@ -114,10 +117,8 @@ export class SessionChartComponent {
   readonly compact = computed(() => this.width() < 600);
   private readonly gutter = computed(() => (this.compact() ? 30 : 40));
 
-  readonly xs = computed(() => {
-    const s = this.series();
-    return this.xMode() === 'distance' && s.hasDistance ? s.d : s.t;
-  });
+  readonly distance = computed(() => this.xMode() === 'distance' && this.series().hasDistance);
+  readonly xs = computed(() => (this.distance() ? this.series().d : this.series().t));
   private readonly domain = computed<[number, number]>(() => {
     const x = this.xs();
     return [x[0] ?? 0, x[x.length - 1] ?? 1];
@@ -193,11 +194,7 @@ export class SessionChartComponent {
   readonly restLabels = computed(() => this.labels(this.restLanes()));
 
   private readonly xTicks = computed(() =>
-    axisTicks(
-      this.window(),
-      this.box().width,
-      this.xMode() === 'distance' && this.series().hasDistance,
-    ),
+    axisTicks(this.window(), this.box().width, this.distance()),
   );
 
   /** The x axis is labelled under the pinned lane; the lower plot keeps only its grid. */
@@ -207,6 +204,25 @@ export class SessionChartComponent {
   );
   readonly pinOverlay = computed(() => this.overlayFrame(this.pinBox(), this.pinLanes()));
   readonly restOverlay = computed(() => this.overlayFrame(this.restBox(), this.restLanes()));
+
+  readonly reader = computed<PlotReader>(() => ({
+    label: this.translate.instant('ANALYSIS.CHART.ARIA'),
+    keys: this.translate.instant('ANALYSIS.CHART.KEYS'),
+    last: this.records().length - 1,
+    index: this.hoverIdx(),
+    spoken: spokenTimeline(
+      {
+        records: this.records(),
+        series: this.series(),
+        sport: this.sport(),
+        keys: this.keys(),
+        smoothed: this.smoothed(),
+        index: this.hoverIdx(),
+        selection: this.selection(),
+      },
+      (key, params) => this.translate.instant(key, params),
+    ),
+  }));
 
   /** Gestures from either plot, in plot-relative pixels (both plots share the x frame). */
   readonly pointer: PointerCallbacks = {
@@ -248,13 +264,9 @@ export class SessionChartComponent {
   }
 
   private labels(lanes: Lane[]): PlotLabel[] {
-    const pace = this.series().paceMode !== 'none';
     return lanes.map((l) => ({
       key: l.key,
-      labelKey:
-        l.key === 'speed' && pace
-          ? 'ANALYSIS.METRIC_PACE'
-          : `ANALYSIS.METRIC_${l.key.toUpperCase()}`,
+      labelKey: metricLabel(l.key, this.series().paceMode),
       top: l.top + PLOT_TOP,
       left: this.box().left + 6,
     }));
@@ -314,7 +326,10 @@ export class SessionChartComponent {
   }
 
   private setHover(px: number | null): void {
-    const idx = px == null ? null : this.idxAt(px);
+    this.moveCursor(px == null ? null : this.idxAt(px));
+  }
+
+  moveCursor(idx: number | null): void {
     if (idx === this.hoverIdx()) return;
     this.hoverIdx.set(idx);
     this.hoverChange.emit(idx);
@@ -336,14 +351,16 @@ export class SessionChartComponent {
   }
 
   selectSegment(seg: IntervalRow): void {
-    const range = { startIdx: seg.startIdx, endIdx: seg.endIdx };
+    this.select({ startIdx: seg.startIdx, endIdx: seg.endIdx });
+  }
+
+  select(range: IndexRange | null): void {
     this.selection.set(range);
     this.selectionChange.emit(range);
   }
 
   clearSelection(): void {
-    this.selection.set(null);
-    this.selectionChange.emit(null);
+    this.select(null);
   }
 
   zoomToSelection(): void {
@@ -361,38 +378,22 @@ export class SessionChartComponent {
   }
 
   private zoomAt(px: number, factor: number): void {
-    const [a, b] = zoomWindow(this.window(), this.pxToX(px), factor);
-    this.setView(a, b);
+    this.setView(...zoomWindow(this.window(), this.pxToX(px), factor));
   }
 
   private panBy(dxPx: number): boolean {
     if (!this.zoomed()) return false;
     const [x0, x1] = this.window();
-    this.setView(
-      x0 + (dxPx / this.box().width) * (x1 - x0),
-      x1 + (dxPx / this.box().width) * (x1 - x0),
-    );
+    const dx = (dxPx / this.box().width) * (x1 - x0);
+    this.setView(x0 + dx, x1 + dx);
     return true;
   }
 
-  private setView(a: number, b: number): void {
+  setView(a: number, b: number): void {
     this.view.set(clampView(a, b, this.domain(), this.xMode() === 'distance' ? 0.1 : MIN_SPAN_SEC));
   }
 
   onKey(e: KeyboardEvent): void {
-    if (e.key === 'Escape') {
-      this.clearSelection();
-      this.setHover(null);
-    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      e.preventDefault();
-      const idx = stepIndex(
-        this.xs(),
-        this.window(),
-        this.hoverIdx(),
-        e.key === 'ArrowRight' ? 1 : -1,
-      );
-      this.hoverIdx.set(idx);
-      this.hoverChange.emit(idx);
-    }
+    handleChartKey(e, this);
   }
 }

@@ -1,11 +1,13 @@
 .skills-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-md);
 }
 
 .skills-intro {
+  flex: 1 1 16rem;
   min-width: 0;
 }
 
@@ -34,7 +36,8 @@
 }
 
 .download-all {
-  flex-shrink: 0;
+  max-width: 100%;
+  white-space: normal;
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);

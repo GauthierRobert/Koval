@@ -8,12 +8,12 @@
       [showBackButton]="showBackButton"
       (backClick)="backClick.emit()"
       (joinRoom)="joinRoom.emit()"
-      (leaveRoom)="leaveRoom.emit()"
+      (leaveRoom)="askLeave()"
       (toggleMute)="toggleMute.emit()"
     />
   }
 
-  <div class="chat-panel-body">
+  <div class="chat-panel-body" appKeepFocus>
     @if (loadingOlder) {
       <div class="chat-loading-older">{{ 'CHAT.LOADING_OLDER' | translate }}</div>
     }
@@ -26,6 +26,9 @@
         maxBufferPx="1200"
         class="chat-message-viewport"
         #viewport
+        role="log"
+        tabindex="0"
+        [attr.aria-label]="'CHAT.MESSAGES_ARIA' | translate"
         (scroll)="onScroll()"
       >
         <div
@@ -47,14 +50,9 @@
               [class.group-continuation]="!isGroupStart(msg, i, messages)"
             >
               @if (!isOwn(msg) && isGroupStart(msg, i, messages)) {
-                <div class="chat-message-avatar">
+                <div class="chat-message-avatar" aria-hidden="true">
                   @if (msg.senderProfilePicture) {
-                    <img
-                      [src]="msg.senderProfilePicture"
-                      [alt]="msg.senderDisplayName"
-                      loading="lazy"
-                      decoding="async"
-                    />
+                    <img [src]="msg.senderProfilePicture" alt="" loading="lazy" decoding="async" />
                   } @else {
                     <span>{{ msg.senderDisplayName.charAt(0).toUpperCase() }}</span>
                   }
@@ -85,7 +83,7 @@
                       class="chat-message-action"
                       (click)="startEdit(msg)"
                       [title]="'CHAT.EDIT_TITLE' | translate"
-                      [attr.aria-label]="'CHAT.EDIT_TITLE' | translate"
+                      [attr.aria-label]="'CHAT.EDIT_ARIA' | translate: { text: excerpt(msg) }"
                     >
                       <svg
                         appIcon="edit"
@@ -100,9 +98,9 @@
                     <button
                       type="button"
                       class="chat-message-action chat-message-delete"
-                      (click)="deleteMsg.emit(msg.id)"
+                      (click)="askDelete(msg)"
                       [title]="'CHAT.DELETE_TITLE' | translate"
-                      [attr.aria-label]="'CHAT.DELETE_TITLE' | translate"
+                      [attr.aria-label]="'CHAT.DELETE_ARIA' | translate: { text: excerpt(msg) }"
                     >
                       <svg
                         appIcon="trash"

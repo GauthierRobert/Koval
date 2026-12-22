@@ -1,5 +1,5 @@
 import { catchError, map, Observable, of, switchMap, tap } from 'rxjs';
-import { ClubTrainingSession, GroupLinkedTraining } from '../../../../../../services/club.service';
+import { ClubTrainingSession } from '../../../../../../services/club.service';
 import { ClubSessionService } from '../../../../../../services/club-session.service';
 import {
   SessionFormKind,
@@ -108,19 +108,6 @@ export function runSessionAction(
   cb: SessionActionCallbacks,
 ): void {
   obs.subscribe({ next: () => cb.reload(), error: (err: unknown) => cb.onError?.(err) });
-}
-
-export function unlinkSessionTraining(
-  service: ClubSessionService,
-  clubId: string,
-  session: ClubTrainingSession,
-  glt: GroupLinkedTraining,
-  cb: SessionActionCallbacks,
-): void {
-  runSessionAction(
-    service.unlinkTrainingFromSession(clubId, session.id, glt.clubGroupId || undefined),
-    cb,
-  );
 }
 
 /**

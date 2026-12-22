@@ -1,4 +1,5 @@
 @let v = view();
+@let name = v.title || (v.titleKey ?? '' | translate);
 <article
   class="card"
   [class.workout-card]="density() === 'full'"
@@ -13,7 +14,12 @@
   (dragend)="onDragEnd()"
 >
   <button type="button" class="card-hit" (click)="open()">
-    <span class="sr-only">{{ v.title || (v.titleKey ?? '' | translate) }}</span>
+    <span class="sr-only"
+      >{{ name }}
+      @if (v.tagKey) {
+        , {{ v.tagKey | translate }}
+      }
+    </span>
   </button>
 
   @if (density() === 'compact') {
@@ -23,7 +29,7 @@
     @if (v.time) {
       <span class="mini-time">{{ v.time }}</span>
     }
-    <span class="mini-title">{{ v.title || (v.titleKey ?? '' | translate) }}</span>
+    <span class="mini-title">{{ name }}</span>
     @if (v.state === 'done') {
       <svg appIcon="check" width="11" height="11" class="mini-check" aria-hidden="true"></svg>
     } @else if (v.state === 'missed') {
@@ -55,7 +61,7 @@
       }
     </div>
 
-    <p class="card-title">{{ v.title || (v.titleKey ?? '' | translate) }}</p>
+    <p class="card-title">{{ name }}</p>
 
     @if (v.duration || v.tss || (v.tagKey && v.state !== 'done')) {
       <p class="card-meta">
@@ -106,23 +112,23 @@
           }
         </span>
         @if (v.rsvp) {
+          @let rsvpKey =
+            v.state === 'open'
+              ? 'CALENDAR_WEEK.CLUB_SESSION_BTN_JOIN'
+              : v.state === 'waitlist'
+                ? 'CALENDAR_WEEK.CLUB_SESSION_BTN_LEAVE_WAITLIST'
+                : 'CALENDAR_WEEK.CLUB_SESSION_BTN_CANCEL';
           <button
             type="button"
             class="card-rsvp"
             [class.is-join]="v.state === 'open'"
             (click)="joinOrLeave($event)"
+            [attr.aria-label]="(rsvpKey | translate) + ' · ' + name"
             [attr.data-testid]="
               v.state === 'open' ? 'btn-join-club-session' : 'btn-cancel-club-session'
             "
           >
-            {{
-              (v.state === 'open'
-                ? 'CALENDAR_WEEK.CLUB_SESSION_BTN_JOIN'
-                : v.state === 'waitlist'
-                  ? 'CALENDAR_WEEK.CLUB_SESSION_BTN_LEAVE_WAITLIST'
-                  : 'CALENDAR_WEEK.CLUB_SESSION_BTN_CANCEL'
-              ) | translate
-            }}
+            {{ rsvpKey | translate }}
           </button>
         }
       </div>
@@ -139,7 +145,7 @@
             class="icon-btn icon-btn--done"
             (click)="complete($event)"
             [title]="'CALENDAR.ACTION_COMPLETE' | translate"
-            [attr.aria-label]="'CALENDAR.ACTION_COMPLETE' | translate"
+            [attr.aria-label]="'CALENDAR.ACTION_COMPLETE_ON' | translate: { title: name }"
             data-testid="btn-complete"
           >
             <span class="done-ring"
@@ -151,40 +157,29 @@
           <button
             type="button"
             class="icon-btn"
-            cdkOverlayOrigin
-            #menuOrigin="cdkOverlayOrigin"
-            (click)="toggleMenu($event)"
-            [attr.aria-expanded]="menuOpen()"
-            aria-haspopup="menu"
-            [attr.aria-label]="'CALENDAR.ACTION_MORE' | translate"
+            [cdkMenuTriggerFor]="cardMenu"
+            [cdkMenuPosition]="menuPositions"
+            (cdkMenuOpened)="menuOpen.set(true)"
+            (cdkMenuClosed)="menuOpen.set(false)"
+            [attr.aria-label]="'CALENDAR.ACTION_MORE_ON' | translate: { title: name }"
             [title]="'CALENDAR.ACTION_MORE' | translate"
             data-testid="btn-card-menu"
           >
             <svg appIcon="more" width="16" height="16" aria-hidden="true"></svg>
           </button>
 
-          <ng-template
-            cdkConnectedOverlay
-            [cdkConnectedOverlayOrigin]="menuOrigin"
-            [cdkConnectedOverlayOpen]="menuOpen()"
-            [cdkConnectedOverlayPositions]="menuPositions"
-            [cdkConnectedOverlayHasBackdrop]="true"
-            cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
-            (backdropClick)="menuOpen.set(false)"
-            (overlayKeydown)="$event.key === 'Escape' && menuOpen.set(false)"
-            (detach)="menuOpen.set(false)"
-          >
-            <div class="ui-menu" role="menu">
+          <ng-template #cardMenu>
+            <div class="ui-menu" cdkMenu>
               @for (item of v.menu; track item.testId) {
                 @if (item.danger) {
                   <div class="ui-menu__sep" role="separator"></div>
                 }
                 <button
                   type="button"
-                  role="menuitem"
+                  cdkMenuItem
                   class="ui-menu__item"
                   [class.ui-menu__item--danger]="item.danger"
-                  (click)="runMenuItem(item, $event)"
+                  (cdkMenuItemTriggered)="runMenuItem(item)"
                   [attr.data-testid]="item.testId"
                 >
                   <svg [appIcon]="item.icon" aria-hidden="true"></svg>

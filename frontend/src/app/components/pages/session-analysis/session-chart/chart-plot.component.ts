@@ -24,6 +24,17 @@ export interface PlotLabel {
   left: number;
 }
 
+/** What the plot is to a keyboard or screen reader: a slider over the records. */
+export interface PlotReader {
+  label: string;
+  /** Which keys do what. */
+  keys?: string;
+  last: number;
+  index: number | null;
+  /** The values at the index, or the whole chart in a sentence. */
+  spoken: string;
+}
+
 /**
  * One plot area of the session timeline: a base canvas (series, grid, axis) and an overlay
  * canvas (cursor, selection), plus the pointer gestures. The timeline is split into two of
@@ -39,10 +50,16 @@ export interface PlotLabel {
     <div
       #plot
       class="plot"
-      tabindex="0"
-      role="img"
       [style.height.px]="height()"
-      [attr.aria-label]="ariaLabel()"
+      [attr.tabindex]="reader() ? 0 : null"
+      [attr.role]="reader() ? 'slider' : null"
+      [attr.aria-hidden]="reader() ? null : 'true'"
+      [attr.aria-label]="reader()?.label"
+      [attr.aria-description]="reader()?.keys"
+      [attr.aria-valuemin]="reader() ? 0 : null"
+      [attr.aria-valuemax]="reader()?.last"
+      [attr.aria-valuenow]="reader() ? (reader()?.index ?? 0) : null"
+      [attr.aria-valuetext]="reader()?.spoken"
       (keydown)="keyed.emit($event)"
     >
       <canvas #base class="layer" aria-hidden="true"></canvas>
@@ -68,7 +85,8 @@ export class ChartPlotComponent {
   readonly base = input.required<BaseFrame | null>();
   readonly overlay = input.required<OverlayFrame | null>();
   readonly labels = input<PlotLabel[]>([]);
-  readonly ariaLabel = input('');
+  /** On the plot the keyboard uses: the other one follows it, and is hidden from screen readers. */
+  readonly reader = input<PlotReader | null>(null);
   /** Gesture handlers, in plot-relative pixels (owned by the parent chart). */
   readonly pointer = input.required<PointerCallbacks>();
 

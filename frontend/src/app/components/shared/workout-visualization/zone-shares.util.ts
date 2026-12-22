@@ -1,4 +1,4 @@
-import { intensityToColor } from '../../../services/zone-classification.service';
+import { zoneColorAt } from '../../../services/zone-classification.service';
 import { SportType } from '../../../services/zone';
 
 /** Some seconds of a workout, at an intensity that falls in a zone. */
@@ -16,8 +16,8 @@ export interface ZoneShare {
 }
 
 /**
- * Planned time per zone, in zone order. A zone takes the colour of its own blocks (their mean
- * intensity), so it can be found back in the chart, where every bar is coloured by intensity.
+ * Planned time per zone, in zone order. A zone takes the colour of its own blocks (the zone of
+ * their mean intensity), so it can be found back in the chart.
  */
 export function zoneShares(parts: ZonePart[], sport: SportType): ZoneShare[] {
   const acc = new Map<string, { seconds: number; load: number }>();
@@ -34,7 +34,7 @@ export function zoneShares(parts: ZonePart[], sport: SportType): ZoneShare[] {
     .sort((a, b) => a[0].localeCompare(b[0]))
     .map(([label, z]) => ({
       label,
-      color: intensityToColor(z.load / z.seconds, sport),
+      color: zoneColorAt(z.load / z.seconds, sport),
       seconds: z.seconds,
       percentage: Math.round((z.seconds / total) * 100),
     }));

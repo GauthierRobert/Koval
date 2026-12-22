@@ -37,6 +37,7 @@ import { GoalFormModalComponent } from './goal-form-modal/goal-form-modal.compon
 import { GoalSeasonComponent } from './goal-season/goal-season.component';
 
 import { IconComponent } from '../../shared/icon/icon.component';
+import { KeepFocusDirective } from '../../shared/keep-focus/keep-focus.directive';
 
 export type GoalsView = 'list' | 'season';
 
@@ -52,6 +53,7 @@ const VIEW_STORAGE_KEY = 'koval.goals.view';
   selector: 'app-goals-page',
   standalone: true,
   imports: [
+    KeepFocusDirective,
     IconComponent,
     AsyncPipe,
     TranslatePipe,

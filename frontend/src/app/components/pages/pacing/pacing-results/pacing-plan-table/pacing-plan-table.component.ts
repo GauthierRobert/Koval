@@ -6,7 +6,7 @@ import { formatKm, formatPacingClock, formatPacingSplit } from '../pacing-result
 import { WindEffect, windEffect } from '../../../../../utils/wind.util';
 
 import { IconComponent } from '../../../../shared/icon/icon.component';
-import { formatFixed } from '../../../../shared/format/format.utils';
+import { formatFixed, formatSigned } from '../../../../shared/format/format.utils';
 
 interface PlanRow {
   index: number;
@@ -79,7 +79,7 @@ export class PacingPlanTableComponent {
         kindKey: s.kind,
         kind: kindLabelKey(s),
         lengthKm: formatKm(s.distance),
-        grade: `${s.meanGradient > 0 ? '+' : ''}${formatFixed(s.meanGradient, 1)}%`,
+        grade: `${formatSigned(s.meanGradient, 1)}%`,
         elevation: climbing ? `+${s.elevationGain} m` : `−${s.elevationLoss} m`,
         range: `${formatKm(s.startDistance)} → ${formatKm(s.endDistance)}`,
         target,

@@ -81,7 +81,7 @@
               <td>
                 @if (block.targetPower) {
                   <span class="delta" [attr.data-level]="deltaLevel(block)">
-                    {{ getDelta(block) > 0 ? '+' : '' }}{{ getDelta(block) | pct }}
+                    {{ getDelta(block) | signed }}{{ percent }}
                   </span>
                 } @else {
                   —

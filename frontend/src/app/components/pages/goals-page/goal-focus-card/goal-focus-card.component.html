@@ -28,7 +28,9 @@
             <li>{{ v.goal.distance }}</li>
           }
           @if (v.goal.targetTime) {
-            <li>{{ 'GOALS.TARGET_SHORT' | translate: { time: v.goal.targetTime } }}</li>
+            <li>
+              {{ 'GOALS.TARGET_SHORT' | translate: { time: (v.goal.targetTime | targetTime) } }}
+            </li>
           }
         </ul>
       </div>

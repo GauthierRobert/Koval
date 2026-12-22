@@ -5,16 +5,18 @@ import {
   EventEmitter,
   inject,
   Input,
+  OnChanges,
   OnInit,
   Output,
   signal,
+  SimpleChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 
 import { Router, RouterModule } from '@angular/router';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import {
   canManageClub,
   ClubDetail,
@@ -26,24 +28,20 @@ import {
   isClubCoach,
 } from '../../../../../../services/club.service';
 import { ClubSessionService } from '../../../../../../services/club-session.service';
-import { ErrorToastService } from '../../../../../../services/error-toast.service';
 import { AuthService } from '../../../../../../services/auth.service';
 import { SessionCardComponent } from '../../../../../shared/session-card/session-card.component';
 import { SessionParticipation } from './session-participation.service';
+import { SessionQuickActions } from './session-quick-actions.service';
 import { SessionEditorComponent } from './session-editor/session-editor.component';
 import { CancelSessionDialogsComponent } from './cancel-session-dialogs/cancel-session-dialogs.component';
 import { SessionsToolbarComponent } from './sessions-toolbar/sessions-toolbar.component';
 import { EmptyStateComponent } from '../../../../../shared/empty-state/empty-state.component';
+import { KeepFocusDirective } from '../../../../../shared/keep-focus/keep-focus.directive';
 import { LoadErrorComponent } from '../../../../../shared/load-error/load-error.component';
 import { formatDayHeader, toDateKey } from '../../../../../../utils/date.utils';
 import { WeekRangePipe } from '../../../../../shared/format/when.pipes';
 import { buildWeekDays, getMonday, isToday, shiftWeek } from './club-session-calendar.utils';
-import {
-  downloadSessionGpx,
-  SessionActionCallbacks,
-  shareSessionGpx,
-  unlinkSessionTraining,
-} from './club-sessions-tab.helpers';
+import { downloadSessionGpx, shareSessionGpx } from './club-sessions-tab.helpers';
 import { DayStripComponent } from './day-strip/day-strip.component';
 import {
   AgendaDay,
@@ -70,14 +68,15 @@ import {
     SessionsToolbarComponent,
     EmptyStateComponent,
     LoadErrorComponent,
+    KeepFocusDirective,
     CancelSessionDialogsComponent,
   ],
-  providers: [SessionParticipation],
+  providers: [SessionParticipation, SessionQuickActions],
   templateUrl: './club-sessions-tab.component.html',
   styleUrl: './club-sessions-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ClubSessionsTabComponent implements OnInit {
+export class ClubSessionsTabComponent implements OnInit, OnChanges {
   @Input() club!: ClubDetail;
   @Output() createAiForSession = new EventEmitter<ClubTrainingSession>();
 
@@ -85,8 +84,7 @@ export class ClubSessionsTabComponent implements OnInit {
   private clubSessionService = inject(ClubSessionService);
   private authService = inject(AuthService);
   private router = inject(Router);
-  private translate = inject(TranslateService);
-  private toasts = inject(ErrorToastService);
+  private readonly quickActions = inject(SessionQuickActions);
   readonly participation = inject(SessionParticipation);
 
   sessions$ = this.clubSessionService.sessions$;
@@ -116,11 +114,15 @@ export class ClubSessionsTabComponent implements OnInit {
 
   ngOnInit(): void {
     this.buildCalendarDays();
-    if (this.club) {
-      this.clubSessionService.loadRecurringTemplates(this.club.id);
-      this.loadCalendarSessions();
-      this.clubService.loadGroups(this.club.id);
-    }
+    this.loadCalendarSessions();
+  }
+
+  /** The groups and weekly series are for members: a visitor who joins gets them then. */
+  ngOnChanges(changes: SimpleChanges): void {
+    const before = changes['club']?.previousValue as ClubDetail | undefined;
+    if (!this.canCreateSingle || before?.currentMembershipStatus === 'ACTIVE') return;
+    this.clubSessionService.loadRecurringTemplates(this.club.id);
+    this.clubService.loadGroups(this.club.id);
   }
 
   /** Members can propose single sessions */
@@ -239,24 +241,13 @@ export class ClubSessionsTabComponent implements OnInit {
     void this.participation.leave(this.club.id, session, () => this.loadCalendarSessions());
   }
 
-  /** The copy lands a week later, so tell the coach where it went and offer to go there. */
   duplicateSession(session: ClubTrainingSession): void {
-    this.clubSessionService.duplicateSession(this.club.id, session.id).subscribe({
-      next: (copy) => {
-        this.loadCalendarSessions();
-        const day = copy?.scheduledAt ? new Date(copy.scheduledAt) : null;
-        if (!day) return;
-        const date = formatDayHeader(day, 'long');
-        this.toasts.showWithAction(
-          this.translate.instant('CLUB_SESSIONS.DUPLICATED_TOAST', { title: copy.title, date }),
-          {
-            label: this.translate.instant('CLUB_SESSIONS.DUPLICATED_SHOW'),
-            onClick: () => this.setCalendarWeek(getMonday(day)),
-          },
-        );
-      },
-      error: () => undefined,
-    });
+    this.quickActions.duplicate(
+      this.club.id,
+      session,
+      () => this.loadCalendarSessions(),
+      (day) => this.setCalendarWeek(getMonday(day)),
+    );
   }
 
   onAiCreateForSession(session: ClubTrainingSession): void {
@@ -267,17 +258,7 @@ export class ClubSessionsTabComponent implements OnInit {
     this.router.navigate(['/trainings', trainingId]);
   }
 
-  unlinkTraining(session: ClubTrainingSession, glt: GroupLinkedTraining): void {
-    unlinkSessionTraining(
-      this.clubSessionService,
-      this.club.id,
-      session,
-      glt,
-      this.actionCallbacks,
-    );
-  }
-
-  private get actionCallbacks(): SessionActionCallbacks {
-    return { reload: () => this.loadCalendarSessions() };
+  unlinkTraining(session: ClubTrainingSession, linked: GroupLinkedTraining): void {
+    this.quickActions.unlink(this.club.id, session, linked, () => this.loadCalendarSessions());
   }
 }

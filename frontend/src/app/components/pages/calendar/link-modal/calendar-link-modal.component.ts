@@ -23,6 +23,7 @@ import { DayPipe, DayTimePipe } from '../../../shared/format/when.pipes';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { toDateKey } from '../calendar.utils';
+import { RovingRadiosDirective } from '../../../shared/roving-radios/roving-radios.directive';
 
 export type LinkTarget = 'plan' | 'club';
 
@@ -62,6 +63,7 @@ export function obviousMatch(list: Candidate[], session: SavedSession): Candidat
   selector: 'app-calendar-link-modal',
   standalone: true,
   imports: [
+    RovingRadiosDirective,
     AsyncPipe,
     DayPipe,
     DayTimePipe,

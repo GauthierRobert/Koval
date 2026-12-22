@@ -14,7 +14,12 @@
       <app-empty-state glyph="link" [bare]="true" [title]="emptyKey() | translate" />
     } @else {
       <div class="modal-stack">
-        <ul class="link-list" role="radiogroup" [attr.aria-label]="titleKey() | translate">
+        <ul
+          class="link-list"
+          role="radiogroup"
+          appRovingRadios
+          [attr.aria-label]="titleKey() | translate"
+        >
           @for (c of candidates; track c.id; let first = $first) {
             @let checked = c.id === selectedId();
             <li>

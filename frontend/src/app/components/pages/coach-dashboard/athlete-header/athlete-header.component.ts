@@ -4,6 +4,7 @@ import { DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { User } from '../../../../services/auth.service';
 import { AthleteCompliance } from '../../../../services/coach-planning.service';
+import { SignedPipe } from '../../../shared/format/signed.pipe';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { formZone } from '../../../../utils/form-zone.util';
 import { MENU_BELOW_END } from '../../../../utils/menu-positions.util';
@@ -24,6 +25,7 @@ import { AthleteMetrics } from '../coach-dashboard.utils';
     CdkMenuItem,
     CdkMenuTrigger,
     DecimalPipe,
+    SignedPipe,
     TranslatePipe,
     IconComponent,
     CoachAvatarComponent,
@@ -36,6 +38,8 @@ import { AthleteMetrics } from '../coach-dashboard.utils';
 export class AthleteHeaderComponent {
   @Input({ required: true }) athlete!: User;
   @Input() metrics: AthleteMetrics | null = null;
+  /** Without figures yet: a dash would say that there are none. */
+  @Input() metricsLoading = false;
   @Input() compliance: AthleteCompliance | undefined;
   /** Phones: leave the figures out, so the open tab starts near the top. */
   @Input() compact = false;

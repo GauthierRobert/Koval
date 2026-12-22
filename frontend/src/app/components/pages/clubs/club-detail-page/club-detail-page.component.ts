@@ -31,12 +31,26 @@ import { ClubTestService } from '../../../../services/club-test.service';
 import { ChartPanelSkeletonComponent } from '../../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
-import { BehaviorSubject, distinctUntilChanged, map, Observable, shareReplay } from 'rxjs';
+import {
+  BehaviorSubject,
+  combineLatest,
+  distinctUntilChanged,
+  map,
+  Observable,
+  merge,
+  shareReplay,
+  skip,
+  take,
+  timer,
+} from 'rxjs';
+import { ErrorToastService } from '../../../../services/error-toast.service';
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
 import { ClubHeaderComponent } from './club-header/club-header.component';
 import { ClubSessionTrainingComponent } from './club-session-training/club-session-training.component';
 import { ClubTabBarComponent } from './club-tab-bar/club-tab-bar.component';
 import { ClubTabId, parseClubTab } from './club-tab-bar/club-tabs';
+
+const isMember = (club: ClubDetail) => club.currentMembershipStatus === 'ACTIVE';
 
 @Component({
   selector: 'app-club-detail-page',
@@ -73,6 +87,7 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
   private clubTestService = inject(ClubTestService);
   private confirmDialog = inject(ConfirmDialogService);
   private translate = inject(TranslateService);
+  private toasts = inject(ErrorToastService);
 
   selectedClub$ = this.clubService.selectedClub$;
 
@@ -87,6 +102,14 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
   /** Tab selected by the `/clubs/:id/:tab` route. */
   readonly activeTab$: Observable<ClubTabId> = this.routeState$.pipe(
     map((state) => state.tab),
+    distinctUntilChanged(),
+  );
+  /** Visitors of a public club only get its agenda, whatever the link says. */
+  readonly shownTab$: Observable<ClubTabId> = combineLatest([
+    this.activeTab$,
+    this.clubService.selectedClub$,
+  ]).pipe(
+    map(([tab, club]) => (club && !isMember(club) ? 'sessions' : tab)),
     distinctUntilChanged(),
   );
   readonly chatView = signal<'list' | 'chat'>('list');
@@ -122,8 +145,21 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
         this.clubFeedService.resetDetail();
         this.loadClub(id);
       }
-      this.applyTab(tab);
     });
+
+    // Only members may read the club: wait for the club itself, and start over after joining.
+    combineLatest([
+      this.activeTab$,
+      this.selectedClub$.pipe(
+        map((club) => (club && isMember(club) ? club.id : null)),
+        distinctUntilChanged(),
+      ),
+    ])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(([tab, memberOf]) => {
+        if (memberOf && memberOf === this.clubId()) this.applyTab(tab);
+        else this.loadedTabs.clear();
+      });
 
     // Join requests (badge on Members), for those allowed to review them.
     this.selectedClub$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((club) => {
@@ -191,8 +227,19 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         error: () => this.isJoiningClub$.next(false),
-        complete: () => this.isJoiningClub$.next(false),
+        complete: () => {
+          // The button waits for the club as a member sees it, which replaces it.
+          merge(this.clubService.selectedClub$.pipe(skip(1)), timer(8000))
+            .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => this.isJoiningClub$.next(false));
+          const key = club.visibility === 'PRIVATE' ? 'REQUESTED_TOAST' : 'JOINED_TOAST';
+          this.say(`CLUB_DETAIL.${key}`, club.name);
+        },
       });
+  }
+
+  private say(key: string, name: string): void {
+    this.toasts.show(this.translate.instant(key, { name }), 'success');
   }
 
   async leave(club: ClubDetail): Promise<void> {
@@ -216,7 +263,14 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         error: () => this.isLeavingClub$.next(false),
-        complete: () => this.isLeavingClub$.next(false),
+        complete: () => {
+          this.isLeavingClub$.next(false);
+          const wasMember = isMember(club);
+          this.say(
+            `CLUB_DETAIL.${wasMember ? 'LEFT_TOAST' : 'REQUEST_CANCELLED_TOAST'}`,
+            club.name,
+          );
+        },
       });
   }
 

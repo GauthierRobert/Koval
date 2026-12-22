@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { CreateClubTestRequest } from '../../../../../../../services/club-test.service';
-import { hasProblems, testFormProblems } from './test-form.utils';
+import {
+  CreateClubTestRequest,
+  TestSegment,
+} from '../../../../../../../services/club-test.service';
+import { hasProblems, readableFormula, testFormProblems } from './test-form.utils';
 
 const complete = {
   name: 'FTP check',
@@ -46,5 +49,18 @@ describe('testFormProblems', () => {
     const found = problems({ referenceUpdates: [{ id: 'r2', target: 'CUSTOM' }] });
     expect(found.ruleKey.has('r2')).toBe(true);
     expect(found.ruleFormula.has('r2')).toBe(true);
+  });
+});
+
+describe('readableFormula', () => {
+  const read = (formula: string, ...efforts: string[]) =>
+    readableFormula(formula, efforts.map((id) => ({ id, label: `Effort ${id}` })) as TestSegment[]);
+
+  it('reads the formulas of the ready-made tests', () => {
+    expect(read('#round(#seg_a * 0.95)', 'a')).toBe('Effort a × 0.95');
+    expect(read('#round(#secondsPerKm(#seg_a, 10000) * 1.05)', 'a')).toBe('Effort a ÷ 10 × 1.05');
+    expect(read('#secondsPer100m(#seg_a - #seg_b, 200)', 'a', 'b')).toBe(
+      '(Effort a − Effort b) ÷ 2',
+    );
   });
 });

@@ -140,7 +140,6 @@
 }
 
 .row__target {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--text-color);
 }

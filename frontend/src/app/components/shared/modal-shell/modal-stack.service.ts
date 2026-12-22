@@ -55,6 +55,8 @@ export class ModalStackService implements OnDestroy {
   private listening = false;
   /** Leaving the history entries of closed dialogs: keep listening until done. */
   private settling = false;
+  /** Told once the entries are left, see {@link whenSettled}. */
+  private readonly settledCallbacks: (() => void)[] = [];
   /** `history.back()` was called and has not landed yet. */
   private steppingBack = false;
   /** Dialogs opened during such a step: their history entry is added once it has landed. */
@@ -129,6 +131,21 @@ export class ModalStackService implements OnDestroy {
     };
   }
 
+  /**
+   * Resolves once the history entry of the dialog that is closing is left (some 30 ms). A page
+   * change started in the meantime would be taken back by that step.
+   */
+  whenSettled(): Promise<void> {
+    return new Promise((resolve) => {
+      // The dialog leaves with the next change detection, and its entry a task later.
+      setTimeout(() => {
+        if (!this.settling) return resolve();
+        this.settledCallbacks.push(resolve);
+        setTimeout(resolve, 500); // a step back that never lands must not block the answer
+      });
+    });
+  }
+
   private release(entry: Entry): void {
     const i = this.stack.indexOf(entry);
     if (i >= 0) this.stack.splice(i, 1);
@@ -180,6 +197,7 @@ export class ModalStackService implements OnDestroy {
       return;
     }
     this.settling = false;
+    this.settledCallbacks.splice(0).forEach((settled) => settled());
     const waiting = this.waitingForEntry.splice(0);
     waiting.filter((w) => this.stack.some((e) => e.id === w)).forEach((w) => this.pushHistory(w));
     this.stopListeningWhenIdle();

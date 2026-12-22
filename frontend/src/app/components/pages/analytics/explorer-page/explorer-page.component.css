@@ -1,3 +1,8 @@
+/* One group for the focus only: a deleted chart gives it to what follows. */
+.choices {
+  display: contents;
+}
+
 .headline {
   margin: 0;
   font-size: var(--text-lg);

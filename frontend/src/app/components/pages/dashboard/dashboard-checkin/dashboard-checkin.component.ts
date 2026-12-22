@@ -82,6 +82,7 @@ import { DashboardCheckinModalComponent } from './dashboard-checkin-modal.compon
         <button
           type="button"
           class="btn-ghost-neutral"
+          aria-describedby="ck-title"
           data-testid="checkin-open"
           (click)="open.set(true)"
         >

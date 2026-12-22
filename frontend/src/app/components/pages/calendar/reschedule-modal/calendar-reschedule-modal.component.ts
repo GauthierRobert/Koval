@@ -60,15 +60,17 @@ import { DayPipe } from '../../../shared/format/when.pipes';
             </button>
           }
         </div>
-        <label class="modal-field">
-          <span>{{ 'CALENDAR.MOVE_OTHER_DATE' | translate }}</span>
+        <div class="modal-field">
+          <label for="move-other-date">{{ 'CALENDAR.MOVE_OTHER_DATE' | translate }}</label>
           <div class="move-other">
             <input
               type="date"
+              id="move-other-date"
               data-testid="move-date-input"
               class="reschedule-date-input"
               [value]="target() ?? workout().scheduledDate"
               [attr.aria-invalid]="sameDay() ? 'true' : null"
+              [attr.aria-describedby]="sameDay() ? 'move-same-day' : null"
               (change)="onDate($any($event.target).value)"
             />
             <button
@@ -84,9 +86,11 @@ import { DayPipe } from '../../../shared/format/when.pipes';
               {{ labels().confirm | translate }}
             </button>
           </div>
-        </label>
+        </div>
         @if (sameDay()) {
-          <p class="modal-error" role="alert">{{ 'CALENDAR.MOVE_SAME_DAY' | translate }}</p>
+          <p class="modal-error" id="move-same-day" role="alert">
+            {{ 'CALENDAR.MOVE_SAME_DAY' | translate }}
+          </p>
         }
         @if (dragTip()) {
           <p class="modal-hint desktop-only">{{ labels().tip | translate }}</p>

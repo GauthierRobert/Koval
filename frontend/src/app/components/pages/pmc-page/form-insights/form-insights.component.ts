@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PmcDataPoint } from '../../../../services/metrics.service';
 import { LoadErrorLineComponent } from '../../analytics/load-error-line/load-error-line.component';
+import { SignedPipe } from '../../../shared/format/signed.pipe';
 import { formZone } from '../../../../utils/form-zone.util';
 import { daysBetween, GoalProjection, RAMP_RATE_LIMIT, WeekLoad, weekVsUsual } from '../form.utils';
 import { formatDayHeader } from '../../../../utils/date.utils';
@@ -14,7 +15,7 @@ const dayLabel = (date: string) => formatDayHeader(date);
 @Component({
   selector: 'app-form-insights',
   standalone: true,
-  imports: [DecimalPipe, LoadErrorLineComponent, RouterLink, TranslatePipe],
+  imports: [DecimalPipe, LoadErrorLineComponent, RouterLink, SignedPipe, TranslatePipe],
   templateUrl: './form-insights.component.html',
   styleUrl: './form-insights.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -10,6 +10,7 @@ import {
   tap,
 } from 'rxjs/operators';
 import { HistoryService, LinkCandidate, SavedSession } from '../../../../services/history.service';
+import { PlanLinkToasts } from './plan-link-toasts.service';
 import { loadState, LoadState } from '../../../../utils/load-state.util';
 
 /**
@@ -19,6 +20,7 @@ import { loadState, LoadState } from '../../../../utils/load-state.util';
 @Injectable()
 export class PlanLinkStore {
   private readonly history = inject(HistoryService);
+  private readonly toasts = inject(PlanLinkToasts);
   private readonly session = new BehaviorSubject<SavedSession | null>(null);
   private readonly retry$ = new Subject<void>();
 
@@ -50,7 +52,10 @@ export class PlanLinkStore {
     const id = this.selectedId();
     return this.save((session) =>
       id
-        ? this.history.linkToScheduledWorkout(session, id).pipe(map(() => id))
+        ? this.history.linkToScheduledWorkout(session, id).pipe(
+            tap(() => this.toasts.linked(session)),
+            map(() => id),
+          )
         : throwError(() => new Error('No workout chosen')),
     );
   }

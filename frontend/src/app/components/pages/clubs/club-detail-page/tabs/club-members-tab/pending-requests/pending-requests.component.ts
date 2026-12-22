@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, Input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Observable } from 'rxjs';
+import { combineLatest, map, Observable } from 'rxjs';
+import { toObservable } from '@angular/core/rxjs-interop';
 import { ClubMember, ClubService } from '../../../../../../../services/club.service';
 import { ErrorToastService } from '../../../../../../../services/error-toast.service';
 
@@ -23,7 +24,11 @@ export class PendingRequestsComponent {
   private clubService = inject(ClubService);
   private toasts = inject(ErrorToastService);
   private translate = inject(TranslateService);
-  readonly pending$ = this.clubService.pending$;
+  /** Answered here: gone at once, not when the list has been loaded again. */
+  private readonly answered = signal<ReadonlySet<string>>(new Set());
+  readonly pending$ = combineLatest([this.clubService.pending$, toObservable(this.answered)]).pipe(
+    map(([pending, answered]) => pending.filter((m) => !answered.has(m.membershipId ?? ''))),
+  );
   readonly phase$ = this.clubService.pendingPhase$;
 
   /** The request being answered, so it cannot be answered twice. */
@@ -46,11 +51,13 @@ export class PendingRequestsComponent {
     request: (membershipId: string) => Observable<void>,
     message: string,
   ): void {
-    if (!member.membershipId || this.busyId()) return;
-    this.busyId.set(member.membershipId);
-    request(member.membershipId).subscribe({
+    const id = member.membershipId;
+    if (!id || this.busyId()) return;
+    this.busyId.set(id);
+    request(id).subscribe({
       next: () => {
         this.busyId.set(null);
+        this.answered.update((ids) => new Set(ids).add(id));
         this.toasts.show(
           this.translate.instant(`CLUB_MEMBERS.${message}`, {
             name: member.displayName || member.userId,

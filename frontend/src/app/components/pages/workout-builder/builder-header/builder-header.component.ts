@@ -13,6 +13,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { combineLatest, map } from 'rxjs';
 import { TRAINING_TYPES, TrainingType } from '../../../../models/training.model';
+import { RovingRadiosDirective } from '../../../shared/roving-radios/roving-radios.directive';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { BuilderStateService } from '../builder-state.service';
 import { BuilderSport } from '../model/builder-presets';
@@ -25,7 +26,14 @@ const SPORTS: BuilderSport[] = ['CYCLING', 'RUNNING', 'SWIMMING', 'BRICK'];
 @Component({
   selector: 'app-builder-header',
   standalone: true,
-  imports: [IconComponent, AsyncPipe, RouterLink, TranslatePipe, SportIconComponent],
+  imports: [
+    IconComponent,
+    AsyncPipe,
+    RouterLink,
+    TranslatePipe,
+    RovingRadiosDirective,
+    SportIconComponent,
+  ],
   templateUrl: './builder-header.component.html',
   styleUrl: './builder-header.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

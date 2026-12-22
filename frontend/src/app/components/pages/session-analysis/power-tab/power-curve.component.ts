@@ -13,7 +13,9 @@ import { AnalysisPanelComponent } from '../analysis-panel/analysis-panel.compone
 import { MmpPoint } from '../analysis/power';
 import { niceTicks } from '../analysis/series';
 import { elementWidth } from '../analysis/use-width';
+import { ChartReaderComponent } from '../../../shared/chart-reader/chart-reader.component';
 import { PercentTextPipe } from '../../../../utils/percent.pipe';
+import { formatPercent } from '../../../../utils/percent.util';
 import { formatEffortDuration } from '../../../../utils/effort-duration.util';
 
 const M = { top: 12, right: 12, bottom: 26, left: 44 };
@@ -26,7 +28,7 @@ const X_TICKS = [5, 15, 60, 300, 1200, 3600, 7200, 14400];
 @Component({
   selector: 'app-power-curve',
   standalone: true,
-  imports: [PercentTextPipe, TranslatePipe, AnalysisPanelComponent],
+  imports: [ChartReaderComponent, PercentTextPipe, TranslatePipe, AnalysisPanelComponent],
   template: `
     <app-analysis-panel
       [heading]="'ANALYSIS.POWER.CURVE_TITLE' | translate"
@@ -37,14 +39,10 @@ const X_TICKS = [5, 15, 60, 300, 1200, 3600, 7200, 14400];
           <svg
             [attr.width]="g.w"
             [attr.height]="height()"
-            role="img"
-            [attr.aria-label]="'ANALYSIS.POWER.CURVE_TITLE' | translate"
+            aria-hidden="true"
             (pointermove)="onMove($event)"
             (pointerleave)="hover.set(null)"
-            tabindex="0"
             (click)="onClick()"
-            (keydown)="onKey($event)"
-            (blur)="hover.set(null)"
           >
             <defs>
               <linearGradient id="mmp-fill" x1="0" x2="0" y1="0" y2="1">
@@ -112,8 +110,24 @@ const X_TICKS = [5, 15, 60, 300, 1200, 3600, 7200, 14400];
               <circle class="dot" [attr.cx]="h.x" [attr.cy]="h.y" r="4.5" />
             }
           </svg>
+          <!-- Enter shows the effort on the timeline, as a click does. -->
+          <app-chart-reader
+            [label]="'ANALYSIS.POWER.CURVE_TITLE' | translate"
+            [summary]="'ANALYSIS.POWER.CURVE_HINT' | translate"
+            [count]="points().length"
+            [index]="hover()"
+            [reading]="reading()"
+            (indexChange)="hover.set($event)"
+            (keydown.enter)="onClick()"
+            (blur)="hover.set(null)"
+          />
           @if (hoverGeo(); as h) {
-            <div class="tip" [style.left.px]="h.x" [class.flip]="h.x > g.w * 0.66">
+            <div
+              class="tip"
+              aria-hidden="true"
+              [style.left.px]="h.x"
+              [class.flip]="h.x > g.w * 0.66"
+            >
               <span class="tip-time">{{ h.label }}</span>
               <span class="tip-value">{{ h.p.watts }} <small>W</small></span>
               @if (ftp()) {
@@ -207,19 +221,12 @@ export class PowerCurveComponent {
     this.hover.set(best);
   }
 
-  /** Arrow keys walk the curve, Enter shows the effort on the timeline. */
-  onKey(e: KeyboardEvent): void {
-    const last = this.points().length - 1;
-    const cur = this.hover();
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      const step = e.key === 'ArrowRight' ? 1 : -1;
-      this.hover.set(Math.min(last, Math.max(0, (cur ?? (step > 0 ? -1 : last + 1)) + step)));
-      e.preventDefault();
-    } else if (e.key === 'Enter' || e.key === ' ') {
-      this.onClick();
-      e.preventDefault();
-    }
-  }
+  readonly reading = computed(() => {
+    const h = this.hoverGeo();
+    if (!h) return null;
+    const share = h.pctFtp ? `, ${formatPercent(h.pctFtp)} FTP` : '';
+    return `${h.label}: ${h.p.watts} W${share}`;
+  });
 
   onClick(): void {
     const i = this.hover();

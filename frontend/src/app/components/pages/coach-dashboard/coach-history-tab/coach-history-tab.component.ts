@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  EventEmitter,
+  inject,
+  Input,
+  Output,
+  ViewChild,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
@@ -46,7 +55,25 @@ export class CoachHistoryTabComponent {
   @Output() openSessionAnalysis = new EventEmitter<SessionData>();
   @Output() closeSessionAnalysis = new EventEmitter<void>();
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private opened: string | null = null;
+
+  /** The list and the session replace each other: the focus goes to the way back, then to the row. */
+  @ViewChild('back') set back(button: ElementRef<HTMLElement> | undefined) {
+    if (button) button.nativeElement.focus({ preventScroll: true });
+    else if (this.opened) {
+      const rows = Array.from(this.host.querySelectorAll<HTMLElement>('[data-session]'));
+      rows.find((row) => row.dataset['session'] === this.opened)?.focus();
+      this.opened = null;
+    }
+  }
+
   readonly duration = sessionDuration;
+
+  open(session: SessionData): void {
+    this.opened = session.id;
+    this.openSessionAnalysis.emit(session);
+  }
 
   alignmentScore(s: SessionData): number | null {
     return effectiveAlignmentScore(s.alignmentScore);

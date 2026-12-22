@@ -11,7 +11,6 @@ import { ActiveTabInViewDirective } from '../../../shared/active-tab-in-view/act
 import { TranslatePipe } from '@ngx-translate/core';
 import { User } from '../../../../services/auth.service';
 import { ScheduledWorkout } from '../../../../services/coach.service';
-import { SessionData } from '../../../../models/session-types.model';
 import { CoachAthleteDetailStore } from '../coach-athlete-detail.store';
 import { COACH_TABS, CoachTab } from '../coach-dashboard-tabs';
 import { AthleteOverviewTabComponent } from '../athlete-overview-tab/athlete-overview-tab.component';
@@ -62,6 +61,8 @@ export class AthleteTabsComponent {
   /** A day (YYYY-MM-DD) to plan on, or undefined. */
   @Output() assignWorkout = new EventEmitter<string | undefined>();
   @Output() openWorkout = new EventEmitter<ScheduledWorkout>();
+  /** The session to open in its analysis (its id), or null to go back to the list. */
+  @Output() openSession = new EventEmitter<string | null>();
   @Output() viewFullPmc = new EventEmitter<void>();
 
   readonly tabs = COACH_TABS;
@@ -85,11 +86,5 @@ export class AthleteTabsComponent {
     if (part === 'schedule') this.detail.reloadSchedule();
     else if (part === 'sessions') this.detail.loadSessions();
     else this.detail.loadVolume();
-  }
-
-  /** A session picked on the overview opens in the sessions tab, in its analysis. */
-  openSessionAnalysis(session: SessionData): void {
-    this.detail.openSession(session);
-    this.tabChange.emit('history');
   }
 }

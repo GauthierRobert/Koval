@@ -25,38 +25,39 @@ interface ModeOption {
       [subtitle]="'PLANS.CHOOSE_SUBTITLE' | translate"
       (closed)="closed.emit()"
     >
-      <div class="modes" role="list">
+      <ul class="modes" role="list">
         @for (opt of options; track opt.mode) {
-          <button
-            type="button"
-            role="listitem"
-            class="mode"
-            [attr.data-testid]="'plan-create-' + opt.mode"
-            (click)="chosen.emit(opt.mode)"
-          >
-            <span class="mode-icon" aria-hidden="true">
-              <svg [appIcon]="opt.icon" width="22" height="22" stroke-width="1.9"></svg>
-            </span>
-            <span class="mode-text">
-              <span class="mode-name">
-                {{ opt.key + '_TITLE' | translate }}
-                @if (opt.mode === 'ai') {
-                  <span class="ui-tag mode-tag">{{ 'PLANS.CHOOSE_AI_TAG' | translate }}</span>
-                }
+          <li>
+            <button
+              type="button"
+              class="mode"
+              [attr.data-testid]="'plan-create-' + opt.mode"
+              (click)="chosen.emit(opt.mode)"
+            >
+              <span class="mode-icon" aria-hidden="true">
+                <svg [appIcon]="opt.icon" width="22" height="22" stroke-width="1.9"></svg>
               </span>
-              <span class="mode-desc">{{ opt.key + '_DESC' | translate }}</span>
-            </span>
-            <svg
-              class="mode-arrow"
-              appIcon="chevron-right"
-              width="18"
-              height="18"
-              stroke-width="2"
-              aria-hidden="true"
-            ></svg>
-          </button>
+              <span class="mode-text">
+                <span class="mode-name">
+                  {{ opt.key + '_TITLE' | translate }}
+                  @if (opt.mode === 'ai') {
+                    <span class="ui-tag mode-tag">{{ 'PLANS.CHOOSE_AI_TAG' | translate }}</span>
+                  }
+                </span>
+                <span class="mode-desc">{{ opt.key + '_DESC' | translate }}</span>
+              </span>
+              <svg
+                class="mode-arrow"
+                appIcon="chevron-right"
+                width="18"
+                height="18"
+                stroke-width="2"
+                aria-hidden="true"
+              ></svg>
+            </button>
+          </li>
         }
-      </div>
+      </ul>
       <div modal-footer>
         <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
           {{ 'COMMON.CANCEL' | translate }}

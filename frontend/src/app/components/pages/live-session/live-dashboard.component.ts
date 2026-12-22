@@ -104,6 +104,8 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   view: RideView = storedView();
   startPlace: RouteStart = loadPreferences().start;
   readonly showExitConfirm = signal(false);
+  /** A ride was set aside or finished on this page: the focus goes to the choices again. */
+  readonly backToChoices = signal(false);
   readonly ridePip = new RidePip(() => this.endRide());
   /** The grandma world is built: until then Start stays locked behind its loading screen. */
   readonly gameReady = signal(false);
@@ -222,6 +224,7 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   }
 
   cancelSetup(): void {
+    this.backToChoices.set(true);
     this.execution.discardWorkout();
   }
 
@@ -294,6 +297,7 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
 
   closeSummary(): void {
     this.gameRecap.set(null);
+    this.backToChoices.set(true);
     this.execution.closeSummary();
   }
 

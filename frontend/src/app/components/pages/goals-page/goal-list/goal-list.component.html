@@ -61,7 +61,9 @@
                     <span class="desktop-only">{{ v.goal.distance }}</span>
                   }
                   @if (v.goal.targetTime) {
-                    <span class="row__target">{{ v.goal.targetTime }}</span>
+                    <span class="row__target">{{
+                      'GOALS.TARGET_SHORT' | translate: { time: (v.goal.targetTime | targetTime) }
+                    }}</span>
                   }
                 </span>
               </span>

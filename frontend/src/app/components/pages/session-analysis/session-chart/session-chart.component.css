@@ -32,6 +32,9 @@
   padding-top: var(--space-sm);
   /* Room under the x axis, so the lane does not touch what scrolls under the block. */
   padding-bottom: var(--space-md);
+  box-shadow:
+    var(--tl-sides, 0 0 transparent),
+    4px 0 0 var(--tl-cast, transparent);
   transition:
     box-shadow var(--transition-fast),
     border-radius var(--transition-fast);
@@ -68,6 +71,7 @@
 .tl-rest {
   padding-bottom: var(--tl-pad, var(--space-lg));
   border-radius: 0 0 var(--tl-radius, var(--radius-xl)) var(--tl-radius, var(--radius-xl));
+  box-shadow: var(--tl-sides, 0 0 transparent), var(--tl-bottom, 0 0 transparent);
 }
 
 .hint {

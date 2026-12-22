@@ -1,7 +1,8 @@
 import { TranslatePipe } from '@ngx-translate/core';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { AsyncPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
+import { AsyncPipe, DOCUMENT } from '@angular/common';
 import { ErrorToastService } from '../../../services/error-toast.service';
+import { returnFocus } from '../../../utils/return-focus.util';
 import { IconComponent } from '../icon/icon.component';
 
 @Component({
@@ -10,7 +11,13 @@ import { IconComponent } from '../icon/icon.component';
   imports: [TranslatePipe, AsyncPipe, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="error-toast-container">
+    <div
+      class="error-toast-container"
+      (focusin)="onFocusIn($event)"
+      (focusout)="setFocused($event)"
+      (pointerenter)="setPointed($event, true)"
+      (pointerleave)="setPointed($event, false)"
+    >
       @for (toast of toasts$ | async; track toast.id) {
         <!-- Errors interrupt screen readers, the rest waits its turn. -->
         <div
@@ -23,7 +30,13 @@ import { IconComponent } from '../icon/icon.component';
         >
           <span class="error-toast-message">{{ toast.message }}</span>
           @if (toast.action) {
-            <button class="error-toast-action" type="button" (click)="runAction(toast.id)">
+            <button
+              class="error-toast-action"
+              type="button"
+              [attr.aria-keyshortcuts]="toast.action.undo ? 'Control+Z Meta+Z' : null"
+              [title]="toast.action.undo ? undoKeys : ''"
+              (click)="runAction(toast.id)"
+            >
               {{ toast.action.label }}
             </button>
           }
@@ -178,11 +191,58 @@ export class ErrorToastComponent {
   private readonly errorToastService = inject(ErrorToastService);
   readonly toasts$ = this.errorToastService.toasts$;
 
+  readonly undoKeys = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘Z' : 'Ctrl+Z';
+
+  private readonly document = inject(DOCUMENT);
+  /** What had the focus before a button in here. */
+  private before: HTMLElement | null = null;
+  private focused = false;
+  private pointed = false;
+
+  onFocusIn(event: FocusEvent): void {
+    const from = event.relatedTarget as HTMLElement | null;
+    if (!from?.closest('app-error-toast')) this.before = from;
+    this.focused = true;
+    this.updateHold();
+  }
+
+  setFocused(event: FocusEvent): void {
+    this.focused = !!(event.relatedTarget as HTMLElement | null)?.closest('app-error-toast');
+    this.updateHold();
+  }
+
+  /** A finger does not hover: after a tap nothing would tell that it left. */
+  setPointed(event: PointerEvent, pointed: boolean): void {
+    this.pointed = pointed && event.pointerType === 'mouse';
+    this.updateHold();
+  }
+
+  /** The toasts stay while the mouse or the focus is on them (WCAG 2.2.1). */
+  private updateHold(): void {
+    this.errorToastService.hold(this.focused || this.pointed);
+  }
+
+  /** The toast leaves the screen before anybody has time to reach it with Tab. */
+  @HostListener('window:keydown', ['$event'])
+  onKeydown(event: KeyboardEvent): void {
+    if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== 'z')
+      return;
+    // Pages with an undo of their own (the builder) come first, and so does the text of a field.
+    const typing = (event.target as Element | null)?.closest?.(
+      'input, textarea, select, [contenteditable="true"]',
+    );
+    if (!event.defaultPrevented && !typing && this.errorToastService.undoLast())
+      event.preventDefault();
+  }
+
   dismiss(id: number): void {
+    returnFocus(this.before, this.document);
     this.errorToastService.dismiss(id);
   }
 
   runAction(id: number): void {
+    // First: a dialog opened by the action gives the focus back to what has it now.
+    returnFocus(this.before, this.document);
     this.errorToastService.runAction(id);
   }
 }

@@ -162,9 +162,12 @@ export class PlanAiWizardComponent implements OnInit {
   /** The first wrong field, or the question left without an answer. */
   private showFirstError(): void {
     const body = this.body()?.nativeElement;
-    const field = body?.querySelector<HTMLElement>('[aria-invalid="true"]');
-    if (field) field.focus();
-    else body?.querySelector('.ai-error')?.scrollIntoView({ block: 'center' });
+    const error = body?.querySelector('[aria-invalid="true"], .ai-error');
+    // A question answered with buttons: its first button.
+    const control = error?.matches('.ai-error')
+      ? error.closest('fieldset')?.querySelector<HTMLElement>('button, input')
+      : (error as HTMLElement | null | undefined);
+    control?.focus();
   }
 
   back(): void {

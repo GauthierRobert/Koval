@@ -1,5 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpContext } from '@angular/common/http';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
+import { TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { SILENT_ERRORS } from '../interceptors/error.interceptor';
@@ -28,6 +30,8 @@ interface NotificationListResponse {
 export class NotificationCenterService {
   private readonly http = inject(HttpClient);
   private readonly fcm = inject(NotificationService);
+  private readonly announcer = inject(LiveAnnouncer);
+  private readonly translate = inject(TranslateService);
   private readonly apiUrl = `${environment.apiUrl}/api/notifications`;
 
   private notificationsSubject = new BehaviorSubject<PersistedNotification[]>([]);
@@ -102,6 +106,7 @@ export class NotificationCenterService {
           );
           this.notificationsSubject.next(updated);
           this.unreadCountSubject.next(0);
+          this.announce('NOTIFICATION_CENTER.ALL_READ');
         }),
       )
       .subscribe({ error: (err) => console.warn('Failed to mark all read:', err) });
@@ -119,8 +124,14 @@ export class NotificationCenterService {
           if (wasUnread) {
             this.unreadCountSubject.next(Math.max(0, this.unreadCountSubject.value - 1));
           }
+          this.announce('NOTIFICATION_CENTER.DELETED');
         }),
       )
       .subscribe({ error: (err) => console.warn('Failed to delete notification:', err) });
+  }
+
+  /** For screen readers: the list only changes in silence. */
+  private announce(key: string): void {
+    void this.announcer.announce(this.translate.instant(key) as string);
   }
 }

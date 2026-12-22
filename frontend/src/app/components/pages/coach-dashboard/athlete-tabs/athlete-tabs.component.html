@@ -14,6 +14,7 @@
       role="tab"
       [id]="'coach-tab-' + tab.id"
       [attr.data-testid]="'tab-' + tab.id"
+      aria-controls="coach-tabpanel"
       [attr.aria-selected]="activeTab === tab.id"
       [class.active]="activeTab === tab.id"
       [tabIndex]="activeTab === tab.id ? 0 : -1"
@@ -24,7 +25,12 @@
   }
 </nav>
 
-<div class="panel">
+<div
+  class="panel"
+  id="coach-tabpanel"
+  role="tabpanel"
+  [attr.aria-labelledby]="'coach-tab-' + activeTab"
+>
   @switch (activeTab) {
     @case ('performance') {
       <app-athlete-overview-tab
@@ -40,14 +46,12 @@
         (navigateWeek)="detail.navigateWeek($event)"
         (assignWorkout)="assignWorkout.emit($event)"
         (openWorkout)="openWorkout.emit($event)"
-        (openSession)="openSessionAnalysis($event)"
+        (openSession)="openSession.emit($event.id)"
         (seeAllSessions)="tabChange.emit('history')"
       />
     }
     @case ('physiology') {
-      <div role="tabpanel" aria-labelledby="coach-tab-physiology">
-        <app-athlete-zones [athlete]="athlete" />
-      </div>
+      <app-athlete-zones [athlete]="athlete" />
     }
     @case ('history') {
       <app-coach-history-tab
@@ -57,8 +61,8 @@
         [opening]="(detail.openingSession$ | async) ?? false"
         (retry)="detail.loadSessions()"
         [selectedAthlete]="athlete"
-        (openSessionAnalysis)="detail.openSession($event)"
-        (closeSessionAnalysis)="detail.closeSession()"
+        (openSessionAnalysis)="openSession.emit($event.id)"
+        (closeSessionAnalysis)="openSession.emit(null)"
       />
     }
     @case ('pmc') {

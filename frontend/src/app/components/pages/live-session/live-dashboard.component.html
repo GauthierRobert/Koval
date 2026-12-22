@@ -57,7 +57,12 @@
   }
 
   @if (setup) {
-    <div class="setup-page" [class.live-page]="!!state.training" [class.over-game]="gameShown">
+    <div
+      class="setup-page"
+      [appFocusWhen]="state.training ? 'setup' : backToChoices() && 'choices'"
+      [class.live-page]="!!state.training"
+      [class.over-game]="gameShown"
+    >
       <app-ride-setup
         [state]="state"
         [view]="view"

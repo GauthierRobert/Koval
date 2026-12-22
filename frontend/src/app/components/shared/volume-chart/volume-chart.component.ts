@@ -8,6 +8,7 @@ import {
   Input,
   OnChanges,
   OnDestroy,
+  signal,
   ViewChild,
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -26,12 +27,10 @@ import {
   VolumeMetric,
   buildStacks,
   formatAxisValue,
-  formatTooltipValue,
   VolumeSpan,
   fillPeriods,
   formatPeriodTick,
   getLast10Weeks,
-  getTotalValue,
   niceMaxY,
   periodKey,
   roundRectPath,
@@ -39,7 +38,16 @@ import {
   traceMonotone,
   weeklyFitness,
 } from './volume-chart.utils';
+import { ChartReaderComponent } from '../chart-reader/chart-reader.component';
+import { drawVolumeTooltip, TooltipLine, volumeTooltipLines } from './volume-chart-tooltip';
 import { themeChange$ } from '../../../utils/theme-change.util';
+
+interface ChartReading {
+  count: number;
+  index: number | null;
+  reading: string | null;
+  summary: string;
+}
 
 interface Layout {
   entries: VolumeEntry[];
@@ -58,7 +66,7 @@ interface Layout {
 @Component({
   selector: 'app-volume-chart',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [ChartReaderComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './volume-chart.component.html',
   styleUrl: './volume-chart.component.css',
@@ -70,6 +78,9 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
   @Input() fitness: PmcDataPoint[] | null = null;
   /** Range and grouping to draw; the last 10 weeks when left out. */
   @Input() span: VolumeSpan | null = null;
+
+  /** What the keyboard and screen reader way into the canvas says. */
+  readonly reader = signal<ChartReading>({ count: 0, index: null, reading: null, summary: '' });
 
   /** Legend: swim, bike and run, and any other sport trained in the period. */
   sports = this.legend();
@@ -141,7 +152,7 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
     }));
   }
 
-  private setHover(idx: number | null): void {
+  setHover(idx: number | null): void {
     if (idx !== this.hoverIdx) {
       this.hoverIdx = idx;
       this.draw();
@@ -192,6 +203,7 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
 
     if (!this.data?.length) {
       this.layout = null;
+      this.describe();
       this.fg(ctx, 0.45);
       ctx.font = `12px ${this.colors.font}`;
       ctx.textAlign = 'center';
@@ -210,6 +222,7 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
       : [];
     const slot = (cssW - this.ML - this.MR) / entries.length;
     this.layout = { entries, stacks, fitness, slot, cssW, cssH };
+    if (this.hoverIdx !== null && this.hoverIdx >= entries.length) this.hoverIdx = null;
 
     const cH = cssH - this.MT - this.MB;
     const niceMax = niceMaxY(Math.max(...stacks.map((s) => s[s.length - 1].top), 0.1));
@@ -228,6 +241,7 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
     this.drawXLabels(ctx);
     if (this.hoverIdx !== null) this.drawTooltip(ctx, this.hoverIdx);
     ctx.globalAlpha = 1;
+    this.describe();
   }
 
   private drawGrid(ctx: CanvasRenderingContext2D, niceMax: number, toY: (v: number) => number) {
@@ -331,64 +345,42 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
   }
 
   private drawTooltip(ctx: CanvasRenderingContext2D, i: number): void {
-    const { entries, stacks, fitness, slot, cssW } = this.layout!;
-    const lines: { label: string; value: string; color?: string }[] = [
-      {
-        label: this.tooltipTitle(entries[i].period),
-        value: formatTooltipValue(getTotalValue(entries[i], this.metric), this.metric),
-      },
-      ...stacks[i]
-        .filter((s) => s.val > 0)
-        .reverse()
-        .map((s) => ({
-          label: this.translate.instant(SPORT_LABEL_KEYS[s.sport]),
-          value: formatTooltipValue(s.val, this.metric),
-          color: this.sportColors[s.sport],
-        })),
-    ];
-    if (fitness[i] != null) {
-      lines.push({
-        label: this.translate.instant('VOLUME_CHART.FITNESS'),
-        value: String(Math.round(fitness[i]!)),
-        color: this.colors.fitness,
-      });
-    }
+    const { slot, cssW } = this.layout!;
+    drawVolumeTooltip(ctx, this.tooltipLines(i), {
+      anchor: this.ML + slot * (i + 0.5),
+      slot,
+      width: cssW,
+      top: this.MT,
+      colors: this.colors,
+    });
+  }
 
-    const pad = 10;
-    const lineH = 18;
-    ctx.font = `600 11px ${this.colors.font}`;
-    const textW = Math.max(...lines.map((l) => ctx.measureText(`${l.label}   ${l.value}`).width));
-    const boxW = textW + pad * 2 + 14;
-    const boxH = lines.length * lineH + pad * 2;
-    const anchor = this.ML + slot * (i + 0.5);
-    let tx = anchor + slot / 2 + 6;
-    if (tx + boxW > cssW - 4) tx = Math.max(0, anchor - slot / 2 - boxW - 6);
-    const ty = this.MT;
+  private tooltipLines(i: number): TooltipLine[] {
+    const { entries, stacks, fitness } = this.layout!;
+    return volumeTooltipLines(entries[i], stacks[i], fitness[i], {
+      title: this.tooltipTitle(entries[i].period),
+      metric: this.metric,
+      translate: (key) => this.translate.instant(key),
+      sportColors: this.sportColors,
+      fitnessColor: this.colors.fitness,
+    });
+  }
 
-    ctx.globalAlpha = 0.96;
-    ctx.fillStyle = this.colors.bg;
-    roundRectPath(ctx, tx, ty, boxW, boxH, 10);
-    ctx.fill();
-    this.fg(ctx, 0.15);
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    lines.forEach((line, k) => {
-      const cy = ty + pad + k * lineH + lineH / 2;
-      if (line.color) {
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = line.color;
-        ctx.beginPath();
-        ctx.arc(tx + pad + 4, cy, 4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      this.fg(ctx, line.color ? 0.75 : 0.95);
-      ctx.font = `${line.color ? 400 : 600} 11px ${this.colors.font}`;
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = 'left';
-      ctx.fillText(line.label, tx + pad + (line.color ? 14 : 0), cy);
-      ctx.textAlign = 'right';
-      ctx.fillText(line.value, tx + boxW - pad, cy);
+  /** The same words for a screen reader: the bar being read, and the chart in one sentence. */
+  private describe(): void {
+    const last = (this.layout?.entries.length ?? 0) - 1;
+    const text = (i: number) =>
+      this.tooltipLines(i)
+        .map((l) => `${l.label} ${l.value}`)
+        .join(', ');
+    this.reader.set({
+      count: last + 1,
+      index: this.hoverIdx,
+      reading: this.hoverIdx === null ? null : text(this.hoverIdx),
+      summary:
+        last < 0
+          ? this.translate.instant('VOLUME_CHART.EMPTY')
+          : this.translate.instant('VOLUME_CHART.SUMMARY', { count: last + 1, latest: text(last) }),
     });
   }
 

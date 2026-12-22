@@ -19,6 +19,9 @@
 // ═══════════════════════════════════════════════════════════════
 
 :root {
+  // What the browser draws itself: date pickers, native selects, checkboxes, scrollbars.
+  color-scheme: dark;
+
   // ── 1. Color hues ────────────────────────────────────────────
   --primary-color: oklch(0.75 0.18 65);
   --secondary-color: oklch(0.65 0.15 230);
@@ -370,6 +373,8 @@
 // their pack file using `&[data-theme='light']`.
 // ═══════════════════════════════════════════════════════════════
 [data-theme='light'] {
+  color-scheme: light;
+
   // Sport identity, readable as text on white
   --sport-cycling: #047857;
   --sport-running: #c2410c;

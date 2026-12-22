@@ -172,6 +172,8 @@ export class NotationImportModalComponent implements OnInit {
 
   insertExample(): void {
     this.text$.next(NOTATION_EXAMPLES[this.mode()]);
+    // The button goes away once there is a text.
+    this.editor().nativeElement.focus();
   }
 
   /** Copies the ready-made prompt (syntax rules for any AI assistant) to the clipboard. */

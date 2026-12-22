@@ -1,5 +1,5 @@
 <div class="join-container">
-  <div class="join-card glass" role="region" aria-labelledby="join-title">
+  <div class="join-card glass" appKeepFocus role="region" aria-labelledby="join-title">
     @switch (state()) {
       @case ('confirm') {
         <div class="join-icon info-icon" aria-hidden="true">
@@ -59,7 +59,7 @@
           <svg appIcon="close" width="32" height="32" stroke-width="2.5" aria-hidden="true"></svg>
         </div>
         <h1 id="join-title">{{ 'JOIN.TITLE_ERROR' | translate }}</h1>
-        <p class="subtitle" role="alert">{{ errorKey() | translate }}</p>
+        <p class="subtitle" role="alert">{{ error() || ('JOIN.ERROR_NO_CODE' | translate) }}</p>
         <a class="btn-primary" routerLink="/dashboard">{{ 'JOIN.BTN_DASHBOARD' | translate }}</a>
       }
     }

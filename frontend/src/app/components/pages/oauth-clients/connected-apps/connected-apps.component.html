@@ -20,7 +20,7 @@
       }
     </ul>
   } @else {
-    <ul class="app-list">
+    <ul class="app-list" appKeepFocus>
       @for (row of list; track row.client.id) {
         <li class="app-row">
           <span class="avatar" aria-hidden="true">{{ row.initial }}</span>

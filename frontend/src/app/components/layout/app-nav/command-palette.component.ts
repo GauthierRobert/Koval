@@ -17,10 +17,14 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { A11yModule } from '@angular/cdk/a11y';
 import { AuthService } from '../../../services/auth.service';
 import { ClubService } from '../../../services/club.service';
+import { BluetoothService } from '../../../services/bluetooth.service';
 import { ShellUiService } from '../../../services/shell-ui.service';
 import { ThemeService } from '../../../services/theme.service';
+import { switchLanguage } from '../../../utils/locale.util';
+import { ModalStackService } from '../../shared/modal-shell/modal-stack.service';
 import { CloseOnEscapeDirective } from '../../shared/close-on-escape/close-on-escape.directive';
 import { NavIconComponent } from './nav-icon.component';
+import { PaletteContentService } from './palette-content.service';
 import {
   ACCOUNT_ITEMS,
   NAV_GROUPS,
@@ -36,6 +40,9 @@ const fold = (text: string): string =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
+
+/** Workouts and athletes listed for one search; typing more narrows them down. */
+const MAX_OWN = 12;
 
 interface PaletteEntry {
   id: string;
@@ -66,6 +73,9 @@ export class CommandPaletteComponent {
   private readonly theme = inject(ThemeService);
   private readonly injector = inject(Injector);
   private readonly clubs = inject(ClubService);
+  private readonly bluetooth = inject(BluetoothService);
+  private readonly content = inject(PaletteContentService);
+  private readonly modals = inject(ModalStackService);
   readonly shell = inject(ShellUiService);
 
   readonly notifications = output<void>();
@@ -163,10 +173,50 @@ export class CommandPaletteComponent {
       action('theme', 'NAV.ACTION_TOGGLE_THEME', 'moon', 'theme dark light mode appearance', () =>
         this.theme.toggle(),
       ),
+      action(
+        'language',
+        'NAV.SWITCH_LANGUAGE',
+        'globe',
+        'language langue english french',
+        () =>
+          void this.modals
+            .whenSettled() // the reload would be cancelled by the search leaving the history
+            .then(() => switchLanguage(this.translate.getCurrentLang() === 'fr' ? 'en' : 'fr')),
+      ),
+      action(
+        'devices',
+        'NAV.ACTION_DEVICES',
+        'heart',
+        'bluetooth devices sensors power meter heart rate strap cadence appareil capteur',
+        () => this.bluetooth.toggleDeviceManager(true),
+      ),
+      action(
+        'logout',
+        'NAV.LOGOUT',
+        'logout',
+        'log out logout sign out deconnexion se deconnecter',
+        () => void this.auth.logout(),
+      ),
     ];
   });
 
-  /** Entries matching every typed word; those whose name starts with the query come first. */
+  /** The user's own workouts and athletes: only for a search, the list before it is for pages. */
+  private readonly ownEntries = computed<PaletteEntry[]>(() => {
+    this.lang();
+    return this.content.entries().map((item) => ({
+      id: item.id,
+      label: item.label,
+      hint: this.translate.instant(item.hintKey) as string,
+      icon: item.icon,
+      keywords: '',
+      run: () => this.router.navigate(item.commands, { queryParams: item.queryParams }),
+    }));
+  });
+
+  /**
+   * Entries matching every typed word; those whose name starts with the query come first. The
+   * user's own things are matched by name only: "workout" must not list the whole library.
+   */
   readonly results = computed(() => {
     const q = fold(this.query().trim());
     const all = this.entries();
@@ -178,12 +228,17 @@ export class CommandPaletteComponent {
       if (terms.every((term) => label.includes(term))) return 1;
       return 2;
     };
-    return all
-      .filter((e) => {
-        const text = fold(`${e.label} ${e.hint} ${e.keywords}`);
-        return terms.every((term) => text.includes(term));
-      })
-      .sort((a, b) => rank(a) - rank(b));
+    const matching = (entries: PaletteEntry[], text: (e: PaletteEntry) => string) =>
+      entries
+        .filter((e) => {
+          const words = fold(text(e));
+          return terms.every((term) => words.includes(term));
+        })
+        .sort((a, b) => rank(a) - rank(b));
+    return [
+      ...matching(all, (e) => `${e.label} ${e.hint} ${e.keywords}`),
+      ...matching(this.ownEntries(), (e) => e.label).slice(0, MAX_OWN),
+    ];
   });
 
   constructor() {
@@ -209,6 +264,7 @@ export class CommandPaletteComponent {
   onQuery(value: string): void {
     this.query.set(value);
     this.activeIndex.set(0);
+    if (value.trim()) this.content.load();
   }
 
   onKeydown(event: KeyboardEvent): void {

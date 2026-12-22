@@ -46,6 +46,9 @@
                 class="btn-ghost-neutral small btn-reject"
                 data-testid="btn-decline-request"
                 [disabled]="busyId() !== null"
+                [attr.aria-label]="
+                  'CLUB_MEMBERS.DECLINE_ARIA' | translate: { name: m.displayName || m.userId }
+                "
                 (click)="reject(m)"
               >
                 {{ 'CLUB_MEMBERS.BTN_REJECT' | translate }}
@@ -55,6 +58,9 @@
                 class="btn-primary small btn-approve"
                 data-testid="btn-approve-request"
                 [disabled]="busyId() !== null"
+                [attr.aria-label]="
+                  'CLUB_MEMBERS.APPROVE_ARIA' | translate: { name: m.displayName || m.userId }
+                "
                 (click)="approve(m)"
               >
                 @if (busyId() === m.membershipId) {

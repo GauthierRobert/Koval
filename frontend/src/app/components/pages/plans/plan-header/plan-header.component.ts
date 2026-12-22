@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { ConnectedPosition } from '@angular/cdk/overlay';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { TrainingPlan } from '../../../../models/plan.model';
@@ -17,8 +18,9 @@ export type PlanHeaderAction = 'next' | 'edit' | 'activate' | 'pause' | 'complet
   selector: 'app-plan-header',
   standalone: true,
   imports: [
-    CdkConnectedOverlay,
-    CdkOverlayOrigin,
+    CdkMenu,
+    CdkMenuItem,
+    CdkMenuTrigger,
     DatePipe,
     RouterLink,
     TranslatePipe,
@@ -38,19 +40,11 @@ export class PlanHeaderComponent {
   readonly next = input<'today' | 'later' | null>(null);
   readonly action = output<PlanHeaderAction>();
 
-  readonly menuOpen = signal(false);
   readonly positions: ConnectedPosition[] = [
     { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 6 },
   ];
 
   run(action: PlanHeaderAction): void {
-    this.menuOpen.set(false);
     this.action.emit(action);
-  }
-
-  /** A click on the trigger is left to its own handler, or it would reopen the menu. */
-  onOutsideClick(event: MouseEvent, origin: HTMLElement): void {
-    if (event.target instanceof Node && origin.contains(event.target)) return;
-    this.menuOpen.set(false);
   }
 }

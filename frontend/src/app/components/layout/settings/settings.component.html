@@ -28,7 +28,12 @@
       <span class="settings-label" id="settings-theme-label">
         {{ 'SETTINGS.THEME_PACK_LABEL' | translate }}
       </span>
-      <div class="theme-pack-grid" role="radiogroup" aria-labelledby="settings-theme-label">
+      <div
+        class="theme-pack-grid"
+        role="radiogroup"
+        appRovingRadios
+        aria-labelledby="settings-theme-label"
+      >
         @for (pack of themePacks; track pack.slug) {
           @let preview = packPreview(pack, themeService.wantedScheme$ | async);
           <button

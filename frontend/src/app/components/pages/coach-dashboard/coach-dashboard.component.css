@@ -67,6 +67,10 @@
   grid-row: 1 / -1;
 }
 
+.athlete-skeleton__head {
+  height: 120px;
+}
+
 .athlete,
 .home {
   display: flex;

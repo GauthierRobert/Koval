@@ -1,11 +1,13 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, first } from 'rxjs';
 
 export type ToastSeverity = 'error' | 'warning' | 'info' | 'success';
 
 export interface ToastAction {
   label: string;
   onClick: () => void;
+  /** The action takes back what was just done: Ctrl+Z / ⌘Z runs it too. */
+  undo?: boolean;
 }
 
 export interface Toast {
@@ -21,6 +23,8 @@ export class ErrorToastService {
   private readonly maxToasts = 3;
   private readonly toastsSubject = new BehaviorSubject<Toast[]>([]);
   readonly toasts$ = this.toastsSubject.asObservable();
+  /** Someone points at a toast or has the focus in it: none leaves before they are done. */
+  private readonly heldSubject = new BehaviorSubject(false);
 
   show(message: string, severity: ToastSeverity = 'error', duration = 5000): void {
     this.push({ message, severity }, duration);
@@ -50,18 +54,37 @@ export class ErrorToastService {
     const updated = [...current, toast].slice(-this.maxToasts);
     this.toastsSubject.next(updated);
 
-    setTimeout(() => this.dismiss(toast.id), duration);
+    setTimeout(() => this.whenReleased(() => this.dismiss(toast.id)), duration);
+  }
+
+  /** Keeps the toasts on screen while they are read or reached (`true`), then lets them go. */
+  hold(held: boolean): void {
+    if (held !== this.heldSubject.value) this.heldSubject.next(held);
+  }
+
+  /** Runs now, or once nobody is on the toasts any more: "Undo" must work as long as it shows. */
+  whenReleased(run: () => void): void {
+    this.heldSubject.pipe(first((held) => !held)).subscribe(run);
   }
 
   dismiss(id: number): void {
     const updated = this.toastsSubject.value.filter((t) => t.id !== id);
     this.toastsSubject.next(updated);
+    // The toast under the pointer or with the focus is gone: no event tells it left.
+    if (!updated.length) this.hold(false);
   }
 
   /** The same thing is now said where it happened (a dialog, a form): drop the toast. */
   dismissMessage(message: string): void {
     const kept = this.toastsSubject.value.filter((t) => t.action || t.message !== message);
     if (kept.length !== this.toastsSubject.value.length) this.toastsSubject.next(kept);
+  }
+
+  /** Ctrl+Z: takes back the last thing a toast on screen still offers to undo. */
+  undoLast(): boolean {
+    const last = this.toastsSubject.value.filter((t) => t.action?.undo).at(-1);
+    if (last) this.runAction(last.id);
+    return !!last;
   }
 
   /** Invoke a toast's action (if any) and dismiss it. */

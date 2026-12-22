@@ -20,20 +20,22 @@
     @if (vm.chartsFailed && vm.status !== 'failed') {
       <app-load-error-line [text]="'EXPLORER.CHARTS_FAILED' | translate" (retry)="loadCharts()" />
     }
-    <app-explorer-saved-charts
-      [charts]="vm.charts"
-      [openId]="vm.openChart?.id ?? null"
-      (apply)="applySaved($event)"
-      (remove)="deleteChart($event)"
-    />
-
-    @if (vm.status === 'loading' || vm.total > 0) {
-      <app-explorer-controls
-        [config]="vm.config"
-        [counts]="vm.view?.counts ?? {}"
-        (configChange)="setConfig($event)"
+    <div class="choices" appKeepFocus>
+      <app-explorer-saved-charts
+        [charts]="vm.charts"
+        [openId]="vm.openChart?.id ?? null"
+        (apply)="applySaved($event)"
+        (remove)="deleteChart($event)"
       />
-    }
+
+      @if (vm.status === 'loading' || vm.total > 0) {
+        <app-explorer-controls
+          [config]="vm.config"
+          [counts]="vm.view?.counts ?? {}"
+          (configChange)="setConfig($event)"
+        />
+      }
+    </div>
 
     @if (vm.status === 'loading') {
       <app-chart-panel-skeleton height="380px" [showHeader]="false" />
@@ -94,7 +96,10 @@
                   ? axisLabel(view.x)
                   : ''
             "
-            [ariaLabel]="view.y.labelKey | translate"
+            [ariaLabel]="vm.suggestedName"
+            [summary]="
+              'EXPLORER.PLOTTED' | translate: { plotted: view.plotted, filtered: view.filtered }
+            "
           />
           @if (view.summary; as s) {
             <dl class="ui-stats">
@@ -113,7 +118,7 @@
               }}
             </p>
             @if (vm.openChart; as open) {
-              <p class="ui-meta plotted" role="status" data-testid="explorer-saved">
+              <p class="ui-meta plotted" role="status" data-testid="explorer-saved" appTakeFocus>
                 {{ 'EXPLORER.SAVED_AS' | translate: { name: open.name } }}
               </p>
             } @else {
