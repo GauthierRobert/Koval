@@ -211,10 +211,12 @@ func _cell(is_far: bool, gx: int, gz: int, x: float, z: float, i: int) -> void:
 		var sea: Dictionary = water[uk]
 		if (lat >= 0.0) == (float(sea.side) >= 0.0):
 			var edge: float = float(sea.from) + n * 14.0
+			var behind := maxf(42.0 - edge, 0.0) * town # past the houses of a village, not under them
+			edge += behind
 			var level := level_at(d)
 			var out := smoothstep(edge - 8.0, edge + 16.0, away)
 			if sea.get("to") != null:
-				out *= smoothstep(float(sea.to) + 24.0, float(sea.to) + 4.0, away)
+				out *= smoothstep(float(sea.to) + behind + 24.0, float(sea.to) + behind + 4.0, away)
 			h = lerpf(h, level - 3.5, out)
 			wood *= 1.0 - out
 	var o := 0

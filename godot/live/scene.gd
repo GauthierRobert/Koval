@@ -957,6 +957,7 @@ func light(d: float) -> void:
 		toward = toward.lerp(Vector3(0.20, 0.62, 0.62), sea)
 		_air = _air.lerp(Vector4(0.0080, 0.96, 0, 0), sea)
 	sun = sun.lerp(Vector3(0.62, 0.66, 0.70), rain * 0.8)
+	shade_c = shade_c.lerp(sun * 0.84, rain * 0.75) # no hard shade under a grey sky
 	var rs := RenderingServer
 	rs.global_shader_parameter_set("sun_colour", sun)
 	rs.global_shader_parameter_set("shade_colour", shade_c)
@@ -989,6 +990,7 @@ func _drift(reg: Dictionary, space: float, sea: float) -> void:
 	var drift := Vector3(1.4, -0.45, -0.6)
 	var flutter := 1.0
 	var shine := 0.0
+	var streak := 0.0
 	match reg.id:
 		"sakura", "clouds":
 			a = Vector3(0.86, 0.56, 0.62)
@@ -1026,7 +1028,8 @@ func _drift(reg: Dictionary, space: float, sea: float) -> void:
 		size = 0.8
 		drift = Vector3(1.0, -11.0, -0.5)
 		flutter = 0.0
-	for p: Array in [["tint", a], ["tint2", b], ["amount", amount], ["size", size], ["drift", drift], ["flutter", flutter], ["shine", shine]]:
+		streak = 1.0
+	for p: Array in [["streak", streak], ["tint", a], ["tint2", b], ["amount", amount], ["size", size], ["drift", drift], ["flutter", flutter], ["shine", shine]]:
 		f.set_shader_parameter(p[0], p[1])
 
 

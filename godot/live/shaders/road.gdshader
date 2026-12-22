@@ -52,6 +52,17 @@ void fragment() {
 		float z = min(fract(al / 20.0), 1.0 - fract(al / 20.0)) * 20.0;
 		o = c * (vec3(0.20, 0.22, 0.28) + vec3(1.9, 1.15, 0.55) * exp(-z * z / 26.0) * exp(-lat * lat / 9.0));
 	}
-	if (wet > 0.0) { o = mix(o * mix(1.0, 0.62, wet), haze_far * 0.9, smoothstep(0.52, 0.60, s1.r) * wet * 0.55); }
+	if (wet > 0.0) {
+		// Wet all over, darker; water in the ruts and hollows only, a mirror of the sky far off and
+		// nearly clear at the wheel, trembling under the drops.
+		vec3 eye = normalize(CAMERA_POSITION_WORLD - wp);
+		float graze = pow(1.0 - clamp(eye.y, 0.0, 1.0), 4.0);
+		float drops = texture(noise_tex, wp.xz / 1.3 + vec2(0.0, floor(TIME * 9.0) * 0.37)).b;
+		float hollow = texture(noise_tex, vec2(lat / 5.0, al / 11.0) + 0.37).r + 0.10 * track + 0.05 * (s2.b - 0.5);
+		float pool = smoothstep(0.71, 0.75, hollow) * (1.0 - smoothstep(1.7, 2.2, abs(lat)));
+		o *= mix(1.0, 0.66, wet);
+		o = mix(o, haze_far * (0.50 + 0.16 * drops), wet * graze * (0.16 + 0.10 * s2.g));
+		o = mix(o, mix(o * 0.72, haze_far * (0.56 + 0.22 * drops), 0.18 + 0.62 * graze), pool * wet);
+	}
 	ALBEDO = film(air(o, wp, CAMERA_POSITION_WORLD));
 }

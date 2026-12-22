@@ -172,6 +172,8 @@ func _follow(delta: float) -> void:
 	dist = lerpf(dist + speed * delta if web else dist, float(state.riderD), 1.0 - exp(-delta * 3.0))
 	state.grandmaLead = float(state.grandmaLead) + float(state.get("leadRate", 0.0)) * delta
 	lead = lerpf(lead, float(state.grandmaLead), 1.0 - exp(-delta * 4.0))
+	if opts.has("rain") and opts.has("shots"):
+		scene.rain = 1.0
 	scene.rain = move_toward(scene.rain, 1.0 if _on("rain") or opts.has("rain") else 0.0, delta * 0.3)
 	scene.tend(dist, 1800 if ready_told or not web else 12000)
 	scene.light(dist)

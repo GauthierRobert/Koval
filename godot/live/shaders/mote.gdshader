@@ -11,6 +11,7 @@ uniform float amount = 1.0;
 uniform float size = 1.0;
 uniform float flutter = 1.0;
 uniform float shine = 0.0;
+uniform float streak = 0.0; // rain: long thin lines along the fall
 varying vec3 col;
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
@@ -22,6 +23,10 @@ void vertex() {
 	p += box * floor((centre - p) / box + 0.5);
 	float a = TIME * (1.0 + 2.0 * id) * flutter + id * 20.0;
 	rel = vec3(rel.x * cos(a) - rel.y * sin(a), rel.x * sin(a) + rel.y * cos(a), rel.z);
+	if (streak > 0.0) {
+		vec3 fall = normalize(drift);
+		rel = normalize(cross(fall, p - CAMERA_POSITION_WORLD)) * rel.x * 0.14 + fall * rel.y * 9.0;
+	}
 	vec3 e = abs(p - centre) / (box * 0.5);
 	float keep = (1.0 - smoothstep(0.7, 1.0, max(e.x, max(e.y, e.z)))) * step(id, amount) * smoothstep(1.0, 3.0, distance(p, CAMERA_POSITION_WORLD));
 	VERTEX = p + rel * keep * size;
