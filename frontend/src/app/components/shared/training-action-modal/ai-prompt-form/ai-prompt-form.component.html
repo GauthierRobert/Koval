@@ -10,7 +10,7 @@
       [disabled]="loading"
     >
       @for (s of sportOptions; track s.value) {
-        <option [ngValue]="s.value">{{ s.label }}</option>
+        <option [ngValue]="s.value">{{ 'SPORT.' + s.value | translate }}</option>
       }
     </select>
   </div>
@@ -77,7 +77,11 @@
       [ngModel]="prompt"
       (ngModelChange)="onPromptChange($event)"
       [placeholder]="'TRAINING_ACTION.PLACEHOLDER_PROMPT' | translate"
+      [attr.aria-invalid]="missing ? 'true' : null"
       [disabled]="loading"
     ></textarea>
+    @if (missing) {
+      <p class="modal-error" role="alert">{{ 'TRAINING_ACTION.NEED_PROMPT' | translate }}</p>
+    }
   </div>
 </div>

@@ -24,13 +24,15 @@ export class ClubTestsTabComponent {
   selectedTestId: string | null = null;
 
   readonly tests$ = this.testService.tests$;
-  readonly loading$ = this.testService.loading$;
+  readonly phase$ = this.testService.testsPhase$;
+
+  reload(): void {
+    this.testService.loadTests(this.club.id);
+  }
 
   openTest(testId: string): void {
     this.selectedTestId = testId;
     this.view = 'detail';
-    this.testService.loadTestDetail(this.club.id, testId);
-    this.testService.loadIterations(this.club.id, testId);
   }
 
   backToList(): void {

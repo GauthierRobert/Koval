@@ -303,7 +303,8 @@
   }
 
   .match {
-    width: 64px;
+    width: auto;
+    min-width: 64px;
   }
 
   /* Date + the first two stats keep the row on one line. */

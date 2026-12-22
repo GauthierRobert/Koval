@@ -50,3 +50,8 @@
   accent-color: var(--accent-color);
   cursor: pointer;
 }
+
+.skel-athletes {
+  height: 120px;
+  border-radius: var(--radius-md);
+}

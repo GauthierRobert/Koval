@@ -1,15 +1,3 @@
-<!-- Athlete chip (coach-assign: pre-selected athletes) -->
-@if (showAthleteChip && preselectedAthletes.length > 0) {
-  <div class="modal-field">
-    <span class="modal-label">{{ 'TRAINING_ACTION.LABEL_ATHLETE' | translate }}</span>
-    <div class="chip-row">
-      @for (a of preselectedAthletes; track a.id) {
-        <span class="athlete-chip">{{ a.displayName }}</span>
-      }
-    </div>
-  </div>
-}
-
 <!-- Tag filter + athlete multi-select (group-assign) -->
 @if (showTagFilter) {
   <div class="modal-field">
@@ -49,4 +37,8 @@
       }
     </div>
   </fieldset>
+}
+
+@if (missing) {
+  <p class="modal-error" role="alert">{{ 'TRAINING_ACTION.NEED_ATHLETE' | translate }}</p>
 }

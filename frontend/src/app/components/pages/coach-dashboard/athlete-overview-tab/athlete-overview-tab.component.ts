@@ -5,6 +5,8 @@ import { ScheduledWorkout } from '../../../../services/coach.service';
 import { VolumeEntry } from '../../../../services/analytics.service';
 import { SessionData } from '../../../../models/session-types.model';
 import { formatDayHeader } from '../../../../utils/date.utils';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
+import { LoadPhase } from '../../../../utils/loadable.util';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { VolumeChartComponent } from '../../../shared/volume-chart/volume-chart.component';
 import { VolumeMetricToggleComponent } from '../../../shared/volume-chart/volume-metric-toggle.component';
@@ -28,6 +30,7 @@ const RECENT_COUNT = 5;
     SportIconComponent,
     VolumeChartComponent,
     VolumeMetricToggleComponent,
+    LoadErrorComponent,
     WeekBoardComponent,
   ],
   templateUrl: './athlete-overview-tab.component.html',
@@ -38,8 +41,14 @@ export class AthleteOverviewTabComponent {
   readonly weekStart = input.required<Date>();
   readonly weekLabel = input('');
   readonly schedule = input<ScheduledWorkout[] | null>(null);
+  readonly schedulePhase = input<LoadPhase>('ready');
   readonly sessions = input<SessionData[] | null>(null);
+  readonly sessionsPhase = input<LoadPhase>('ready');
   readonly volume = input<VolumeEntry[] | null>(null);
+  readonly volumePhase = input<LoadPhase>('ready');
+
+  /** The part to load again. */
+  readonly retry = output<'schedule' | 'sessions' | 'volume'>();
 
   readonly navigateWeek = output<-1 | 1>();
   readonly assignWorkout = output<string | undefined>();

@@ -1,38 +1,24 @@
-import { Params, Router } from '@angular/router';
+import { Params } from '@angular/router';
 import { Observable } from 'rxjs';
+import { ProviderLinkReport } from './provider-link-report';
 
 /**
- * Shared flow for link-only provider callbacks (opened in a popup by the connected-apps modal):
- * completes the OAuth link with `code` + signed `state`, then reports the outcome to the opener
- * with an `ACCOUNT_LINKED` message and closes the popup.
+ * Shared flow for account-linking callbacks (opened in a popup by the connected-apps modal):
+ * completes the OAuth link with `code` + signed `state`, then reports how it ended.
  */
 export function completeProviderLink(
   params: Params,
-  router: Router,
+  report: ProviderLinkReport,
   provider: string,
   complete: (code: string, state: string) => Observable<unknown>,
 ): void {
   const code = params['code'];
-  const error = params['error'];
-  if (error || !code) {
-    notifyOpener(router, false, error ?? `${provider} authorization was cancelled`);
+  if (params['error'] || !code) {
+    report.cancelled(provider);
     return;
   }
   complete(code, params['state'] ?? '').subscribe({
-    next: () => notifyOpener(router, true),
-    error: (err) =>
-      notifyOpener(router, false, err?.error?.message ?? `${provider} linking failed`),
+    next: () => report.linked(provider),
+    error: (error: unknown) => report.failed(provider, error),
   });
-}
-
-function notifyOpener(router: Router, success: boolean, message?: string): void {
-  if (window.opener) {
-    window.opener.postMessage(
-      { type: 'ACCOUNT_LINKED', success, ...(message ? { error: message } : {}) },
-      window.location.origin,
-    );
-    window.close();
-  } else {
-    router.navigate(['/'], { queryParams: success ? {} : { linkError: message } });
-  }
 }

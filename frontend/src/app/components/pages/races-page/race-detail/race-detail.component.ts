@@ -3,7 +3,9 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Race } from '../../../../services/race.service';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
+import { gpxAcceptAttribute } from '../../pacing/gpx-course.util';
 import { countryName } from '../country-name';
 import { uiLocale } from '../../../../utils/locale.util';
 import {
@@ -36,7 +38,15 @@ export interface GpxEvent {
 @Component({
   selector: 'app-race-detail',
   standalone: true,
-  imports: [IconComponent, DatePipe, DecimalPipe, RouterLink, TranslatePipe, SportIconComponent],
+  imports: [
+    LoadErrorComponent,
+    IconComponent,
+    DatePipe,
+    DecimalPipe,
+    RouterLink,
+    TranslatePipe,
+    SportIconComponent,
+  ],
   templateUrl: './race-detail.component.html',
   styleUrl: './race-detail.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,17 +59,23 @@ export class RaceDetailComponent {
   readonly goalId = input<string | null>(null);
   /** False while only the light catalog entry is known: distances and files are loading. */
   readonly complete = input(true);
+  /** Its details could not be loaded. */
+  readonly failed = input(false);
   readonly canEdit = input(false);
   /** False when the surface around it (the sheet on phones) already shows name, date and place. */
   readonly heading = input(true);
   /** Uploads in progress, keyed `<raceId>_<discipline>`. */
   readonly uploading = input<Record<string, boolean>>({});
+  /** Why a file was refused, same keys. */
+  readonly gpxErrors = input<Record<string, string>>({});
 
   readonly addToGoals = output<Race>();
   readonly edit = output<Race>();
   readonly gpxSelected = output<GpxEvent>();
   readonly loopsChange = output<GpxEvent>();
+  readonly retry = output<void>();
 
+  readonly accept = gpxAcceptAttribute();
   readonly locale = uiLocale();
   readonly disciplineIcon = disciplineIcon;
   readonly countdownKey = countdownKey;
@@ -80,8 +96,14 @@ export class RaceDetailComponent {
   readonly disciplines = computed(() => getGpxDisciplines(this.race()));
   readonly totalKm = computed(() => totalDistanceKm(this.race()));
   readonly simulable = computed(() => canSimulate(this.race()));
+  /** A file is missing and only whoever added the race may add it: use your own instead. */
+  readonly ownFileOnly = computed(() => {
+    const missing = missingGpxDisciplines(this.race());
+    return missing.length > 0 && !missing.some((d) => this.canUpload(d));
+  });
   /** What the course files are for, or which one is missing. */
   readonly simulateHint = computed(() => {
+    if (this.ownFileOnly()) return this.translate.instant('RACES.SIMULATE_OWN_FILE');
     const missing = missingGpxDisciplines(this.race()).map((d) =>
       this.translate.instant('RACES.DISCIPLINE_' + d.toUpperCase()).toLowerCase(),
     );
@@ -89,6 +111,19 @@ export class RaceDetailComponent {
       ? this.translate.instant('RACES.COURSE_HINT')
       : this.translate.instant('RACES.SIMULATE_MISSING_GPX', { missing: missing.join(' + ') });
   });
+
+  /**
+   * The server's rule: whoever added the race manages its files; a race without an author takes a
+   * first file from anyone.
+   */
+  canUpload(discipline: string): boolean {
+    const race = this.race();
+    return this.canEdit() || (!race.createdBy && !hasGpx(race, discipline));
+  }
+
+  gpxError(discipline: string): string {
+    return this.gpxErrors()[this.race().id + '_' + discipline] ?? '';
+  }
 
   isUploading(discipline: string): boolean {
     return !!this.uploading()[this.race().id + '_' + discipline];

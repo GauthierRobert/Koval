@@ -55,3 +55,18 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-sm);
 }
+
+.modal-error {
+  margin-top: var(--space-xs);
+}
+
+/* What these filters give, when there is nothing to show. */
+.outcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: var(--space-md) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}

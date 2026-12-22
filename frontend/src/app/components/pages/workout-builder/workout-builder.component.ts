@@ -1,23 +1,17 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  HostListener,
-  inject,
-  OnInit,
-  signal,
-} from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, HostListener, inject, OnInit } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, catchError, combineLatest, map, of, take } from 'rxjs';
-import { Training } from '../../../models/training.model';
-import { TrainingService } from '../../../services/training.service';
-import { ErrorToastService } from '../../../services/error-toast.service';
+import { combineLatest, map } from 'rxjs';
 import { ShellUiService } from '../../../services/shell-ui.service';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
+import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
+import { SaveErrorComponent } from '../../shared/save-error/save-error.component';
+import { BuilderRestoredComponent } from './builder-restored/builder-restored.component';
 import { BuilderStateService } from './builder-state.service';
+import { BuilderTextService } from './builder-text.service';
+import { BuilderWorkService } from './builder-work.service';
 import { BuilderUnitsService } from './builder-units.service';
 import { BuilderHeaderComponent } from './builder-header/builder-header.component';
 import { BuilderProfileComponent } from './builder-profile/builder-profile.component';
@@ -26,13 +20,7 @@ import { BuilderShapeDeckComponent } from './builder-shape-deck/builder-shape-de
 import { BuilderDeckService } from './builder-deck.service';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { BuilderTextEditorComponent } from './builder-text-editor/builder-text-editor.component';
-import {
-  buildTrainingSavePayload,
-  computeMetrics,
-  formatClock,
-  SecondsOf,
-  storedSeconds,
-} from './model/builder-metrics';
+import { computeMetrics, formatClock } from './model/builder-metrics';
 import { buildSegments } from './model/builder-view';
 
 type Mode = 'BLOCKS' | 'TEXT';
@@ -42,7 +30,8 @@ type Mode = 'BLOCKS' | 'TEXT';
  * a block opens its editor inside the row, where every change applies at once. Blocks can also be
  * typed as notation in the Text
  * tab. Ctrl+Z / Ctrl+Shift+Z undo and redo, Ctrl+S saves, Delete removes the selected block, and
- * leaving with unsaved changes asks for confirmation.
+ * leaving with unsaved changes asks for confirmation. Unsaved work is also kept on the device, so a
+ * reload brings it back.
  */
 @Component({
   selector: 'app-workout-builder',
@@ -50,14 +39,25 @@ type Mode = 'BLOCKS' | 'TEXT';
   imports: [
     AsyncPipe,
     TranslatePipe,
+    RouterLink,
+    EmptyStateComponent,
     IconComponent,
+    LoadErrorComponent,
+    SaveErrorComponent,
     BuilderHeaderComponent,
+    BuilderRestoredComponent,
     BuilderProfileComponent,
     BuilderBlockListComponent,
     BuilderShapeDeckComponent,
     BuilderTextEditorComponent,
   ],
-  providers: [BuilderStateService, BuilderUnitsService, BuilderDeckService],
+  providers: [
+    BuilderStateService,
+    BuilderTextService,
+    BuilderWorkService,
+    BuilderUnitsService,
+    BuilderDeckService,
+  ],
   templateUrl: './workout-builder.component.html',
   styleUrl: './workout-builder.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,23 +65,17 @@ type Mode = 'BLOCKS' | 'TEXT';
 export class WorkoutBuilderComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private trainingService = inject(TrainingService);
-  private destroyRef = inject(DestroyRef);
-  private toast = inject(ErrorToastService);
   private confirmDialog = inject(ConfirmDialogService);
   private translate = inject(TranslateService);
   private state = inject(BuilderStateService);
+  private typing = inject(BuilderTextService);
+  readonly work = inject(BuilderWorkService);
   private units = inject(BuilderUnitsService);
   private shell = inject(ShellUiService);
 
   mode: Mode = 'BLOCKS';
   isEditing = false;
-  readonly saving = signal(false);
-  private trainingId: string | null = null;
-  private savedSnapshot = this.snapshot();
-
-  /** True while the workout being edited loads (the page shows a skeleton meanwhile). */
-  readonly editLoading$ = new BehaviorSubject<boolean>(false);
+  readonly unreadText$ = this.typing.unread$;
 
   readonly vm$ = combineLatest([
     this.state.blocks$,
@@ -122,31 +116,10 @@ export class WorkoutBuilderComponent implements OnInit {
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
-    if (!id) return;
-    this.trainingId = id;
-    this.isEditing = true;
-    this.editLoading$.next(true);
-    this.trainingService
-      // The library list only holds summaries: load the full workout (with blocks).
-      .getTrainingById(id)
-      .pipe(
-        catchError(() => of(null as Training | null)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((t) => {
-        this.editLoading$.next(false);
-        if (!t) return;
-        this.state.load(
-          {
-            title: t.title,
-            description: t.description || '',
-            sportType: t.sportType,
-            trainingType: t.trainingType || 'MIXED',
-          },
-          [...(t.blocks || [])],
-        );
-        this.savedSnapshot = this.snapshot();
-      });
+    this.isEditing = !!id;
+    this.work.open(id);
+    // Text brought back unread: show it where it can be fixed.
+    if (this.typing.unread !== null) this.mode = 'TEXT';
   }
 
   setMode(mode: Mode): void {
@@ -166,53 +139,48 @@ export class WorkoutBuilderComponent implements OnInit {
   }
 
   save(): void {
-    const meta = this.state.meta;
-    if (this.saving() || !meta.title.trim() || !this.state.blocks.length) return;
-    let secondsOf: SecondsOf = storedSeconds;
-    this.units.units$.pipe(take(1)).subscribe((u) => (secondsOf = u.secondsOf));
-    const payload = buildTrainingSavePayload({ ...meta, blocks: this.state.blocks }, secondsOf);
-    this.saving.set(true);
-    const op$ =
-      this.isEditing && this.trainingId
-        ? this.trainingService.updateTraining(this.trainingId, payload)
-        : this.trainingService.createTraining(payload);
-    op$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (result) => {
-        this.saving.set(false);
-        this.savedSnapshot = this.snapshot();
-        this.router.navigate(['/trainings', result.id]);
-      },
-      error: (err) => {
-        this.saving.set(false);
-        this.toast.show(
-          err?.error?.message || err?.message || this.translate.instant('BUILDER.SAVE_FAILED'),
-          'error',
-        );
-      },
-    });
+    if (this.work.phase() !== 'ready') return;
+    // Saving now would leave out what was typed: show it instead.
+    if (this.typing.unread !== null) return this.setMode('TEXT');
+    if (!this.state.meta.title.trim() || !this.state.blocks.length) return;
+    this.work.save((saved) => this.router.navigate(['/trainings', saved.id]));
   }
 
-  private snapshot(): string {
-    return JSON.stringify({ m: this.state.meta, b: this.state.blocks });
+  discardRestored(): void {
+    this.work.discard();
+    this.mode = 'BLOCKS';
   }
 
   hasUnsavedChanges(): boolean {
-    return this.snapshot() !== this.savedSnapshot;
+    return this.work.hasUnsaved();
   }
 
   /** Used by the route's canDeactivate guard: asks in-app before discarding unsaved changes. */
   confirmLeave(): boolean | Promise<boolean> {
     if (!this.hasUnsavedChanges()) return true;
-    return this.confirmDialog.ask({
-      message: this.translate.instant('BUILDER.LEAVE_CONFIRM'),
-      confirmLabel: this.translate.instant('COMMON.LEAVE'),
-      danger: true,
-    });
+    return this.confirmDialog
+      .ask({
+        message: this.translate.instant('BUILDER.LEAVE_CONFIRM'),
+        confirmLabel: this.translate.instant('COMMON.LEAVE'),
+        danger: true,
+      })
+      .then((leave) => {
+        if (leave) this.work.abandon();
+        return leave;
+      });
   }
 
+  /** Phones close a page in the background without a word: keep the last keystrokes now. */
+  @HostListener('window:pagehide')
+  @HostListener('document:visibilitychange')
+  onHide(): void {
+    this.work.keep();
+  }
+
+  /** A reload brings the work back; the browser only asks when it could not be kept. */
   @HostListener('window:beforeunload', ['$event'])
   onBeforeUnload(event: BeforeUnloadEvent): void {
-    if (this.hasUnsavedChanges()) event.preventDefault();
+    if (!this.work.keep()) event.preventDefault();
   }
 
   @HostListener('document:keydown', ['$event'])

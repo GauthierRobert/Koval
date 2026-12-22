@@ -75,7 +75,7 @@
     @if (g.inviteCode) {
       <button
         type="button"
-        class="btn-ghost-neutral small"
+        class="btn-ghost-neutral small group__invite"
         data-testid="group-invite-btn"
         (click)="shareInvite.emit()"
       >
@@ -98,6 +98,18 @@
 
 <ng-template #moreMenu>
   <div class="ui-menu" cdkMenu>
+    @if (g.inviteCode) {
+      <!-- On a narrow card the footer only has room for two buttons. -->
+      <button
+        type="button"
+        class="ui-menu__item"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="shareInvite.emit()"
+      >
+        <svg appIcon="link" aria-hidden="true"></svg>
+        {{ 'GROUP_MANAGEMENT.COPY_INVITE' | translate }}
+      </button>
+    }
     <button type="button" class="ui-menu__item" cdkMenuItem (cdkMenuItemTriggered)="rename.emit()">
       <svg appIcon="edit" aria-hidden="true"></svg>
       {{ 'GROUP_MANAGEMENT.MENU_RENAME' | translate }}

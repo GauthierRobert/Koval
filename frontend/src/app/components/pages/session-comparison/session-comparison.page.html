@@ -77,19 +77,23 @@
           }}</a>
         </app-empty-state>
       }
-      @case ('error') {
-        <app-empty-state
-          role="alert"
-          glyph="alert-triangle"
+      @case ('failed') {
+        <app-load-error
+          [level]="2"
           [title]="'SESSION_COMPARE.ERROR_TITLE' | translate"
+          (retry)="retry()"
+        />
+      }
+      @case ('missing') {
+        <app-empty-state
+          glyph="columns"
+          [level]="2"
+          [title]="'SESSION_COMPARE.MISSING_TITLE' | translate"
           [caption]="'SESSION_COMPARE.ERROR_DESC' | translate"
         >
-          <a routerLink="/history" class="btn-ghost-neutral">{{
+          <a routerLink="/history" class="btn-primary">{{
             'SESSION_COMPARE.GO_TO_HISTORY' | translate
           }}</a>
-          <button type="button" class="btn-primary" (click)="retry()">
-            {{ 'SESSION_COMPARE.RETRY' | translate }}
-          </button>
         </app-empty-state>
       }
       @case ('ready') {

@@ -1,5 +1,5 @@
 <div class="onboarding">
-  <form class="ob-card" novalidate (submit)="$event.preventDefault(); next()">
+  <form #form class="ob-card" novalidate (submit)="$event.preventDefault(); next()">
     <header class="ob-header">
       <div class="ob-brand">
         <img src="/assets/logo.svg" alt="" width="28" height="28" />
@@ -116,13 +116,7 @@
           {{ 'ONBOARDING.BTN_BACK' | translate }}
         </button>
       }
-      <button
-        type="submit"
-        class="btn-primary ob-next"
-        [class.blocked]="!canContinue()"
-        [disabled]="saving()"
-        [attr.aria-disabled]="!canContinue()"
-      >
+      <button type="submit" class="btn-primary ob-next" [disabled]="saving()">
         @if (saving()) {
           <span class="btn-spinner" aria-hidden="true"></span>
           {{ 'ONBOARDING.BTN_SAVING' | translate }}

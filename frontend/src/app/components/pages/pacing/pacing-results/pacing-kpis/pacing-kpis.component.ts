@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { TranslatePipe } from '@ngx-translate/core';
 import { PacingPlanResponse, PacingSegment } from '../../../../../services/pacing.service';
 import { basisText, formatPacingClock, fuelText, TranslatedText } from '../pacing-results.format';
+import { uiLocale } from '../../../../../utils/locale.util';
 import { windEffect } from '../../../../../utils/wind.util';
 import { formatFixed } from '../../../../shared/format/format.utils';
 
@@ -106,7 +107,10 @@ export class PacingKpisComponent {
       valueParams: { count: feedCount(segments) },
       ...translated(fuelText(summary.nutritionPlan), summary.nutritionPlan),
     });
-    kpis.push({ labelKey: 'PACING.RESULTS.KPI_ENERGY', value: `${summary.totalCalories} kcal` });
+    kpis.push({
+      labelKey: 'PACING.RESULTS.KPI_ENERGY',
+      value: `${summary.totalCalories.toLocaleString(uiLocale())} kcal`,
+    });
     if (tab !== 'RUN' && summary.averageHeadwindKmh != null)
       kpis.push(windKpi(summary.averageHeadwindKmh));
     return kpis;

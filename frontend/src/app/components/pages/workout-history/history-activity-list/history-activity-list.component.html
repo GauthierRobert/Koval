@@ -93,7 +93,19 @@
       }
     }
 
-    @if (s.hasMore) {
+    @if (s.failed && list.length > 0) {
+      <div class="partial" role="alert">
+        <span>{{ 'WORKOUT_HISTORY.PARTIAL_FAILED' | translate }}</span>
+        <button
+          type="button"
+          class="btn-ghost-neutral"
+          data-testid="load-error-retry"
+          (click)="retry.emit()"
+        >
+          {{ 'COMMON.RETRY' | translate }}
+        </button>
+      </div>
+    } @else if (s.hasMore && !s.failed) {
       <button
         type="button"
         class="btn-ghost-neutral more"

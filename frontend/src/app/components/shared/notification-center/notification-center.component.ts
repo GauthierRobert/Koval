@@ -20,6 +20,7 @@ import { notificationTarget } from '../../../utils/notification-target';
 import { CloseOnEscapeDirective } from '../close-on-escape/close-on-escape.directive';
 import { EmptyStateComponent } from '../empty-state/empty-state.component';
 import { IconComponent } from '../icon/icon.component';
+import { LoadErrorComponent } from '../load-error/load-error.component';
 
 @Component({
   selector: 'app-notification-center',
@@ -27,6 +28,7 @@ import { IconComponent } from '../icon/icon.component';
   imports: [
     IconComponent,
     EmptyStateComponent,
+    LoadErrorComponent,
     A11yModule,
     CommonModule,
     TranslatePipe,

@@ -39,6 +39,13 @@ export class DashboardReadinessCardComponent {
       : 'DASHBOARD.READINESS_ADVICE_NO_DATA';
   }
 
+  /** "+6", "0", "−12". */
+  signed(v: number): string {
+    const rounded = Math.round(v);
+    if (rounded === 0) return '0';
+    return (rounded > 0 ? '+' : '−') + Math.abs(rounded);
+  }
+
   abs(v: number | null): number {
     return Math.abs(v ?? 0);
   }

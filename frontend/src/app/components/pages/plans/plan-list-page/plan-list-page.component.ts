@@ -25,6 +25,7 @@ import { PlanCardComponent } from '../plan-card/plan-card.component';
 import { PlanCreateFormComponent } from '../plan-create-form/plan-create-form.component';
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { sortPlans } from '../plan-status';
 
@@ -40,6 +41,7 @@ import { sortPlans } from '../plan-status';
     TranslatePipe,
     IconComponent,
     EmptyStateComponent,
+    LoadErrorComponent,
     NotationImportModalComponent,
     PlanCreateChooserComponent,
     PlanAiWizardComponent,
@@ -62,7 +64,7 @@ export class PlanListPageComponent implements OnInit {
   private draft = inject(PlanAiDraftService);
 
   plans$ = this.planService.plans$.pipe(map(sortPlans));
-  loading$ = this.planService.loading$;
+  readonly status$ = this.planService.plansStatus$;
   activePlan$ = this.planService.activePlan$;
 
   showCreateForm = false;
@@ -104,14 +106,19 @@ export class PlanListPageComponent implements OnInit {
             })
             .then(() => goal),
         ),
-        filter((goal): goal is RaceGoal => !!goal),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((goal) => {
+        // Without the goal (deleted, or goals not loaded) the questionnaire asks for one.
         this.onModeChosen('ai');
         this.wizardGoal = goal;
         this.cdr.markForCheck();
       });
+  }
+
+  retry(): void {
+    this.planService.loadPlans();
+    this.planService.loadActivePlan();
   }
 
   onModeChosen(mode: PlanCreateMode): void {

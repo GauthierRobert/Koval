@@ -21,7 +21,7 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 export class GoalFocusCardComponent {
   readonly view = input<GoalView | null>(null);
   /** The plan preparing this goal, when there is one. */
-  readonly planId = input<string | null>(null);
+  readonly planId = input<string | null | undefined>(null);
   readonly edit = output<RaceGoal>();
   readonly create = output<void>();
 

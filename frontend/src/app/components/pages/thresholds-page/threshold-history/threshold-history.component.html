@@ -1,38 +1,48 @@
-@if (tracks$ | async; as tracks) {
-  @if (tracks.length) {
-    <section class="history ui-panel" data-testid="threshold-history">
-      <header class="ui-head__text">
-        <h2 class="ui-head__title">{{ 'THRESHOLDS.HISTORY_TITLE' | translate }}</h2>
-        <p class="ui-head__sub">{{ 'THRESHOLDS.HISTORY_HELP' | translate }}</p>
-      </header>
-      <ul class="tracks">
-        @for (t of tracks; track t.type) {
-          <li class="track">
-            <div class="track-head">
-              <span class="track-label">{{ 'THRESHOLDS.HISTORY_TYPE_' + t.type | translate }}</span>
-              <span class="track-current mono">{{ t.current }}</span>
-            </div>
-            @if (t.path) {
-              <svg
-                class="track-line"
-                viewBox="0 0 100 30"
-                preserveAspectRatio="none"
-                aria-hidden="true"
-              >
-                <path [attr.d]="t.path" vector-effect="non-scaling-stroke" />
-              </svg>
+@if (history().status === 'failed' || tracks().length) {
+  <section class="history ui-panel" data-testid="threshold-history">
+    <header class="ui-head__text">
+      <h2 class="ui-head__title">{{ 'THRESHOLDS.HISTORY_TITLE' | translate }}</h2>
+      <p class="ui-head__sub">{{ 'THRESHOLDS.HISTORY_HELP' | translate }}</p>
+    </header>
+    @if (history().status === 'failed') {
+      <app-load-error
+        [bare]="true"
+        [title]="'THRESHOLDS.HISTORY_FAILED' | translate"
+        (retry)="retry.emit()"
+      />
+    }
+    <ul class="tracks">
+      @for (t of tracks(); track t.type) {
+        <li class="track">
+          <div class="track-head">
+            <span class="track-label">{{ 'THRESHOLDS.HISTORY_TYPE_' + t.type | translate }}</span>
+            <span class="track-current mono">{{ t.current }}</span>
+          </div>
+          @if (t.path) {
+            <svg
+              class="track-line"
+              viewBox="0 0 100 30"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path [attr.d]="t.path" vector-effect="non-scaling-stroke" />
+            </svg>
+          }
+          <ol class="changes">
+            @for (c of t.changes; track $index) {
+              <li>
+                <span class="change-date">
+                  {{ formatDate(c.date) }}
+                  @if (c.sourceKey; as source) {
+                    · {{ source | translate }}
+                  }
+                </span>
+                <span class="mono">{{ c.label }}</span>
+              </li>
             }
-            <ol class="changes">
-              @for (c of t.changes; track $index) {
-                <li>
-                  <span class="change-date">{{ formatDate(c.date) }}</span>
-                  <span class="mono">{{ c.label }}</span>
-                </li>
-              }
-            </ol>
-          </li>
-        }
-      </ul>
-    </section>
-  }
+          </ol>
+        </li>
+      }
+    </ul>
+  </section>
 }

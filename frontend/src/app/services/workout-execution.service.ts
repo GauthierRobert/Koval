@@ -1,5 +1,14 @@
 import { DestroyRef, inject, Injectable } from '@angular/core';
-import { BehaviorSubject, filter, interval, Subscription, take } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {
+  BehaviorSubject,
+  distinctUntilChanged,
+  filter,
+  interval,
+  map,
+  Subscription,
+  take,
+} from 'rxjs';
 import { flattenElements, Training, WorkoutBlock } from '../models/training.model';
 import { AuthService } from './auth.service';
 import { BluetoothService } from './bluetooth.service';
@@ -37,6 +46,8 @@ const CLOCK_MS = 500;
 const MAX_CATCH_UP_MS = 3 * 60_000;
 /** Between two checkpoints a crash loses at most this much; a reload loses nothing. */
 const CHECKPOINT_EVERY_SECONDS = 10;
+/** How often a ride put aside ("Save later") tries to be saved again. */
+const RETRY_ASIDE_MS = 60_000;
 
 /**
  * Runs a structured workout against live sensor data: block timing, 1 Hz recording, ERG
@@ -62,6 +73,8 @@ export class WorkoutExecutionService {
   private lastTickAt: number | null = null;
   private finalSummary: SessionSummary | null = null;
   private saveStatus: SaveStatus = 'idle';
+  /** Retries the save of a ride put aside ("Save later"); null while its summary is on screen. */
+  private aside: Subscription | null = null;
   private recovered = false;
   private clock: Subscription | null = null;
   private metricsSub: Subscription | null = null;
@@ -73,14 +86,25 @@ export class WorkoutExecutionService {
   readonly state$ = this.stateSubject.asObservable();
 
   constructor() {
-    this.auth.user$.pipe(filter(Boolean), take(1)).subscribe((user) => this.restore(user.id));
+    this.auth.user$
+      .pipe(
+        filter(Boolean),
+        map((user) => user.id),
+        distinctUntilChanged(),
+        takeUntilDestroyed(),
+      )
+      .subscribe((userId) => this.restore(userId));
     // A reload, a closed tab, a phone that puts the page away: the ride is kept to the second.
     addEventListener('pagehide', this.keepRide);
     document.addEventListener('visibilitychange', this.keepRide);
+    // A garage with patchy Wi-Fi: the ride is saved as soon as the network is back.
+    addEventListener('online', this.saveWhenOnline);
     inject(DestroyRef).onDestroy(() => {
       removeEventListener('pagehide', this.keepRide);
       document.removeEventListener('visibilitychange', this.keepRide);
+      removeEventListener('online', this.saveWhenOnline);
       this.stopClock();
+      this.bringBack();
       this.metricsSub?.unsubscribe();
       this.wakeLock.dispose();
     });
@@ -90,9 +114,18 @@ export class WorkoutExecutionService {
     return this.stateSubject.value;
   }
 
-  /** Loads a workout, paused at 0:00. Refused while another ride is being recorded. */
+  /** A finished ride not (fully) stored yet: its summary stays until it is saved or given up. */
+  private get unsaved(): boolean {
+    return !!this.finalSummary && this.saveStatus !== 'saved';
+  }
+
+  /** Loads a workout, paused at 0:00. Refused while another ride is recorded or not saved yet. */
   startWorkout(training: Training, scheduledWorkoutId: string | null = null): boolean {
     if (this.active && (this.rec?.samples.length ?? 0) > 0) return false;
+    if (this.unsaved) {
+      this.showUnsaved(); // says why no other ride can start
+      return false;
+    }
     const flatBlocks = flattenElements(training.blocks ?? []).map((b) =>
       this.withDuration(b, training),
     );
@@ -213,16 +246,39 @@ export class WorkoutExecutionService {
     this.emit();
   }
 
-  /** Retries a save that failed (e.g. offline at the end of the ride). */
+  /** Retries a save that failed or lost its details (e.g. offline at the end of the ride). */
   retrySave(): void {
-    if (this.saveStatus === 'error') this.save();
+    if (!this.auth.currentUser) return; // signed out: it waits for its rider
+    if (this.saveStatus === 'error' || this.saveStatus === 'partial') this.save();
   }
 
+  /** Takes an unsaved ride off the screen: saving is retried until it works or the app closes. */
+  saveLater(): void {
+    if (!this.unsaved || this.aside) return;
+    this.aside = interval(RETRY_ASIDE_MS).subscribe(() => this.retrySave());
+    this.emit();
+  }
+
+  /** Brings back the summary of a ride put aside and still not saved. */
+  showUnsaved(): void {
+    if (!this.aside) return;
+    this.bringBack();
+    this.emit();
+  }
+
+  private bringBack(): void {
+    this.aside?.unsubscribe();
+    this.aside = null;
+  }
+
+  /** Leaves the summary for good: an unsaved ride is given up (the screen asks first). */
   closeSummary(): void {
     if (this.saveStatus === 'saving') return;
-    // An unsaved ride stays checkpointed: it comes back after a reload.
+    clearCheckpoint();
+    this.bringBack();
     this.finalSummary = null;
     this.rec = null;
+    this.saveStatus = 'idle';
     this.emit();
   }
 
@@ -278,24 +334,49 @@ export class WorkoutExecutionService {
     this.saveStatus = 'saving';
     this.emit();
     this.historyService
-      .saveSession(summary, undefined, summary.completedAt)
+      .saveSession(summary, undefined, summary.completedAt, !this.aside)
       .pipe(take(1))
       .subscribe({
         next: (saved) => {
           if (this.finalSummary !== summary) return; // a new ride started meanwhile
-          this.saveStatus = 'saved';
-          clearCheckpoint();
-          this.emit();
+          if (saved.detailsMissing) {
+            // The second-by-second data only exists here: keep the ride until it is stored too.
+            this.saveStatus = 'partial';
+            this.tellRecovered();
+            this.emit();
+            return;
+          }
+          this.markSaved();
           // Emitted once the FIT file is stored: the ride can go to Strava.
           this.stravaUpload.shareRide(saved.id);
         },
-        error: () => {
+        error: (err) => {
           if (this.finalSummary !== summary) return;
-          // The error interceptor already told the user; keep the ride for a retry.
+          // Already stored in full: only the answer to an earlier try was lost.
+          if (err?.error?.code === 'SESSION_DUPLICATE') {
+            this.markSaved();
+            this.historyService.reload();
+            return;
+          }
+          // The summary says so and offers a retry; the ride stays checkpointed.
           this.saveStatus = 'error';
+          this.tellRecovered();
           this.emit();
         },
       });
+  }
+
+  /** A ride from an earlier visit still cannot be saved: say so once, wherever the rider is. */
+  private tellRecovered(): void {
+    if (this.recovered) this.bringBack();
+    this.recovered = false;
+  }
+
+  private markSaved(): void {
+    this.saveStatus = 'saved';
+    if (this.aside) return this.closeSummary(); // nobody is looking at it
+    clearCheckpoint();
+    this.emit();
   }
 
   private applyTarget(): void {
@@ -327,6 +408,7 @@ export class WorkoutExecutionService {
 
   private reset(): void {
     this.stopClock();
+    this.bringBack();
     this.bluetooth.setTargetPower(null);
     this.wakeLock.disable();
     this.rec = null;
@@ -347,24 +429,45 @@ export class WorkoutExecutionService {
     this.checkpoint();
   };
 
+  private readonly saveWhenOnline = (): void => this.retrySave();
+
   private checkpoint(): void {
     const userId = this.auth.currentUser?.id;
     if (userId && this.rec && this.rec.samples.length > 0) {
-      saveCheckpoint({ ...this.rec.toCheckpoint(userId), game: this.companion.read() });
+      saveCheckpoint({
+        ...this.rec.toCheckpoint(userId),
+        game: this.companion.read(),
+        finished: !!this.finalSummary,
+      });
     }
   }
 
-  /** Brings back a ride interrupted by a reload or crash, paused, ready to resume or save. */
+  /**
+   * Brings back a ride interrupted by a reload or crash, paused, ready to resume or save. One that
+   * was over is saved in the background, and only shown when that fails.
+   */
   private restore(userId: string): void {
     if (this.active) return;
+    // Another account signed in: the unsaved ride waits in its checkpoint for its own rider.
+    if (this.finalSummary) {
+      this.reset();
+      this.emit();
+    }
     const cp = loadCheckpoint(userId);
     if (!cp || cp.history.length === 0 || cp.flatBlocks.length === 0) return;
     this.reset();
     this.rec = WorkoutRecording.fromCheckpoint(cp, (block, s) =>
       this.targetAt(cp.training, block, s),
     );
-    this.active = true;
     this.recovered = true;
+    if (cp.finished) {
+      this.finalSummary = this.rec.finish();
+      this.saveStatus = 'error';
+      this.saveLater();
+      this.retrySave();
+      return;
+    }
+    this.active = true;
     this.companion.restored(cp.game);
     this.listenToSensors();
     this.emit();
@@ -375,7 +478,7 @@ export class WorkoutExecutionService {
   }
 
   private buildState(): ActiveSessionState {
-    const rec = this.rec;
+    const rec = this.aside ? null : this.rec;
     return {
       training: rec?.training ?? null,
       currentBlockIndex: rec?.blockIndex ?? 0,
@@ -387,7 +490,7 @@ export class WorkoutExecutionService {
       flatBlocks: rec?.flatBlocks ?? [],
       history: rec?.samples ?? [],
       blockSummaries: rec?.blockSummaries ?? [],
-      finalSummary: this.finalSummary,
+      finalSummary: this.aside ? null : this.finalSummary,
       scheduledWorkoutId: rec?.scheduledWorkoutId ?? null,
       averages: rec?.session.averages() ?? ZERO_AVERAGES,
       currentBlockAverages: rec?.blockAverages() ?? ZERO_AVERAGES,

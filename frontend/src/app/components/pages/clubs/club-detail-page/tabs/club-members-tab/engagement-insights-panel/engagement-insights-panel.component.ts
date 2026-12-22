@@ -6,6 +6,7 @@ import { ClubFeedService } from '../../../../../../../services/club-feed.service
 import { MemberEngagement } from '../../../../../../../models/club.model';
 import { uiLocale } from '../../../../../../../utils/locale.util';
 
+import { LoadErrorComponent } from '../../../../../../shared/load-error/load-error.component';
 import { IconComponent } from '../../../../../../shared/icon/icon.component';
 import { SegmentedComponent } from '../../../../../../shared/segmented/segmented.component';
 
@@ -19,7 +20,7 @@ interface SortState {
 @Component({
   selector: 'app-engagement-insights-panel',
   standalone: true,
-  imports: [SegmentedComponent, IconComponent, CommonModule, TranslatePipe],
+  imports: [SegmentedComponent, IconComponent, CommonModule, LoadErrorComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './engagement-insights-panel.component.html',
   styleUrl: './engagement-insights-panel.component.css',
@@ -46,14 +47,14 @@ export class EngagementInsightsPanelComponent implements OnInit {
 
   readonly vm$ = combineLatest([
     this.feedService.engagementInsights$,
-    this.feedService.engagementInsightsLoading$,
+    this.feedService.engagementInsightsPhase$,
     this.sort$,
   ]).pipe(
-    map(([insights, loading, sort]) => {
+    map(([insights, phase, sort]) => {
       // The API always sends `members`, but guard against partial payloads.
       const members = insights?.members ?? [];
       return {
-        loading: loading && !insights,
+        phase,
         sort,
         rows: this.sortRows(members, sort).map((m) => ({
           ...m,

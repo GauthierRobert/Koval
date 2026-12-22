@@ -128,7 +128,7 @@ small {
   appearance: textfield;
 }
 
-.range input[aria-invalid='true'] {
+input[aria-invalid='true'] {
   border-color: var(--danger-color);
 }
 
@@ -136,11 +136,32 @@ small {
   color: var(--danger-text);
 }
 
-.problem {
+.problem,
+.notice {
   grid-column: 2 / -1;
   margin: 0;
   font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-normal);
   color: var(--danger-text);
+}
+
+.notice {
+  color: var(--text-muted);
+}
+
+.replaced {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--text-muted);
+}
+
+.replaced button {
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--text-color);
 }
 
 .zones-foot {
@@ -154,14 +175,9 @@ small {
   margin: 0;
 }
 
-/* A short message: the bar stays on one row on phones. */
-.ui-save-bar__text {
-  flex-basis: 100px;
-}
-
-/* What to correct needs a row of its own. */
-.ui-save-bar__text.is-long {
-  flex-basis: 220px;
+/* On a line of its own, above the buttons. */
+.save-error {
+  flex-basis: 100%;
 }
 
 /* Phones: colour, label, bounds and the cross on one line, the description under them. */

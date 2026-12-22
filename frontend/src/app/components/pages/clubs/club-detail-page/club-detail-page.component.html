@@ -158,19 +158,26 @@
       (closed)="closeAiModal()"
       (completed)="onAiCreated($event)"
     />
-  } @else if (loadFailed()) {
+  } @else if (loadFailure$ | async; as failure) {
     <main class="tab-body">
-      <h1 class="sr-only">{{ 'CLUB_DETAIL.LOAD_FAILED_TITLE' | translate }}</h1>
-      <app-empty-state
-        glyph="users"
-        [title]="'CLUB_DETAIL.LOAD_FAILED_TITLE' | translate"
-        [caption]="'CLUB_DETAIL.LOAD_FAILED_TEXT' | translate"
-      >
-        <a class="btn-primary" routerLink="/clubs">{{ 'CLUB_DETAIL.ALL_CLUBS' | translate }}</a>
-        <button type="button" class="btn-ghost-neutral" (click)="loadClub(clubId())">
-          {{ 'CLUB_DETAIL.RETRY' | translate }}
-        </button>
-      </app-empty-state>
+      @if (failure === 'missing') {
+        <h1 class="sr-only">{{ 'CLUB_DETAIL.MISSING_TITLE' | translate }}</h1>
+        <app-empty-state
+          glyph="users"
+          [level]="2"
+          [title]="'CLUB_DETAIL.MISSING_TITLE' | translate"
+          [caption]="'CLUB_DETAIL.MISSING_TEXT' | translate"
+        >
+          <a class="btn-primary" routerLink="/clubs">{{ 'CLUB_DETAIL.ALL_CLUBS' | translate }}</a>
+        </app-empty-state>
+      } @else {
+        <h1 class="sr-only">{{ 'CLUB_DETAIL.LOAD_FAILED_TITLE' | translate }}</h1>
+        <app-load-error
+          [level]="2"
+          [title]="'CLUB_DETAIL.LOAD_FAILED_TITLE' | translate"
+          (retry)="loadClub(clubId())"
+        />
+      }
     </main>
   } @else {
     <div class="club-skeleton" aria-busy="true" aria-hidden="true">

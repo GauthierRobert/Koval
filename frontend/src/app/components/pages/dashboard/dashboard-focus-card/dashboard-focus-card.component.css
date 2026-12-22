@@ -121,6 +121,21 @@
   display: none;
 }
 
+.fc-missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-md);
+}
+
+.fc-missing p {
+  flex: 1 1 200px;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
 .fc-actions {
   display: flex;
   flex-wrap: wrap;

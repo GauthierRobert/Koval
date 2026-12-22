@@ -1,4 +1,5 @@
-@let planned = planned$ | async;
+@let plan = plan$ | async;
+@let planned = plan?.data;
 @let library = (library$ | async) ?? [];
 <div class="page">
   <header class="page-header">
@@ -8,7 +9,7 @@
     </div>
   </header>
 
-  <div class="layout" [class.no-plan]="planned === null">
+  <div class="layout" [class.no-plan]="plan?.status === 'ready' && !planned">
     @if (planned) {
       <section class="ui-panel planned" aria-labelledby="planned-ride-title">
         <div class="planned__text">
@@ -35,7 +36,15 @@
           {{ 'LIVE_SESSION.RIDE_PLANNED' | translate }}
         </button>
       </section>
-    } @else if (planned === undefined) {
+    } @else if (plan?.status === 'failed') {
+      <app-load-error
+        class="planned"
+        [level]="2"
+        [title]="'LIVE_SESSION.PLANNED_FAILED' | translate"
+        [caption]="'LIVE_SESSION.PLANNED_FAILED_HINT' | translate"
+        (retry)="retryPlan$.next()"
+      />
+    } @else if (plan?.status !== 'ready') {
       <div class="skeleton planned-skeleton" aria-hidden="true"></div>
     }
 
@@ -90,6 +99,14 @@
             </li>
           }
         </ul>
+      } @else if (libraryLoading$ | async) {
+        <div class="skeleton library-skeleton" aria-hidden="true"></div>
+      } @else if (libraryFailed$ | async) {
+        <app-load-error
+          [level]="2"
+          [title]="'LIVE_SESSION.LIBRARY_FAILED' | translate"
+          (retry)="loadLibrary()"
+        />
       } @else {
         <a class="choice" routerLink="/trainings">
           <svg class="choice__icon" appIcon="timer" width="24" height="24" aria-hidden="true"></svg>

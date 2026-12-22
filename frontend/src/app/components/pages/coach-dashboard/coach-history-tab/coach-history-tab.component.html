@@ -5,8 +5,11 @@
     </button>
   </div>
   <app-session-analysis [session]="analysisSession" [coachAthleteId]="selectedAthlete.id" />
+} @else if (opening) {
+  <app-chart-panel-skeleton height="320px" />
 } @else {
-  @if (athleteSessions$ | async; as sessions) {
+  @let sessions = (athleteSessions$ | async) ?? [];
+  @if (phase === 'ready') {
     @if (sessions.length > 0) {
       <div class="history-table">
         <div class="hist-header">
@@ -43,21 +46,18 @@
           </div>
         }
       </div>
-    }
-    @if (athleteSessionsError$ | async; as hasError) {
-      @if (hasError) {
-        <div class="empty-state" role="alert">
-          {{ 'COACH_DASHBOARD.FAILED_LOAD_SESSIONS' | translate }}
-        </div>
-      }
-    }
-    @if (sessions.length === 0 && (athleteSessionsError$ | async) !== true) {
+    } @else {
       <app-empty-state
         glyph="activity"
         [title]="'COACH_DASHBOARD.NO_RECORDED_SESSIONS' | translate"
         [caption]="'COACH_DASHBOARD.NO_RECORDED_SESSIONS_CAPTION' | translate"
       />
     }
+  } @else if (phase === 'failed') {
+    <app-load-error
+      [title]="'COACH_DASHBOARD.FAILED_LOAD_SESSIONS' | translate"
+      (retry)="retry.emit()"
+    />
   } @else {
     <div class="history-skeleton" aria-busy="true" aria-hidden="true">
       @for (r of [0, 1, 2, 3, 4, 5]; track r) {

@@ -12,6 +12,8 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Training } from '../../../../models/training.model';
 import { ClubGroup } from '../../../../services/club.service';
+import { LoadPhase } from '../../../../utils/loadable.util';
+import { LoadErrorComponent } from '../../load-error/load-error.component';
 import { EmptyStateComponent } from '../../empty-state/empty-state.component';
 import { SportIconComponent } from '../../sport-icon/sport-icon.component';
 
@@ -24,6 +26,7 @@ import { SportIconComponent } from '../../sport-icon/sport-icon.component';
     RouterLink,
     TranslatePipe,
     EmptyStateComponent,
+    LoadErrorComponent,
     SportIconComponent,
   ],
   templateUrl: './training-search-list.component.html',
@@ -42,8 +45,13 @@ export class TrainingSearchListComponent {
   @Input() sessionAvailableGroups: ClubGroup[] = [];
   @Input() sessionShowNoGroupOption = true;
   @Input() loading = false;
+  /** Loading the library: "empty" is only said once it is `ready`. */
+  @Input() library: LoadPhase = 'ready';
+  /** Confirming was tried without a workout. */
+  @Input() missing = false;
 
   @Output() searchChange = new EventEmitter<string>();
+  @Output() retry = new EventEmitter<void>();
   @Output() selectTraining = new EventEmitter<Training>();
   @Output() groupChange = new EventEmitter<string>();
   /** Double-click / Enter on an item: pick it and confirm in one go. */

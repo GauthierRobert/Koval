@@ -1,8 +1,3 @@
-/* A short message: the bar stays on one row on phones. */
-.ui-save-bar__text {
-  flex-basis: 100px;
-}
-
 .thresholds-grid {
   display: grid;
   grid-template-columns: minmax(280px, 380px) minmax(0, 1fr);
@@ -93,6 +88,24 @@
   flex-direction: column;
   gap: var(--space-md);
   padding-block: var(--space-sm);
+}
+
+/* On a line of its own, above the buttons. */
+.save-error {
+  flex-basis: 100%;
+}
+
+.value-skeleton,
+.zones-skeleton {
+  border-radius: var(--card-radius);
+}
+
+.value-skeleton {
+  height: 150px;
+}
+
+.zones-skeleton {
+  height: 420px;
 }
 
 @media (max-width: 900px) {

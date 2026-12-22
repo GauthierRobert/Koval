@@ -8,6 +8,7 @@
   size="xl"
   mobile="fullscreen"
   [dismissible]="!importing()"
+  [unsaved]="unsaved"
   (closed)="closed.emit()"
 >
   @if (intro()) {
@@ -30,6 +31,8 @@
       <ng-container [ngTemplateOutlet]="previewTpl" />
     </div>
   }
+
+  <app-save-error class="import-error" [error]="saveError()" />
 
   <div modal-footer>
     <button
@@ -61,9 +64,11 @@
       <label for="notation-text">{{ 'NOTATION_IMPORT.TEXT_LABEL' | translate }}</label>
       @if (!review()) {
         <div class="editor-tools">
-          <button type="button" class="btn-ghost-neutral btn-small" (click)="insertExample()">
-            {{ 'NOTATION_IMPORT.EXAMPLE' | translate }}
-          </button>
+          @if (!text.trim()) {
+            <button type="button" class="btn-ghost-neutral btn-small" (click)="insertExample()">
+              {{ 'NOTATION_IMPORT.EXAMPLE' | translate }}
+            </button>
+          }
           <button
             type="button"
             class="btn-ghost-neutral btn-small"
@@ -107,6 +112,14 @@
         role="status"
         [attr.aria-label]="'COMMON.LOADING' | translate"
       ></div>
+    } @else if (preview?.error) {
+      <app-load-error
+        bare
+        data-testid="notation-check-failed"
+        [title]="'NOTATION_IMPORT.CHECK_FAILED' | translate"
+        [caption]="'NOTATION_IMPORT.CHECK_FAILED_HINT' | translate"
+        (retry)="recheck$.next()"
+      />
     } @else if (preview?.batch || preview?.plan) {
       <app-notation-preview
         [batch]="preview!.batch"

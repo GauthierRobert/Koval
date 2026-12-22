@@ -19,6 +19,22 @@
       </p>
     </header>
 
+    @if (unsaved) {
+      <section class="ui-callout ui-callout--danger unsaved" role="alert">
+        <div class="ui-callout__body">
+          <p class="ui-callout__title">
+            {{ 'SESSION_SUMMARY.UNSAVED_' + saveStatus.toUpperCase() | translate }}
+          </p>
+          <p>{{ 'SESSION_SUMMARY.UNSAVED_KEPT' | translate }}</p>
+        </div>
+        <div class="ui-callout__actions">
+          <button type="button" class="btn-primary" (click)="retrySave.emit()">
+            {{ 'COMMON.RETRY' | translate }}
+          </button>
+        </div>
+      </section>
+    }
+
     <div class="top-stats">
       <div class="stat-item">
         <span class="label">{{ 'SESSION_SUMMARY.STAT_TOTAL_TIME' | translate }}</span>
@@ -78,24 +94,13 @@
     </div>
 
     <footer class="summary-footer">
-      <span
-        class="save-status"
-        [class.error]="saveStatus === 'error'"
-        role="status"
-        aria-live="polite"
-      >
+      <span class="save-status" role="status" aria-live="polite">
         @switch (saveStatus) {
           @case ('saving') {
             {{ 'SESSION_SUMMARY.SAVE_SAVING' | translate }}
           }
           @case ('saved') {
             {{ 'SESSION_SUMMARY.SAVE_SAVED' | translate }}
-          }
-          @case ('error') {
-            {{ 'SESSION_SUMMARY.SAVE_FAILED' | translate }}
-            <button class="fit-btn btn-ghost-neutral" (click)="retrySave.emit()">
-              {{ 'SESSION_SUMMARY.BTN_RETRY_SAVE' | translate }}
-            </button>
           }
         }
       </span>
@@ -129,13 +134,28 @@
           {{ 'SESSION_SUMMARY.BTN_SEE_RIDE' | translate }}
         </a>
       }
-      <button
-        class="done-btn btn-primary large"
-        [disabled]="saveStatus === 'saving'"
-        (click)="closed.emit()"
-      >
-        {{ 'SESSION_SUMMARY.BTN_DONE' | translate }}
-      </button>
+      @if (unsaved) {
+        <button type="button" class="fit-btn btn-ghost-neutral" (click)="later.emit()">
+          {{ 'SESSION_SUMMARY.BTN_LATER' | translate }}
+        </button>
+        <button type="button" class="fit-btn btn-ghost" (click)="giveUp.emit()">
+          {{
+            (saveStatus === 'error'
+              ? 'LIVE_SESSION.BTN_DISCARD'
+              : 'SESSION_SUMMARY.BTN_KEEP_WITHOUT_DETAILS'
+            ) | translate
+          }}
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="done-btn btn-primary large"
+          [disabled]="saveStatus === 'saving'"
+          (click)="closed.emit()"
+        >
+          {{ 'SESSION_SUMMARY.BTN_DONE' | translate }}
+        </button>
+      }
     </footer>
   </div>
 </div>

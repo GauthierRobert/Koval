@@ -121,6 +121,27 @@ import { IconComponent } from '../icon/icon.component';
         }
       }
 
+      /* While a dialog is open: away from its actions, which sit at its bottom right. */
+      :host-context(html.modal-open) .error-toast-container {
+        left: var(--space-lg);
+        right: auto;
+      }
+
+      @media (max-width: 768px) {
+        :host-context(html.modal-open) .error-toast-container {
+          top: calc(env(safe-area-inset-top, 0px) + var(--space-sm));
+          right: var(--space-sm);
+          bottom: auto;
+          left: var(--space-sm);
+        }
+
+        /* A full-screen dialog has its title and close button there. */
+        :host-context(html.modal-open:has(.modal-shell-backdrop.is-fullscreen))
+          .error-toast-container {
+          top: calc(env(safe-area-inset-top, 0px) + 72px);
+        }
+      }
+
       .error-toast-action {
         background: transparent;
         border: 1px solid var(--border-color);

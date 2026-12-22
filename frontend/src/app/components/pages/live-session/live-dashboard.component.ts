@@ -13,7 +13,7 @@ import {
   signal,
 } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { map, tap } from 'rxjs/operators';
 import {
@@ -24,6 +24,8 @@ import { BluetoothService } from '../../../services/bluetooth.service';
 import { TrainingService } from '../../../services/training.service';
 import { AuthService } from '../../../services/auth.service';
 import { freeRideTraining, isFreeRide } from '../../../services/free-ride';
+import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
+import { formatTimeHMS } from '../../shared/format/format.utils';
 import { CoversShellDirective } from '../../shared/covers-shell/covers-shell.directive';
 import { EndRideDialogComponent } from './end-ride-dialog/end-ride-dialog.component';
 import { FocusWhenDirective } from './focus-when.directive';
@@ -42,6 +44,9 @@ import { RideNoticesComponent } from './ride-notices/ride-notices.component';
 import { RideSetupComponent } from './ride-setup/ride-setup.component';
 import { RideView, storedView, storeView } from './ride-view';
 import { SessionSummaryComponent } from './session-summary/session-summary.component';
+
+/** From this much riding, deleting it asks once more. */
+const ASK_BEFORE_DISCARD_SECONDS = 60;
 
 /**
  * The home-trainer ride: a start screen (free ride or workout, grandma or data, route,
@@ -77,6 +82,8 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly injector = inject(Injector);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly gameI18n = inject(GameI18nService);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -121,6 +128,7 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.execution.showUnsaved();
     // Devices paired on an earlier visit come back without the chooser where the browser allows.
     void this.bluetooth.restoreKnownDevices();
     // ?demo=1 loads a workout with simulated sensors (promo capture, smoke tests).
@@ -247,10 +255,37 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
     this.leaveRide();
   }
 
-  discardRide(): void {
+  /** Throws the ride away; more than a minute of riding is not lost on one tap. */
+  async discardRide(state: ActiveSessionState): Promise<void> {
+    const seconds = state.elapsedTotalSeconds;
+    if (seconds >= ASK_BEFORE_DISCARD_SECONDS && !(await this.confirmDiscard(seconds))) return;
     this.showExitConfirm.set(false);
     this.execution.discardWorkout();
     this.leaveRide();
+  }
+
+  /** The unsaved ride stays on this device: this page shows it again until it is saved. */
+  saveLater(): void {
+    this.execution.saveLater();
+    void this.router.navigate(['/dashboard']);
+  }
+
+  /** An unsaved ride is deleted, or one saved without its details stays that way. */
+  async giveUpSaving(state: ActiveSessionState): Promise<void> {
+    const lost = state.saveStatus === 'error';
+    if (lost && !(await this.confirmDiscard(state.finalSummary?.totalDuration ?? 0))) return;
+    this.closeSummary();
+  }
+
+  private confirmDiscard(seconds: number): Promise<boolean> {
+    return this.confirmDialog.ask({
+      title: this.translate.instant('LIVE_SESSION.DISCARD_CONFIRM_TITLE'),
+      message: this.translate.instant('LIVE_SESSION.DISCARD_CONFIRM_TEXT', {
+        time: formatTimeHMS(seconds),
+      }),
+      confirmLabel: this.translate.instant('LIVE_SESSION.DISCARD_CONFIRM_BTN'),
+      danger: true,
+    });
   }
 
   retrySave(): void {

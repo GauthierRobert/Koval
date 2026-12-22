@@ -35,6 +35,7 @@ import { SessionEditorComponent } from './session-editor/session-editor.componen
 import { CancelSessionDialogsComponent } from './cancel-session-dialogs/cancel-session-dialogs.component';
 import { SessionsToolbarComponent } from './sessions-toolbar/sessions-toolbar.component';
 import { EmptyStateComponent } from '../../../../../shared/empty-state/empty-state.component';
+import { LoadErrorComponent } from '../../../../../shared/load-error/load-error.component';
 import { formatDayHeader, toDateKey } from '../../../../../../utils/date.utils';
 import { WeekRangePipe } from '../../../../../shared/format/when.pipes';
 import { buildWeekDays, getMonday, isToday, shiftWeek } from './club-session-calendar.utils';
@@ -69,6 +70,7 @@ import {
     SessionCardComponent,
     SessionsToolbarComponent,
     EmptyStateComponent,
+    LoadErrorComponent,
     CancelSessionDialogsComponent,
   ],
   providers: [SessionParticipation],
@@ -90,6 +92,7 @@ export class ClubSessionsTabComponent implements OnInit {
 
   sessions$ = this.clubSessionService.sessions$;
   sessionsLoading$ = this.clubSessionService.sessionsLoading$;
+  sessionsFailed$ = this.clubSessionService.sessionsFailed$;
   readonly currentUserId = toSignal(this.authService.user$.pipe(map((u) => u?.id ?? null)), {
     initialValue: null,
   });
@@ -207,7 +210,7 @@ export class ClubSessionsTabComponent implements OnInit {
     this.clubSessionService.loadSessionsForRange(this.club.id, from, to);
   }
 
-  /** Reloads the week; a new one-off session moves to its week and day, so it is visible. */
+  /** Reloads the week; `day` is where the saved session now is, so that it is on screen. */
   onSessionSaved(day: Date | null): void {
     if (day) {
       const monday = getMonday(day);

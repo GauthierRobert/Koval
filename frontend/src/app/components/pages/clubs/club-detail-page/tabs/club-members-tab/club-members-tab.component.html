@@ -90,7 +90,7 @@
           <p class="quiet-empty">
             {{ 'CLUB_MEMBERS.SEARCH_NO_RESULTS' | translate: { query: query$ | async } }}
           </p>
-        } @else if (membersLoading$ | async) {
+        } @else if ((membersPhase$ | async) === 'loading') {
           <ul class="ui-list" aria-busy="true">
             @for (i of [0, 1, 2, 3]; track i) {
               <li class="row member-skeleton" aria-hidden="true">
@@ -102,6 +102,12 @@
               </li>
             }
           </ul>
+        } @else if ((membersPhase$ | async) === 'failed') {
+          <app-load-error
+            bare
+            [title]="'CLUB_MEMBERS.LOAD_FAILED' | translate"
+            (retry)="loadMembers()"
+          />
         } @else {
           <p class="quiet-empty">{{ 'CLUB_MEMBERS.EMPTY_NO_MEMBERS' | translate }}</p>
         }
@@ -130,38 +136,46 @@
 }
 
 <!-- Remove member confirmation -->
-@if (memberToRemove) {
+@if (memberToRemove(); as member) {
   <app-modal-shell
     #removeModal
-    [title]="'CLUB_MEMBERS.REMOVE_CONFIRM_TITLE' | translate"
+    data-testid="remove-member-modal"
+    [title]="
+      'CLUB_MEMBERS.REMOVE_CONFIRM_TITLE' | translate: { name: member.displayName || member.userId }
+    "
     size="sm"
     role="alertdialog"
-    [dismissible]="!removeInProgress"
-    (closed)="cancelRemove()"
+    [dismissible]="!removing()"
+    (closed)="memberToRemove.set(null)"
   >
-    <p class="remove-confirm-text">
-      {{
-        'CLUB_MEMBERS.REMOVE_CONFIRM_BODY'
-          | translate: { name: memberToRemove.displayName || memberToRemove.userId }
-      }}
-    </p>
+    <div class="modal-stack">
+      <p class="remove-confirm-text">
+        {{
+          (club.visibility === 'PRIVATE'
+            ? 'CLUB_MEMBERS.REMOVE_CONFIRM_BODY_PRIVATE'
+            : 'CLUB_MEMBERS.REMOVE_CONFIRM_BODY'
+          ) | translate
+        }}
+      </p>
+      <app-save-error [error]="removeError()" />
+    </div>
     <div modal-footer>
       <button
         type="button"
         class="btn-ghost-neutral"
         (click)="removeModal.dismiss()"
-        [disabled]="removeInProgress"
+        [disabled]="removing()"
       >
         {{ 'COMMON.CANCEL' | translate }}
       </button>
       <button
         type="button"
-        class="btn-danger"
+        class="btn-danger btn-danger--solid"
         data-testid="btn-confirm-remove-member"
         (click)="confirmRemove()"
-        [disabled]="removeInProgress"
+        [disabled]="removing()"
       >
-        @if (removeInProgress) {
+        @if (removing()) {
           <span class="btn-spinner"></span>
         }
         {{ 'CLUB_MEMBERS.BTN_REMOVE_MEMBER' | translate }}

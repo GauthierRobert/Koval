@@ -37,16 +37,9 @@ import { ClubTestService } from '../../../../services/club-test.service';
 import { TrainingActionModalComponent } from '../../../shared/training-action-modal/training-action-modal.component';
 import { ChartPanelSkeletonComponent } from '../../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { ActionContext } from '../../../../services/ai-action.service';
-import {
-  BehaviorSubject,
-  distinctUntilChanged,
-  map,
-  Observable,
-  shareReplay,
-  skip,
-  take,
-} from 'rxjs';
+import { BehaviorSubject, distinctUntilChanged, map, Observable, shareReplay, take } from 'rxjs';
 import { formatDayTime, getMonday } from '../../../../utils/date.utils';
 
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
@@ -75,6 +68,7 @@ type TabId =
     TrainingActionModalComponent,
     ChartPanelSkeletonComponent,
     EmptyStateComponent,
+    LoadErrorComponent,
   ],
   templateUrl: './club-detail-page.component.html',
   styleUrl: './club-detail-page.component.css',
@@ -109,8 +103,8 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
   loadedTabs = new Set<TabId>();
 
   readonly clubId = signal('');
-  /** The club does not exist, is not visible to this user, or the request failed. */
-  readonly loadFailed = signal(false);
+  /** The club does not exist (or not for this user), or the server could not be reached. */
+  readonly loadFailure$ = this.clubService.selectedClubFailure$;
   readonly showAiModal = signal(false);
   readonly aiContext = signal<ActionContext>({});
   readonly aiSessionInfo = signal<{
@@ -177,12 +171,7 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
   }
 
   loadClub(id: string): void {
-    this.loadFailed.set(false);
     this.clubService.loadClubDetail(id);
-    // selectedClub$ replays the null set while loading; the next value is the answer.
-    this.selectedClub$
-      .pipe(skip(1), take(1), takeUntilDestroyed(this.destroyRef))
-      .subscribe((club) => this.loadFailed.set(!club && id === this.clubId()));
   }
 
   ngOnDestroy(): void {

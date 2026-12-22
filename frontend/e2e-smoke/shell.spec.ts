@@ -32,3 +32,29 @@ test.describe('app shell', () => {
     expect(problems.errors).toEqual([]);
   });
 });
+
+test.describe('back button', () => {
+  test('closes the "More" drawer, and a page opened from it is one step', async ({
+    page,
+    isMobile,
+    problems,
+  }) => {
+    test.skip(!isMobile, 'the drawer is for phones');
+    await page.goto('/dashboard');
+    const more = page.getByRole('button', { name: 'More', exact: true });
+    const drawer = page.locator('.sidenav.is-open');
+    await more.click();
+    await expect(drawer).toBeVisible();
+    await page.goBack();
+    await expect(drawer).toHaveCount(0);
+    await expect(page).toHaveURL(/\/dashboard$/);
+
+    await more.click();
+    await drawer.getByRole('link', { name: 'Goals' }).click();
+    await expect(page).toHaveURL(/\/goals$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(drawer).toHaveCount(0);
+    expect(problems.errors).toEqual([]);
+  });
+});

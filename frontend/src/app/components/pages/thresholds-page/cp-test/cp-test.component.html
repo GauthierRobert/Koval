@@ -13,8 +13,9 @@
         labelKey="THRESHOLDS.CP_TEST_3MIN"
         unit="W"
         [compact]="true"
-        [min]="50"
-        [max]="900"
+        [emitInvalid]="true"
+        [problem]="problems().power3MinW"
+        [reveal]="reveal()"
         [value]="power3Min()"
         (valueChange)="power3MinChange.emit($event)"
       />
@@ -23,18 +24,30 @@
         labelKey="THRESHOLDS.CP_TEST_12MIN"
         unit="W"
         [compact]="true"
-        [min]="50"
-        [max]="700"
+        [emitInvalid]="true"
+        [problem]="problems().power12MinW"
+        [reveal]="reveal()"
         [value]="power12Min()"
         (valueChange)="power12MinChange.emit($event)"
       />
     </div>
     @if (derived(); as d) {
-      <p class="cp-result mono" data-testid="cp-derived">
-        {{ 'THRESHOLDS.CP_RESULT' | translate: { cp: d.cp, wprime: d.wPrimeKj } }}
-      </p>
-    } @else if (invalidOrder()) {
-      <p class="cp-warning" role="alert">{{ 'THRESHOLDS.CP_TEST_INVALID' | translate }}</p>
+      <div class="cp-result">
+        <p data-testid="cp-derived">
+          {{ 'THRESHOLDS.CP_RESULT' | translate: { cp: d.cp, wprime: d.wPrimeKj } }}
+        </p>
+        @if (d.cp !== ftp()) {
+          <p>{{ 'THRESHOLDS.CP_VS_FTP' | translate }}</p>
+          <button
+            type="button"
+            class="btn-ghost-neutral"
+            data-testid="cp-use-as-ftp"
+            (click)="useAsFtp.emit(d.cp)"
+          >
+            {{ 'THRESHOLDS.CP_USE' | translate: { cp: d.cp } }}
+          </button>
+        }
+      </div>
     }
   </div>
 </details>

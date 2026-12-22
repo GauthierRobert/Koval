@@ -1,3 +1,4 @@
+@let unknownName = library === 'ready' ? 'PLANS.UNKNOWN_TRAINING' : 'PLANS.WORKOUT_NAME';
 @let totals = plannedTotals;
 <section class="week-row" [class.current-week]="isCurrent" [attr.data-week]="week.weekNumber">
   <header class="week-header">
@@ -31,15 +32,17 @@
       <div
         class="week-load"
         [title]="
-          (week.targetTss ? 'PLANS.WEEK_LOAD_HINT_TARGET' : 'PLANS.WEEK_LOAD_HINT')
-            | translate
-              : {
-                  workouts: totals.workouts,
-                  duration: formatDuration(totals.durationSeconds),
-                  tss: totals.tss,
-                  target: week.targetTss,
-                  percent: targetPercent(totals.tss),
-                }
+          library !== 'ready'
+            ? ''
+            : ((week.targetTss ? 'PLANS.WEEK_LOAD_HINT_TARGET' : 'PLANS.WEEK_LOAD_HINT')
+              | translate
+                : {
+                    workouts: totals.workouts,
+                    duration: formatDuration(totals.durationSeconds),
+                    tss: totals.tss,
+                    target: week.targetTss,
+                    percent: targetPercent(totals.tss),
+                  })
         "
       >
         <span class="load-text">
@@ -54,11 +57,13 @@
           @if (totals.durationSeconds) {
             · {{ formatDuration(totals.durationSeconds) }}
           }
-          · <strong>{{ totals.tss }}</strong>
-          @if (week.targetTss) {
-            / {{ week.targetTss }}
+          @if (library === 'ready') {
+            · <strong>{{ totals.tss }}</strong>
+            @if (week.targetTss) {
+              / {{ week.targetTss }}
+            }
+            TSS
           }
-          TSS
         </span>
         <span class="load-bar" aria-hidden="true">
           <span class="load-fill" [style.width.%]="loadPercent(totals.tss)"></span>
@@ -194,7 +199,7 @@
                       <app-sport-icon [sport]="t.sportType" [size]="12" />
                     }
                     <span class="workout-name">{{
-                      t?.title ?? ('PLANS.UNKNOWN_TRAINING' | translate)
+                      t?.title ?? cal?.trainingTitle ?? (unknownName | translate)
                     }}</span>
                   </span>
                   <span class="workout-meta">
@@ -207,7 +212,7 @@
                       </span>
                       ·
                     }
-                    {{ formatDuration(t?.estimatedDurationSeconds) }}
+                    {{ formatDuration(t?.estimatedDurationSeconds ?? cal?.totalDurationSeconds) }}
                     @if (t?.estimatedTss) {
                       · {{ t!.estimatedTss }} TSS
                     }
@@ -222,7 +227,8 @@
                     [cdkMenuPosition]="menuPositions"
                     [attr.aria-label]="
                       'PLANS.WORKOUT_ACTIONS'
-                        | translate: { title: t?.title ?? ('PLANS.UNKNOWN_TRAINING' | translate) }
+                        | translate
+                          : { title: t?.title ?? cal?.trainingTitle ?? (unknownName | translate) }
                     "
                   >
                     <svg appIcon="more-vertical" width="16" height="16" aria-hidden="true"></svg>

@@ -22,11 +22,14 @@ export class ZonesPanelComponent {
   readonly zones = input.required<ZoneDistEntry[]>();
   readonly intensity = input<IntensityProfile | null>(null);
   readonly systems = input<ZoneSystem[]>([]);
+  /** The athlete's own zones could not be loaded: these are Koval's default ones. */
+  readonly systemsFailed = input(false);
   readonly systemId = input<string | null>(null);
   readonly filters = input<Set<string>>(new Set());
   readonly averages = input<ZoneAverages | null>(null);
   readonly sport = input.required<string>();
 
+  readonly retrySystems = output<void>();
   readonly toggled = output<string>();
   readonly cleared = output<void>();
   readonly systemChange = output<string | null>();

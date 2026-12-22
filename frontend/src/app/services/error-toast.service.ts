@@ -58,6 +58,12 @@ export class ErrorToastService {
     this.toastsSubject.next(updated);
   }
 
+  /** The same thing is now said where it happened (a dialog, a form): drop the toast. */
+  dismissMessage(message: string): void {
+    const kept = this.toastsSubject.value.filter((t) => t.action || t.message !== message);
+    if (kept.length !== this.toastsSubject.value.length) this.toastsSubject.next(kept);
+  }
+
   /** Invoke a toast's action (if any) and dismiss it. */
   runAction(id: number): void {
     const toast = this.toastsSubject.value.find((t) => t.id === id);

@@ -14,6 +14,15 @@
     </label>
   }
 
+  @if (systemsFailed()) {
+    <p class="systems-failed" role="status">
+      {{ 'ANALYSIS.ZONES.SYSTEMS_FAILED' | translate }}
+      <button type="button" class="btn-ghost-neutral small" (click)="retrySystems.emit()">
+        {{ 'COMMON.RETRY' | translate }}
+      </button>
+    </p>
+  }
+
   @if (intensity(); as i) {
     <div class="split">
       <div class="split-head">

@@ -10,10 +10,11 @@ import {
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { isOpenStatus, ScheduledWorkout } from '../../../../services/coach.service';
 import { formatDayHeader } from '../../../../utils/date.utils';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { SaveErrorComponent } from '../../../shared/save-error/save-error.component';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { CalendarRescheduleModalComponent } from '../../calendar/reschedule-modal/calendar-reschedule-modal.component';
 import { compactDuration, workoutTitle } from '../athlete-overview-tab/week-board.utils';
@@ -33,6 +34,7 @@ import { CoachWorkoutActionsService } from '../coach-workout-actions.service';
     IconComponent,
     ModalShellComponent,
     RouterLink,
+    SaveErrorComponent,
     TranslatePipe,
   ],
   templateUrl: './coach-workout-modal.component.html',
@@ -56,6 +58,7 @@ export class CoachWorkoutModalComponent {
 
   readonly moving = signal(false);
   readonly busy = signal(false);
+  readonly failure = signal<unknown>(null);
 
   readonly title = computed(() => workoutTitle(this.workout()));
   readonly subtitle = computed(() =>
@@ -68,20 +71,19 @@ export class CoachWorkoutModalComponent {
   readonly editable = computed(() => !this.workout().isClubSession);
   readonly isOpen = computed(() => this.editable() && isOpenStatus(this.workout().status));
 
-  move(dateKey: string): void {
-    this.moving.set(false);
-    this.run(this.actions.move(this.workout(), dateKey));
-  }
+  /** The date dialog keeps itself open when this fails; once it is done, nothing is left here. */
+  readonly moveTo = (workout: ScheduledWorkout, dateKey: string): Observable<unknown> =>
+    this.actions.move(workout, dateKey).pipe(tap(() => this.closed.emit()));
 
   remove(): void {
-    this.run(this.actions.remove(this.workout(), this.athleteName()));
-  }
-
-  private run(action: Observable<unknown>): void {
     this.busy.set(true);
-    action.subscribe({
+    this.failure.set(null);
+    this.actions.remove(this.workout(), this.athleteName()).subscribe({
       next: () => this.closed.emit(),
-      error: () => this.busy.set(false),
+      error: (err: unknown) => {
+        this.busy.set(false);
+        this.failure.set(err);
+      },
       complete: () => this.busy.set(false),
     });
   }

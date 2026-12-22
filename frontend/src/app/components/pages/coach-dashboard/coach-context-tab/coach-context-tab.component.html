@@ -1,5 +1,7 @@
 <div role="tabpanel" aria-labelledby="coach-tab-context" class="coach-context-tab">
-  @if (context$ | async; as ctx) {
+  @let phase = context.phase$ | async;
+  @let ctx = context.value$ | async;
+  @if (phase === 'ready' && ctx) {
     <section class="ui-panel context-block">
       <h2 class="ui-head__title">{{ 'CONTEXT.ATHLETE_SELF_TITLE' | translate }}</h2>
       @if (hasContent(ctx.athleteSelf?.sections)) {
@@ -22,10 +24,13 @@
         [sectionTitles]="coachAthleteSections"
         [sectionGuidance]="coachAthleteGuidance"
         [updatedAt]="ctx.coachContext?.updatedAt ?? null"
-        [saving]="(saving$ | async) ?? false"
+        [saving]="saving()"
         (save)="onSaveCoachContext($event)"
       />
+      <app-save-error [error]="saveError()" />
     </section>
+  } @else if (phase === 'failed') {
+    <app-load-error [title]="'CONTEXT.LOAD_ERROR' | translate" (retry)="load()" />
   } @else {
     <div class="context-loading" aria-busy="true">
       @for (i of [0, 1]; track i) {

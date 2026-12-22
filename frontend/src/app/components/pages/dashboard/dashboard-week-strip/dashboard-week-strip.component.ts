@@ -39,6 +39,11 @@ export class DashboardWeekStripComponent {
     unplanned: 'DASHBOARD.WEEK_STATUS_UNPLANNED',
   };
 
+  /** Nothing planned and nothing done: no "0m" and no empty bar. */
+  get hasTime(): boolean {
+    return this.view.progress.plannedSeconds + this.view.progress.doneSeconds > 0;
+  }
+
   sportColor(sport: string): string {
     return sportMeta(sport).color;
   }

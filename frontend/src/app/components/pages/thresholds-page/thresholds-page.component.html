@@ -29,8 +29,10 @@
                   labelKey="THRESHOLDS.FTP"
                   hintKey="THRESHOLDS.FTP_HINT"
                   unit="W"
-                  [min]="50"
-                  [max]="600"
+                  [emitInvalid]="true"
+                  [problem]="vm.problems.ftp"
+                  [reveal]="vm.reveal"
+                  [noteKey]="vm.notes.ftp"
                   [value]="vm.draft.ftp"
                   (valueChange)="set('ftp', $event)"
                 />
@@ -53,6 +55,10 @@
                 labelKey="THRESHOLDS.THRESHOLD_PACE"
                 hintKey="THRESHOLDS.THRESHOLD_PACE_HINT"
                 unit="/km"
+                [emitInvalid]="true"
+                [problem]="vm.problems.functionalThresholdPace"
+                [reveal]="vm.reveal"
+                [noteKey]="vm.notes.pace"
                 [value]="vm.draft.functionalThresholdPace"
                 (valueChange)="set('functionalThresholdPace', $event)"
               />
@@ -64,6 +70,10 @@
                 labelKey="THRESHOLDS.CSS"
                 hintKey="THRESHOLDS.CSS_HINT"
                 unit="/100 m"
+                [emitInvalid]="true"
+                [problem]="vm.problems.criticalSwimSpeed"
+                [reveal]="vm.reveal"
+                [noteKey]="vm.notes.css"
                 [value]="vm.draft.criticalSwimSpeed"
                 (valueChange)="set('criticalSwimSpeed', $event)"
               />
@@ -81,8 +91,9 @@
                 fieldId="ref-weight"
                 labelKey="THRESHOLDS.WEIGHT"
                 unit="kg"
-                [min]="30"
-                [max]="200"
+                [emitInvalid]="true"
+                [problem]="vm.problems.weightKg"
+                [reveal]="vm.reveal"
                 [value]="vm.draft.weightKg"
                 (valueChange)="set('weightKg', $event)"
               />
@@ -103,8 +114,9 @@
               labelKey="THRESHOLDS.VO2MAX_POWER"
               hintKey="THRESHOLDS.VO2MAX_POWER_HINT"
               unit="W"
-              [min]="50"
-              [max]="800"
+              [emitInvalid]="true"
+              [problem]="vm.problems.vo2maxPower"
+              [reveal]="vm.reveal"
               [value]="vm.draft.vo2maxPower"
               (valueChange)="set('vo2maxPower', $event)"
             />
@@ -115,6 +127,9 @@
               labelKey="THRESHOLDS.VO2MAX_PACE"
               hintKey="THRESHOLDS.VO2MAX_PACE_HINT"
               unit="/km"
+              [emitInvalid]="true"
+              [problem]="vm.problems.vo2maxPace"
+              [reveal]="vm.reveal"
               [value]="vm.draft.vo2maxPace"
               (valueChange)="set('vo2maxPace', $event)"
             />
@@ -125,7 +140,11 @@
                 [power3Min]="vm.draft.power3MinW"
                 [power12Min]="vm.draft.power12MinW"
                 (power3MinChange)="set('power3MinW', $event)"
+                [ftp]="vm.draft.ftp"
+                [problems]="vm.problems"
+                [reveal]="vm.reveal"
                 (power12MinChange)="set('power12MinW', $event)"
+                (useAsFtp)="useAsFtp($event)"
               />
             } @else if (vm.sport === 'RUNNING') {
               <details class="ui-fold">
@@ -138,6 +157,9 @@
                       [labelKey]="p.label"
                       unit="/km"
                       [compact]="true"
+                      [emitInvalid]="true"
+                      [problem]="vm.problems[p.key]"
+                      [reveal]="vm.reveal"
                       [value]="vm.draft[p.key]"
                       (valueChange)="set(p.key, $event)"
                     />
@@ -149,6 +171,8 @@
               [maxHr]="vm.draft.maxHr"
               [lthr]="vm.draft.lthr"
               [restingHr]="vm.draft.restingHr"
+              [problems]="vm.problems"
+              [reveal]="vm.reveal"
               (valueChange)="set($event.key, $event.value)"
             />
 
@@ -163,6 +187,9 @@
                       [unit]="sys.unit"
                       [kind]="sys.kind"
                       [compact]="true"
+                      [emitInvalid]="true"
+                      [problem]="vm.problems[customKey(sys.id)]"
+                      [reveal]="vm.reveal"
                       [value]="vm.draft.custom[sys.id] ?? null"
                       (valueChange)="setCustom(sys.id, $event)"
                     />
@@ -181,31 +208,71 @@
           [systems]="vm.systems"
           [sport]="vm.sport"
         />
-        <app-threshold-history class="history" [sport]="vm.sport" />
+        @if (vm.systemsFailed) {
+          <app-load-error-line
+            class="systems-failed"
+            [text]="'THRESHOLDS.SYSTEMS_FAILED' | translate"
+            (retry)="retrySystems$.next()"
+          />
+        }
+        <app-threshold-history
+          class="history"
+          [sport]="vm.sport"
+          [history]="vm.history"
+          (retry)="retryHistory$.next()"
+        />
       </div>
     </div>
 
     <!-- Kept at the bottom of the screen: in reach of the thumb whatever field was changed. -->
     @if (vm.dirty) {
       <div class="ui-save-bar" role="status" data-testid="thresholds-save-bar">
-        <span class="ui-save-bar__text">{{ 'THRESHOLDS.UNSAVED' | translate }}</span>
-        <button type="button" class="btn-ghost-neutral" (click)="revert()">
+        @if (vm.save.error; as error) {
+          <app-save-error class="save-error" [error]="error" />
+        }
+        <span class="ui-save-bar__text">{{
+          (vm.reveal && vm.hasProblems ? 'THRESHOLDS.FIX_FIRST' : 'THRESHOLDS.UNSAVED') | translate
+        }}</span>
+        <button
+          type="button"
+          class="btn-ghost-neutral"
+          [disabled]="vm.save.status === 'saving'"
+          (click)="revert()"
+        >
           {{ 'THRESHOLDS.REVERT' | translate }}
         </button>
         <button
           type="button"
           class="btn-primary"
-          [disabled]="vm.save === 'saving'"
-          (click)="save(vm.draft)"
+          [disabled]="vm.save.status === 'saving'"
+          (click)="save(vm.draft, vm.user, vm.problems)"
         >
-          {{ (vm.save === 'saving' ? 'THRESHOLDS.SAVING' : 'THRESHOLDS.SAVE') | translate }}
+          {{ (vm.save.status === 'saving' ? 'THRESHOLDS.SAVING' : 'THRESHOLDS.SAVE') | translate }}
         </button>
       </div>
-    } @else if (vm.save === 'saved') {
+    } @else if (vm.save.status === 'saved') {
       <p class="ui-save-bar ui-save-bar--done" role="status">
         <svg appIcon="check" width="16" height="16" aria-hidden="true"></svg>
         {{ 'THRESHOLDS.SAVED' | translate }}
       </p>
+    }
+  } @else {
+    <header class="page-header">
+      <div class="page-header__text">
+        <h1 class="page-title">{{ 'THRESHOLDS.TITLE' | translate }}</h1>
+      </div>
+    </header>
+    @if (userFailed$ | async) {
+      <app-load-error
+        [level]="2"
+        [title]="'THRESHOLDS.LOAD_FAILED' | translate"
+        (retry)="retryUser()"
+      />
+    } @else {
+      <div class="thresholds-grid" aria-busy="true">
+        <div class="skeleton value-skeleton"></div>
+        <div class="skeleton zones-skeleton"></div>
+      </div>
     }
   }
 </div>

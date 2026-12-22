@@ -10,19 +10,20 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
-import { catchError, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../services/auth.service';
 import { DEFAULT_ZONES_BY_SPORT } from '../../../services/default-zones';
 import { SportType, ZoneSystem } from '../../../services/zone';
+import { ConfirmLeave } from '../../../guards/confirm-leave.guard';
 import { ZoneClassificationService } from '../../../services/zone-classification.service';
 import { ZoneService } from '../../../services/zone.service';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 import { CreateWithAiModalComponent } from '../../shared/create-with-ai-modal/create-with-ai-modal.component';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { IconComponent } from '../../shared/icon/icon.component';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { SportIconComponent } from '../../shared/sport-icon/sport-icon.component';
 import { referenceLabelKey, REFERENCES_BY_SPORT } from './zone-references';
+import { replacedDefault } from './zone-system-draft';
 import {
   ZoneSaveState,
   ZoneSystemEditorComponent,
@@ -42,14 +43,16 @@ const SPORTS: SportType[] = ['CYCLING', 'RUNNING', 'SWIMMING'];
     IconComponent,
     SportIconComponent,
     EmptyStateComponent,
+    LoadErrorComponent,
     CreateWithAiModalComponent,
     ZoneSystemEditorComponent,
   ],
   templateUrl: './zone-manager.component.html',
   styleUrl: './zone-manager.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:beforeunload)': 'warnUnsaved($event)' },
 })
-export class ZoneManagerComponent implements OnInit {
+export class ZoneManagerComponent implements OnInit, ConfirmLeave {
   private readonly zoneService = inject(ZoneService);
   private readonly zoneCls = inject(ZoneClassificationService);
   private readonly auth = inject(AuthService);
@@ -62,8 +65,9 @@ export class ZoneManagerComponent implements OnInit {
   readonly sports = SPORTS;
   readonly referenceLabelKey = referenceLabelKey;
 
-  /** Null until the first load settles, so the list shows a skeleton instead of "no systems". */
+  /** Null until they are known: a skeleton, or an error when the load failed. */
   readonly systems = signal<ZoneSystem[] | null>(null);
+  readonly failed = signal(false);
   readonly groups = computed(() =>
     SPORTS.map((sport) => ({
       sport,
@@ -73,6 +77,7 @@ export class ZoneManagerComponent implements OnInit {
 
   readonly selected = signal<ZoneSystem | null>(null);
   readonly saveState = signal<ZoneSaveState>('idle');
+  readonly saveError = signal<unknown>(null);
   readonly deleting = signal(false);
   readonly createMenuOpen = signal(false);
   readonly aiOpen = signal(false);
@@ -81,16 +86,18 @@ export class ZoneManagerComponent implements OnInit {
     this.load();
   }
 
+  /** Also refreshes the list after a change; systems already on screen stay if that fails. */
   load(): void {
+    this.failed.set(false);
     this.zoneService
       .getCoachZoneSystems()
-      .pipe(
-        catchError(() => of(this.systems() ?? [])),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((systems) => {
-        this.systems.set(systems);
-        if (!this.selected() && window.matchMedia('(min-width: 769px)').matches) this.openFirst();
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (systems) => {
+          this.systems.set(systems);
+          if (!this.selected()) this.openFirst();
+        },
+        error: () => this.failed.set(!this.systems()),
       });
   }
 
@@ -101,66 +108,59 @@ export class ZoneManagerComponent implements OnInit {
   async select(system: ZoneSystem | null): Promise<void> {
     if (system && system.id === this.selected()?.id) return;
     if (!(await this.canLeaveEditor())) return;
-    this.selected.set(system);
-    this.saveState.set('idle');
+    this.open(system);
   }
 
+  /** Starts a system in the editor; it is stored, and athletes see it, once the coach saves it. */
   async create(sport: SportType): Promise<void> {
     this.createMenuOpen.set(false);
-    const user = this.auth.currentUser;
-    if (!user || !(await this.canLeaveEditor())) return;
-    this.zoneService
-      .createZoneSystem({
-        name: this.translate.instant('ZONE_MANAGER.SPORT_ZONES_OPTION', {
-          sport: this.translate.instant('SPORT.' + sport),
-        }),
-        coachId: user.id,
-        sportType: sport,
-        referenceType: REFERENCES_BY_SPORT[sport][0].value,
-        zones: DEFAULT_ZONES_BY_SPORT[sport].map((z) => ({ ...z })),
-      })
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (saved) => {
-          this.systems.update((all) => [...(all ?? []), saved]);
-          this.selected.set(saved);
-          this.saveState.set('idle');
-        },
-        error: () => undefined,
-      });
+    if (!(await this.canLeaveEditor())) return;
+    this.open({
+      name: this.translate.instant('ZONE_MANAGER.SPORT_ZONES_OPTION', {
+        sport: this.translate.instant('SPORT.' + sport),
+      }),
+      coachId: this.auth.currentUser?.id ?? '',
+      sportType: sport,
+      referenceType: REFERENCES_BY_SPORT[sport][0].value,
+      zones: DEFAULT_ZONES_BY_SPORT[sport].map((z) => ({ ...z })),
+    });
   }
 
+  /** A new system was given up: back to the list, or to a system on a wide screen. */
+  discardNew(): void {
+    this.open(null);
+    this.openFirst();
+  }
+
+  /** The backend also takes the default over from the system that had it. */
   save(draft: ZoneSystem): void {
-    const id = draft.id;
-    if (!id) return;
-    const defaultChanged = !!draft.defaultForSport !== !!this.selected()?.defaultForSport;
     this.saveState.set('saving');
-    this.zoneService
-      .updateZoneSystem(id, draft)
-      .pipe(
-        switchMap((updated) =>
-          defaultChanged
-            ? this.zoneService
-                .setDefaultForSport(id, !!draft.defaultForSport)
-                .pipe(catchError(() => of(updated)))
-            : of(updated),
-        ),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (saved) => {
-          this.selected.set(saved);
-          this.saveState.set('saved');
-          this.load();
-        },
-        error: () => this.saveState.set('idle'),
-      });
+    this.saveError.set(null);
+    const request = draft.id
+      ? this.zoneService.updateZoneSystem(draft.id, draft)
+      : this.zoneService.createZoneSystem(draft);
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (saved) => {
+        this.selected.set(saved);
+        this.saveState.set('saved');
+        this.systems.update((all) => withSystem(all ?? [], saved));
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.saveState.set('idle');
+        this.saveError.set(error);
+      },
+    });
   }
 
   async remove(system: ZoneSystem): Promise<void> {
     const id = system.id;
     if (!id) return;
-    const message = this.translate.instant('ZONE_MANAGER.CONFIRM_DELETE', { name: system.name });
+    const key =
+      system.referenceType === 'CUSTOM'
+        ? 'ZONE_MANAGER.CONFIRM_DELETE_CUSTOM'
+        : 'ZONE_MANAGER.CONFIRM_DELETE';
+    const message = this.translate.instant(key, { name: system.name });
     if (!(await this.confirm.ask({ message, danger: true }))) return;
     this.deleting.set(true);
     this.zoneService
@@ -169,8 +169,8 @@ export class ZoneManagerComponent implements OnInit {
       .subscribe({
         next: () => {
           this.deleting.set(false);
-          this.selected.set(null);
-          this.saveState.set('idle');
+          this.systems.update((all) => (all ?? []).filter((s) => s.id !== id));
+          this.open(null);
           this.load();
         },
         error: () => this.deleting.set(false),
@@ -182,8 +182,26 @@ export class ZoneManagerComponent implements OnInit {
     this.load();
   }
 
-  /** The cycling default when there is one: the system workouts resolve against most often. */
+  confirmLeave(): Promise<boolean> {
+    return this.canLeaveEditor();
+  }
+
+  warnUnsaved(event: BeforeUnloadEvent): void {
+    if (this.editor()?.dirty) event.preventDefault();
+  }
+
+  private open(system: ZoneSystem | null): void {
+    this.selected.set(system);
+    this.saveState.set('idle');
+    this.saveError.set(null);
+  }
+
+  /**
+   * A wide screen always shows a system: the cycling default when there is one, which workouts
+   * resolve against most often. A phone stays on the list.
+   */
   private openFirst(): void {
+    if (!window.matchMedia('(min-width: 769px)').matches) return;
     const all = this.groups().flatMap((g) => g.systems);
     this.selected.set(all.find((s) => s.defaultForSport) ?? all[0] ?? null);
   }
@@ -196,4 +214,13 @@ export class ZoneManagerComponent implements OnInit {
       danger: true,
     });
   }
+}
+
+/** The list with `saved` added or updated, and any default it took over given up. */
+function withSystem(all: ZoneSystem[], saved: ZoneSystem): ZoneSystem[] {
+  const replaced = saved.defaultForSport ? replacedDefault(saved, all)?.id : null;
+  const others = all.map((s) =>
+    s.id === saved.id ? saved : s.id === replaced ? { ...s, defaultForSport: false } : s,
+  );
+  return others.includes(saved) ? others : [...others, saved];
 }

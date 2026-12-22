@@ -3,13 +3,24 @@ import { AsyncPipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest, filter, map, shareReplay, switchMap } from 'rxjs';
+import {
+  BehaviorSubject,
+  catchError,
+  combineLatest,
+  EMPTY,
+  filter,
+  map,
+  shareReplay,
+  switchMap,
+  withLatestFrom,
+} from 'rxjs';
 import { goalDate, RaceGoal, RaceGoalService } from '../../../services/race-goal.service';
 import { Race, RaceService } from '../../../services/race.service';
 import { PlanService } from '../../../services/plan.service';
 import { SegmentedComponent, SegmentedOption } from '../../shared/segmented/segmented.component';
 import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import {
   buildGoalViews,
   buildSeason,
@@ -46,6 +57,7 @@ const VIEW_STORAGE_KEY = 'koval.goals.view';
     TranslatePipe,
     SkeletonComponent,
     EmptyStateComponent,
+    LoadErrorComponent,
     SegmentedComponent,
     GoalFocusCardComponent,
     GoalListComponent,
@@ -70,7 +82,19 @@ export class GoalsPageComponent implements OnInit {
     { value: 'list', label: 'GOALS.VIEW_LIST' },
     { value: 'season', label: 'GOALS.VIEW_SEASON' },
   ];
-  readonly loading$ = this.raceGoalService.loading$;
+  /** What the page can say: a refresh keeps the goals already on screen. */
+  readonly status$ = combineLatest([
+    this.raceGoalService.loading$,
+    this.raceGoalService.goalsFailed$,
+    this.raceGoalService.goals$,
+  ]).pipe(
+    map(([loading, failed, goals]) => {
+      if (goals.length > 0) return 'ready';
+      return loading ? 'loading' : failed ? 'failed' : 'ready';
+    }),
+  );
+  /** Tries again; also for the race of `?raceId=`, which failed with the rest. */
+  private readonly retry$ = new BehaviorSubject<void>(undefined);
   readonly priorityFilter$ = new BehaviorSubject<GoalPriority | null>(null);
   readonly view$ = new BehaviorSubject<GoalsView>(this.readStoredView());
   readonly form$ = new BehaviorSubject<GoalFormState | null>(null);
@@ -78,7 +102,12 @@ export class GoalsPageComponent implements OnInit {
   /** Goal open over the page: picked in the list, or just created. */
   readonly opened$ = new BehaviorSubject<{ id: string; justSaved: boolean } | null>(null);
 
-  private readonly plans$ = inject(PlanService).plans$;
+  private readonly planService = inject(PlanService);
+  /** Null while it is not known which plans there are: then no plan is suggested either. */
+  private readonly plans$ = combineLatest([
+    this.planService.plans$,
+    this.planService.plansStatus$,
+  ]).pipe(map(([plans, status]) => (status === 'ready' ? plans : null)));
   private readonly views$ = this.raceGoalService.goals$.pipe(
     map((goals) => buildGoalViews(goals)),
     shareReplay({ bufferSize: 1, refCount: true }),
@@ -119,17 +148,32 @@ export class GoalsPageComponent implements OnInit {
 
   ngOnInit(): void {
     // `/goals?raceId=…` (from the race catalog) opens the form with that race preselected.
-    this.route.queryParamMap
+    combineLatest([this.route.queryParamMap, this.retry$])
       .pipe(
-        map((params) => params.get('raceId')),
+        map(([params]) => params.get('raceId')),
         filter((raceId): raceId is string => !!raceId),
-        switchMap((raceId) => this.raceService.getRace(raceId)),
+        // The error toast says why; the address keeps the race for "Try again".
+        switchMap((raceId) => this.raceService.getRace(raceId).pipe(catchError(() => EMPTY))),
+        withLatestFrom(this.raceGoalService.goals$),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((race) => {
-        this.form$.next({ goal: null, race });
+      .subscribe(([race, goals]) => {
+        const existing = goals.find((g) => g.raceId === race.id);
+        if (existing) this.openExisting(existing);
+        else this.form$.next({ goal: null, race });
         this.router.navigate([], { replaceUrl: true });
       });
+  }
+
+  retry(): void {
+    this.raceGoalService.loadGoals();
+    this.retry$.next();
+  }
+
+  /** The race is already a goal: show that goal instead of a second one the server refuses. */
+  openExisting(goal: RaceGoal): void {
+    this.form$.next(null);
+    this.opened$.next({ id: goal.id, justSaved: false });
   }
 
   openCreate(): void {

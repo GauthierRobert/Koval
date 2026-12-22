@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { combineLatest, distinctUntilChanged, filter, map, Observable, take } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService, User } from '../../../services/auth.service';
@@ -17,6 +17,10 @@ import { TrainingService } from '../../../services/training.service';
 import { AthleteCompliance } from '../../../services/coach-planning.service';
 import { Training } from '../../../models/training.model';
 import { toDateKey } from '../../../utils/date.utils';
+import { ErrorToastService } from '../../../services/error-toast.service';
+import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
+import { workoutTitle } from './athlete-overview-tab/week-board.utils';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { TrainingActionModalComponent } from '../../shared/training-action-modal/training-action-modal.component';
 import { InviteCodeModalComponent } from '../../shared/invite-code-modal/invite-code-modal.component';
@@ -51,6 +55,7 @@ import { CoachTab, toCoachTab } from './coach-dashboard-tabs';
     TranslatePipe,
     IconComponent,
     EmptyStateComponent,
+    LoadErrorComponent,
     SegmentedComponent,
     TrainingActionModalComponent,
     InviteCodeModalComponent,
@@ -77,6 +82,9 @@ export class CoachDashboardComponent implements OnInit {
   private readonly workoutActions = inject(CoachWorkoutActionsService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly toasts = inject(ErrorToastService);
+  private readonly translate = inject(TranslateService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly emptyIds: ReadonlySet<string> = new Set();
@@ -110,25 +118,36 @@ export class CoachDashboardComponent implements OnInit {
   isShareModalOpen = false;
   isCopyWeekOpen = false;
   isAssignGroupOpen = false;
-  trainingToShare: Training | null = null;
+  /** The assign dialog's title when a workout is being replaced. */
+  assignTitle: string | undefined;
 
-  coachTrainings$: Observable<Training[]> = this.trainingService.trainings$;
+  readonly coachTrainings$: Observable<Training[]> = this.trainingService.trainings$;
+  readonly trainingsPhase$ = this.trainingService.trainingsPhase$;
 
   ngOnInit(): void {
     this.authService.user$
       .pipe(filter(Boolean), take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
-        this.roster.loadAthletes();
-        this.roster.loadGroups();
+        this.reloadRoster();
         this.roster.loadClubRoles();
-        this.roster.loadWeekCompliance();
       });
     this.workoutActions.changed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.detail.reloadSchedule();
       this.roster.loadWeekCompliance();
     });
-    this.trainingService.loadTrainings();
+    this.loadTrainings();
     this.syncSelectionWithUrl();
+  }
+
+  /** The roster and what is shown next to it; also "Try again". */
+  reloadRoster(): void {
+    this.roster.loadAthletes();
+    this.roster.loadGroups();
+    this.roster.loadWeekCompliance();
+  }
+
+  loadTrainings(): void {
+    this.trainingService.loadTrainings();
   }
 
   /** `?athleteId=` drives the open athlete, once the roster is loaded. */
@@ -137,18 +156,29 @@ export class CoachDashboardComponent implements OnInit {
       map((params) => params.get('athleteId')),
       distinctUntilChanged(),
     );
-    const loaded$ = this.roster.athletesLoading$.pipe(filter((loading) => !loading));
-    combineLatest([athleteId$, loaded$, this.roster.athletes$])
+    const loaded$ = this.roster.athletesPhase$.pipe(filter((phase) => phase === 'ready'));
+    combineLatest([athleteId$, this.roster.athletes$, loaded$])
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(([athleteId, , athletes]) => {
-        if (!athleteId) {
-          if (this.detail.selectedAthlete) this.detail.clear();
-          return;
-        }
-        if (this.detail.selectedAthlete?.id === athleteId) return;
-        const athlete = athletes.find((a) => a.id === athleteId);
-        if (athlete) this.detail.select(athlete);
-      });
+      .subscribe(([athleteId, athletes]) => this.openFromUrl(athleteId, athletes));
+  }
+
+  private openFromUrl(athleteId: string | null, athletes: User[]): void {
+    const open = this.detail.selectedAthlete;
+    if (!athleteId) {
+      if (open) this.detail.clear();
+      return;
+    }
+    const athlete = athletes.find((a) => a.id === athleteId);
+    if (athlete) {
+      if (open?.id === athleteId) this.detail.refresh(athlete);
+      else this.detail.select(athlete);
+      return;
+    }
+    // Just taken out of their last group, or a link to somebody who is not coached (any more).
+    if (open?.id !== athleteId) {
+      this.toasts.show(this.translate.instant('COACH_PAGE.ATHLETE_NOT_FOUND'));
+    }
+    this.backToRoster();
   }
 
   selectAthlete(athlete: User): void {
@@ -187,8 +217,30 @@ export class CoachDashboardComponent implements OnInit {
     });
   }
 
-  removeGroup(athlete: User | null, tag: string): void {
-    if (athlete) this.roster.removeGroup(athlete, tag);
+  /** Asks first: leaving the last group can take the athlete off the roster. */
+  async removeGroup(athlete: User, group: string): Promise<void> {
+    const name = this.athleteName(athlete.id);
+    const last = (athlete.groups?.length ?? 0) <= 1 && !athlete.clubs?.length;
+    const confirmed = await this.confirmDialog.ask({
+      title: this.translate.instant('COACH_PAGE.REMOVE_GROUP_TITLE', { name, group }),
+      message: this.translate.instant(
+        last ? 'COACH_PAGE.REMOVE_GROUP_LAST' : 'COACH_PAGE.REMOVE_GROUP_MESSAGE',
+        { name },
+      ),
+      confirmLabel: this.translate.instant('COACH_PAGE.REMOVE_GROUP', { group }),
+      danger: true,
+    });
+    if (!confirmed) return;
+    this.roster.removeGroup(athlete, group).subscribe({
+      next: () =>
+        this.toasts.show(
+          this.translate.instant('COACH_PAGE.REMOVE_GROUP_DONE', { name, group }),
+          'success',
+          3000,
+        ),
+      // Nothing changed; the error interceptor says why.
+      error: () => undefined,
+    });
   }
 
   viewAthletePmc(athleteId: string): void {
@@ -201,15 +253,6 @@ export class CoachDashboardComponent implements OnInit {
 
   onCodeGenerated(): void {
     this.roster.loadGroups();
-  }
-
-  openShareModal(): void {
-    this.coachTrainings$.pipe(take(1)).subscribe((trainings) => {
-      if (trainings.length > 0) {
-        this.trainingToShare = trainings[0];
-        this.isShareModalOpen = true;
-      }
-    });
   }
 
   assignWorkout(date?: string): void {
@@ -231,6 +274,9 @@ export class CoachDashboardComponent implements OnInit {
   replaceWorkout(workout: ScheduledWorkout): void {
     this.assignInPlaceOf(workout);
     this.replacing = workout;
+    this.assignTitle = this.translate.instant('COACH_WORKOUT.REPLACE_TITLE', {
+      title: workoutTitle(workout),
+    });
     // A missed workout is replaced by one that can still be done.
     const today = toDateKey(new Date());
     this.assignDate = workout.scheduledDate < today ? today : workout.scheduledDate;
@@ -252,6 +298,7 @@ export class CoachDashboardComponent implements OnInit {
     this.bulkAssignAthletes = athletes;
     this.assignDate = date;
     this.assignTrainingId = undefined;
+    this.assignTitle = undefined;
     this.replacing = null;
     this.isScheduleModalOpen = true;
   }
@@ -264,15 +311,25 @@ export class CoachDashboardComponent implements OnInit {
 
   onScheduled(): void {
     const replaced = this.replacing;
+    const assignedTo = this.bulkAssignAthletes.length;
     this.closeSchedule();
     this.bulkAssignAthletes = [];
     this.roster.exitMultiSelect();
     if (replaced) {
-      // Removing the old one failed: both are planned, which the reloaded week shows.
-      this.workoutActions
-        .finishReplace(replaced)
-        .subscribe({ error: () => this.workoutActions.notifyChanged() });
+      this.workoutActions.finishReplace(replaced).subscribe({
+        // Removing the old one failed: both are planned, which the reloaded week shows.
+        error: () => {
+          this.toasts.show(
+            this.translate.instant('COACH_WORKOUT.REPLACE_HALF_DONE', {
+              title: workoutTitle(replaced),
+            }),
+          );
+          this.workoutActions.notifyChanged();
+        },
+      });
     } else {
+      // From the roster or the overview nothing on screen shows the new workout.
+      if (assignedTo > 0) this.sayAssigned(assignedTo);
       this.workoutActions.notifyChanged();
     }
   }
@@ -294,9 +351,19 @@ export class CoachDashboardComponent implements OnInit {
     this.setTab('history');
   }
 
-  /** Copies and group assignments may land in the displayed week: refresh it. */
-  onBulkScheduled(): void {
-    this.isAssignGroupOpen = false;
+  /** Copies may land in the displayed week: refresh it. The dialog stays open, with its result. */
+  onWeekCopied(): void {
     this.workoutActions.notifyChanged();
+  }
+
+  onGroupAssigned(count: number): void {
+    this.isAssignGroupOpen = false;
+    this.sayAssigned(count);
+    this.workoutActions.notifyChanged();
+  }
+
+  private sayAssigned(count: number): void {
+    const key = count === 1 ? 'ASSIGN_GROUP_DONE_ONE' : 'ASSIGN_GROUP_DONE';
+    this.toasts.show(this.translate.instant(`COACH_BULK.${key}`, { count }), 'success', 4000);
   }
 }

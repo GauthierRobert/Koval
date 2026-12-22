@@ -1,6 +1,7 @@
 @if (isOpen) {
   <app-modal-shell
     #modal
+    unsaved="typed"
     [title]="
       (currentTrainingId ? 'PLANS.PICKER_TITLE_REPLACE' : 'PLANS.PICKER_TITLE_ADD') | translate
     "
@@ -16,15 +17,38 @@
     (closed)="close()"
   >
     <div class="modal-stack">
-      <app-training-search-list
-        [trainings]="trainings"
-        [selectedTrainingId]="selectedTrainingId"
-        [searchQuery]="searchQuery"
-        (searchChange)="onSearchChange($event)"
-        (selectTraining)="onSelectTraining($event)"
-        (chooseTraining)="onChooseTraining($event)"
-      />
-      <p class="modal-hint tip">{{ 'PLANS.PICKER_TIP' | translate }}</p>
+      @switch (library) {
+        @case ('loading') {
+          <div class="modal-stack" aria-busy="true">
+            @for (r of [0, 1, 2, 3]; track r) {
+              <div class="skeleton skeleton-block skel-workout" aria-hidden="true"></div>
+            }
+          </div>
+        }
+        @case ('failed') {
+          <app-load-error
+            bare
+            [title]="'PLANS.PICKER_FAILED' | translate"
+            (retry)="retryLibrary.emit()"
+          />
+        }
+        @default {
+          <app-training-search-list
+            [trainings]="trainings"
+            [selectedTrainingId]="selectedTrainingId"
+            [searchQuery]="searchQuery"
+            (searchChange)="onSearchChange($event)"
+            (selectTraining)="onSelectTraining($event)"
+            (chooseTraining)="onChooseTraining($event)"
+          />
+          @if (nothingChosen) {
+            <p class="modal-error" role="alert">{{ 'PLANS.PICKER_NOTHING_CHOSEN' | translate }}</p>
+          }
+          @if (trainings.length) {
+            <p class="modal-hint tip">{{ 'PLANS.PICKER_TIP' | translate }}</p>
+          }
+        }
+      }
 
       @if (!showNotes) {
         <button type="button" class="link-btn" (click)="showNotes = true">
@@ -53,15 +77,11 @@
       <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
         {{ 'COMMON.CANCEL' | translate }}
       </button>
-      <button
-        type="button"
-        class="btn-primary"
-        (click)="confirm()"
-        [disabled]="!selectedTrainingId"
-        data-testid="picker-confirm"
-      >
-        {{ (currentTrainingId ? 'PLANS.PICKER_REPLACE' : 'PLANS.PICKER_ADD') | translate }}
-      </button>
+      @if (trainings.length) {
+        <button type="button" class="btn-primary" (click)="confirm()" data-testid="picker-confirm">
+          {{ (currentTrainingId ? 'PLANS.PICKER_REPLACE' : 'PLANS.PICKER_ADD') | translate }}
+        </button>
+      }
     </div>
   </app-modal-shell>
 }

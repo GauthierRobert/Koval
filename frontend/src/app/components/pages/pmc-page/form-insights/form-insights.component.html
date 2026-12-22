@@ -69,7 +69,9 @@
       <h2 class="ui-head__title">{{ 'FORM.OUTLOOK' | translate }}</h2>
       <p class="insight-body">{{ 'FORM.NO_PLAN' | translate }}</p>
     }
-    @if (ownData()) {
+    @if (goalsFailed()) {
+      <app-load-error-line [text]="'FORM.GOALS_FAILED' | translate" (retry)="retryGoals.emit()" />
+    } @else if (ownData()) {
       <a class="insight-link ui-panel__link" [routerLink]="r ? '/goals' : '/calendar'">
         {{ (r ? 'FORM.OPEN_GOALS' : 'FORM.OPEN_CALENDAR') | translate }} →
       </a>

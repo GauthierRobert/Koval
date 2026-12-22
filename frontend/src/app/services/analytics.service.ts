@@ -1,6 +1,6 @@
-import { inject, Injectable, NgZone } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 
@@ -52,15 +52,8 @@ export const DURATION_LABELS: Record<number, string> = {
 export class AnalyticsService {
   private readonly apiUrl = `${environment.apiUrl}/api/sessions`;
   private http = inject(HttpClient);
-  private ngZone = inject(NgZone);
 
-  private volumeSubject = new BehaviorSubject<VolumeEntry[]>([]);
-  volume$ = this.volumeSubject.asObservable();
-
-  private loadingSubject = new BehaviorSubject<boolean>(false);
-  loading$ = this.loadingSubject.asObservable();
-
-  /** Volume per period in a date range, for callers that keep their own state. */
+  /** Volume per period in a date range. */
   getVolume(
     from: string,
     to: string,
@@ -68,19 +61,6 @@ export class AnalyticsService {
   ): Observable<VolumeEntry[]> {
     const params = new HttpParams().set('from', from).set('to', to).set('groupBy', groupBy);
     return this.http.get<VolumeEntry[]>(`${this.apiUrl}/volume`, { params });
-  }
-
-  /** Loads volume into {@link volume$}; {@link loading$} is true until the request settles. */
-  loadVolume(from: string, to: string, groupBy: 'week' | 'month' = 'week'): void {
-    this.loadingSubject.next(true);
-    this.getVolume(from, to, groupBy).subscribe({
-      next: (data) =>
-        this.ngZone.run(() => {
-          this.volumeSubject.next(data);
-          this.loadingSubject.next(false);
-        }),
-      error: () => this.ngZone.run(() => this.loadingSubject.next(false)),
-    });
   }
 
   /**

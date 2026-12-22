@@ -6,46 +6,59 @@
       <h1 class="page-title">{{ 'NAV.ZONES' | translate }}</h1>
       <p class="page-subtitle">{{ 'ZONE_MANAGER.SUBTITLE' | translate }}</p>
     </div>
-    <div class="page-header__actions">
-      <button type="button" class="btn-ghost-neutral" (click)="aiOpen.set(true)">
-        <svg appIcon="sparkles" width="16" height="16" aria-hidden="true"></svg>
-        {{ 'ZONE_MANAGER.BTN_CREATE_WITH_AI' | translate }}
-      </button>
-      <div class="create" (keydown.escape)="createMenuOpen.set(false)">
-        <button
-          type="button"
-          class="btn-primary"
-          [attr.aria-expanded]="createMenuOpen()"
-          aria-haspopup="menu"
-          (click)="createMenuOpen.set(!createMenuOpen())"
-        >
-          <svg appIcon="plus" width="16" height="16" aria-hidden="true"></svg>
-          {{ 'ZONE_MANAGER.BTN_NEW' | translate }}
+    @if (!failed()) {
+      <div class="page-header__actions">
+        <button type="button" class="btn-ghost-neutral" (click)="aiOpen.set(true)">
+          <svg appIcon="sparkles" width="16" height="16" aria-hidden="true"></svg>
+          {{ 'ZONE_MANAGER.BTN_CREATE_WITH_AI' | translate }}
         </button>
-        @if (createMenuOpen()) {
-          <div class="menu-backdrop" aria-hidden="true" (click)="createMenuOpen.set(false)"></div>
-          <div class="ui-menu create-menu" role="menu">
-            @for (sport of sports; track sport) {
-              <button type="button" class="ui-menu__item" role="menuitem" (click)="create(sport)">
-                <app-sport-icon [sport]="sport" [size]="16" />
-                {{
-                  'ZONE_MANAGER.SPORT_ZONES_OPTION'
-                    | translate: { sport: 'SPORT.' + sport | translate }
-                }}
-              </button>
-            }
-          </div>
-        }
+        <div class="create" (keydown.escape)="createMenuOpen.set(false)">
+          <button
+            type="button"
+            class="btn-primary"
+            [attr.aria-expanded]="createMenuOpen()"
+            aria-haspopup="menu"
+            (click)="createMenuOpen.set(!createMenuOpen())"
+          >
+            <svg appIcon="plus" width="16" height="16" aria-hidden="true"></svg>
+            {{ 'ZONE_MANAGER.BTN_NEW' | translate }}
+          </button>
+          @if (createMenuOpen()) {
+            <div class="menu-backdrop" aria-hidden="true" (click)="createMenuOpen.set(false)"></div>
+            <div class="ui-menu create-menu" role="menu">
+              @for (sport of sports; track sport) {
+                <button type="button" class="ui-menu__item" role="menuitem" (click)="create(sport)">
+                  <app-sport-icon [sport]="sport" [size]="16" />
+                  {{
+                    'ZONE_MANAGER.SPORT_ZONES_OPTION'
+                      | translate: { sport: 'SPORT.' + sport | translate }
+                  }}
+                </button>
+              }
+            </div>
+          }
+        </div>
       </div>
-    </div>
+    }
   </header>
 
-  @if (all?.length === 0) {
+  @if (failed()) {
+    <app-load-error [level]="2" [title]="'ZONE_MANAGER.LOAD_FAILED' | translate" (retry)="load()" />
+  } @else if (all?.length === 0 && !open) {
     <app-empty-state
       glyph="gauge"
       [title]="'ZONE_MANAGER.EMPTY_NO_SYSTEMS' | translate"
       [caption]="'ZONE_MANAGER.EMPTY_HINT_CREATE' | translate"
-    />
+    >
+      @for (sport of sports; track sport) {
+        <button type="button" class="btn-ghost-neutral" (click)="create(sport)">
+          <app-sport-icon [sport]="sport" [size]="16" />
+          {{
+            'ZONE_MANAGER.SPORT_ZONES_OPTION' | translate: { sport: 'SPORT.' + sport | translate }
+          }}
+        </button>
+      }
+    </app-empty-state>
   } @else {
     <div class="zones-grid">
       <nav
@@ -55,8 +68,10 @@
       >
         @if (all === null) {
           @for (i of [0, 1, 2]; track i) {
-            <div class="skeleton skeleton-block--md" aria-hidden="true"></div>
+            <div class="skeleton system-skeleton" aria-hidden="true"></div>
           }
+        } @else if (all.length === 0) {
+          <p class="ui-meta">{{ 'ZONE_MANAGER.EMPTY_NO_SYSTEMS' | translate }}</p>
         }
         @for (group of groups(); track group.sport) {
           <section>
@@ -102,11 +117,16 @@
           <app-zone-system-editor
             [system]="open"
             [saveState]="saveState()"
+            [saveError]="saveError()"
+            [systems]="all ?? []"
             [deleting]="deleting()"
             (save)="save($event)"
+            (discard)="discardNew()"
             (remove)="remove(open)"
           />
         </div>
+      } @else if (all === null) {
+        <div class="skeleton editor-skeleton" aria-hidden="true"></div>
       }
     </div>
   }

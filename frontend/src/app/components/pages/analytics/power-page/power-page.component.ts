@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
-import { catchError, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
+import { BehaviorSubject, combineLatest, Observable, of, Subject } from 'rxjs';
+import { map, shareReplay, switchMap } from 'rxjs/operators';
 import {
   AnalyticsService,
   DURATION_LABELS,
@@ -14,6 +14,7 @@ import { pollWhilePending } from './power-pending.util';
 import { AuthService } from '../../../../services/auth.service';
 import { toDateKey } from '../../../../utils/date.utils';
 import { uiLocale } from '../../../../utils/locale.util';
+import { LoadState, loadState } from '../../../../utils/load-state.util';
 import { ChartPanelSkeletonComponent } from '../../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
 import { PowerCurvePlotComponent } from './power-curve-plot/power-curve-plot.component';
 import { PowerRecordsTableComponent } from './power-records-table/power-records-table.component';
@@ -28,6 +29,8 @@ import {
 } from './power-profile.utils';
 
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
+import { LoadErrorLineComponent } from '../load-error-line/load-error-line.component';
 import { SegmentedComponent, SegmentedOption } from '../../../shared/segmented/segmented.component';
 import { PeriodPickerComponent } from '../period-picker/period-picker.component';
 import {
@@ -47,8 +50,6 @@ import { PowerTrendsComponent } from './power-trends/power-trends.component';
 import { ExplorerLinkComponent } from '../explorer-link/explorer-link.component';
 
 type Unit = 'W' | 'WKG';
-
-const NO_RECORDS: PowerRecordsResult = { records: [], pendingSessions: 0 };
 
 /** First day of the window, today included. */
 const periodStart = (days: PeriodDays) => periodRange(days - 1).from;
@@ -70,6 +71,8 @@ const formatDay = (date: string | null | undefined) =>
   standalone: true,
   imports: [
     EmptyStateComponent,
+    LoadErrorComponent,
+    LoadErrorLineComponent,
     SegmentedComponent,
     PeriodPickerComponent,
     CompareSelectComponent,
@@ -96,67 +99,74 @@ export class PowerPageComponent {
     { value: 'WKG', label: 'W/kg' },
   ];
 
-  private readonly period$ = new BehaviorSubject<PeriodDays>(42);
+  readonly period$ = new BehaviorSubject<PeriodDays>(42);
   private readonly compare$ = new BehaviorSubject<ComparePeriod>('NONE');
   private readonly unit$ = new BehaviorSubject<Unit>('W');
   private readonly selected$ = new BehaviorSubject<number>(1200);
 
   private readonly today = toDateKey(new Date());
 
+  /** "Try again", for whatever part of the page did not load. */
+  readonly retry$ = new Subject<void>();
+
   /**
-   * All-time records (from the first ride), `null` while loading. Re-fetched while the
+   * All-time records (from the first ride). Re-fetched while the
    * backend still analyses rides, so their efforts show up without a reload.
    */
-  private readonly allTimeResult$: Observable<PowerRecordsResult | null> = pollWhilePending(() =>
-    this.analytics.getPowerRecordsWithStatus(null, this.today),
-  ).pipe(
-    catchError(() => of(NO_RECORDS)),
-    startWith(null),
-    shareReplay({ bufferSize: 1, refCount: true }),
-  );
+  private readonly allTimeResult$: Observable<LoadState<PowerRecordsResult>> = loadState(
+    () => pollWhilePending(() => this.analytics.getPowerRecordsWithStatus(null, this.today)),
+    this.retry$,
+  ).pipe(shareReplay({ bufferSize: 1, refCount: true }));
 
-  private readonly periodRecords$: Observable<PowerRecord[]> = this.period$.pipe(
+  private readonly periodRecords$: Observable<LoadState<PowerRecord[]>> = this.period$.pipe(
     switchMap((p) =>
-      pollWhilePending(() =>
-        this.analytics.getPowerRecordsWithStatus(periodStart(p), this.today),
-      ).pipe(
-        map((r) => r.records),
-        catchError(() => of([] as PowerRecord[])),
+      loadState(
+        () =>
+          pollWhilePending(() =>
+            this.analytics.getPowerRecordsWithStatus(periodStart(p), this.today),
+          ).pipe(map((r) => r.records)),
+        this.retry$,
       ),
     ),
   );
 
   /** Bests of the comparison period (empty without one). */
-  private readonly compareRecords$: Observable<PowerRecord[]> = combineLatest([
+  private readonly compareRecords$: Observable<LoadState<PowerRecord[]>> = combineLatest([
     this.period$,
     this.compare$,
   ]).pipe(
     switchMap(([p, mode]) => {
       const range = compareRange(periodStart(p), this.today, mode);
-      if (!range) return of([] as PowerRecord[]);
-      return this.analytics.getPowerRecordsWithStatus(range.from, range.to).pipe(
-        map((r) => r.records),
-        catchError(() => of([] as PowerRecord[])),
-        startWith([] as PowerRecord[]),
+      if (!range) return of<LoadState<PowerRecord[]>>({ status: 'ready', data: [] });
+      return loadState(
+        () =>
+          this.analytics
+            .getPowerRecordsWithStatus(range.from, range.to)
+            .pipe(map((r) => r.records)),
+        this.retry$,
       );
     }),
   );
 
   readonly vm$ = combineLatest({
     allResult: this.allTimeResult$,
-    period: this.periodRecords$,
-    compare: this.compareRecords$,
+    periodState: this.periodRecords$,
+    compareState: this.compareRecords$,
     compareMode: this.compare$,
     periodId: this.period$,
     unit: this.unit$,
     selected: this.selected$,
     user: this.auth.user$,
   }).pipe(
-    map(({ allResult, period, compare, compareMode, periodId, unit, selected, user }) => {
-      if (allResult === null) return { loading: true as const, empty: false as const };
-      const all = allResult.records;
-      const pending = allResult.pendingSessions;
-      if (!all.length) return { loading: false as const, empty: true as const, pending };
+    map((s) => {
+      const { allResult, compareMode, periodId, unit, selected, user } = s;
+      if (allResult.status === 'loading') return { status: 'loading' as const };
+      if (allResult.status === 'failed') return { status: 'failed' as const };
+      const all = allResult.data.records;
+      const pending = allResult.data.pendingSessions;
+      if (!all.length) return { status: 'empty' as const, pending };
+      const period = s.periodState.data ?? [];
+      const compare = s.compareState.data ?? [];
       const rows = recordRows(all, period);
       const weight = user?.weightKg ?? null;
       const ftp = user?.ftp ?? null;
@@ -170,8 +180,9 @@ export class PowerPageComponent {
             }
           : null;
       return {
-        loading: false as const,
-        empty: false as const,
+        status: 'ready' as const,
+        periodStatus: s.periodState.status,
+        compareFailed: s.compareState.status === 'failed',
         pending,
         all,
         period,

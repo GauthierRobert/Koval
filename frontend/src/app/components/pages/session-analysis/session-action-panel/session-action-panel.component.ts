@@ -4,21 +4,33 @@ import {
   inject,
   Input,
   OnChanges,
+  signal,
   SimpleChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest, of } from 'rxjs';
-import { catchError, finalize, map, tap } from 'rxjs/operators';
+import { BehaviorSubject, combineLatest, Observable, of, Subject } from 'rxjs';
+import {
+  distinctUntilChanged,
+  finalize,
+  map,
+  shareReplay,
+  startWith,
+  switchMap,
+  tap,
+} from 'rxjs/operators';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
+import { SaveErrorComponent } from '../../../shared/save-error/save-error.component';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import {
   HistoryService,
-  LinkCandidate,
   RaceCandidate,
   RaceRole,
   SavedSession,
 } from '../../../../services/history.service';
-import { uiLocale } from '../../../../utils/locale.util';
+import { loadState, LoadState } from '../../../../utils/load-state.util';
+import { PlanLinkOptionsComponent } from '../../workout-history/plan-link/plan-link-options.component';
+import { PlanLinkStore } from '../../workout-history/plan-link/plan-link.store';
 
 /** Which pending action the panel resolves. Mirrors the colored dot in the history list. */
 export type SessionActionKind = 'race' | 'link';
@@ -33,7 +45,15 @@ export type SessionActionKind = 'race' | 'link';
 @Component({
   selector: 'app-session-action-panel',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, SportIconComponent],
+  imports: [
+    CommonModule,
+    TranslatePipe,
+    SportIconComponent,
+    LoadErrorComponent,
+    PlanLinkOptionsComponent,
+    SaveErrorComponent,
+  ],
+  providers: [PlanLinkStore],
   templateUrl: './session-action-panel.component.html',
   styleUrl: './session-action-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,16 +66,22 @@ export class SessionActionPanelComponent implements OnChanges {
 
   private readonly historyService = inject(HistoryService);
 
-  private linkCandidatesSubject = new BehaviorSubject<LinkCandidate[]>([]);
-  linkCandidates$ = this.linkCandidatesSubject.asObservable();
-
-  private raceCandidatesSubject = new BehaviorSubject<RaceCandidate[]>([]);
-  raceCandidates$ = this.raceCandidatesSubject.asObservable();
+  readonly planLink = inject(PlanLinkStore);
+  readonly saveError = signal<unknown>(null);
 
   private sessionSubject = new BehaviorSubject<SavedSession | null>(null);
 
-  private loadingSubject = new BehaviorSubject<boolean>(false);
-  loading$ = this.loadingSubject.asObservable();
+  readonly retryRaces$ = new Subject<void>();
+  /** Races of the session's day; null when the panel is not about a race. */
+  readonly races$: Observable<LoadState<RaceCandidate[]> | null> = this.sessionSubject.pipe(
+    distinctUntilChanged((a, b) => a?.id === b?.id && a?.raceId === b?.raceId),
+    switchMap((s) =>
+      s && this.kind === 'race'
+        ? loadState(() => this.raceCandidates(s), this.retryRaces$)
+        : of(null),
+    ),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
 
   private submittingSubject = new BehaviorSubject<boolean>(false);
   submitting$ = this.submittingSubject.asObservable();
@@ -65,30 +91,20 @@ export class SessionActionPanelComponent implements OnChanges {
   editing$ = this.editingSubject.asObservable();
 
   /** The race the session is currently linked to, enriched from the candidate list when available. */
-  linkedRace$ = combineLatest([this.sessionSubject, this.raceCandidatesSubject]).pipe(
-    map(([session, candidates]) =>
-      session?.raceId ? (candidates.find((c) => c.id === session.raceId) ?? null) : null,
+  linkedRace$ = combineLatest([this.sessionSubject, this.races$.pipe(startWith(null))]).pipe(
+    map(([session, races]) =>
+      session?.raceId ? (races?.data?.find((c) => c.id === session.raceId) ?? null) : null,
     ),
   );
 
-  selectedLinkId: string | null = null;
   selectedRaceId: string | null = null;
 
   ngOnChanges(changes: SimpleChanges): void {
     if (!changes['session'] && !changes['kind']) return;
-    const session = this.session;
-    this.sessionSubject.next(session);
+    this.saveError.set(null);
     this.editingSubject.next(false);
-    if (!session || !this.kind) {
-      this.linkCandidatesSubject.next([]);
-      this.raceCandidatesSubject.next([]);
-      return;
-    }
-    if (this.kind === 'link') {
-      this.loadLinkCandidates(session);
-    } else {
-      this.loadRaceCandidates(session);
-    }
+    this.sessionSubject.next(this.session);
+    this.planLink.open(this.kind === 'link' ? this.session : null);
   }
 
   /** True once the session carries a committed race classification (RACE or WARMUP). */
@@ -115,61 +131,24 @@ export class SessionActionPanelComponent implements OnChanges {
 
   /** Remove the race classification entirely; the panel reverts to the unclassified prompt. */
   unlink(): void {
-    if (!this.session) return;
+    if (this.session) this.save(this.historyService.unclassifyRace(this.session.id));
+  }
+
+  private raceCandidates(session: SavedSession): Observable<RaceCandidate[]> {
+    return this.historyService.getRaceCandidates(session.id).pipe(
+      tap((list) => {
+        this.selectedRaceId = list.find((c) => c.id === session.raceId)?.id ?? list[0]?.id ?? null;
+      }),
+    );
+  }
+
+  private save(request: Observable<unknown>): void {
     this.submittingSubject.next(true);
-    this.historyService
-      .unclassifyRace(this.session.id)
-      .pipe(finalize(() => this.submittingSubject.next(false)))
-      .subscribe(() => this.editingSubject.next(false));
-  }
-
-  private loadLinkCandidates(session: SavedSession): void {
-    this.loadingSubject.next(true);
-    this.linkCandidatesSubject.next([]);
-    this.historyService
-      .getLinkCandidates(session.id)
-      .pipe(
-        tap((list) => {
-          this.linkCandidatesSubject.next(list);
-          const suggested = session.suggestedScheduledWorkoutId;
-          this.selectedLinkId =
-            (suggested &&
-              list.find((c) => c.scheduledWorkoutId === suggested)?.scheduledWorkoutId) ||
-            list[0]?.scheduledWorkoutId ||
-            null;
-        }),
-        catchError(() => {
-          this.linkCandidatesSubject.next([]);
-          return of([] as LinkCandidate[]);
-        }),
-        finalize(() => this.loadingSubject.next(false)),
-      )
-      .subscribe();
-  }
-
-  private loadRaceCandidates(session: SavedSession): void {
-    this.loadingSubject.next(true);
-    this.raceCandidatesSubject.next([]);
-    this.historyService
-      .getRaceCandidates(session.id)
-      .pipe(
-        tap((list) => {
-          this.raceCandidatesSubject.next(list);
-          const existing = session.raceId;
-          this.selectedRaceId =
-            (existing && list.find((c) => c.id === existing)?.id) || list[0]?.id || null;
-        }),
-        catchError(() => {
-          this.raceCandidatesSubject.next([]);
-          return of([] as RaceCandidate[]);
-        }),
-        finalize(() => this.loadingSubject.next(false)),
-      )
-      .subscribe();
-  }
-
-  selectLink(id: string): void {
-    this.selectedLinkId = id;
+    this.saveError.set(null);
+    request.pipe(finalize(() => this.submittingSubject.next(false))).subscribe({
+      next: () => this.editingSubject.next(false),
+      error: (err) => this.saveError.set(err),
+    });
   }
 
   selectRace(id: string): void {
@@ -177,54 +156,20 @@ export class SessionActionPanelComponent implements OnChanges {
   }
 
   confirmLink(): void {
-    if (!this.session || !this.selectedLinkId) return;
-    this.submittingSubject.next(true);
-    this.historyService
-      .linkToScheduledWorkout(this.session.id, this.selectedLinkId)
-      .pipe(finalize(() => this.submittingSubject.next(false)))
-      .subscribe();
+    this.planLink.link().subscribe({ error: () => undefined }); // shown in the panel
   }
 
   declareUnplanned(): void {
-    if (!this.session) return;
-    this.submittingSubject.next(true);
-    this.historyService
-      .markUnplanned(this.session.id)
-      .pipe(finalize(() => this.submittingSubject.next(false)))
-      .subscribe();
+    this.planLink.markUnplanned().subscribe({ error: () => undefined }); // shown in the panel
   }
 
   classify(role: RaceRole): void {
     if (!this.session) return;
     // RACE / WARMUP require a selected race; NONE doesn't.
     if (role !== 'NONE' && !this.selectedRaceId) return;
-    this.submittingSubject.next(true);
     const raceId = role === 'NONE' ? null : this.selectedRaceId;
-    this.historyService
-      .classifyRace(this.session.id, raceId, role)
-      .pipe(finalize(() => this.submittingSubject.next(false)))
-      .subscribe(() => this.editingSubject.next(false));
+    this.save(this.historyService.classifyRace(this.session.id, raceId, role));
   }
 
-  formatDate(iso: string): string {
-    return new Date(iso).toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
-  }
-
-  formatDuration(seconds: number | null): string {
-    if (!seconds) return '—';
-    const h = Math.floor(seconds / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    if (h > 0) return m ? `${h}h ${m}m` : `${h}h`;
-    return `${m}m`;
-  }
-
-  /** Visual cue per sub-score: ✓ when full, ~ when partial, · when zero. */
-  scoreCue(value: number, max: number): 'full' | 'partial' | 'none' {
-    if (value <= 0) return 'none';
-    if (value >= max) return 'full';
-    return 'partial';
-  }
-
-  trackByLink = (_i: number, c: LinkCandidate): string => c.scheduledWorkoutId;
   trackByRace = (_i: number, c: RaceCandidate): string => c.id;
 }

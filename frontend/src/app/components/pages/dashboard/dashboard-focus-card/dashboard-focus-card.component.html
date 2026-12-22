@@ -80,6 +80,15 @@
     </div>
   }
 
+  @if (clubsFailed()) {
+    <div class="fc-missing" role="status">
+      <p>{{ 'DASHBOARD.FAILED_CLUB_SESSIONS' | translate }}</p>
+      <button type="button" class="btn-ghost-neutral" (click)="retry.emit()">
+        {{ 'COMMON.RETRY' | translate }}
+      </button>
+    </div>
+  }
+
   <div class="fc-actions">
     @switch (f.state) {
       @case ('planned') {

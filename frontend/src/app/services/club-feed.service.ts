@@ -21,6 +21,7 @@ import {
   ReactionUpdatePayload,
   UpdateSpotlightData,
 } from '../models/club.model';
+import { Loadable } from '../utils/loadable.util';
 import {
   appendCommentIfMissing,
   applyReactionUpdateToEvent,
@@ -42,29 +43,25 @@ export class ClubFeedService {
   private weeklyStatsSubject = new BehaviorSubject<ClubWeeklyStats | null>(null);
   weeklyStats$ = this.weeklyStatsSubject.asObservable();
 
-  private extendedStatsSubject = new BehaviorSubject<ClubExtendedStats | null>(null);
-  extendedStats$ = this.extendedStatsSubject.asObservable();
-  /** True while `loadExtendedStats` is in flight; lets the stats tab tell "loading" from "no data". */
-  private extendedStatsLoadingSubject = new BehaviorSubject<boolean>(false);
-  extendedStatsLoading$ = this.extendedStatsLoadingSubject.asObservable();
+  private readonly extendedStats = new Loadable<ClubExtendedStats | null>(null);
+  readonly extendedStats$ = this.extendedStats.value$;
+  readonly extendedStatsPhase$ = this.extendedStats.phase$;
 
   private leaderboardSubject = new BehaviorSubject<LeaderboardEntry[]>([]);
   leaderboard$ = this.leaderboardSubject.asObservable();
   private leaderboardLoadingSubject = new BehaviorSubject<boolean>(false);
   leaderboardLoading$ = this.leaderboardLoadingSubject.asObservable();
 
-  private raceGoalsSubject = new BehaviorSubject<ClubRaceGoalResponse[]>([]);
-  raceGoals$ = this.raceGoalsSubject.asObservable();
-  private raceGoalsLoadingSubject = new BehaviorSubject<boolean>(false);
-  raceGoalsLoading$ = this.raceGoalsLoadingSubject.asObservable();
+  private readonly raceGoals = new Loadable<ClubRaceGoalResponse[]>([]);
+  readonly raceGoals$ = this.raceGoals.value$;
+  readonly raceGoalsPhase$ = this.raceGoals.phase$;
 
   private feedEventsSubject = new BehaviorSubject<ClubFeedResponse | null>(null);
   feedEvents$ = this.feedEventsSubject.asObservable();
 
-  private engagementInsightsSubject = new BehaviorSubject<EngagementInsightsResponse | null>(null);
-  engagementInsights$ = this.engagementInsightsSubject.asObservable();
-  private engagementInsightsLoadingSubject = new BehaviorSubject<boolean>(false);
-  engagementInsightsLoading$ = this.engagementInsightsLoadingSubject.asObservable();
+  private readonly engagementInsights = new Loadable<EngagementInsightsResponse | null>(null);
+  readonly engagementInsights$ = this.engagementInsights.value$;
+  readonly engagementInsightsPhase$ = this.engagementInsights.phase$;
 
   loadFeed(id: string): void {
     this.http
@@ -81,16 +78,11 @@ export class ClubFeedService {
   }
 
   loadExtendedStats(id: string): void {
-    this.extendedStatsLoadingSubject.next(true);
-    this.http
-      .get<ClubExtendedStats>(`${this.apiUrl}/${id}/stats/extended`)
-      .pipe(catchError(() => of(null as ClubExtendedStats | null)))
-      .subscribe((stats) =>
-        this.ngZone.run(() => {
-          this.extendedStatsSubject.next(stats);
-          this.extendedStatsLoadingSubject.next(false);
-        }),
-      );
+    this.extendedStats.load(
+      (context) =>
+        this.http.get<ClubExtendedStats>(`${this.apiUrl}/${id}/stats/extended`, { context }),
+      id,
+    );
   }
 
   loadLeaderboard(id: string): void {
@@ -107,17 +99,15 @@ export class ClubFeedService {
   }
 
   loadRaceGoals(id: string, season?: number): void {
-    const options = season != null ? { params: { season: season.toString() } } : {};
-    this.raceGoalsLoadingSubject.next(true);
-    this.http
-      .get<ClubRaceGoalResponse[]>(`${this.apiUrl}/${id}/race-goals`, options)
-      .pipe(catchError(() => of([] as ClubRaceGoalResponse[])))
-      .subscribe((goals) =>
-        this.ngZone.run(() => {
-          this.raceGoalsSubject.next(goals);
-          this.raceGoalsLoadingSubject.next(false);
+    const params: Record<string, string> = season != null ? { season: String(season) } : {};
+    this.raceGoals.load(
+      (context) =>
+        this.http.get<ClubRaceGoalResponse[]>(`${this.apiUrl}/${id}/race-goals`, {
+          params,
+          context,
         }),
-      );
+      `${id}|${season ?? ''}`,
+    );
   }
 
   loadFeedEvents(clubId: string, page = 0, size = 20): void {
@@ -371,29 +361,24 @@ export class ClubFeedService {
   // --- Engagement insights ---
 
   loadEngagementInsights(clubId: string, days = 30): void {
-    this.engagementInsightsLoadingSubject.next(true);
-    this.http
-      .get<EngagementInsightsResponse>(`${this.apiUrl}/${clubId}/feed/engagement-insights`, {
-        params: { days: days.toString() },
-      })
-      .pipe(catchError(() => of(null as EngagementInsightsResponse | null)))
-      .subscribe((resp) =>
-        this.ngZone.run(() => {
-          this.engagementInsightsSubject.next(resp);
-          this.engagementInsightsLoadingSubject.next(false);
-        }),
-      );
+    this.engagementInsights.load(
+      (context) =>
+        this.http.get<EngagementInsightsResponse>(
+          `${this.apiUrl}/${clubId}/feed/engagement-insights`,
+          { params: { days: String(days) }, context },
+        ),
+      `${clubId}|${days}`,
+    );
   }
 
   resetDetail(): void {
     this.feedSubject.next([]);
     this.weeklyStatsSubject.next(null);
-    this.extendedStatsSubject.next(null);
-    this.extendedStatsLoadingSubject.next(false);
+    this.extendedStats.reset();
     this.leaderboardSubject.next([]);
-    this.raceGoalsSubject.next([]);
+    this.raceGoals.reset();
     this.feedEventsSubject.next(null);
-    this.engagementInsightsSubject.next(null);
+    this.engagementInsights.reset();
   }
 
   /** Internal: apply an updater to every event in the in-memory feed. */

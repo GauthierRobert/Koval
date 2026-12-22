@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { SILENT_ERRORS } from '../interceptors/error.interceptor';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
@@ -22,6 +22,13 @@ export class AuthService {
   user$ = this.userSubject.asObservable();
   isCoach$ = this.user$.pipe(map((u) => u?.role === 'COACH'));
 
+  /**
+   * Signed in, but the account could not be loaded (server down, no network): `user$` stays null.
+   * Never true for a refused session, which goes to the login page. Back to false while retrying.
+   */
+  private userFailedSubject = new BehaviorSubject<boolean>(false);
+  userFailed$: Observable<boolean> = this.userFailedSubject.asObservable();
+
   private readonly UI_MODE_KEY = 'uiMode';
   private uiModeSubject = new BehaviorSubject<'athlete' | 'coach'>(
     (localStorage.getItem('uiMode') as 'athlete' | 'coach') ?? 'coach',
@@ -39,12 +46,20 @@ export class AuthService {
     this.loadUserFromToken();
   }
 
+  /** Asks for the account again after `userFailed$`. */
+  retryUser(): void {
+    this.loadUserFromToken();
+  }
+
   private loadUserFromToken() {
+    this.userFailedSubject.next(false);
     const token = localStorage.getItem('token');
     if (token) {
       this.http
         .get<User>(`${this.apiUrl}/me`, {
           headers: { Authorization: `Bearer ${token}` },
+          // `userFailed$` makes the page itself say it, with "Try again".
+          context: new HttpContext().set(SILENT_ERRORS, true),
         })
         .subscribe({
           next: (user) => {
@@ -57,7 +72,10 @@ export class AuthService {
             if (err?.status === 401 || err?.status === 403) {
               localStorage.removeItem('token');
               this.router.navigate(['/login']);
+              return;
             }
+            // Signed in meanwhile (an OAuth callback answered): there is an account to show.
+            this.userFailedSubject.next(!this.userSubject.value);
           },
         });
     }
@@ -86,12 +104,16 @@ export class AuthService {
     return this.http.get<{ authUrl: string }>(`${this.apiUrl}/strava`);
   }
 
-  handleStravaCallback(code: string): Observable<{ token: string; user: User }> {
+  /** Trades the provider's code for a session. A failure is said by the sign-in page, no toast. */
+  private finishSignIn(
+    provider: string,
+    params: Record<string, string>,
+  ): Observable<{ token: string; user: User }> {
     return this.http
-      .get<{
-        token: string;
-        user: User;
-      }>(`${this.apiUrl}/strava/callback?code=${encodeURIComponent(code)}`)
+      .get<{ token: string; user: User }>(`${this.apiUrl}/${provider}/callback`, {
+        params,
+        context: new HttpContext().set(SILENT_ERRORS, true),
+      })
       .pipe(
         tap((response) => {
           localStorage.setItem('token', response.token);
@@ -99,6 +121,10 @@ export class AuthService {
           this.setUiMode(response.user.role === 'COACH' ? 'coach' : 'athlete');
         }),
       );
+  }
+
+  handleStravaCallback(code: string): Observable<{ token: string; user: User }> {
+    return this.finishSignIn('strava', { code });
   }
 
   // --- Google OAuth ---
@@ -108,35 +134,13 @@ export class AuthService {
   }
 
   handleGoogleCallback(code: string): Observable<{ token: string; user: User }> {
-    return this.http
-      .get<{
-        token: string;
-        user: User;
-      }>(`${this.apiUrl}/google/callback?code=${encodeURIComponent(code)}`)
-      .pipe(
-        tap((response) => {
-          localStorage.setItem('token', response.token);
-          this.userSubject.next(response.user);
-          this.setUiMode(response.user.role === 'COACH' ? 'coach' : 'athlete');
-        }),
-      );
+    return this.finishSignIn('google', { code });
   }
 
   // --- Nolio OAuth (sign-in; linking lives in NolioSyncService) ---
 
   handleNolioCallback(code: string): Observable<{ token: string; user: User }> {
-    return this.http
-      .get<{
-        token: string;
-        user: User;
-      }>(`${this.apiUrl}/nolio/callback?code=${encodeURIComponent(code)}`)
-      .pipe(
-        tap((response) => {
-          localStorage.setItem('token', response.token);
-          this.userSubject.next(response.user);
-          this.setUiMode(response.user.role === 'COACH' ? 'coach' : 'athlete');
-        }),
-      );
+    return this.finishSignIn('nolio', { code });
   }
 
   // --- Polar OAuth ---
@@ -146,34 +150,14 @@ export class AuthService {
   }
 
   handlePolarCallback(code: string): Observable<{ token: string; user: User }> {
-    return this.http
-      .get<{
-        token: string;
-        user: User;
-      }>(`${this.apiUrl}/polar/callback?code=${encodeURIComponent(code)}`)
-      .pipe(
-        tap((response) => {
-          localStorage.setItem('token', response.token);
-          this.userSubject.next(response.user);
-          this.setUiMode(response.user.role === 'COACH' ? 'coach' : 'athlete');
-        }),
-      );
+    return this.finishSignIn('polar', { code });
   }
 
   // --- Garmin OAuth (sign-in; linking lives in GarminSyncService) ---
 
   /** `state` is required: Garmin's PKCE verifier is derived from it on the backend. */
   handleGarminCallback(code: string, state: string): Observable<{ token: string; user: User }> {
-    const params = new HttpParams().set('code', code).set('state', state);
-    return this.http
-      .get<{ token: string; user: User }>(`${this.apiUrl}/garmin/callback`, { params })
-      .pipe(
-        tap((response) => {
-          localStorage.setItem('token', response.token);
-          this.userSubject.next(response.user);
-          this.setUiMode(response.user.role === 'COACH' ? 'coach' : 'athlete');
-        }),
-      );
+    return this.finishSignIn('garmin', { code, state });
   }
 
   // --- Suunto OAuth ---
@@ -183,18 +167,7 @@ export class AuthService {
   }
 
   handleSuuntoCallback(code: string): Observable<{ token: string; user: User }> {
-    return this.http
-      .get<{
-        token: string;
-        user: User;
-      }>(`${this.apiUrl}/suunto/callback?code=${encodeURIComponent(code)}`)
-      .pipe(
-        tap((response) => {
-          localStorage.setItem('token', response.token);
-          this.userSubject.next(response.user);
-          this.setUiMode(response.user.role === 'COACH' ? 'coach' : 'athlete');
-        }),
-      );
+    return this.finishSignIn('suunto', { code });
   }
 
   // --- MCP / OAuth 2.1 consent ---

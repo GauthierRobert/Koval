@@ -74,20 +74,3 @@
   white-space: nowrap;
   color: var(--text-muted);
 }
-
-.auto-apply {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-sm);
-  align-self: flex-start;
-  min-height: 44px;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.auto-apply input[type='checkbox'] {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--accent-color);
-}

@@ -20,7 +20,8 @@ export type CreateSessionMode = 'single' | 'recurring';
 })
 export class SessionsToolbarComponent {
   readonly weekLabel = input.required<string>();
-  readonly sessionCount = input(0);
+  /** Null while the week is loading and when it could not be loaded. */
+  readonly sessionCount = input<number | null>(0);
   readonly isCurrentWeek = input(false);
   readonly canCreateSingle = input(false);
   readonly canCreateRecurring = input(false);

@@ -1,3 +1,4 @@
+import { HttpContext } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -19,6 +20,7 @@ import { ScheduledWorkout } from '../../../../services/coach.service';
 import { sessionMovingSeconds } from '../../../../services/history.service';
 import { ScheduledWorkoutActionsService } from '../../../../services/scheduled-workout-actions.service';
 import { TrainingService } from '../../../../services/training.service';
+import { SILENT_ERRORS } from '../../../../interceptors/error.interceptor';
 import { Training } from '../../../../models/training.model';
 import { sportMeta } from '../../../../models/sport.registry';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
@@ -38,6 +40,9 @@ interface FocusStat {
   /** What was planned, next to what was done. */
   planned?: string;
 }
+
+/** Without the steps the card only lacks its chart: nothing to report. */
+const QUIET = new HttpContext().set(SILENT_ERRORS, true);
 
 /** The hero of the dashboard: today's workout and the one thing to do next, whatever the day. */
 @Component({
@@ -62,7 +67,10 @@ export class DashboardFocusCardComponent {
 
   readonly focus = input.required<FocusView>();
   readonly ftp = input<number | null>(null);
+  /** Today's club sessions could not be loaded: a free day may not be one. */
+  readonly clubsFailed = input(false);
   readonly openDetail = output<ScheduledWorkout>();
+  readonly retry = output<void>();
 
   readonly completing = signal(false);
 
@@ -81,7 +89,7 @@ export class DashboardFocusCardComponent {
       distinctUntilChanged(),
       switchMap((id) =>
         id
-          ? this.trainingService.getTrainingById(id).pipe(catchError(() => of(null)))
+          ? this.trainingService.getTrainingById(id, QUIET).pipe(catchError(() => of(null)))
           : of(null as Training | null),
       ),
     ),

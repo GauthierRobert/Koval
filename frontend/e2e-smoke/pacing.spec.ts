@@ -26,7 +26,7 @@ test.describe('pacing plan', () => {
     // Header and inputs in words
     await expect(page.getByTestId('pacing-results-title')).toHaveText('IM 70.3 Nice Bike');
     await expect(page.locator('app-pacing-results-header .meta')).toContainText(
-      '91.6 km · +1458 m climbing',
+      '91.6 km · +1,458 m climbing',
     );
     const inputs = page.getByTestId('pacing-inputs');
     await expect(inputs).toContainText('FTP 265 W · 70 kg');
@@ -115,7 +115,7 @@ test.describe('pacing plan', () => {
       mimeType: 'application/octet-stream',
       buffer: readFileSync(NICE_GPX),
     });
-    await expect(bikeZone).toContainText('91.6 km · +1,442 m');
+    await expect(bikeZone).toContainText('91.6 km · +1,458 m');
     await expect(page.getByText('Upload the Run GPX to generate a pacing plan')).toBeVisible();
 
     // A file that is not a GPX is refused right away, whatever its name.

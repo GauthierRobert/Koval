@@ -13,8 +13,14 @@
   </div>
 
   @if (vm$ | async; as vm) {
-    @if (vm.loading) {
+    @if (vm.phase === 'loading') {
       <div class="skeleton insights-skeleton" aria-busy="true"></div>
+    } @else if (vm.phase === 'failed') {
+      <app-load-error
+        bare
+        [title]="'CLUB_MEMBERS.INSIGHTS_LOAD_FAILED' | translate"
+        (retry)="reload()"
+      />
     } @else if (vm.rows.length > 0) {
       <div class="table-wrap">
         <table class="insights-table">

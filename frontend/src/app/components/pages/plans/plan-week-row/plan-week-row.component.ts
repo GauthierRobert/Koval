@@ -14,6 +14,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { DayOfWeek, PlanDay, PlanWeek } from '../../../../models/plan.model';
+import { LoadPhase } from '../../../../utils/loadable.util';
 import { Training, TRAINING_TYPE_COLORS } from '../../../../models/training.model';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { ScheduledWorkout } from '../../../../services/coach.service';
@@ -68,6 +69,8 @@ export class PlanWeekRowComponent {
 
   @Input({ required: true }) week!: PlanWeek;
   @Input({ required: true }) trainingMap = new Map<string, Training>();
+  /** Names, times and load come from the library. */
+  @Input() library: LoadPhase = 'ready';
   @Input() startDate: string | null = null;
   @Input() editable = false;
   @Input() isCurrent = false;

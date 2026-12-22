@@ -118,6 +118,10 @@ tbody tr.highlighted {
   color: var(--text-dim);
 }
 
+.split-under {
+  display: none;
+}
+
 @media (max-width: 768px) {
   table {
     min-width: 0;
@@ -126,19 +130,6 @@ tbody tr.highlighted {
   /* The race clock already says where you are; keep the plan readable without sideways scrolling. */
   .col-optional {
     display: none;
-  }
-}
-
-@media (max-width: 480px) {
-  th,
-  td {
-    padding-inline: 4px;
-  }
-
-  .section-cell {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-xs);
   }
 }
 
@@ -155,4 +146,50 @@ tbody tr.highlighted {
 
 .wind-tail {
   color: var(--success-text);
+}
+
+@media (max-width: 480px) {
+  th,
+  td {
+    padding-inline: 4px;
+  }
+
+  /* Terrain and wind share the first line, so a section stays two or three lines high. */
+  .section {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px var(--space-sm);
+  }
+
+  .section-cell {
+    display: contents;
+  }
+
+  .kind {
+    min-width: 0;
+    order: -2;
+  }
+
+  .wind-line {
+    order: -1;
+    margin: 0;
+  }
+
+  .desc,
+  .feed-line {
+    flex: 1 1 100%;
+    margin: 0;
+    font-size: var(--text-sm);
+  }
+
+  .col-split {
+    display: none;
+  }
+
+  .split-under {
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--text-dim);
+  }
 }

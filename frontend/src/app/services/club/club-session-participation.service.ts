@@ -1,5 +1,5 @@
-import {Injectable} from '@angular/core';
-import {ClubTrainingSession} from '../../models/club.model';
+import { Injectable } from '@angular/core';
+import { ClubTrainingSession } from '../../models/club.model';
 
 export interface SessionParticipation {
   joined: boolean;
@@ -16,7 +16,7 @@ const EMPTY: SessionParticipation = {
   full: false,
 };
 
-@Injectable({providedIn: 'root'})
+@Injectable({ providedIn: 'root' })
 export class ClubSessionParticipationService {
   isJoined(session: ClubTrainingSession, userId: string | null | undefined): boolean {
     return !!userId && session.participantIds.includes(userId);
@@ -24,22 +24,15 @@ export class ClubSessionParticipationService {
 
   isFull(session: ClubTrainingSession): boolean {
     return (
-      session.maxParticipants != null &&
-      session.participantIds.length >= session.maxParticipants
+      session.maxParticipants != null && session.participantIds.length >= session.maxParticipants
     );
   }
 
-  isOnWaitingList(
-    session: ClubTrainingSession,
-    userId: string | null | undefined,
-  ): boolean {
+  isOnWaitingList(session: ClubTrainingSession, userId: string | null | undefined): boolean {
     return !!userId && !!session.waitingList?.some((e) => e.userId === userId);
   }
 
-  getWaitingListPosition(
-    session: ClubTrainingSession,
-    userId: string | null | undefined,
-  ): number {
+  getWaitingListPosition(session: ClubTrainingSession, userId: string | null | undefined): number {
     if (!userId || !session.waitingList) return 0;
     const idx = session.waitingList.findIndex((e) => e.userId === userId);
     return idx >= 0 ? idx + 1 : 0;
@@ -50,7 +43,7 @@ export class ClubSessionParticipationService {
     session: ClubTrainingSession,
     userId: string | null | undefined,
   ): SessionParticipation {
-    if (!userId) return {...EMPTY, full: this.isFull(session)};
+    if (!userId) return { ...EMPTY, full: this.isFull(session) };
     return {
       joined: this.isJoined(session, userId),
       onWaitingList: this.isOnWaitingList(session, userId),

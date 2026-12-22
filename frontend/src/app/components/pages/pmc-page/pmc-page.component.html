@@ -22,12 +22,14 @@
   </header>
 
   @if (vm) {
-    @if (vm.loading) {
+    @if (vm.status === 'loading') {
       <div class="stack" aria-busy="true">
         <div class="skeleton skeleton-block skeleton-block--md status-skeleton"></div>
         <app-chart-panel-skeleton height="440px" [showHeader]="false" />
       </div>
-    } @else if (vm.empty) {
+    } @else if (vm.status === 'failed') {
+      <app-load-error [level]="2" [title]="'FORM.LOAD_FAILED' | translate" (retry)="retryAll()" />
+    } @else if (vm.status === 'empty') {
       <app-empty-state
         glyph="trending-up"
         [title]="'FORM.EMPTY_TITLE' | translate"
@@ -41,8 +43,8 @@
       <div class="stack">
         <app-form-status [today]="vm.today" [weekAgo]="vm.weekAgo" />
 
-        <section class="ui-panel" data-testid="pmc-chart">
-          <div class="ui-panel__head">
+        <section class="chart-panel ui-panel" data-testid="pmc-chart">
+          <div class="chart-head ui-panel__head">
             <h2 class="chart-story">
               @if (vm.story; as story) {
                 {{ 'FORM.STORY_' + story.trend | translate: { points: story.points } }}
@@ -74,6 +76,8 @@
           [scheduledCount]="vm.scheduledCount"
           [rampWeeks]="vm.ramp"
           [loadWeeks]="vm.load"
+          [goalsFailed]="vm.goalsFailed"
+          (retryGoals)="retryGoals()"
           [ownData]="!athleteId"
         />
       </div>

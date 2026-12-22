@@ -5,6 +5,7 @@ import {
 } from '../../../../services/pacing.service';
 import { InputFact } from './pacing-results-header/pacing-results-header.component';
 import { elevationGain, formatKm } from './pacing-results.format';
+import { uiLocale } from '../../../../utils/locale.util';
 import { formatPace } from '../pacing-terrain-sections';
 
 /** Race name when the plan comes from a race, else the course file name without its extension. */
@@ -36,7 +37,10 @@ export function courseMeta(
       ...segments.map((s) => s.elevation),
       last.elevation + (last.gradient / 100) * (last.endDistance - last.startDistance),
     ];
-    meta.push({ key: 'PACING.RESULTS.META_CLIMB', params: { m: elevationGain(elevations) } });
+    meta.push({
+      key: 'PACING.RESULTS.META_CLIMB',
+      params: { m: elevationGain(elevations).toLocaleString(uiLocale()) },
+    });
   }
   const loops = tab === 'RUN' ? runLoops : bikeLoops;
   if (tab !== 'SWIM' && loops > 1)

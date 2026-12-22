@@ -7,6 +7,8 @@ import { NolioSyncService } from '../../../services/nolio-sync.service';
 import { AuthService } from '../../../services/auth.service';
 import { consumeOAuthState } from '../../../utils/oauth-state';
 import { navigateAfterLogin } from '../../../utils/post-login-navigation';
+import { completeProviderLink } from './provider-link-callback';
+import { ProviderLinkReport } from './provider-link-report';
 import { signInFailed } from './sign-in-failed';
 
 /**
@@ -27,6 +29,7 @@ import { signInFailed } from './sign-in-failed';
 export class NolioCallbackComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private linkReport = inject(ProviderLinkReport);
   private nolioSync = inject(NolioSyncService);
   private authService = inject(AuthService);
   private destroyRef = inject(DestroyRef);
@@ -39,20 +42,9 @@ export class NolioCallbackComponent implements OnInit {
         this.signIn(code, state, !!params['error']);
         return;
       }
-      if (params['error'] || !code || !state) {
-        this.notifyOpener(
-          false,
-          params['error_description'] ?? params['error'] ?? 'Nolio authorization was cancelled',
-        );
-        return;
-      }
-      this.nolioSync
-        .completeOAuth(code, state)
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: () => this.notifyOpener(true),
-          error: (err) => this.notifyOpener(false, err?.error?.message ?? 'Nolio linking failed'),
-        });
+      completeProviderLink(params, this.linkReport, 'Nolio', (linkCode, linkState) =>
+        this.nolioSync.completeOAuth(linkCode, linkState),
+      );
     });
   }
 
@@ -66,19 +58,7 @@ export class NolioCallbackComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => navigateAfterLogin(this.router, res.user),
-        error: () => signInFailed(this.router),
+        error: (error: unknown) => signInFailed(this.router, error),
       });
-  }
-
-  private notifyOpener(success: boolean, message?: string): void {
-    if (window.opener) {
-      window.opener.postMessage(
-        { type: 'ACCOUNT_LINKED', success, ...(message ? { error: message } : {}) },
-        window.location.origin,
-      );
-      window.close();
-    } else {
-      this.router.navigate(['/'], { queryParams: success ? {} : { nolioError: message } });
-    }
   }
 }

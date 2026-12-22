@@ -58,8 +58,12 @@ import { toDateKey } from '../../../../utils/date.utils';
           [value]="date"
           [disabled]="disabled"
           data-testid="form-date-picker"
+          [attr.aria-invalid]="missing ? 'true' : null"
           (input)="dateChange.emit($any($event.target).value)"
         />
+        @if (missing) {
+          <p class="modal-error" role="alert">{{ 'TRAINING_ACTION.NEED_DATE' | translate }}</p>
+        }
       </div>
     }
   `,
@@ -138,6 +142,8 @@ export class ScheduleDateFieldComponent {
   @Input() disabled = false;
   /** The day was chosen before the dialog opened: shown as text, with a way to change it. */
   @Input() known = false;
+  /** Confirming was tried without a day. */
+  @Input() missing = false;
   @Output() dateChange = new EventEmitter<string>();
 
   readonly editing = signal(false);

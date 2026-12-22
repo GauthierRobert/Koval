@@ -27,6 +27,7 @@ export class PacingSavedPlanStore {
   private busyIdSubject = new BehaviorSubject<string | null>(null);
 
   readonly plans$ = this.plansService.plans$;
+  readonly plansFailed$ = this.plansService.plansFailed$;
   /** Id of the shown plan once it is saved (null for a fresh, unsaved plan). */
   readonly savedId$ = this.savedIdSubject.asObservable();
   /** Id being opened/deleted, or `'current'` while the shown plan is saved or exported. */

@@ -29,12 +29,22 @@ import {
 import { SportTotals, sportTotals } from './calendar-totals.util';
 import { toDateKey } from '../../../utils/date.utils';
 
+/** What fills a calendar, each from its own request. */
+export type CalendarSource = 'schedule' | 'sessions' | 'clubSessions' | 'goals';
+
+/** Without the planned workouts or the activities, a day's entries and totals mean nothing. */
+export function lacksEntries(failed: CalendarSource[]): boolean {
+  return failed.includes('schedule') || failed.includes('sessions');
+}
+
 export interface CalendarData {
   /** `startKey|endKey` of the window this data was fetched for. */
   window: string;
   schedule: ScheduledWorkout[];
   sessions: SavedSession[];
   clubSessions: CalendarClubSession[];
+  /** Sources that could not be loaded: their empty list says nothing. */
+  failed: CalendarSource[];
 }
 
 /** A month row with its per-sport totals. */
@@ -46,6 +56,12 @@ export interface CalendarVm {
   range: CalendarRange;
   isoWeek: number;
   loading: boolean;
+  /** Parts of the period that could not be loaded; a day without entries is then no rest day. */
+  failed: CalendarSource[];
+  /** Neither plan nor activities: an error in place of the calendar. */
+  allFailed: boolean;
+  /** The totals of the period are worth showing. */
+  hasTotals: boolean;
   days: DayVm[];
   rows: MonthRowVm[];
   /** Per-sport totals of the visible period (the week, or the month itself). */
@@ -73,10 +89,11 @@ export function buildVm(input: {
   data: CalendarData | null;
   prefs: ClubCalendarPreferences;
   goals: RaceGoal[];
+  goalsFailed: boolean;
   plans: TrainingPlan[];
   selectedKey: string | null;
 }): CalendarVm {
-  const { view, data, prefs, goals, plans, selectedKey } = input;
+  const { view, data, prefs, goals, goalsFailed, plans, selectedKey } = input;
   const range = buildRange(view.mode, view.anchor);
   const fresh = !!data && data.window === windowKey(range);
   const entries = fresh
@@ -84,8 +101,12 @@ export function buildVm(input: {
     : new Map();
   const days = buildDayVms(range, entries, groupGoalsByDay(goals));
   const inPeriod = days.filter((d) => d.inPeriod);
+  const failed: CalendarSource[] = fresh
+    ? [...data.failed, ...(goalsFailed ? ['goals' as const] : [])]
+    : [];
   const emptyAhead =
     fresh &&
+    !failed.length &&
     range.endKey >= toDateKey(new Date()) &&
     inPeriod.every((d) => d.entries.length === 0 && d.goals.length === 0);
   const selected =
@@ -98,6 +119,9 @@ export function buildVm(input: {
     range,
     isoWeek: isoWeek(range.days[0].date),
     loading: !fresh,
+    failed,
+    allFailed: failed.includes('schedule') && failed.includes('sessions'),
+    hasTotals: !lacksEntries(failed),
     days,
     rows:
       view.mode === 'month'

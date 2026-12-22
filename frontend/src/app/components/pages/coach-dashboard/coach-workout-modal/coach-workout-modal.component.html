@@ -4,6 +4,7 @@
   size="sm"
   [title]="title()"
   [subtitle]="subtitle()"
+  [dismissible]="!busy()"
   (closed)="closed.emit()"
 >
   <div class="modal-stack">
@@ -120,13 +121,15 @@
         </button>
       }
     </div>
+    <app-save-error [error]="failure()" />
   </div>
 </app-modal-shell>
 
 @if (moving()) {
   <app-calendar-reschedule-modal
     [workout]="w"
-    (picked)="move($event)"
+    [dragTip]="false"
+    [save]="moveTo"
     (closed)="moving.set(false)"
   />
 }

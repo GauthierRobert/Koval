@@ -2,30 +2,34 @@
   <header class="ws-head">
     <div class="ws-summary">
       <h2 id="ws-title" class="section-label">{{ 'DASHBOARD.WEEK_TITLE' | translate }}</h2>
-      <span class="ws-total mono">
-        <strong>{{ duration(view.progress.doneSeconds) }}</strong>
-        @if (view.progress.plannedSeconds > 0) {
-          <span class="ws-of">
-            {{
-              'DASHBOARD.WEEK_OF_PLANNED'
-                | translate: { planned: duration(view.progress.plannedSeconds) }
-            }}
-          </span>
-        }
-      </span>
-    </div>
-    <div
-      class="ws-bar"
-      role="progressbar"
-      aria-valuemin="0"
-      [attr.aria-valuemax]="view.progress.plannedSeconds || view.progress.doneSeconds"
-      [attr.aria-valuenow]="view.progress.doneSeconds"
-      [attr.aria-label]="'DASHBOARD.WEEK_PROGRESS_ARIA' | translate"
-    >
-      @for (s of view.progress.bySport; track s.sport) {
-        <span [style.width.%]="s.pct" [style.background]="sportColor(s.sport)"></span>
+      @if (hasTime) {
+        <span class="ws-total mono">
+          <strong>{{ duration(view.progress.doneSeconds) }}</strong>
+          @if (view.progress.plannedSeconds > 0) {
+            <span class="ws-of">
+              {{
+                'DASHBOARD.WEEK_OF_PLANNED'
+                  | translate: { planned: duration(view.progress.plannedSeconds) }
+              }}
+            </span>
+          }
+        </span>
       }
     </div>
+    @if (hasTime) {
+      <div
+        class="ws-bar"
+        role="progressbar"
+        aria-valuemin="0"
+        [attr.aria-valuemax]="view.progress.plannedSeconds || view.progress.doneSeconds"
+        [attr.aria-valuenow]="view.progress.doneSeconds"
+        [attr.aria-label]="'DASHBOARD.WEEK_PROGRESS_ARIA' | translate"
+      >
+        @for (s of view.progress.bySport; track s.sport) {
+          <span [style.width.%]="s.pct" [style.background]="sportColor(s.sport)"></span>
+        }
+      </div>
+    }
     <a class="ui-panel__link ws-link" routerLink="/calendar"
       >{{ 'DASHBOARD.NEXT_WORKOUT_EMPTY_CTA' | translate }} →</a
     >

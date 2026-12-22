@@ -15,9 +15,11 @@ import {
 import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, Observable, of } from 'rxjs';
+import { BehaviorSubject, merge, Observable, of, Subject } from 'rxjs';
 import { catchError, debounceTime, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
+import { LoadErrorComponent } from '../load-error/load-error.component';
+import { SaveErrorComponent } from '../save-error/save-error.component';
 import { NotationPreviewComponent } from './notation-preview/notation-preview.component';
 import { IconComponent } from '../icon/icon.component';
 import { NotationService } from '../../../services/notation.service';
@@ -37,6 +39,8 @@ interface PreviewState {
   batch: BatchPreviewResponse | null;
   plan: PlanPreviewResponse | null;
   valid: boolean;
+  /** Why the text could not be checked: the server never read it, nothing is wrong with it. */
+  error?: unknown;
 }
 
 const EMPTY: PreviewState = { pending: false, batch: null, plan: null, valid: false };
@@ -55,6 +59,8 @@ const EMPTY: PreviewState = { pending: false, batch: null, plan: null, valid: fa
     TranslatePipe,
     ModalShellComponent,
     NotationPreviewComponent,
+    LoadErrorComponent,
+    SaveErrorComponent,
     IconComponent,
   ],
   templateUrl: './notation-import-modal.component.html',
@@ -85,6 +91,8 @@ export class NotationImportModalComponent implements OnInit {
   private readonly editor = viewChild.required<ElementRef<HTMLTextAreaElement>>('editor');
 
   readonly importing = signal(false);
+  readonly saveError = signal<unknown>(null);
+  readonly recheck$ = new Subject<void>();
   /** Review: the text editor is unfolded. */
   readonly editing = signal(false);
   readonly copied = signal(false);
@@ -98,9 +106,17 @@ export class NotationImportModalComponent implements OnInit {
     return this.text$.value;
   }
 
+  /** The page keeps a text under review, so closing loses nothing; elsewhere ask first. */
+  get unsaved(): boolean {
+    const text = this.text.trim();
+    return !this.review() && !!text && text !== NOTATION_EXAMPLES[this.mode()].trim();
+  }
+
   /** Debounced server preview of the text (nothing is created). */
-  readonly preview$: Observable<PreviewState> = this.text$.pipe(
-    debounceTime(400),
+  readonly preview$: Observable<PreviewState> = merge(
+    this.text$.pipe(debounceTime(400)),
+    this.recheck$.pipe(map(() => this.text)),
+  ).pipe(
     switchMap((text) =>
       !text.trim()
         ? of(EMPTY)
@@ -122,10 +138,11 @@ export class NotationImportModalComponent implements OnInit {
         : this.notation
             .previewBatch(text)
             .pipe(map((batch) => ({ pending: false, batch, plan: null, valid: batch.valid })));
-    return request$.pipe(catchError(() => of(EMPTY)));
+    return request$.pipe(catchError((error: unknown) => of({ ...EMPTY, error })));
   }
 
   onInput(text: string): void {
+    this.saveError.set(null);
     this.text$.next(text);
     this.textChanged.emit(text);
   }
@@ -148,7 +165,8 @@ export class NotationImportModalComponent implements OnInit {
     const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5;
     textarea.focus({ preventScroll: true });
     textarea.setSelectionRange(start, end);
-    textarea.scrollTop = Math.max(0, (line - 1) * lineHeight - textarea.clientHeight / 3);
+    const top = textBottom(textarea, start) - lineHeight;
+    textarea.scrollTop = Math.max(0, top - textarea.clientHeight / 3);
     textarea.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
@@ -167,6 +185,7 @@ export class NotationImportModalComponent implements OnInit {
           },
           () => this.toast.show(this.translate.instant('NOTATION_IMPORT.COPY_FAILED')),
         ),
+      error: () => undefined, // surfaced by the error interceptor
     });
   }
 
@@ -174,7 +193,12 @@ export class NotationImportModalComponent implements OnInit {
     const text = this.text$.value;
     if (!text.trim() || this.importing()) return;
     this.importing.set(true);
+    this.saveError.set(null);
     const done = () => this.importing.set(false);
+    const fail = (error: unknown) => {
+      done();
+      this.saveError.set(error);
+    };
     if (this.mode() === 'plan') {
       this.notation.createPlan(text, undefined, this.goalId()).subscribe({
         next: (res) => {
@@ -185,7 +209,7 @@ export class NotationImportModalComponent implements OnInit {
           );
           this.planImported.emit(res);
         },
-        error: done,
+        error: fail,
       });
     } else {
       this.notation.importBatch(text).subscribe({
@@ -202,8 +226,20 @@ export class NotationImportModalComponent implements OnInit {
           );
           this.batchImported.emit(res);
         },
-        error: done,
+        error: fail,
       });
     }
   }
+}
+
+/** Height of the text up to `end`, long lines wrapped as the textarea wraps them. */
+function textBottom(textarea: HTMLTextAreaElement, end: number): number {
+  const probe = textarea.cloneNode() as HTMLTextAreaElement;
+  probe.removeAttribute('id');
+  probe.value = textarea.value.slice(0, end);
+  probe.style.cssText = `position:absolute;visibility:hidden;height:0;min-height:0;width:${textarea.offsetWidth}px`;
+  textarea.after(probe);
+  const height = probe.scrollHeight;
+  probe.remove();
+  return height;
 }

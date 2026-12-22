@@ -2,11 +2,12 @@
   #createModal
   data-testid="create-club-modal"
   size="md"
+  unsaved="typed"
   [title]="'CLUBS_LIST.MODAL_CREATE_TITLE' | translate"
   [dismissible]="!saving()"
   (closed)="closed.emit()"
 >
-  <form class="modal-stack" id="create-club-form" (ngSubmit)="save()">
+  <form class="modal-stack" id="create-club-form" novalidate (ngSubmit)="save()">
     <label class="modal-field">
       <span class="modal-label">{{ 'CLUBS_LIST.FORM_LABEL_CLUB_NAME' | translate }}</span>
       <input
@@ -16,11 +17,19 @@
         autocomplete="organization"
         enterkeyhint="next"
         [(ngModel)]="form.name"
+        (ngModelChange)="nameMissing.set(false)"
+        [attr.aria-invalid]="nameMissing() ? 'true' : null"
+        [attr.aria-describedby]="nameMissing() ? 'club-name-error' : null"
         [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_CLUB_NAME' | translate"
         data-testid="form-club-name"
         maxlength="80"
-        required
+        aria-required="true"
       />
+      @if (nameMissing()) {
+        <span id="club-name-error" class="modal-error" role="alert">{{
+          'CLUBS_LIST.NAME_REQUIRED' | translate
+        }}</span>
+      }
     </label>
     <label class="modal-field">
       <span class="modal-label">
@@ -69,6 +78,7 @@
         }
       </div>
     </fieldset>
+    <app-save-error [error]="saveError()" />
   </form>
   <div modal-footer>
     <button
@@ -79,12 +89,7 @@
     >
       {{ 'CLUBS_LIST.BTN_CANCEL' | translate }}
     </button>
-    <button
-      type="submit"
-      form="create-club-form"
-      class="btn-primary"
-      [disabled]="!form.name?.trim() || saving()"
-    >
+    <button type="submit" form="create-club-form" class="btn-primary" [disabled]="saving()">
       @if (saving()) {
         <span class="btn-spinner"></span>
       }

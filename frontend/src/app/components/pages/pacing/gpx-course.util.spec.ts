@@ -26,6 +26,17 @@ describe('parseGpxCourse', () => {
     expect(course.title).toBe('Hill loop');
   });
 
+  it('measures the climb like the plan: smoothed, then read every 200 m or 50 m', () => {
+    // 100 points 10 m apart on a flat road, one of them with a 10 m altitude spike.
+    const points = Array.from({ length: 100 }, (_, i) => {
+      const ele = i === 50 ? 110 : 100;
+      return `<trkpt lat="${(i * 10) / 111194.93}" lon="0"><ele>${ele}</ele></trkpt>`;
+    }).join('');
+    const track = `<gpx><trk><trkseg>${points}</trkseg></trk></gpx>`;
+    expect(parseGpxCourse(track, 'bike').elevationGainM).toBe(0);
+    expect(parseGpxCourse(track, 'run').elevationGainM).toBe(1);
+  });
+
   it('falls back to route points and handles missing elevation', () => {
     const route = `<gpx><rte><rtept lat="0" lon="0"/><rtept lat="0" lon="0.01"/></rte></gpx>`;
     const course = parseGpxCourse(route);

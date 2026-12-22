@@ -4,13 +4,12 @@ import {
   Component,
   ElementRef,
   inject,
-  OnInit,
   signal,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AsyncPipe, DecimalPipe } from '@angular/common';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { combineLatest, map } from 'rxjs';
+import { combineLatest, map, shareReplay, Subject, switchMap } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AnalyticsService } from '../../../../services/analytics.service';
 import { VolumeChartComponent } from '../../../shared/volume-chart/volume-chart.component';
@@ -18,6 +17,8 @@ import { VolumeMetricToggleComponent } from '../../../shared/volume-chart/volume
 import { VolumeMetric, VolumeSpan } from '../../../shared/volume-chart/volume-chart.utils';
 import { SegmentedComponent, SegmentedOption } from '../../../shared/segmented/segmented.component';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
+import { loadState } from '../../../../utils/load-state.util';
 import { PeriodPickerComponent } from '../../analytics/period-picker/period-picker.component';
 import { PeriodDays, periodRange } from '../../analytics/period-picker/period';
 import { uiLocale } from '../../../../utils/locale.util';
@@ -41,6 +42,7 @@ import { formatFixed } from '../../../shared/format/format.utils';
     VolumeMetricToggleComponent,
     IntensityDistributionComponent,
     EmptyStateComponent,
+    LoadErrorComponent,
     PeriodPickerComponent,
     SegmentedComponent,
     RouterLink,
@@ -49,10 +51,8 @@ import { formatFixed } from '../../../shared/format/format.utils';
   styleUrl: './training-volume.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class TrainingVolumeComponent implements OnInit {
+export class TrainingVolumeComponent {
   private analyticsService = inject(AnalyticsService);
-
-  readonly loading$ = this.analyticsService.loading$;
 
   readonly periods: readonly PeriodDays[] = [42, 90, 182, 365];
   readonly groupings: SegmentedOption<VolumeSpan['groupBy']>[] = [
@@ -65,16 +65,28 @@ export class TrainingVolumeComponent implements OnInit {
   readonly metric = signal<VolumeMetric>('time');
   /** Range and grouping the figures on screen belong to. */
   readonly span = signal<VolumeSpan>({ ...periodRange(90), groupBy: 'week' });
+  /** The typed dates do not make a range; the figures on screen stay those of `span`. */
+  readonly datesProblem = signal<'MISSING' | 'ORDER' | null>(null);
+
+  readonly retry$ = new Subject<void>();
 
   readonly volume$ = combineLatest([
-    this.analyticsService.volume$,
-    toObservable(this.span),
+    toObservable(this.span).pipe(
+      switchMap((span) =>
+        loadState(
+          () => this.analyticsService.getVolume(span.from, span.to, span.groupBy),
+          this.retry$,
+        ).pipe(map((state) => ({ state, span }))),
+      ),
+    ),
     toObservable(this.metric),
   ]).pipe(
-    map(([entries, span, metric]) => ({
-      entries,
-      summary: volumeSummary(entries, span, metric),
+    map(([{ state, span }, metric]) => ({
+      status: state.status,
+      entries: state.data ?? [],
+      summary: state.data?.length ? volumeSummary(state.data, span, metric) : null,
     })),
+    shareReplay({ bufferSize: 1, refCount: true }),
   );
 
   constructor() {
@@ -85,12 +97,9 @@ export class TrainingVolumeComponent implements OnInit {
     }
   }
 
-  ngOnInit(): void {
-    this.loadData();
-  }
-
   selectPeriod(days: PeriodDays): void {
     this.period.set(days);
+    this.datesProblem.set(null);
     this.updateSpan(periodRange(days));
   }
 
@@ -101,12 +110,12 @@ export class TrainingVolumeComponent implements OnInit {
 
   updateSpan(change: Partial<VolumeSpan>): void {
     this.span.update((span) => ({ ...span, ...change }));
-    this.loadData();
   }
 
-  private loadData(): void {
-    const { from, to, groupBy } = this.span();
-    if (from && to && from <= to) this.analyticsService.loadVolume(from, to, groupBy);
+  /** The athlete's own dates: applied once they make a range. */
+  setDates(from: string, to: string): void {
+    this.datesProblem.set(!from || !to ? 'MISSING' : from > to ? 'ORDER' : null);
+    if (!this.datesProblem()) this.updateSpan({ from, to });
   }
 
   periodLabel(period: string): string {

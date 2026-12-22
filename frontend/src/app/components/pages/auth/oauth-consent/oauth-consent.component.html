@@ -8,7 +8,10 @@
 
       @switch (view.state) {
         @case ('loading') {
-          <p class="status">{{ 'OAUTH_CONSENT.LOADING' | translate }}</p>
+          <p class="status" role="status">
+            <span class="btn-spinner" aria-hidden="true"></span>
+            {{ 'OAUTH_CONSENT.LOADING' | translate }}
+          </p>
         }
 
         @case ('consent') {
@@ -60,8 +63,18 @@
 
         @case ('error') {
           <h1 class="title">{{ 'OAUTH_CONSENT.ERROR_TITLE' | translate }}</h1>
-          <p class="subtitle">{{ 'OAUTH_CONSENT.ERROR_HINT' | translate }}</p>
+          <p class="subtitle" role="alert">
+            {{
+              (view.canRetry ? 'OAUTH_CONSENT.ERROR_UNREACHABLE' : 'OAUTH_CONSENT.ERROR_HINT')
+                | translate
+            }}
+          </p>
           <div class="actions">
+            @if (view.canRetry) {
+              <button type="button" class="btn-primary large" (click)="connect()">
+                {{ 'COMMON.RETRY' | translate }}
+              </button>
+            }
             <a class="btn-ghost-neutral large" routerLink="/">
               {{ 'OAUTH_CONSENT.BACK_TO_KOVAL' | translate }}
             </a>

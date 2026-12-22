@@ -12,6 +12,8 @@ import {
 import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../services/auth.service';
+import { ErrorToastService } from '../../../services/error-toast.service';
+import { failureMessage, isServerDown } from '../../../utils/failure-message.util';
 import { User } from '../../../models/user.model';
 import { navigateAfterLogin } from '../../../utils/post-login-navigation';
 import { IconComponent } from '../../shared/icon/icon.component';
@@ -53,7 +55,9 @@ export class OnboardingComponent {
   private readonly translate = inject(TranslateService);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly toasts = inject(ErrorToastService);
   private readonly injector = inject(Injector);
+  private readonly form = viewChild<ElementRef<HTMLElement>>('form');
   private readonly stepTitle = viewChild<ElementRef<HTMLElement>>('stepTitle');
 
   private readonly user = this.authService.currentUser;
@@ -141,7 +145,7 @@ export class OnboardingComponent {
   next(): void {
     if (this.saving()) return;
     if (!this.canContinue()) {
-      this.attempted.set(true);
+      this.showProblems();
       return;
     }
     if (this.step() === 'finish') {
@@ -154,6 +158,18 @@ export class OnboardingComponent {
       return;
     }
     this.goTo(this.stepIndex() + 1);
+  }
+
+  /** Says what is missing and goes to the field, wherever the page is scrolled to. */
+  private showProblems(): void {
+    this.attempted.set(true);
+    afterNextRender(
+      () =>
+        this.form()
+          ?.nativeElement.querySelector<HTMLElement>('.ob-body [aria-invalid="true"]')
+          ?.focus(),
+      { injector: this.injector },
+    );
   }
 
   back(): void {
@@ -209,9 +225,13 @@ export class OnboardingComponent {
       })
       .subscribe({
         next: ({ user }) => this.leave(user),
-        error: () => {
+        error: (error: unknown) => {
           this.saving.set(false);
-          this.error.set(this.translate.instant('ONBOARDING.ERROR_SAVE_FAILED'));
+          const reason = failureMessage(error, this.translate);
+          this.toasts.dismissMessage(reason);
+          this.error.set(
+            isServerDown(error) ? this.translate.instant('ONBOARDING.ERROR_SAVE_FAILED') : reason,
+          );
         },
       });
   }

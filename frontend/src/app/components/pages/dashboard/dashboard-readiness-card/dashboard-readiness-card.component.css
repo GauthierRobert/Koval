@@ -120,11 +120,91 @@
   color: var(--text-muted);
 }
 
+/* Zero height of its own, so it never makes the row taller; the gap it adds is taken back. */
+.rc-trend {
+  container-type: size;
+  flex: 1 1 0;
+  min-height: 0;
+  margin-top: calc(-1 * var(--space-lg));
+}
+
+.rc-trend-in {
+  display: none;
+  flex-direction: column;
+  gap: var(--space-sm);
+  box-sizing: border-box;
+  height: 100%;
+  margin: 0;
+  padding-top: var(--space-lg);
+}
+
+@container (min-height: 96px) {
+  .rc-trend-in {
+    display: flex;
+  }
+}
+
+.rc-trend figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-md);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.rc-trend-plot {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 4px 6px 4px 14px;
+}
+
+.rc-trend-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.rc-trend-plot line,
+.rc-trend-plot polyline {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.rc-trend-zero {
+  stroke: var(--overlay-15);
+  stroke-dasharray: 3 5;
+}
+
+.rc-trend-line {
+  stroke: var(--rc-color);
+  stroke-width: 2;
+}
+
+.rc-trend-now {
+  stroke: var(--rc-color);
+  stroke-width: 9;
+}
+
+.rc-trend-tick {
+  position: absolute;
+  left: -14px;
+  transform: translateY(-50%);
+  font-size: var(--text-xs);
+  line-height: 1;
+  color: var(--text-dim);
+}
+
 .rc-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-sm);
-  margin: auto 0 0;
+  margin: 0;
 }
 
 .rc-stat {

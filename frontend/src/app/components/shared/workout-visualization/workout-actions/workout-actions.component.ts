@@ -10,15 +10,17 @@ import {
   signal,
 } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
+import { HttpContext } from '@angular/common/http';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { combineLatest, finalize, map } from 'rxjs';
+import { combineLatest, finalize, map, Subject } from 'rxjs';
+import { SILENT_ERRORS } from '../../../../interceptors/error.interceptor';
 import { Training } from '../../../../models/training.model';
 import { AuthService } from '../../../../services/auth.service';
 import { ExportService } from '../../../../services/export.service';
-import { Group, GroupService } from '../../../../services/group.service';
+import { GroupService } from '../../../../services/group.service';
 import { NolioSyncService } from '../../../../services/nolio-sync.service';
 import { TrainingService } from '../../../../services/training.service';
 import { WorkoutExecutionService } from '../../../../services/workout-execution.service';
@@ -28,6 +30,7 @@ import {
   SYNC_PROVIDER_NAMES,
   WorkoutSyncService,
 } from '../../../../services/workout-sync.service';
+import { loadState } from '../../../../utils/load-state.util';
 import { MENU_BELOW_END } from '../../../../utils/menu-positions.util';
 import { ConfirmDialogService } from '../../confirm-dialog/confirm-dialog.service';
 import { IconComponent } from '../../icon/icon.component';
@@ -89,8 +92,13 @@ export class WorkoutActionsComponent {
   readonly sendingTo = signal<LibraryProviderId | null>(null);
   readonly providerNames = SYNC_PROVIDER_NAMES;
 
-  /** The coach's groups, once the share dialog is asked for; it is open while they are set. */
-  readonly shareGroups = signal<Group[] | null>(null);
+  readonly sharing = signal(false);
+  readonly retryGroups$ = new Subject<void>();
+  /** The coach's groups, read when the share dialog opens; it says itself when that failed. */
+  readonly shareGroups$ = loadState(
+    () => this.groupService.getGroups(new HttpContext().set(SILENT_ERRORS, true)),
+    this.retryGroups$,
+  );
   /** The workout as last shared, so that reopening the dialog shows the new groups. */
   readonly shareable = linkedSignal(() => this.training());
 
@@ -118,21 +126,12 @@ export class WorkoutActionsComponent {
       });
   }
 
-  share(): void {
-    this.groupService
-      .getGroups()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (groups) => this.shareGroups.set(groups),
-        error: () => undefined, // surfaced by the error interceptor
-      });
-  }
-
   async deleteTraining(): Promise<void> {
     const { id, title } = this.training();
     const confirmed = await this.confirmDialog.ask({
+      title: this.translate.instant('WORKOUT_VIZ.CONFIRM_DELETE_TITLE'),
       message: this.translate.instant('WORKOUT_VIZ.CONFIRM_DELETE', { title }),
-      confirmLabel: this.translate.instant('COMMON.DELETE'),
+      confirmLabel: this.translate.instant('WORKOUT_VIZ.CONFIRM_DELETE_BTN'),
       danger: true,
     });
     if (!confirmed) return;

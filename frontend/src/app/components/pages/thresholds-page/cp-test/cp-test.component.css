@@ -27,12 +27,19 @@
   gap: var(--space-md);
 }
 
-.cp-result,
-.cp-warning {
-  margin: 0;
+.cp-result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
   font-size: var(--text-sm);
+  line-height: 1.5;
 }
 
-.cp-warning {
-  color: var(--danger-text);
+.cp-result p {
+  margin: 0;
+}
+
+.cp-result p + p {
+  color: var(--text-muted);
 }

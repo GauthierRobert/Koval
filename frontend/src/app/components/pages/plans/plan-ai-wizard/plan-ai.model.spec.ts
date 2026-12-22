@@ -63,6 +63,20 @@ describe('plan AI questionnaire', () => {
     ]);
   });
 
+  it('says which numbers the server would refuse, and lets the optional ones empty', () => {
+    const base = answers({ goalType: 'BASE' });
+    const empty = { ...base, durationWeeks: null, sessionsPerWeek: null };
+    expect(stepErrors('schedule', empty)).toEqual(['PLAN_AI.ERR_WEEKS', 'PLAN_AI.ERR_SESSIONS']);
+    const tooMuch = { ...base, availableWeeklyHours: 90, maxWeekdayMinutes: 5 };
+    expect(stepErrors('schedule', tooMuch)).toEqual(['PLAN_AI.ERR_HOURS', 'PLAN_AI.ERR_WEEKDAY']);
+    const none = { ...base, availableWeeklyHours: null, maxWeekdayMinutes: null };
+    expect(stepErrors('schedule', none)).toEqual([]);
+    expect(stepErrors('athlete', { ...base, yearsTraining: 2.5, currentWeeklyHours: 50 })).toEqual([
+      'PLAN_AI.ERR_YEARS',
+      'PLAN_AI.ERR_CURRENT_HOURS',
+    ]);
+  });
+
   it('builds the request: race fields only for a race, days in week order, focus as words', () => {
     const req = toRequest(
       answers({

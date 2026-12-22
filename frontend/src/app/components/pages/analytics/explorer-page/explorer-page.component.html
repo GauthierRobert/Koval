@@ -17,6 +17,9 @@
   </header>
 
   @if (vm) {
+    @if (vm.chartsFailed && vm.status !== 'failed') {
+      <app-load-error-line [text]="'EXPLORER.CHARTS_FAILED' | translate" (retry)="loadCharts()" />
+    }
     <app-explorer-saved-charts
       [charts]="vm.charts"
       [openId]="vm.openChart?.id ?? null"
@@ -24,7 +27,7 @@
       (remove)="deleteChart($event)"
     />
 
-    @if (vm.loading || vm.total > 0) {
+    @if (vm.status === 'loading' || vm.total > 0) {
       <app-explorer-controls
         [config]="vm.config"
         [counts]="vm.view?.counts ?? {}"
@@ -32,8 +35,14 @@
       />
     }
 
-    @if (vm.loading) {
+    @if (vm.status === 'loading') {
       <app-chart-panel-skeleton height="380px" [showHeader]="false" />
+    } @else if (vm.status === 'failed') {
+      <app-load-error
+        [level]="2"
+        [title]="'EXPLORER.LOAD_FAILED' | translate"
+        (retry)="retryAll()"
+      />
     } @else if (vm.total === 0) {
       <app-empty-state
         data-testid="explorer-empty"
@@ -103,16 +112,17 @@
                 'EXPLORER.PLOTTED' | translate: { plotted: view.plotted, filtered: view.filtered }
               }}
             </p>
-            @if (!vm.openChart) {
+            @if (vm.openChart; as open) {
+              <p class="ui-meta plotted" role="status" data-testid="explorer-saved">
+                {{ 'EXPLORER.SAVED_AS' | translate: { name: open.name } }}
+              </p>
+            } @else {
               <app-explorer-save-chart
                 [suggestedName]="vm.suggestedName"
                 [saving]="(saving$ | async) ?? false"
+                [error]="saveError$ | async"
                 (save)="saveChart($event)"
               />
-            } @else {
-              <span class="ui-tag ui-tag--success" role="status">{{
-                'EXPLORER.SAVED' | translate
-              }}</span>
             }
           </div>
         } @else {

@@ -112,3 +112,10 @@
     height: 220px;
   }
 }
+
+/* Straight to a section: the page is several screens long. */
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}

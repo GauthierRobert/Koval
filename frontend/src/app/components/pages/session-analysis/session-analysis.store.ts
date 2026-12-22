@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { BehaviorSubject, combineLatest, from, Observable, of } from 'rxjs';
+import { TranslateService } from '@ngx-translate/core';
+import { BehaviorSubject, combineLatest, from, Observable, of, Subject } from 'rxjs';
 import {
   catchError,
   distinctUntilChanged,
@@ -9,6 +10,8 @@ import {
   switchMap,
 } from 'rxjs/operators';
 import { SavedSession } from '../../../services/history.service';
+import { ErrorToastService } from '../../../services/error-toast.service';
+import { failureMessage } from '../../../utils/failure-message.util';
 import { AuthService } from '../../../services/auth.service';
 import { FitLap, FitRecord, MetricsService } from '../../../services/metrics.service';
 import { BlockSummary } from '../../../services/workout-execution.service';
@@ -62,6 +65,9 @@ const EMPTY_FIT: FitState = {
 export class SessionAnalysisStore {
   private readonly auth = inject(AuthService);
   private readonly metrics = inject(MetricsService);
+  private readonly toasts = inject(ErrorToastService);
+  private readonly translate = inject(TranslateService);
+  private readonly retryFit$ = new Subject<void>();
 
   /** The session being analysed — set by the page input, patched by RPE / alignment edits. */
   readonly sessionSubject = new BehaviorSubject<SavedSession | null>(null);
@@ -89,26 +95,42 @@ export class SessionAnalysisStore {
     distinctUntilChanged((a, b) => a?.fitFileId === b?.fitFileId && a?.id === b?.id),
     switchMap((session) => {
       if (!session?.fitFileId) return of(EMPTY_FIT);
-      return this.metrics.downloadStoredFit(session.id).pipe(
-        switchMap((buffer) => from(this.metrics.parseFitFile(buffer))),
-        map((result): FitState => {
-          const stripped = stripPauses(result.records, result.timerEvents);
-          return {
-            loading: false,
-            error: false,
-            records: stripped.records,
-            laps: result.laps,
-            // Prefer the FIT's own timer time; fall back to the pause-stripped span.
-            movingTime: result.totalTimerTime > 0 ? result.totalTimerTime : stripped.movingTime,
-            hasGps: stripped.records.some((r) => r.lat != null && r.lng != null),
-          };
-        }),
-        catchError(() => of({ ...EMPTY_FIT, error: true })),
-        startWith({ ...EMPTY_FIT, loading: true }),
+      return this.retryFit$.pipe(
+        startWith(undefined),
+        switchMap(() => this.loadFit(session.id)),
       );
     }),
     shareReplay(1),
   );
+
+  /** The recording could not be loaded: asks again. */
+  retryFit(): void {
+    this.retryFit$.next();
+  }
+
+  private loadFit(id: string): Observable<FitState> {
+    return this.metrics.downloadStoredFit(id).pipe(
+      switchMap((buffer) => from(this.metrics.parseFitFile(buffer))),
+      map((result): FitState => {
+        const stripped = stripPauses(result.records, result.timerEvents);
+        return {
+          loading: false,
+          error: false,
+          records: stripped.records,
+          laps: result.laps,
+          // Prefer the FIT's own timer time; fall back to the pause-stripped span.
+          movingTime: result.totalTimerTime > 0 ? result.totalTimerTime : stripped.movingTime,
+          hasGps: stripped.records.some((r) => r.lat != null && r.lng != null),
+        };
+      }),
+      catchError((err) => {
+        // Said in the timeline's place, with a way to try again.
+        this.toasts.dismissMessage(failureMessage(err, this.translate));
+        return of({ ...EMPTY_FIT, error: true });
+      }),
+      startWith({ ...EMPTY_FIT, loading: true }),
+    );
+  }
 
   /** Records once parsed — empty while loading, on error or without a FIT. */
   readonly records$ = this.fitState$.pipe(

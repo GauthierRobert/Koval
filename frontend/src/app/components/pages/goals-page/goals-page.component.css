@@ -2,6 +2,18 @@
   display: block;
 }
 
+/* ── Loading: the focus card, then the list ──────────────── */
+.goals-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.goals-loading__focus {
+  height: 200px;
+  border-radius: var(--card-radius);
+}
+
 /* ── Sections ───────────────────────────────────────────── */
 .goals-section__actions {
   display: flex;

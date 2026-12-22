@@ -1,8 +1,9 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
+import { SILENT_ERRORS } from '../interceptors/error.interceptor';
 import { PageResponse, toPageResponse } from '../utils/page-response.util';
 import { AthleteProfile, PacingPlanResponse } from './pacing.service';
 
@@ -211,19 +212,23 @@ export class RaceService {
   private simulationRequestsSubject = new BehaviorSubject<SimulationRequest[]>([]);
   simulationRequests$ = this.simulationRequestsSubject.asObservable();
 
-  searchRaces(query?: string, sport?: string, region?: string): Observable<Race[]> {
+  /** `silent`: the screen says itself that the search failed, no error toast. */
+  searchRaces(query?: string, sport?: string, region?: string, silent = false): Observable<Race[]> {
     const params: Record<string, string> = {};
     if (query) params['q'] = query;
     if (sport) params['sport'] = sport;
     if (region) params['region'] = region;
-    return this.http.get<{ content: Race[] }>(this.apiUrl, { params }).pipe(
+    const context = new HttpContext().set(SILENT_ERRORS, silent);
+    return this.http.get<{ content: Race[] }>(this.apiUrl, { params, context }).pipe(
       map((page) => page.content),
       tap((races) => this.searchResultsSubject.next(races)),
     );
   }
 
-  getRace(id: string): Observable<Race> {
-    return this.http.get<Race>(`${this.apiUrl}/${id}`);
+  /** `silent`: the screen says itself that the race could not be loaded, no error toast. */
+  getRace(id: string, silent = false): Observable<Race> {
+    const context = new HttpContext().set(SILENT_ERRORS, silent);
+    return this.http.get<Race>(`${this.apiUrl}/${id}`, { context });
   }
 
   createRace(title: string): Observable<Race> {
@@ -257,21 +262,26 @@ export class RaceService {
   }
 
   getBriefing(raceId: string): Observable<RaceBriefing> {
-    return this.http.get<RaceBriefing>(`${this.apiUrl}/${raceId}/briefing`);
+    const context = new HttpContext().set(SILENT_ERRORS, true); // the page has its own error
+    return this.http.get<RaceBriefing>(`${this.apiUrl}/${raceId}/briefing`, { context });
   }
 
   /** Every upcoming race with a known location, as light pins for the catalog map. */
   getMapPins(): Observable<RaceMapPin[]> {
-    return this.http.get<RaceMapPin[]>(`${this.apiUrl}/map`);
+    const context = new HttpContext().set(SILENT_ERRORS, true); // the page has its own error
+    return this.http.get<RaceMapPin[]>(`${this.apiUrl}/map`, { context });
   }
 
   getSportFacets(): Observable<SportFacet[]> {
-    return this.http.get<SportFacet[]>(`${this.apiUrl}/facets/sports`);
+    // Only completes the sports of the races already shown: not worth an error.
+    const context = new HttpContext().set(SILENT_ERRORS, true);
+    return this.http.get<SportFacet[]>(`${this.apiUrl}/facets/sports`, { context });
   }
 
   getCountryFacets(sport: string): Observable<CountryFacet[]> {
     return this.http.get<CountryFacet[]>(`${this.apiUrl}/facets/countries`, {
       params: { sport },
+      context: new HttpContext().set(SILENT_ERRORS, true),
     });
   }
 

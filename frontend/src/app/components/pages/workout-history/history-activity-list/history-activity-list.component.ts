@@ -69,10 +69,10 @@ export class HistoryActivityListComponent {
   /** Weeks the user folded. */
   private readonly folded = signal<ReadonlySet<string>>(new Set());
 
-  /** Why the list is empty. A loaded window always has a start: without one, loading failed. */
+  /** Why the list is empty. */
   readonly emptyKind = computed(() => {
     const s = this.state();
-    if (s.oldestWindowStart === null) return 'failed';
+    if (s.failed) return 'failed';
     if (s.hasMore) return 'quiet';
     return hasAnyFilter(s.filters) ? 'filtered' : 'new';
   });

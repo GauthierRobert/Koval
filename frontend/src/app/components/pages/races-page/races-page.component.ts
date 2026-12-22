@@ -18,6 +18,7 @@ import { RaceGoalService } from '../../../services/race-goal.service';
 import { AuthService } from '../../../services/auth.service';
 import { angularLocaleFor, uiLocale } from '../../../utils/locale.util';
 import { ModalShellComponent } from '../../shared/modal-shell/modal-shell.component';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { SegmentedComponent, SegmentedOption } from '../../shared/segmented/segmented.component';
 import {
@@ -62,6 +63,7 @@ const PHONE_QUERY = '(max-width: 768px)';
     TranslatePipe,
     ModalShellComponent,
     EmptyStateComponent,
+    LoadErrorComponent,
     SegmentedComponent,
     RaceCatalogToolbarComponent,
     RaceFiltersComponent,
@@ -298,10 +300,10 @@ export class RacesPageComponent implements OnInit {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
-    if (file?.name.toLowerCase().endsWith('.gpx')) this.catalog.uploadGpx(race, discipline, file);
+    if (file) void this.catalog.uploadGpx(race, discipline, file);
   }
 
   onLoopsChange({ race, discipline, event }: GpxEvent): void {
-    this.catalog.setLoops(race, discipline, +(event.target as HTMLInputElement).value);
+    this.catalog.setLoops(race, discipline, event.target as HTMLInputElement);
   }
 }

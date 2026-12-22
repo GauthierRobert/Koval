@@ -64,7 +64,13 @@
           </li>
         }
       </ul>
-      @if (targets.length === 1) {
+      @if (roomsMissing$ | async) {
+        <app-load-error
+          bare
+          [title]="'CLUB_DETAIL.CHAT_ROOMS_ERROR' | translate"
+          (retry)="loadTargets()"
+        />
+      } @else if (targets.length === 1) {
         <p class="rooms__hint">{{ 'CLUB_DETAIL.CHAT_ROOMS_HINT' | translate }}</p>
       }
     </nav>

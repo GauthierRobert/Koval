@@ -105,3 +105,17 @@
 .group-create__btn {
   border-color: transparent;
 }
+
+.group-skeleton {
+  height: 28px;
+}
+
+.group-create [aria-invalid='true'] {
+  border-color: var(--danger-color);
+}
+
+.group-error {
+  margin: var(--space-xs) 0 0;
+  font-size: var(--text-sm);
+  color: var(--danger-text);
+}

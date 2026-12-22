@@ -1,19 +1,27 @@
 @if (plan$ | async; as plan) {
-  @let schedule = (schedule$ | async) ?? [];
+  @let calendar = schedule$ | async;
+  @let schedule = calendar?.entries ?? [];
+  @let library = (library$ | async) ?? 'loading';
   <div class="page plan-detail">
-    @if (!editingMeta) {
-      <app-plan-header
-        [plan]="plan"
-        [owner]="isOwner(plan)"
-        [editable]="isEditable(plan)"
-        [next]="nextKind(schedule)"
-        (action)="onHeaderAction(plan, $event, schedule)"
-      />
-    } @else {
-      <app-plan-meta-form
-        [plan]="plan"
-        (saved)="saveMeta(plan, $event)"
-        (closed)="editingMeta = false"
+    <app-plan-header
+      [plan]="plan"
+      [owner]="isOwner(plan)"
+      [editable]="isEditable(plan)"
+      [next]="nextKind(schedule)"
+      (action)="onHeaderAction(plan, $event, schedule)"
+    />
+
+    <!-- The plan is there, part of what goes with it is not. -->
+    @if (library === 'failed' || calendar?.failed || (figuresFailed$ | async)) {
+      <app-load-error
+        class="ui-panel"
+        bare
+        [level]="2"
+        [title]="
+          (library === 'failed' ? 'PLANS.LIBRARY_FAILED' : 'PLANS.PROGRESS_FAILED') | translate
+        "
+        [caption]="'PLANS.PARTS_FAILED_HINT' | translate"
+        (retry)="retryParts(plan)"
       />
     }
 
@@ -71,6 +79,7 @@
       <app-plan-overview
         [plan]="plan"
         [totals]="totals"
+        [library]="library"
         [markedWeek]="running || plan.status === 'PAUSED' ? focusWeek : null"
         (weekSelected)="weeks?.show($event)"
       />
@@ -78,12 +87,14 @@
       <app-plan-weeks
         [plan]="plan"
         [trainings]="(trainings$ | async) ?? []"
+        [library]="library"
         [schedule]="schedule"
         [focusWeek]="focusWeek"
         [running]="running"
         [editable]="isEditable(plan)"
         (edited)="save(plan, $event)"
         (opened)="openWorkout($event)"
+        (retryLibrary)="retryParts(plan)"
       />
 
       @if (plan.status === 'ACTIVE' && analytics && timing && timing.state !== 'upcoming') {
@@ -97,13 +108,24 @@
         <app-plan-start-dialog
           [plan]="plan"
           [stoppedWeek]="stoppedWeek"
-          [athletes]="(athletes$ | async) ?? []"
+          [athletes]="athletes$ | async"
+          [saving]="starting()"
+          [error]="startError()"
+          (retryAthletes)="retryAthletes$.next()"
           (confirmed)="activate(plan, $event)"
           (closed)="startDialogOpen.set(false)"
         />
       }
     }
   </div>
+
+  @if (editingMeta) {
+    <app-plan-meta-form
+      [plan]="plan"
+      (saved)="editingMeta = false"
+      (closed)="editingMeta = false"
+    />
+  }
 
   @defer (when openedWorkout()) {
     <app-workout-detail-modal
@@ -130,14 +152,22 @@
     <header class="page-header">
       <h1 class="page-title">{{ 'PLANS.PAGE_TITLE' | translate }}</h1>
     </header>
-    <app-empty-state
-      glyph="clipboard"
-      [title]="'PLANS.NOT_FOUND_TITLE' | translate"
-      [caption]="'PLANS.NOT_FOUND_HINT' | translate"
-    >
-      <a class="btn-primary not-found-link" routerLink="/plans">
-        {{ 'PLANS.BACK_TO_PLANS' | translate }}
-      </a>
-    </app-empty-state>
+    @if ((planError$ | async) === 'failed') {
+      <app-load-error
+        [level]="2"
+        [title]="'PLANS.ONE_LOAD_FAILED' | translate"
+        (retry)="retryPlan()"
+      />
+    } @else {
+      <app-empty-state
+        glyph="clipboard"
+        [title]="'PLANS.NOT_FOUND_TITLE' | translate"
+        [caption]="'PLANS.NOT_FOUND_HINT' | translate"
+      >
+        <a class="btn-primary not-found-link" routerLink="/plans">
+          {{ 'PLANS.BACK_TO_PLANS' | translate }}
+        </a>
+      </app-empty-state>
+    }
   </div>
 }

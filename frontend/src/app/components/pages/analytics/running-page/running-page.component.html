@@ -5,11 +5,11 @@
       <h1 class="page-title">{{ 'RUNNING.TITLE' | translate }}</h1>
       <p class="page-subtitle">{{ 'RUNNING.SUBTITLE' | translate }}</p>
     </div>
-    @if (vm && !vm.empty) {
+    @if (!vm?.empty && !vm?.failed) {
       <div class="page-header__actions">
         <app-period-picker
           [periods]="periods"
-          [value]="vm.periodId"
+          [value]="vm?.periodId ?? 90"
           (valueChange)="selectPeriod($event)"
         />
       </div>
@@ -18,6 +18,8 @@
 
   @if (!vm) {
     <app-chart-panel-skeleton height="420px" [showHeader]="false" />
+  } @else if (vm.failed) {
+    <app-load-error [level]="2" [title]="'RUNNING.LOAD_FAILED' | translate" (retry)="retryAll()" />
   } @else if (vm.empty) {
     <app-empty-state
       data-testid="running-empty"
@@ -33,8 +35,10 @@
       <h2 id="running-pace-title" class="ui-head__title section-title">
         {{ 'RUNNING.PACE_SECTION' | translate }}
       </h2>
-      @if (vm.paceLoading) {
+      @if (vm.paceStatus === 'loading') {
         <app-chart-panel-skeleton height="420px" [showHeader]="false" />
+      } @else if (vm.paceStatus === 'failed') {
+        <app-load-error [title]="'RUNNING.PACE_FAILED' | translate" (retry)="reloadPace$.next()" />
       } @else if (vm.pace; as pace) {
         <div class="main-grid">
           <div class="ui-panel">
@@ -44,6 +48,12 @@
               </p>
             }
             <app-compare-select [value]="vm.compareMode" (valueChange)="selectCompare($event)" />
+            @if (vm.compareFailed) {
+              <app-load-error-line
+                [text]="'COMPARE.FAILED' | translate"
+                (retry)="retryCompare$.next()"
+              />
+            }
             <app-pace-curve-plot
               class="curve"
               [allTime]="pace.allTime"
@@ -77,8 +87,13 @@
       <h2 id="running-aerobic-title" class="ui-head__title section-title">
         {{ 'RUNNING.AEROBIC_SECTION' | translate }}
       </h2>
-      @if (vm.aerobicLoading) {
+      @if (vm.aerobicStatus === 'loading') {
         <app-chart-panel-skeleton height="320px" [showHeader]="false" />
+      } @else if (vm.aerobicStatus === 'failed') {
+        <app-load-error
+          [title]="'RUNNING.AEROBIC_FAILED' | translate"
+          (retry)="retryAerobic$.next()"
+        />
       } @else if (vm.aerobic; as aerobic) {
         <div class="main-grid">
           <div class="ui-panel">

@@ -27,7 +27,7 @@ export class GoalDetailModalComponent {
   private readonly translate = inject(TranslateService);
 
   readonly view = input.required<GoalView>();
-  readonly planId = input<string | null>(null);
+  readonly planId = input<string | null | undefined>(null);
   /** The goal was just created: say so. */
   readonly justSaved = input(false);
   readonly edit = output<RaceGoal>();

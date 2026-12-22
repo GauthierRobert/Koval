@@ -2,7 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   EventEmitter,
+  Injector,
   Input,
   OnInit,
   Output,
@@ -11,7 +13,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ClubDetail } from '../../../../../../../models/club.model';
 import {
   ClubTestDetail,
@@ -23,9 +25,12 @@ import {
   TestPreset,
   TestSegment,
 } from '../../../../../../../services/club-test.service';
+import { focusFirstInvalid } from '../../../../../../../utils/focus-invalid.util';
+import { SaveErrorComponent } from '../../../../../../shared/save-error/save-error.component';
 import { ModalShellComponent } from '../../../../../../shared/modal-shell/modal-shell.component';
 import { metricLabelKey, targetLabelKey } from '../test-display.utils';
 import { TestSegmentsEditorComponent } from './test-segments-editor/test-segments-editor.component';
+import { hasProblems, TestFormProblems, testFormProblems } from './test-form.utils';
 import { TestRulesEditorComponent } from './test-rules-editor/test-rules-editor.component';
 
 const METRICS: RankingMetric[] = ['TIME_OF_SEGMENT', 'SUM_OF_TIMES', 'COMPUTED_REFERENCE'];
@@ -38,6 +43,7 @@ const METRICS: RankingMetric[] = ['TIME_OF_SEGMENT', 'SUM_OF_TIMES', 'COMPUTED_R
     FormsModule,
     TranslatePipe,
     ModalShellComponent,
+    SaveErrorComponent,
     TestSegmentsEditorComponent,
     TestRulesEditorComponent,
   ],
@@ -49,12 +55,18 @@ export class TestFormModalComponent implements OnInit {
   @Input() club!: ClubDetail;
   /** When null, the form creates a new test; otherwise it edits the given one. */
   @Input() test: ClubTestDetail | null = null;
+  @Input() saving = false;
+  @Input() saveError: unknown = null;
   @Output() cancelled = new EventEmitter<void>();
   @Output() save = new EventEmitter<CreateClubTestRequest>();
 
   private readonly testService = inject(ClubTestService);
+  private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   readonly presets$ = this.testService.presets$;
+  readonly presetsPhase$ = this.testService.presetsPhase$;
   private cachedPresets: TestPreset[] = [];
 
   readonly metrics = METRICS;
@@ -69,11 +81,17 @@ export class TestFormModalComponent implements OnInit {
   rankingDirection: RankingDirection = 'ASC';
   segments: TestSegment[] = [];
 
-  /** Why the test can't be saved yet (the backend needs a name and at least one effort). */
-  get saveHintKey(): string | null {
-    if (!this.name.trim()) return 'CLUB_TESTS.HINT_NAME_REQUIRED';
-    if (this.segments.length === 0) return 'CLUB_TESTS.HINT_SEGMENT_REQUIRED';
-    return null;
+  /** The form as it was opened, to know whether closing would lose something. */
+  private initial = '';
+  /** Set by the first submit: from then on every missing field is marked until it is filled in. */
+  private submitted = false;
+
+  get problems(): TestFormProblems | null {
+    return this.submitted ? testFormProblems(this.toRequest()) : null;
+  }
+
+  hasChanges(): boolean {
+    return JSON.stringify(this.toRequest()) !== this.initial;
   }
   rules: ReferenceUpdateRule[] = [];
   selectedPresetId = '';
@@ -84,7 +102,7 @@ export class TestFormModalComponent implements OnInit {
   showAdvanced = false;
 
   ngOnInit(): void {
-    this.testService.loadPresets(this.club.id);
+    this.loadPresets();
     this.presets$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((list) => (this.cachedPresets = list));
@@ -100,13 +118,18 @@ export class TestFormModalComponent implements OnInit {
       this.rules = this.test.referenceUpdates.map((r) => ({ ...r }));
       this.hasResults = this.test.hasResults;
     }
+    this.initial = JSON.stringify(this.toRequest());
+  }
+
+  loadPresets(): void {
+    this.testService.loadPresets(this.club.id);
   }
 
   onPresetSelected(preset: TestPreset | null): void {
     if (!preset) return;
     this.segments = preset.segments.map((s) => ({ ...s }));
     this.rules = preset.referenceUpdates.map((r) => ({ ...r }));
-    if (!this.name) this.name = preset.id.replace(/-/g, ' ');
+    if (!this.name) this.name = this.translate.instant(preset.labelKey);
   }
 
   selectPresetByEvent(event: Event): void {
@@ -118,8 +141,20 @@ export class TestFormModalComponent implements OnInit {
   }
 
   submit(): void {
-    if (!this.name.trim()) return;
-    const req: CreateClubTestRequest = {
+    if (this.saving) return;
+    this.submitted = true;
+    const req = this.toRequest();
+    const problems = testFormProblems(req);
+    if (hasProblems(problems)) {
+      if (problems.ruleKey.size + problems.ruleFormula.size > 0) this.showAdvanced = true;
+      focusFirstInvalid(this.host, this.injector);
+      return;
+    }
+    this.save.emit(req);
+  }
+
+  private toRequest(): CreateClubTestRequest {
+    return {
       name: this.name.trim(),
       description: this.description || null,
       competitionMode: this.competitionMode,
@@ -130,6 +165,5 @@ export class TestFormModalComponent implements OnInit {
       referenceUpdates: this.rules,
       presetId: null,
     };
-    this.save.emit(req);
   }
 }

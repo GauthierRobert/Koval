@@ -1,4 +1,5 @@
-@let groups = groupData$ | async;
+@let phase = (phase$ | async) ?? 'loading';
+@let groups = (groupData$ | async) ?? [];
 @let athletes = (athletes$ | async) ?? [];
 <div class="page">
   <header class="page-header">
@@ -6,13 +7,13 @@
       <h1 class="page-title">{{ 'NAV.GROUPS' | translate }}</h1>
       <p class="page-subtitle">{{ 'GROUP_MANAGEMENT.HEADER_SUBTITLE' | translate }}</p>
     </div>
-    @if (groups?.length) {
+    @if (phase === 'ready' && groups.length > 0) {
       <div class="page-header__actions">
         <button
           type="button"
           class="btn-primary"
           data-testid="new-group-btn"
-          (click)="formGroup.set('new')"
+          (click)="openForm('new')"
         >
           <svg appIcon="plus" width="14" height="14" stroke-width="2.5" aria-hidden="true"></svg>
           {{ 'GROUP_MANAGEMENT.NEW_GROUP_LABEL' | translate }}
@@ -21,12 +22,27 @@
     }
   </header>
 
-  @if (groups === null) {
+  @if (phase === 'ready' && (codesFailed$ | async)) {
+    <p class="codes-error" role="alert">
+      {{ 'GROUP_MANAGEMENT.CODES_ERROR' | translate }}
+      <button type="button" class="btn-ghost-neutral small" (click)="loadCodes()">
+        {{ 'COMMON.RETRY' | translate }}
+      </button>
+    </p>
+  }
+
+  @if (phase === 'loading') {
     <div class="groups" aria-busy="true">
       @for (i of [0, 1, 2]; track i) {
         <div class="skeleton group-skeleton" aria-hidden="true"></div>
       }
     </div>
+  } @else if (phase === 'failed') {
+    <app-load-error
+      [level]="2"
+      [title]="'GROUP_MANAGEMENT.LOAD_ERROR' | translate"
+      (retry)="loadGroups()"
+    />
   } @else if (groups.length === 0) {
     <app-empty-state
       glyph="users"
@@ -37,7 +53,7 @@
         type="button"
         class="btn-primary"
         data-testid="new-group-btn"
-        (click)="formGroup.set('new')"
+        (click)="openForm('new')"
       >
         {{ 'GROUP_MANAGEMENT.CREATE_GROUP_BTN' | translate }}
       </button>
@@ -50,9 +66,9 @@
           [athletes]="athletes"
           (assign)="assignToGroup(group)"
           (shareInvite)="copyInvite(group)"
-          (rename)="formGroup.set(group)"
+          (rename)="openForm(group)"
           (delete)="deleteGroup(group)"
-          (addAthletes)="addingTo.set(group.id)"
+          (addAthletes)="openAthletes(group.id)"
           (athleteRemove)="removeAthlete($event, group)"
         />
       }
@@ -63,7 +79,9 @@
 @if (formGroup(); as target) {
   <app-group-form-modal
     [name]="target === 'new' ? '' : target.name"
+    [takenNames]="takenNames(target)"
     [saving]="saving()"
+    [saveError]="saveError()"
     (closed)="formGroup.set(null)"
     (save)="target === 'new' ? createGroup($event) : renameGroup(target, $event.name)"
   />
@@ -75,6 +93,7 @@
     [candidates]="target.candidates"
     [placesLeft]="target.placesLeft"
     [saving]="saving()"
+    [saveError]="saveError()"
     (closed)="addingTo.set(null)"
     (add)="addAthletes($event, target.group)"
   />

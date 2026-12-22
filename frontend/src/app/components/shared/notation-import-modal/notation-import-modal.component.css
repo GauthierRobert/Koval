@@ -51,8 +51,8 @@ textarea {
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   line-height: 1.5;
-  white-space: pre;
-  overflow-wrap: normal;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .preview {
@@ -83,6 +83,11 @@ textarea {
 .preview-skeleton {
   height: 160px;
   border-radius: var(--radius-md);
+}
+
+.import-error {
+  display: block;
+  margin-top: var(--space-md);
 }
 
 @media (max-width: 768px) {

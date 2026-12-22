@@ -3,6 +3,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { firstValueFrom, of, skip, Subject } from 'rxjs';
 
+import { SILENT_ERRORS } from '../../../../interceptors/error.interceptor';
 import { CoachService, ScheduledWorkout } from '../../../../services/coach.service';
 import { ScheduledWorkoutActionsService } from '../../../../services/scheduled-workout-actions.service';
 import { CoachComplianceOverviewComponent } from './coach-compliance-overview.component';
@@ -158,7 +159,10 @@ describe('CoachComplianceOverviewComponent', () => {
 
   it('loads the current week, sorted by attention, with roster totals', async () => {
     const view = await firstValueFrom(component.view$.pipe(skip(1)));
-    expect(getWeeklyCompliance).toHaveBeenCalledWith(weekStartKey(new Date()));
+    const [week, context] = getWeeklyCompliance.mock.calls[0];
+    expect(week).toBe(weekStartKey(new Date()));
+    // The page shows a failed first load itself: no toast on top.
+    expect(context.get(SILENT_ERRORS)).toBe(true);
     expect(view.loading).toBe(false);
     expect(view.rows.map((r) => r.athleteId)).toEqual(['late', 'ok']);
     expect(view.totals.compliancePercent).toBe(67);

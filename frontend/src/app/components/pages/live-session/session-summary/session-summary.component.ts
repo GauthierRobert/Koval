@@ -50,6 +50,10 @@ export class SessionSummaryComponent {
   /** The ride with grandma, when the workout was ridden in the game. */
   @Input() gameRecap: RideOutcome | null = null;
   @Output() closed = new EventEmitter<void>();
+  /** Leave with the ride still to be saved: it waits on the home-trainer page. */
+  @Output() later = new EventEmitter<void>();
+  /** Give up what could not be saved (asked first by the page). */
+  @Output() giveUp = new EventEmitter<void>();
   @Output() retrySave = new EventEmitter<void>();
   private fitExport = inject(FitExportService);
   private translate = inject(TranslateService);
@@ -61,6 +65,10 @@ export class SessionSummaryComponent {
   readonly savedRideLink$ = inject(HistoryService).selectedSession$.pipe(
     map((s) => (s ? ['/history', s.id] : null)),
   );
+
+  get unsaved(): boolean {
+    return this.saveStatus === 'error' || this.saveStatus === 'partial';
+  }
 
   /** Ended well before the last block: the verdict says so instead of praising the targets. */
   get endedEarly(): boolean {

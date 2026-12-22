@@ -5,6 +5,8 @@
       [zones]="distribution()"
       [intensity]="intensity()"
       [systems]="systems()"
+      [systemsFailed]="systemsFailed()"
+      (retrySystems)="zones.retrySystems()"
       [systemId]="systemId()"
       [filters]="filters()"
       [averages]="averages()"

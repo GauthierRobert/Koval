@@ -39,6 +39,16 @@
         (sectionRequested)="openSection($event)"
       />
 
+      @if (sections().length > 1) {
+        <nav class="jump" [attr.aria-label]="'ANALYSIS.JUMP_ARIA' | translate">
+          @for (s of sections(); track s.id) {
+            <button type="button" class="btn-ghost-neutral small" (click)="openSection(s.id)">
+              {{ s.labelKey | translate }}
+            </button>
+          }
+        </nav>
+      }
+
       <!-- Analyses written by an external Claude client (MCP) -->
       <app-ai-feedback-panel [sessionId]="session.id" />
 
@@ -68,6 +78,7 @@
             [hoverIdx]="hoverIdx()"
             (hoverIdxChange)="hoverIdx.set($event)"
             (selectionChange)="onSelection($event)"
+            (retry)="store.retryFit()"
           />
           @if (placement === 'inline') {
             <app-session-route-map
@@ -81,7 +92,7 @@
 
           <!-- Deep-dive sections, one under the other: only those this session has data for. -->
           @for (section of sections(); track section.id) {
-            @let open = !phone() || openSections().has(section.id);
+            @let open = openSections().has(section.id);
             <section
               class="deep-section"
               [id]="sectionId(section.id)"
@@ -90,7 +101,6 @@
               <app-section-heading
                 [section]="section"
                 [titleId]="sectionId(section.id) + '-title'"
-                [foldable]="phone()"
                 [open]="open"
                 (toggled)="toggleSection(section.id)"
               />

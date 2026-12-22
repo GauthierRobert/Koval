@@ -12,6 +12,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { RpeScaleComponent } from '../../session-analysis/session-hero/rpe-scale.component';
+import { SaveErrorComponent } from '../../../shared/save-error/save-error.component';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 
 export type ManualSportType = 'CYCLING' | 'RUNNING' | 'SWIMMING';
@@ -21,6 +22,10 @@ const SPORTS: { value: ManualSportType; labelKey: string }[] = [
   { value: 'RUNNING', labelKey: 'WORKOUT_HISTORY.SPORT_FILTER_RUN' },
   { value: 'SWIMMING', labelKey: 'WORKOUT_HISTORY.SPORT_FILTER_SWIM' },
 ];
+
+/** Fields that can be wrong, in the order of the form. */
+type ManualField = 'date' | 'duration';
+const FIELDS: ManualField[] = ['date', 'duration'];
 
 export interface ManualSessionInput {
   title: string;
@@ -43,7 +48,7 @@ export interface ManualSessionInput {
 @Component({
   selector: 'app-manual-session-modal',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, ModalShellComponent, RpeScaleComponent],
+  imports: [FormsModule, TranslatePipe, ModalShellComponent, RpeScaleComponent, SaveErrorComponent],
   templateUrl: './manual-session-modal.component.html',
   styleUrl: './manual-session-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,9 +74,10 @@ export class ManualSessionModalComponent implements OnChanges {
   avgCadence: number | null = null;
   rpe: number | null = null;
 
-  /** Signals: the parent flips these from outside (setError / clearAndClose) under OnPush. */
   readonly submitting = signal(false);
-  readonly formError = signal('');
+  readonly saveError = signal<unknown>(null);
+  /** Fields left or submitted: only those say what is wrong. */
+  readonly checked = signal<ReadonlySet<ManualField>>(new Set());
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['open'] && this.open) {
@@ -92,7 +98,8 @@ export class ManualSessionModalComponent implements OnChanges {
     this.avgCadence = null;
     this.rpe = null;
     this.submitting.set(false);
-    this.formError.set('');
+    this.saveError.set(null);
+    this.checked.set(new Set());
   }
 
   /** YYYY-MM-DDTHH:mm in local time, suitable as the default value of datetime-local. */
@@ -106,21 +113,40 @@ export class ManualSessionModalComponent implements OnChanges {
     return (this.hours || 0) * 3600 + (this.minutes || 0) * 60 + (this.seconds || 0);
   }
 
-  get canSubmit(): boolean {
-    return !this.submitting() && !!this.completedAt && this.durationSeconds > 0;
+  check(field: ManualField): void {
+    this.checked.update((fields) => new Set([...fields, field]));
   }
 
-  onSubmit(): void {
-    if (!this.canSubmit) {
-      if (this.submitting()) return;
-      this.formError.set(
-        !this.completedAt
-          ? 'WORKOUT_HISTORY.MANUAL_ERR_DATE_REQUIRED'
-          : 'WORKOUT_HISTORY.MANUAL_ERR_DURATION',
-      );
+  /** Moving from hours to minutes is not leaving the duration. */
+  onDurationLeft(event: FocusEvent): void {
+    const group = event.currentTarget as HTMLElement;
+    if (!group.contains(event.relatedTarget as Node | null)) this.check('duration');
+  }
+
+  /** What is wrong with a field the athlete has been through; null when nothing is. */
+  shownError(field: ManualField): string | null {
+    return this.checked().has(field) ? this.errorOf(field) : null;
+  }
+
+  private errorOf(field: ManualField): string | null {
+    if (field === 'duration') {
+      const parts = [this.hours, this.minutes, this.seconds];
+      const valid = this.durationSeconds > 0 && parts.every((n) => (n ?? 0) >= 0);
+      return valid ? null : 'WORKOUT_HISTORY.MANUAL_ERR_DURATION';
+    }
+    if (!this.completedAt) return 'WORKOUT_HISTORY.MANUAL_ERR_DATE_REQUIRED';
+    return this.completedAt > this.nowLocalIso() ? 'WORKOUT_HISTORY.MANUAL_ERR_FUTURE' : null;
+  }
+
+  onSubmit(form: HTMLElement): void {
+    if (this.submitting()) return;
+    this.checked.set(new Set(FIELDS));
+    const wrong = FIELDS.find((field) => this.errorOf(field));
+    if (wrong) {
+      form.querySelector<HTMLElement>(`[data-field="${wrong}"]`)?.focus();
       return;
     }
-    this.formError.set('');
+    this.saveError.set(null);
     this.submitting.set(true);
     const payload: ManualSessionInput = {
       title: this.title?.trim() || this.defaultTitle(),
@@ -130,7 +156,7 @@ export class ManualSessionModalComponent implements OnChanges {
       totalDistance: this.distanceKm != null ? this.distanceKm * 1000 : null,
       avgPower: this.sportType === 'CYCLING' ? this.avgPower : null,
       avgHR: this.avgHR,
-      avgCadence: this.avgCadence,
+      avgCadence: this.sportType === 'SWIMMING' ? null : this.avgCadence,
       rpe: this.rpe,
     };
     this.create.emit(payload);
@@ -140,15 +166,9 @@ export class ManualSessionModalComponent implements OnChanges {
     return this.translate.instant(`WORKOUT_HISTORY.MANUAL_DEFAULT_${this.sportType}`);
   }
 
-  /** Parent calls this to surface a backend error and re-enable the submit button. */
-  setError(msg: string): void {
+  /** The page could not save it: everything typed stays, with the reason. */
+  failed(error: unknown): void {
     this.submitting.set(false);
-    this.formError.set(msg);
-  }
-
-  /** Parent calls this once the session is persisted. */
-  clearAndClose(): void {
-    this.submitting.set(false);
-    this.closed.emit();
+    this.saveError.set(error);
   }
 }

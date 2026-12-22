@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
+import { A11yModule } from '@angular/cdk/a11y';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { combineLatest, distinctUntilChanged, filter, map, skip, startWith } from 'rxjs';
@@ -22,7 +23,9 @@ import { MembershipsModalComponent } from '../../shared/memberships-modal/member
 import { NotificationPreferencesComponent } from '../../shared/notification-preferences/notification-preferences.component';
 import { NotificationCenterComponent } from '../../shared/notification-center/notification-center.component';
 import { ConnectedAppsModalComponent } from '../../shared/connected-apps-modal/connected-apps-modal.component';
+import { CloseOnEscapeDirective } from '../../shared/close-on-escape/close-on-escape.directive';
 import { IconComponent } from '../../shared/icon/icon.component';
+import { OpenFailedComponent } from '../../shared/open-failed/open-failed.component';
 import { CommandPaletteComponent } from './command-palette.component';
 import { NavIconComponent } from './nav-icon.component';
 import { UserMenuComponent } from './user-menu/user-menu.component';
@@ -46,6 +49,9 @@ const MAX_SIDEBAR_CLUBS = 4;
   standalone: true,
   imports: [
     AsyncPipe,
+    A11yModule,
+    CloseOnEscapeDirective,
+    OpenFailedComponent,
     RouterLink,
     RouterLinkActive,
     TranslatePipe,
@@ -213,8 +219,6 @@ export class AppNavComponent {
       if (this.shell.covered()) return;
       event.preventDefault();
       this.shell.togglePalette();
-      return;
     }
-    if (event.key === 'Escape' && !event.defaultPrevented) this.shell.closeDrawer();
   }
 }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, Input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -11,7 +11,9 @@ import {
   ClubService,
   isClubAdmin,
 } from '../../../../../../services/club.service';
+import { LoadErrorComponent } from '../../../../../shared/load-error/load-error.component';
 import { ModalShellComponent } from '../../../../../shared/modal-shell/modal-shell.component';
+import { SaveErrorComponent } from '../../../../../shared/save-error/save-error.component';
 import { uiLocale } from '../../../../../../utils/locale.util';
 import { PendingRequestsComponent } from './pending-requests/pending-requests.component';
 import { MemberMenuComponent } from './member-menu/member-menu.component';
@@ -30,7 +32,9 @@ const SEARCH_THRESHOLD = 8;
     CommonModule,
     FormsModule,
     TranslatePipe,
+    LoadErrorComponent,
     ModalShellComponent,
+    SaveErrorComponent,
     PendingRequestsComponent,
     ClubGroupsPanelComponent,
     MemberMenuComponent,
@@ -44,7 +48,7 @@ export class ClubMembersTabComponent {
 
   private clubService = inject(ClubService);
   readonly groups$ = this.clubService.groups$;
-  readonly membersLoading$ = this.clubService.membersLoading$;
+  readonly membersPhase$ = this.clubService.membersPhase$;
   readonly query$ = new BehaviorSubject('');
 
   readonly vm$ = combineLatest([
@@ -75,13 +79,18 @@ export class ClubMembersTabComponent {
     }),
   );
 
+  loadMembers(): void {
+    this.clubService.loadMembers(this.club.id);
+  }
+
   loadMore(): void {
     this.clubService.loadMoreMembers(this.club.id);
   }
 
   private readonly roleChangeInProgress = new Set<string>();
-  removeInProgress = false;
-  memberToRemove: ClubMember | null = null;
+  readonly removing = signal(false);
+  readonly removeError = signal<unknown>(null);
+  readonly memberToRemove = signal<ClubMember | null>(null);
 
   get isAdmin(): boolean {
     return isClubAdmin(this.club?.currentMemberRole);
@@ -128,25 +137,25 @@ export class ClubMembersTabComponent {
 
   requestRemove(member: ClubMember): void {
     if (!member.membershipId) return;
-    this.memberToRemove = member;
-  }
-
-  cancelRemove(): void {
-    if (this.removeInProgress) return;
-    this.memberToRemove = null;
+    this.removeError.set(null);
+    this.memberToRemove.set(member);
   }
 
   confirmRemove(): void {
-    const member = this.memberToRemove;
-    if (!member?.membershipId || this.removeInProgress) return;
-    this.removeInProgress = true;
-    const done = () => {
-      this.removeInProgress = false;
-      this.memberToRemove = null;
-    };
-    this.clubService
-      .removeMember(this.club.id, member.membershipId)
-      .subscribe({ next: done, error: done });
+    const member = this.memberToRemove();
+    if (!member?.membershipId || this.removing()) return;
+    this.removing.set(true);
+    this.removeError.set(null);
+    this.clubService.removeMember(this.club.id, member.membershipId).subscribe({
+      next: () => {
+        this.removing.set(false);
+        this.memberToRemove.set(null);
+      },
+      error: (err: unknown) => {
+        this.removing.set(false);
+        this.removeError.set(err);
+      },
+    });
   }
 
   initial(name: string | undefined): string {

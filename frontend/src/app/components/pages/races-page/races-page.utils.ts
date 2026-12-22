@@ -316,6 +316,37 @@ export function buildEditFormFromRace(r: Race): Partial<Race> {
   };
 }
 
+export type RaceFormProblem =
+  'title' | 'website' | 'swimDistanceM' | 'bikeDistanceM' | 'runDistanceM' | 'elevationGainM';
+
+const NUMBER_FIELDS = ['swimDistanceM', 'bikeDistanceM', 'runDistanceM', 'elevationGainM'] as const;
+
+/** What has to be corrected before a race can be saved. */
+export function checkRaceForm(form: Partial<Race>): ReadonlySet<RaceFormProblem> {
+  const problems = new Set<RaceFormProblem>();
+  if (!form.title?.trim()) problems.add('title');
+  for (const field of NUMBER_FIELDS) {
+    const value = form[field];
+    if (value != null && (value < 0 || value > 1_000_000 || !Number.isInteger(value)))
+      problems.add(field);
+  }
+  if (form.website?.trim() && !webAddress(form.website)) problems.add('website');
+  return problems;
+}
+
+/** "www.race.be" as a full https address; null when it is empty or not a web address. */
+export function webAddress(typed: string | undefined): string | null {
+  const text = typed?.trim();
+  if (!text) return null;
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(text) ? text : `https://${text}`);
+    const web = url.protocol === 'https:' || url.protocol === 'http:';
+    return web && url.hostname.includes('.') ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Season-calendar order: the next race first; same day sorted by name. */
 export function byDateThenTitle(a: Race, b: Race): number {
   return (

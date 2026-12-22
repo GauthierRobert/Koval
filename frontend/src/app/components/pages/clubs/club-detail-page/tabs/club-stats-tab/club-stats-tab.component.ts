@@ -11,6 +11,7 @@ import {
 } from '../../../../../../services/club.service';
 import { ClubFeedService } from '../../../../../../services/club-feed.service';
 import { EmptyStateComponent } from '../../../../../shared/empty-state/empty-state.component';
+import { LoadErrorComponent } from '../../../../../shared/load-error/load-error.component';
 import { EngagementInsightsPanelComponent } from '../club-members-tab/engagement-insights-panel/engagement-insights-panel.component';
 import { RecurringAttendanceComponent } from './recurring-attendance/recurring-attendance.component';
 
@@ -48,6 +49,7 @@ const SPORT_COLORS: Record<string, string> = {
     TranslatePipe,
     EmptyStateComponent,
     EngagementInsightsPanelComponent,
+    LoadErrorComponent,
     RecurringAttendanceComponent,
   ],
   templateUrl: './club-stats-tab.component.html',
@@ -61,10 +63,10 @@ export class ClubStatsTabComponent {
 
   readonly vm$ = combineLatest([
     this.clubFeedService.extendedStats$,
-    this.clubFeedService.extendedStatsLoading$,
+    this.clubFeedService.extendedStatsPhase$,
   ]).pipe(
-    map(([stats, loading]) => ({
-      loading: loading && !stats,
+    map(([stats, phase]) => ({
+      phase,
       stats,
       sports: stats ? this.sportShares(stats) : [],
       trends: stats ? this.trendCharts(stats.weeklyTrends ?? []) : [],
@@ -82,6 +84,10 @@ export class ClubStatsTabComponent {
     attendanceRate: 'CLUB_STATS.ATTENDANCE_RATE',
     signUpRate: 'CLUB_STATS.SIGN_UP_RATE',
   };
+
+  reload(): void {
+    this.clubFeedService.loadExtendedStats(this.club.id);
+  }
 
   get canSeeInsights(): boolean {
     return canManageClub(this.club?.currentMemberRole);

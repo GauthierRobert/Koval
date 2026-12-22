@@ -3,6 +3,7 @@
 @let count = (filteredCount$ | async) ?? 0;
 @let isMine = (activeContext$ | async) === 'mine';
 @let activeId = activeTrainingId$ | async;
+@let failed = isMine && !!(failed$ | async);
 @let hasMore = isMine && !!(hasMore$ | async);
 
 <div class="panel">
@@ -30,7 +31,9 @@
     }
     <ng-template #titleText>
       {{ 'WORKOUT_SELECTION.PANEL_TITLE' | translate }}
-      <span class="panel-count">{{ count }}{{ hasMore ? '+' : '' }}</span>
+      @if (!failed && (listLoading$ | async) === false) {
+        <span class="panel-count">{{ count }}{{ hasMore ? '+' : '' }}</span>
+      }
     </ng-template>
     <app-new-workout-button
       (createWithAi)="createWithAi.emit()"
@@ -180,18 +183,13 @@
       } @empty {
         @if (hasMore) {
           <!-- Nothing matches in the loaded pages yet: the footer below loads the next one. -->
-        } @else if (failed && isMine) {
-          <app-empty-state
-            glyph="workout"
-            [bare]="true"
+        } @else if (failed) {
+          <app-load-error
+            bare
             [level]="2"
             [title]="'WORKOUT_SELECTION.LOAD_FAILED_TITLE' | translate"
-            [caption]="'WORKOUT_SELECTION.LOAD_FAILED_HINT' | translate"
-          >
-            <button type="button" class="btn-primary" (click)="retry.emit()">
-              {{ 'WORKOUT_SELECTION.RETRY' | translate }}
-            </button>
-          </app-empty-state>
+            (retry)="retry.emit()"
+          />
         } @else if (hasActiveFilters$ | async) {
           <app-empty-state
             glyph="search"

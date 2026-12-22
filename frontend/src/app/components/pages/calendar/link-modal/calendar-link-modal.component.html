@@ -6,34 +6,43 @@
   [dismissible]="!linking()"
   (closed)="closed.emit()"
 >
-  @if (candidates$ | async; as candidates) {
+  @let state = candidates$ | async;
+  @if (state?.status === 'failed') {
+    <app-load-error [bare]="true" [title]="failedKey() | translate" (retry)="retry$.next()" />
+  } @else if (state?.data; as candidates) {
     @if (!candidates.length) {
-      <p class="link-empty">{{ emptyKey() | translate }}</p>
+      <app-empty-state glyph="link" [bare]="true" [title]="emptyKey() | translate" />
     } @else {
-      <ul class="link-list" role="radiogroup" [attr.aria-label]="titleKey() | translate">
-        @for (c of candidates; track c.id; let first = $first) {
-          @let checked = c.id === selectedId();
-          <li>
-            <button
-              type="button"
-              role="radio"
-              class="modal-option"
-              [class.selected]="checked"
-              [attr.aria-checked]="checked"
-              [attr.cdkFocusInitial]="first ? '' : null"
-              (click)="selectedId.set(c.id)"
-            >
-              <app-sport-icon [sport]="$any(c.sport)" [size]="16" />
-              <span class="link-option-title">{{
-                c.title || ('CALENDAR_WEEK.WORKOUT_FALLBACK_TITLE' | translate)
-              }}</span>
-              <span class="link-option-when">{{
-                c.hasTime ? (c.when | dayTime) : (c.when | date: 'EEE d MMM')
-              }}</span>
-            </button>
-          </li>
-        }
-      </ul>
+      <div class="modal-stack">
+        <ul class="link-list" role="radiogroup" [attr.aria-label]="titleKey() | translate">
+          @for (c of candidates; track c.id; let first = $first) {
+            @let checked = c.id === selectedId();
+            <li>
+              <button
+                type="button"
+                role="radio"
+                class="modal-option"
+                [class.selected]="checked"
+                [attr.aria-checked]="checked"
+                [attr.cdkFocusInitial]="first ? '' : null"
+                (click)="choose(c.id)"
+              >
+                <app-sport-icon [sport]="$any(c.sport)" [size]="16" />
+                <span class="link-option-title">{{
+                  c.title || ('CALENDAR_WEEK.WORKOUT_FALLBACK_TITLE' | translate)
+                }}</span>
+                <span class="link-option-when">{{
+                  c.hasTime ? (c.when | dayTime) : (c.when | date: 'EEE d MMM')
+                }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+        <app-save-error
+          [error]="saveError()"
+          [message]="missing() ? ('CALENDAR.LINK_CHOOSE' | translate) : null"
+        />
+      </div>
     }
   } @else {
     <div class="link-list" role="status" [attr.aria-label]="'COMMON.LOADING' | translate">
@@ -42,29 +51,22 @@
     </div>
   }
 
-  @if (candidates$ | async; as candidates) {
-    <div modal-footer>
-      <button
-        type="button"
-        class="btn-ghost-neutral"
-        [disabled]="linking()"
-        (click)="modal.dismiss()"
-      >
-        {{ 'COMMON.CANCEL' | translate }}
+  <div modal-footer>
+    <button
+      type="button"
+      class="btn-ghost-neutral"
+      [disabled]="linking()"
+      (click)="modal.dismiss()"
+    >
+      {{ (state?.data?.length ? 'COMMON.CANCEL' : 'COMMON.CLOSE') | translate }}
+    </button>
+    @if (state?.data?.length) {
+      <button type="button" class="btn-primary" [disabled]="linking()" (click)="confirm()">
+        @if (linking()) {
+          <span class="btn-spinner" aria-hidden="true"></span>
+        }
+        {{ 'CALENDAR.LINK_CONFIRM' | translate }}
       </button>
-      @if (candidates.length) {
-        <button
-          type="button"
-          class="btn-primary"
-          [disabled]="!selectedId() || linking()"
-          (click)="confirm()"
-        >
-          @if (linking()) {
-            <span class="btn-spinner" aria-hidden="true"></span>
-          }
-          {{ 'CALENDAR.LINK_CONFIRM' | translate }}
-        </button>
-      }
-    </div>
-  }
+    }
+  </div>
 </app-modal-shell>

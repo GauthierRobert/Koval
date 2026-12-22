@@ -56,6 +56,8 @@ export class CalendarMonthViewComponent {
   readonly rows = input.required<MonthRowVm[]>();
   /** The window's entries are still loading: placeholders instead of empty days. */
   readonly loading = input(false);
+  /** Part of the month could not be loaded: an empty day is not called free. */
+  readonly incomplete = input(false);
   readonly selected = input<DayVm | null>(null);
   readonly action = output<CalendarAction>();
   readonly daySelected = output<string>();

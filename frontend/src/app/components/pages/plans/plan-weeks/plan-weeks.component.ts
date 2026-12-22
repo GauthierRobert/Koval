@@ -15,6 +15,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DayOfWeek, PlanWeek, TrainingPlan } from '../../../../models/plan.model';
 import { Training } from '../../../../models/training.model';
 import { ScheduledWorkout } from '../../../../services/coach.service';
+import { LoadPhase } from '../../../../utils/loadable.util';
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import * as edit from '../plan-editing';
@@ -63,6 +64,7 @@ export class PlanWeeksComponent {
 
   readonly plan = input.required<TrainingPlan>();
   readonly trainings = input<Training[]>([]);
+  readonly library = input<LoadPhase>('ready');
   readonly schedule = input<ScheduledWorkout[]>([]);
   /** Where the athlete is in the plan: the week in progress, or the one it was paused in. */
   readonly focusWeek = input(1);
@@ -70,6 +72,7 @@ export class PlanWeeksComponent {
   readonly editable = input(false);
   readonly edited = output<TrainingPlan>();
   readonly opened = output<OpenedWorkout>();
+  readonly retryLibrary = output<void>();
 
   readonly picking = signal<Picking | null>(null);
   readonly trainingMap = computed(() => new Map(this.trainings().map((t) => [t.id, t])));

@@ -27,6 +27,7 @@ import { ModalShellComponent } from '../modal-shell/modal-shell.component';
       size="md"
       mobile="fullscreen"
       flush
+      unsaved="typed"
       (closed)="closed.emit()"
     >
       <div class="dm-body">

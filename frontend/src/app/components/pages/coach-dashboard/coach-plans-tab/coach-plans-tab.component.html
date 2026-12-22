@@ -1,4 +1,6 @@
-@if (plans$ | async; as plans) {
+@let phase = loaded.phase$ | async;
+@let plans = (loaded.value$ | async) ?? [];
+@if (phase === 'ready') {
   @if (plans.length > 0) {
     <section class="ui-panel plans-tab-panel">
       <header class="ui-panel__head">
@@ -58,6 +60,8 @@
       [caption]="'COACH_DASHBOARD.PLANS_EMPTY_CAPTION' | translate"
     />
   }
+} @else if (phase === 'failed') {
+  <app-load-error [title]="'COACH_PAGE.PLANS_ERROR' | translate" (retry)="loadPlans()" />
 } @else {
   <div class="skeleton-stack skeleton-stack--tight" aria-busy="true" aria-hidden="true">
     @for (r of [0, 1, 2]; track r) {

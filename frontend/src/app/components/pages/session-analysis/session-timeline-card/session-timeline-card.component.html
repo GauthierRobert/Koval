@@ -49,14 +49,20 @@
   <div class="tl-body">
     <app-chart-panel-skeleton height="360px" [showHeader]="false" />
   </div>
+} @else if (fit().error) {
+  <app-load-error
+    class="tl-body"
+    [bare]="true"
+    [title]="'ANALYSIS.CHART.LOAD_ERROR' | translate"
+    [caption]="'ANALYSIS.CHART.LOAD_ERROR_HINT' | translate"
+    (retry)="retry.emit()"
+  />
 } @else {
-  <div class="tl-body empty-state timeline-empty" [class.is-error]="fit().error">
-    <svg appIcon="activity" aria-hidden="true"></svg>
-    <span class="empty-title">
-      {{ (fit().error ? 'ANALYSIS.CHART.LOAD_ERROR' : 'ANALYSIS.CHART.NO_DATA') | translate }}
-    </span>
-    @if (!fit().error) {
-      <span class="empty-hint">{{ 'ANALYSIS.CHART.NO_DATA_HINT' | translate }}</span>
-    }
-  </div>
+  <app-empty-state
+    class="tl-body"
+    glyph="activity"
+    [bare]="true"
+    [title]="'ANALYSIS.CHART.NO_DATA' | translate"
+    [caption]="'ANALYSIS.CHART.NO_DATA_HINT' | translate"
+  />
 }

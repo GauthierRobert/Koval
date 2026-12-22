@@ -40,29 +40,12 @@ describe('AnalyticsService', () => {
     req.flush([]);
   });
 
-  it('loadVolume flips loading on, then publishes the data and clears loading', async () => {
-    service.loadVolume('2026-01-01', '2026-12-31', 'month');
-    expect(await firstValueFrom(service.loading$)).toBe(true);
-
+  it('groups volume by month when asked', async () => {
+    const volume = firstValueFrom(service.getVolume('2026-01-01', '2026-12-31', 'month'));
     const req = http.expectOne((r) => volumeUrl(r.url));
     expect(req.request.params.get('groupBy')).toBe('month');
     req.flush([ENTRY]);
-
-    expect(await firstValueFrom(service.volume$)).toEqual([ENTRY]);
-    expect(await firstValueFrom(service.loading$)).toBe(false);
-  });
-
-  it('loadVolume clears loading on failure and keeps the previous data', async () => {
-    service.loadVolume('a', 'b');
-    http.expectOne((r) => volumeUrl(r.url)).flush([ENTRY]);
-
-    service.loadVolume('c', 'd');
-    http
-      .expectOne((r) => volumeUrl(r.url))
-      .flush(null, { status: 500, statusText: 'Server Error' });
-
-    expect(await firstValueFrom(service.loading$)).toBe(false);
-    expect(await firstValueFrom(service.volume$)).toEqual([ENTRY]);
+    expect(await volume).toEqual([ENTRY]);
   });
 
   it('fetches power records and a session power curve', async () => {

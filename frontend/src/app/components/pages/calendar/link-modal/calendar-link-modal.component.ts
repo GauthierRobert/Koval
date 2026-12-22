@@ -2,18 +2,23 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   input,
   output,
   signal,
 } from '@angular/core';
-import { toObservable } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { AsyncPipe, DatePipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
-import { map, Observable, shareReplay, switchMap, tap } from 'rxjs';
+import { map, Observable, shareReplay, Subject, switchMap, tap } from 'rxjs';
 import { CalendarService } from '../../../../services/calendar.service';
 import { isOpenStatus } from '../../../../services/coach.service';
 import { SavedSession } from '../../../../services/history.service';
+import { LoadState, loadState } from '../../../../utils/load-state.util';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
+import { SaveErrorComponent } from '../../../shared/save-error/save-error.component';
 import { DayTimePipe } from '../../../shared/format/when.pipes';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
@@ -62,6 +67,9 @@ export function obviousMatch(list: Candidate[], session: SavedSession): Candidat
     DayTimePipe,
     TranslatePipe,
     ModalShellComponent,
+    EmptyStateComponent,
+    LoadErrorComponent,
+    SaveErrorComponent,
     SportIconComponent,
   ],
   templateUrl: './calendar-link-modal.component.html',
@@ -75,6 +83,7 @@ export class CalendarLinkModalComponent {
   readonly linked = output<void>();
 
   private readonly calendar = inject(CalendarService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly titleKey = computed(() =>
     this.target() === 'plan' ? 'CALENDAR.LINK_PLAN_TITLE' : 'CALENDAR.LINK_CLUB_TITLE',
@@ -83,34 +92,56 @@ export class CalendarLinkModalComponent {
     this.target() === 'plan' ? 'CALENDAR.LINK_PLAN_EMPTY' : 'CALENDAR.LINK_CLUB_EMPTY',
   );
 
+  readonly failedKey = computed(() =>
+    this.target() === 'plan' ? 'CALENDAR.LINK_PLAN_FAILED' : 'CALENDAR.LINK_CLUB_FAILED',
+  );
+
   readonly selectedId = signal<string | null>(null);
   readonly linking = signal(false);
 
-  readonly candidates$: Observable<Candidate[]> = toObservable(
+  /** Link was pressed without a choice. */
+  readonly missing = signal(false);
+  readonly saveError = signal<unknown>(null);
+  readonly retry$ = new Subject<void>();
+
+  readonly candidates$: Observable<LoadState<Candidate[]>> = toObservable(
     computed(() => ({ session: this.session(), target: this.target() })),
   ).pipe(
     switchMap(({ session, target }) =>
-      this.load(session, target).pipe(map((list) => sortByMatch(list, session))),
+      loadState(
+        () => this.load(session, target).pipe(map((list) => sortByMatch(list, session))),
+        this.retry$,
+      ),
     ),
     // Preselect the obvious match; otherwise let the user choose.
-    tap((list) => this.selectedId.set(obviousMatch(list, this.session())?.id ?? null)),
+    tap(({ data }) => this.selectedId.set(obviousMatch(data ?? [], this.session())?.id ?? null)),
     // The list and the footer both read it: load once.
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
+  choose(id: string): void {
+    this.selectedId.set(id);
+    this.missing.set(false);
+  }
+
   confirm(): void {
     const candidateId = this.selectedId();
-    if (!candidateId || this.linking()) return;
+    if (this.linking()) return;
+    this.missing.set(!candidateId);
+    if (!candidateId) return;
     const sessionId = this.session().id;
     const request =
       this.target() === 'plan'
         ? this.calendar.linkSessionToSchedule(sessionId, candidateId)
         : this.calendar.linkSessionToClubSession(sessionId, candidateId);
     this.linking.set(true);
-    request.subscribe({
+    this.saveError.set(null);
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => this.linked.emit(),
-      // The error toast comes from the interceptor; stay open so the user can retry.
-      error: () => this.linking.set(false),
+      error: (error) => {
+        this.linking.set(false);
+        this.saveError.set(error);
+      },
     });
   }
 

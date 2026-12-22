@@ -17,6 +17,10 @@ import {
   RaceService,
   SportFacet,
 } from '../../../services/race.service';
+import { TranslateService } from '@ngx-translate/core';
+import { ErrorToastService } from '../../../services/error-toast.service';
+import { failureMessage } from '../../../utils/failure-message.util';
+import { GpxFileError, readGpxCourse } from '../pacing/gpx-course.util';
 import { mergeRaces } from './races-page.utils';
 
 /** Largest page the browse endpoint serves. */
@@ -32,8 +36,14 @@ const BROWSE_PAGE_SIZE = 100;
 export class RaceCatalogStore {
   private readonly raceService = inject(RaceService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly translate = inject(TranslateService);
+  private readonly toasts = inject(ErrorToastService);
 
   readonly gpxUploading = signal<Record<string, boolean>>({});
+  /** Why a course file was not added, keyed `<raceId>_<discipline>` like the uploads. */
+  readonly gpxErrors = signal<Record<string, string>>({});
+  /** Races whose details could not be loaded. */
+  readonly detailFailed = signal<ReadonlySet<string>>(new Set());
   /** The first load is over (even if it failed). */
   readonly loaded = signal(false);
   /** The catalog could not be fetched: not the same as an empty one. */
@@ -80,10 +90,15 @@ export class RaceCatalogStore {
     this.raceService
       .getSportFacets()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (facets) => this.sportFacets.set(facets) });
+      .subscribe({ next: (facets) => this.sportFacets.set(facets), error: () => undefined });
   }
 
   private loadPins(): void {
+    // Nothing on screen yet, or an error to try again: show that it is loading.
+    if (this.races().length === 0) {
+      this.failed.set(false);
+      this.loaded.set(false);
+    }
     this.raceService
       .getMapPins()
       .pipe(
@@ -102,10 +117,18 @@ export class RaceCatalogStore {
   /** Makes a race available to {@link find}, with its details. */
   fetch(id: string): void {
     if (this.isComplete(id)) return;
+    const setFailed = (failed: boolean) =>
+      this.detailFailed.update((ids) => {
+        const next = new Set(ids);
+        if (failed) next.add(id);
+        else next.delete(id);
+        return next;
+      });
+    setFailed(false);
     this.raceService
-      .getRace(id)
+      .getRace(id, true)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (race) => this.store(race) });
+      .subscribe({ next: (race) => this.store(race), error: () => setFailed(true) });
   }
 
   /** Countries of a sport, including those whose races have no known location. */
@@ -116,6 +139,7 @@ export class RaceCatalogStore {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (facets) => this.countryFacets.update((c) => ({ ...c, [sport]: facets })),
+        error: () => undefined,
       });
   }
 
@@ -136,7 +160,7 @@ export class RaceCatalogStore {
     this.raceService
       .browseRaces(sport, country, 0, BROWSE_PAGE_SIZE)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (page) => this.storeAll(page.content) });
+      .subscribe({ next: (page) => this.storeAll(page.content), error: () => undefined });
   }
 
   store(race: Race): void {
@@ -147,30 +171,50 @@ export class RaceCatalogStore {
     this.cache.update((c) => ({ ...c, ...Object.fromEntries(races.map((r) => [r.id, r])) }));
   }
 
-  uploadGpx(race: Race, discipline: string, file: File): void {
+  /** Checks the file here first: the server's refusal comes late and in technical English. */
+  async uploadGpx(race: Race, discipline: string, file: File): Promise<void> {
     const key = race.id + '_' + discipline;
     const setUploading = (v: boolean) => this.gpxUploading.update((g) => ({ ...g, [key]: v }));
+    const setError = (text: string) => this.gpxErrors.update((e) => ({ ...e, [key]: text }));
+    setError('');
     setUploading(true);
+    let course: File;
+    try {
+      course = (await readGpxCourse(file)).file;
+    } catch (e) {
+      const code = e instanceof GpxFileError ? e.code : 'UNREADABLE';
+      setError(this.translate.instant('PACING.GPX_ERROR_' + code));
+      setUploading(false);
+      return;
+    }
     this.raceService
-      .uploadGpx(race.id, discipline, file)
+      .uploadGpx(race.id, discipline, course)
       .pipe(
         switchMap(() => this.raceService.getRace(race.id)),
+        finalize(() => setUploading(false)),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: (updated) => {
-          this.store(updated);
-          setUploading(false);
+        next: (updated) => this.store(updated),
+        error: (error: unknown) => {
+          const message = failureMessage(error, this.translate);
+          this.toasts.dismissMessage(message);
+          setError(message);
         },
-        error: () => setUploading(false),
       });
   }
 
-  setLoops(race: Race, discipline: string, loops: number): void {
+  /** `field` shows what is stored: the accepted number, or the old one when it was not saved. */
+  setLoops(race: Race, discipline: string, field: HTMLInputElement): void {
     const key = `${discipline}GpxLoops` as 'swimGpxLoops' | 'bikeGpxLoops' | 'runGpxLoops';
+    const loops = Math.max(1, Math.min(99, Math.round(Number(field.value)) || 1));
+    field.value = String(loops);
     this.raceService
-      .updateRace(race.id, { [key]: Math.max(1, Math.min(99, loops || 1)) })
+      .updateRace(race.id, { [key]: loops })
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (updated) => this.store(updated) });
+      .subscribe({
+        next: (updated) => this.store(updated),
+        error: () => (field.value = String(race[key] ?? 1)),
+      });
   }
 }

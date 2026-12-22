@@ -1,17 +1,20 @@
 @let selected = detail.selectedAthlete$ | async;
 @let athletes = (roster.athletes$ | async) || [];
-@let loading = (roster.athletesLoading$ | async) ?? true;
+@let phase = (roster.athletesPhase$ | async) ?? 'loading';
+@let loading = phase === 'loading';
+@let groupsPhase = (roster.groupsPhase$ | async) ?? 'loading';
 @let groups = (roster.groups$ | async) || [];
 @let week = detail.scheduleWeek$ | async;
 @let complianceById = (roster.complianceById$ | async) ?? emptyCompliance;
 @let activeTab = (activeTab$ | async) ?? 'performance';
 
-@let isEmpty = !loading && athletes.length === 0;
+@let isEmpty = phase === 'ready' && athletes.length === 0;
+@let withoutRoster = isEmpty || phase === 'failed';
 
 <div
   class="coach"
   [class.has-selection]="!!selected"
-  [class.is-empty]="isEmpty"
+  [class.is-empty]="withoutRoster"
   [attr.data-mobile-view]="mobileView()"
 >
   @if (!selected) {
@@ -20,7 +23,7 @@
         <h1 class="page-title">{{ 'COACH_PAGE.HOME_TITLE' | translate }}</h1>
         <p class="page-subtitle">{{ 'COACH_PAGE.HOME_SUBTITLE' | translate }}</p>
       </div>
-      @if (groups.length > 0 && !isEmpty) {
+      @if (groups.length > 0 && !withoutRoster) {
         <div class="page-header__actions">
           <button
             type="button"
@@ -46,7 +49,7 @@
     </header>
   }
 
-  @if (!isEmpty) {
+  @if (!withoutRoster) {
     <aside class="coach-roster">
       <app-roster-pane
         [athletes]="(roster.filteredAthletes$ | async) || []"
@@ -61,6 +64,8 @@
         [multiSelectedIds]="(roster.multiSelectedIds$ | async) ?? emptyIds"
         [complianceById]="complianceById"
         [loading]="loading"
+        [groupsFailed]="groupsPhase === 'failed'"
+        (retryGroups)="roster.loadGroups()"
         (selectAthlete)="selectAthlete($event)"
         (toggleTagFilter)="roster.toggleTagFilter($event)"
         (toggleClubFilter)="roster.toggleClubFilter($event)"
@@ -85,7 +90,7 @@
           (back)="backToRoster()"
           (assign)="assignWorkout()"
           (messageAthlete)="messageTarget.set(selected)"
-          (share)="openShareModal()"
+          (share)="isShareModalOpen = true"
           (copyWeek)="isCopyWeekOpen = true"
           (removeGroup)="removeGroup(selected, $event)"
         />
@@ -97,6 +102,14 @@
           (assignWorkout)="assignWorkout($event)"
           (openWorkout)="openedWorkout.set($event)"
           (viewFullPmc)="viewAthletePmc(selected.id)"
+        />
+      </div>
+    } @else if (phase === 'failed') {
+      <div class="home">
+        <app-load-error
+          [level]="2"
+          [title]="'COACH_PAGE.ROSTER_ERROR' | translate"
+          (retry)="reloadRoster()"
         />
       </div>
     } @else if (isEmpty) {
@@ -132,6 +145,7 @@
 <app-training-action-modal
   [isOpen]="isScheduleModalOpen"
   mode="coach-assign"
+  [title]="assignTitle"
   [preselectedDate]="assignDate"
   [preselectedTrainingId]="assignTrainingId"
   [preselectedAthletes]="
@@ -159,15 +173,17 @@
   [sourceWeekStart]="week!.start"
   [athletes]="athletes"
   (closed)="isCopyWeekOpen = false"
-  (copied)="onBulkScheduled()"
+  (copied)="onWeekCopied()"
 />
 
 <app-assign-group-modal
   [isOpen]="isAssignGroupOpen"
   [groups]="groups"
   [trainings]="(coachTrainings$ | async) || []"
+  [trainingsPhase]="(trainingsPhase$ | async) ?? 'loading'"
+  (retryTrainings)="loadTrainings()"
   (closed)="isAssignGroupOpen = false"
-  (assigned)="onBulkScheduled()"
+  (assigned)="onGroupAssigned($event)"
 />
 
 <app-invite-code-modal
@@ -187,8 +203,9 @@
 
 <app-share-training-modal
   [isOpen]="isShareModalOpen"
-  [training]="trainingToShare"
   [availableTags]="groups"
+  [groupsPhase]="groupsPhase"
+  (retryGroups)="roster.loadGroups()"
   (closed)="isShareModalOpen = false"
   (shared)="isShareModalOpen = false"
 />

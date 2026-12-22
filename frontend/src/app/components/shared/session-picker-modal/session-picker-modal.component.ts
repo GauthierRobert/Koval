@@ -11,8 +11,10 @@ import {
 import { AsyncPipe, LowerCasePipe, NgTemplateOutlet } from '@angular/common';
 import { EmptyStateComponent } from '../empty-state/empty-state.component';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
-import { catchError, distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
+import { BehaviorSubject, combineLatest, Observable, of, Subject } from 'rxjs';
+import { distinctUntilChanged, map, shareReplay, switchMap } from 'rxjs/operators';
+import { loadState, LoadState } from '../../../utils/load-state.util';
+import { LoadErrorComponent } from '../load-error/load-error.component';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 import {
   SessionComparisonService,
@@ -50,7 +52,7 @@ export interface PickerCandidate {
 }
 
 interface PickerView {
-  loading: boolean;
+  status: LoadState<unknown>['status'];
   best: PickerCandidate[];
   others: PickerCandidate[];
   searching: boolean;
@@ -71,6 +73,7 @@ const BEST_MATCH_COUNT = 5;
   imports: [
     EmptyStateComponent,
     IconComponent,
+    LoadErrorComponent,
     AsyncPipe,
     LowerCasePipe,
     NgTemplateOutlet,
@@ -103,29 +106,23 @@ export class SessionPickerModalComponent implements OnChanges {
   anchorIdentity: SessionIdentity = sessionIdentity(0);
   anchorMeta = '';
 
-  private candidates$: Observable<{ loading: boolean; list: PickerCandidate[] }> = this.seed$.pipe(
+  readonly retry$ = new Subject<void>();
+  private candidates$: Observable<LoadState<PickerCandidate[]>> = this.seed$.pipe(
     distinctUntilChanged(),
-    switchMap((seedId) => {
-      if (!seedId) return of({ loading: false, list: [] as PickerCandidate[] });
-      return combineLatest([
-        this.comparisonService.findSimilar(seedId, 50),
-        this.history.historySessions$,
-      ]).pipe(
-        map(([found, loaded]) => withMovingTime(found, loaded)),
-        map((all) => ({ loading: false, list: all.map((s) => this.toCandidate(s)) })),
-        catchError(() => of({ loading: false, list: [] as PickerCandidate[] })),
-        startWith({ loading: true, list: [] as PickerCandidate[] }),
-      );
-    }),
+    switchMap((seedId) =>
+      seedId
+        ? loadState(() => this.loadCandidates(seedId), this.retry$)
+        : of({ status: 'loading', data: null } as const),
+    ),
   );
 
   readonly view$: Observable<PickerView> = combineLatest([this.candidates$, this.query$]).pipe(
-    map(([{ loading, list }, query]) => {
-      const available = list.filter((c) => !this.baseIds.includes(c.id));
+    map(([{ status, data }, query]) => {
+      const available = (data ?? []).filter((c) => !this.baseIds.includes(c.id));
       const q = query.trim().toLowerCase();
       if (q) {
         const hits = available.filter((c) => c.title.toLowerCase().includes(q));
-        return { loading, best: [], others: hits, searching: true };
+        return { status, best: [], others: hits, searching: true };
       }
       const best = available
         .filter((c) => c.similarity >= BEST_MATCH_MIN)
@@ -134,8 +131,9 @@ export class SessionPickerModalComponent implements OnChanges {
       const others = available
         .filter((c) => !bestIds.has(c.id))
         .sort((a, b) => b.date.localeCompare(a.date));
-      return { loading, best, others, searching: false };
+      return { status, best, others, searching: false };
     }),
+    shareReplay({ bufferSize: 1, refCount: true }),
   );
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -190,6 +188,25 @@ export class SessionPickerModalComponent implements OnChanges {
 
   onClose(): void {
     this.closed.emit();
+  }
+
+  private loadCandidates(seedId: string): Observable<PickerCandidate[]> {
+    return combineLatest([
+      this.comparisonService.findSimilar(seedId, 50),
+      this.history.historySessions$,
+    ]).pipe(
+      map(([found, loaded]) => withMovingTime(found, loaded).map((s) => this.toCandidate(s))),
+    );
+  }
+
+  /** Something can be picked: the list has loaded and is not empty (or a search hides it). */
+  canPick(view: PickerView): boolean {
+    return (
+      this.selected.length > 0 ||
+      view.searching ||
+      (view.status !== 'failed' && view.best.length + view.others.length > 0) ||
+      view.status === 'loading'
+    );
   }
 
   private toCandidate(s: SimilarSessionDto): PickerCandidate {

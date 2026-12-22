@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CoachService } from '../../../services/coach.service';
+import { ErrorToastService } from '../../../services/error-toast.service';
+import { failureMessage, isServerDown } from '../../../utils/failure-message.util';
 
 import { IconComponent } from '../../shared/icon/icon.component';
 
@@ -24,6 +26,8 @@ export class JoinPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly coachService = inject(CoachService);
+  private readonly toasts = inject(ErrorToastService);
+  private readonly translate = inject(TranslateService);
 
   readonly code = this.route.snapshot.paramMap.get('code') ?? '';
   readonly state = signal<JoinState>(this.code ? 'confirm' : 'error');
@@ -39,7 +43,9 @@ export class JoinPageComponent {
       },
       error: (err: HttpErrorResponse) => {
         // The invite was not refused: the server did not answer, so it is worth another try.
-        if (err.status === 0 || err.status === 429 || err.status >= 500) {
+        if (isServerDown(err)) {
+          // The card says it: take the error toast for the same failure away.
+          this.toasts.dismissMessage(failureMessage(err, this.translate));
           this.state.set('unreachable');
           return;
         }

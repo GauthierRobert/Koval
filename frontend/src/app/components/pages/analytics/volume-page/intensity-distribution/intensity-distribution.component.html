@@ -19,9 +19,11 @@
     />
   </header>
 
-  @if (!vm || vm.loading) {
+  @if (!vm || vm.status === 'loading') {
     <div class="skeleton tid-skeleton" aria-hidden="true"></div>
-  } @else if (vm.empty || !vm.data) {
+  } @else if (vm.status === 'failed') {
+    <app-load-error [bare]="true" [title]="'TID.LOAD_FAILED' | translate" (retry)="retry$.next()" />
+  } @else if (!vm.data) {
     <app-empty-state
       glyph="gauge"
       [bare]="true"

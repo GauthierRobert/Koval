@@ -1,4 +1,5 @@
-@if (pmc$ | async; as pmcData) {
+@let pmcData = (pmc$ | async) ?? [];
+@if (phase === 'ready') {
   @if (pmcData.length > 0) {
     <section class="ui-panel">
       <header class="ui-panel__head">
@@ -16,6 +17,8 @@
       [caption]="'COACH_DASHBOARD.EMPTY_PMC_CAPTION' | translate"
     />
   }
+} @else if (phase === 'failed') {
+  <app-load-error [title]="'COACH_PAGE.PMC_ERROR' | translate" (retry)="retry.emit()" />
 } @else {
   <app-chart-panel-skeleton height="320px" />
 }

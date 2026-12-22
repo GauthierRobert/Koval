@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { TrainingListItemComponent } from './training-list-item.component';
 import { TrainingService } from '../../../../services/training.service';
@@ -48,5 +48,13 @@ describe('TrainingListItemComponent', () => {
     ask.mockResolvedValue(false);
     await component.onDelete(new Event('click'));
     expect(deleteTraining).not.toHaveBeenCalled();
+  });
+
+  it('stays on the open workout when the server could not delete it', async () => {
+    ask.mockResolvedValue(true);
+    deleteTraining.mockReturnValue(throwError(() => new Error('down')));
+    await component.onDelete(new Event('click'));
+    expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
+    expect(TestBed.inject(TrainingService).removeTrainingLocally).not.toHaveBeenCalled();
   });
 });

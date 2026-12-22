@@ -84,98 +84,65 @@
           </button>
         </div>
       }
-    } @else if (loading$ | async) {
-      <div class="action-loading">
-        {{
-          (kind === 'race'
-            ? 'WORKOUT_HISTORY.CLASSIFY_RACE_LOADING'
-            : 'WORKOUT_HISTORY.LINK_SCHEDULE_LOADING'
-          ) | translate
-        }}
-      </div>
     } @else {
       @switch (kind) {
         @case ('link') {
-          @if (linkCandidates$ | async; as candidates) {
+          @let plan = planLink.state$ | async;
+          @if (plan?.status === 'failed') {
+            <app-load-error
+              [bare]="true"
+              [title]="'WORKOUT_HISTORY.LINK_SCHEDULE_FAILED' | translate"
+              (retry)="planLink.retry()"
+            />
+          } @else if (plan?.status === 'ready') {
+            @let candidates = plan?.data ?? [];
             @if (candidates.length === 0) {
               <div class="action-empty">
                 {{ 'WORKOUT_HISTORY.LINK_SCHEDULE_NO_CANDIDATES' | translate }}
               </div>
-              <div class="action-footer">
-                <button
-                  type="button"
-                  class="btn-ghost-neutral"
-                  (click)="declareUnplanned()"
-                  [disabled]="(submitting$ | async) === true"
-                >
-                  {{ 'WORKOUT_HISTORY.LINK_SCHEDULE_BTN_UNPLANNED' | translate }}
-                </button>
-              </div>
             } @else {
-              <ul class="candidate-list" role="radiogroup">
-                @for (c of candidates; track trackByLink($index, c)) {
-                  <li>
-                    <button
-                      type="button"
-                      role="radio"
-                      class="candidate-card"
-                      [class.selected]="c.scheduledWorkoutId === selectedLinkId"
-                      [attr.aria-checked]="c.scheduledWorkoutId === selectedLinkId"
-                      (click)="selectLink(c.scheduledWorkoutId)"
-                    >
-                      <div class="candidate-header">
-                        @if (c.sport) {
-                          <app-sport-icon [sport]="$any(c.sport)" [size]="14" />
-                        }
-                        <span class="candidate-title">{{ c.title }}</span>
-                        <span class="candidate-score">{{ c.totalScore }}</span>
-                      </div>
-                      <div class="candidate-meta">
-                        <span>{{ formatDate(c.scheduledDate) }}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{{ formatDuration(c.plannedDurationSeconds) }}</span>
-                      </div>
-                      <div class="candidate-cues" aria-hidden="true">
-                        <span class="cue" [attr.data-state]="scoreCue(c.sportScore, 30)">
-                          {{ 'WORKOUT_HISTORY.LINK_SCHEDULE_CUE_SPORT' | translate }}
-                        </span>
-                        <span class="cue" [attr.data-state]="scoreCue(c.dateScore, 20)">
-                          {{ 'WORKOUT_HISTORY.LINK_SCHEDULE_CUE_DATE' | translate }}
-                        </span>
-                        <span class="cue" [attr.data-state]="scoreCue(c.durationScore, 25)">
-                          {{ 'WORKOUT_HISTORY.LINK_SCHEDULE_CUE_DURATION' | translate }}
-                        </span>
-                        <span class="cue" [attr.data-state]="scoreCue(c.titleScore, 25)">
-                          {{ 'WORKOUT_HISTORY.LINK_SCHEDULE_CUE_TITLE' | translate }}
-                        </span>
-                      </div>
-                    </button>
-                  </li>
-                }
-              </ul>
-              <div class="action-footer">
-                <button
-                  type="button"
-                  class="btn-ghost-neutral"
-                  (click)="declareUnplanned()"
-                  [disabled]="(submitting$ | async) === true"
-                >
-                  {{ 'WORKOUT_HISTORY.LINK_SCHEDULE_BTN_UNPLANNED' | translate }}
-                </button>
+              <app-plan-link-options
+                [candidates]="candidates"
+                [selectedId]="planLink.selectedId()"
+                (picked)="planLink.selectedId.set($event)"
+              />
+            }
+            <app-save-error [error]="planLink.saveError()" />
+            <div class="action-footer">
+              <button
+                type="button"
+                class="btn-ghost-neutral"
+                (click)="declareUnplanned()"
+                [disabled]="planLink.submitting()"
+              >
+                {{ 'WORKOUT_HISTORY.LINK_SCHEDULE_BTN_UNPLANNED' | translate }}
+              </button>
+              @if (candidates.length > 0) {
                 <button
                   type="button"
                   class="btn-primary"
                   (click)="confirmLink()"
-                  [disabled]="!selectedLinkId || (submitting$ | async) === true"
+                  [disabled]="planLink.submitting()"
                 >
                   {{ 'WORKOUT_HISTORY.LINK_SCHEDULE_BTN_CONFIRM' | translate }}
                 </button>
-              </div>
-            }
+              }
+            </div>
+          } @else {
+            <div class="skeleton action-skeleton" aria-hidden="true"></div>
           }
         }
         @case ('race') {
-          @if (raceCandidates$ | async; as races) {
+          @let raceState = races$ | async;
+          @if (raceState?.status === 'failed') {
+            <app-load-error
+              [bare]="true"
+              [title]="'WORKOUT_HISTORY.CLASSIFY_RACE_FAILED' | translate"
+              (retry)="retryRaces$.next()"
+            />
+          } @else if (raceState?.status !== 'ready') {
+            <div class="skeleton action-skeleton" aria-hidden="true"></div>
+          } @else if (raceState?.data; as races) {
             @if (races.length === 0) {
               <div class="action-empty">
                 {{ 'WORKOUT_HISTORY.CLASSIFY_RACE_NO_CANDIDATES' | translate }}
@@ -306,5 +273,6 @@
         }
       }
     }
+    <app-save-error [error]="saveError()" />
   </section>
 }

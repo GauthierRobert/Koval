@@ -43,6 +43,8 @@ export class CalendarWeekViewComponent {
   readonly days = input.required<DayVm[]>();
   /** The window's entries are still loading: placeholders instead of "rest day". */
   readonly loading = input(false);
+  /** Part of the week could not be loaded: a day without entries is not called a rest day. */
+  readonly incomplete = input(false);
   readonly action = output<CalendarAction>();
   readonly step = output<-1 | 1>();
 
@@ -59,6 +61,8 @@ export class CalendarWeekViewComponent {
     // Phones: each time a week opens, start the agenda on today rather than on Monday.
     effect(() => {
       if (!this.loadedWeek()) return;
+      // The notice above the week says what is missing: do not scroll past it.
+      if (untracked(this.incomplete)) return;
       const days = untracked(this.days);
       const today = days.findIndex((d) => d.day.isToday);
       // Nothing earlier in the week to skip over: stay at the top of the page.

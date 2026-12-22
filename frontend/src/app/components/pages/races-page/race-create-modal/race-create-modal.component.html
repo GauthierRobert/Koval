@@ -9,6 +9,7 @@
     <label class="modal-field">
       <span>{{ 'RACES.FIELD_RACE_TITLE_LABEL' | translate }}</span>
       <input
+        #nameField
         id="race-create-title"
         name="title"
         type="text"
@@ -16,11 +17,19 @@
         autocomplete="off"
         enterkeyhint="go"
         cdkFocusInitial
+        [attr.aria-invalid]="nameMissing() ? 'true' : null"
+        [attr.aria-describedby]="nameMissing() ? 'race-create-error' : null"
         [(ngModel)]="title"
+        (ngModelChange)="nameMissing.set(false)"
         [disabled]="working()"
         [placeholder]="'RACES.FIELD_RACE_TITLE_PLACEHOLDER' | translate"
       />
     </label>
+    @if (nameMissing()) {
+      <p id="race-create-error" class="modal-error" role="alert">
+        {{ 'GOALS.NAME_REQUIRED' | translate }}
+      </p>
+    }
     @if (working()) {
       <p class="modal-notice modal-notice--accent" role="status">
         <span class="btn-spinner" aria-hidden="true"></span>
@@ -29,6 +38,7 @@
     } @else {
       <p class="modal-hint">{{ 'RACES.CREATE_HINT' | translate }}</p>
     }
+    <app-save-error [error]="saveError()" />
   </form>
 
   <div modal-footer>
@@ -40,12 +50,7 @@
     >
       {{ 'RACES.BTN_CANCEL' | translate }}
     </button>
-    <button
-      type="submit"
-      form="race-create-form"
-      class="btn-primary"
-      [disabled]="!title.trim() || working()"
-    >
+    <button type="submit" form="race-create-form" class="btn-primary" [disabled]="working()">
       {{ 'RACES.BTN_CREATE_AI_COMPLETE' | translate }}
     </button>
   </div>

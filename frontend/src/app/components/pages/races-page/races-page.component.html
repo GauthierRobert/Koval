@@ -13,15 +13,11 @@
   </header>
 
   @if (catalog.failed()) {
-    <app-empty-state
-      glyph="flag"
+    <app-load-error
+      [level]="2"
       [title]="'RACES.LOAD_FAILED_TITLE' | translate"
-      [caption]="'RACES.LOAD_FAILED_CAPTION' | translate"
-    >
-      <button type="button" class="btn-primary" (click)="catalog.load()">
-        {{ 'COMMON.RETRY' | translate }}
-      </button>
-    </app-empty-state>
+      (retry)="catalog.load()"
+    />
   } @else if (catalog.loaded() && catalog.races().length === 0) {
     <app-empty-state
       glyph="flag"
@@ -165,6 +161,9 @@
     [canEdit]="isOwnRace(race)"
     [heading]="!compact()"
     [uploading]="catalog.gpxUploading()"
+    [gpxErrors]="catalog.gpxErrors()"
+    [failed]="catalog.detailFailed().has(race.id)"
+    (retry)="catalog.fetch(race.id)"
     (addToGoals)="addToGoals($event)"
     (edit)="editing.set({ race: $event, needsDetails: false })"
     (gpxSelected)="onGpxSelected($event)"

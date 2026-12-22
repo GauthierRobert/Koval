@@ -107,10 +107,6 @@
   padding-inline: var(--space-lg);
 }
 
-.ob-next.blocked {
-  opacity: 0.55;
-}
-
 .ob-back {
   min-height: 44px;
 }

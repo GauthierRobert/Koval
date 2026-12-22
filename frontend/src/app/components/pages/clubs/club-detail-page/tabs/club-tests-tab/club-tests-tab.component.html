@@ -3,7 +3,8 @@
     [club]="club"
     [tests]="(tests$ | async) ?? []"
     [isCoach]="isCoach()"
-    [loading]="(loading$ | async) ?? false"
+    [phase]="(phase$ | async) ?? 'loading'"
+    (retry)="reload()"
     (open)="openTest($event)"
   />
 } @else if (view === 'detail' && selectedTestId) {

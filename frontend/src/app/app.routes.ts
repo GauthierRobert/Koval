@@ -146,6 +146,7 @@ export const routes: Routes = [
         (m) => m.ZoneManagerComponent,
       ),
     canActivate: [authGuard, coachGuard],
+    canDeactivate: [confirmLeaveGuard],
   },
   {
     path: 'chat',
@@ -213,6 +214,7 @@ export const routes: Routes = [
         (m) => m.ThresholdsPageComponent,
       ),
     canActivate: [authGuard],
+    canDeactivate: [confirmLeaveGuard],
   },
   // Reference values and physiology were merged into Thresholds & zones.
   { path: 'analytics/reference-values', redirectTo: 'thresholds', pathMatch: 'full' },
@@ -382,8 +384,9 @@ export const routes: Routes = [
         (m) => m.NolioCallbackComponent,
       ),
   },
-  // Garmin, COROS and Wahoo callbacks only link an account to the signed-in user (popup from the
-  // connected-apps modal); the backend checks the signed state.
+  // The Garmin callback signs in or links an account, told apart by `state`. COROS and Wahoo only
+  // link one to the signed-in user (popup from the connected-apps modal). The backend checks the
+  // signed state of a link.
   {
     path: 'auth/garmin/callback',
     loadComponent: () =>

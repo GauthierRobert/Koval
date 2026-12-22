@@ -3,6 +3,7 @@
   [subtitle]="'SETTINGS.CONNECTED_APPS_INTRO' | translate"
   size="lg"
   mobile="fullscreen"
+  [unsaved]="nolioForm()?.unsaved() ?? false"
   (closed)="closed.emit()"
 >
   @if (vm$ | async; as vm) {

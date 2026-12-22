@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest, defer, of } from 'rxjs';
+import { BehaviorSubject, combineLatest, of } from 'rxjs';
 import { catchError, filter, map, startWith, switchMap, take } from 'rxjs/operators';
 import { AuthService } from '../../../../services/auth.service';
 import { CalendarService } from '../../../../services/calendar.service';
 import { RaceGoalService } from '../../../../services/race-goal.service';
 import { ShellUiService } from '../../../../services/shell-ui.service';
 import { TrainingService } from '../../../../services/training.service';
+import { listLoadState } from '../../../../utils/load-state-ops.util';
 import { toDateKey } from '../../../../utils/date.utils';
 import {
   buildGettingStartedSteps,
@@ -52,12 +53,13 @@ export class DashboardGettingStartedComponent {
 
   private readonly user$ = this.authService.user$.pipe(filter((u) => !!u));
 
+  /** How many workouts, null when they could not be loaded. */
   private readonly workoutCount$ = this.user$.pipe(
     take(1),
-    switchMap(() => defer(() => this.trainingService.loadTrainings())),
+    switchMap(() => this.trainingService.loadTrainings()),
     switchMap(() => this.trainingService.trainings$),
-    map((list) => list.length),
-    catchError(() => of(0)),
+    map((list): number | null => list.length),
+    catchError(() => of(null)),
   );
 
   private readonly scheduledCount$ = this.user$.pipe(
@@ -69,32 +71,43 @@ export class DashboardGettingStartedComponent {
         toDateKey(new Date(now + 60 * DAY_MS)),
       );
     }),
-    map((list) => list.length),
-    catchError(() => of(0)),
+    map((list): number | null => list.length),
+    catchError(() => of(null)),
   );
 
-  /** Race goals once their first load has settled (the list starts empty before that). */
-  private readonly goals$ = this.raceGoalService.loading$.pipe(
-    filter((loading) => !loading),
-    take(1),
-    switchMap(() => this.raceGoalService.goals$),
+  private readonly goalCount$ = listLoadState(
+    this.raceGoalService.goals$,
+    this.raceGoalService.loading$,
+    this.raceGoalService.goalsFailed$,
+  ).pipe(
+    filter((goals) => goals.status !== 'loading'),
+    map((goals) => goals.data?.length ?? null),
   );
 
   /**
-   * Null until every source answered, so the card never flashes for complete accounts. Nothing
+   * Null until every source answered, so the card never flashes for complete accounts, and when
+   * one of them failed: it must not ask for a workout or a goal the athlete already has. Nothing
    * is fetched once the card was dismissed or completed: both are remembered in localStorage.
    */
   readonly steps$ = this.dismissedSubject.pipe(
     switchMap((dismissed) =>
       dismissed
         ? of(null)
-        : combineLatest([this.user$, this.workoutCount$, this.scheduledCount$, this.goals$]).pipe(
-            map(([user, workoutCount, scheduledCount, goals]) => {
+        : combineLatest([
+            this.user$,
+            this.workoutCount$,
+            this.scheduledCount$,
+            this.goalCount$,
+          ]).pipe(
+            map(([user, workoutCount, scheduledCount, goalCount]) => {
+              if (workoutCount === null || scheduledCount === null || goalCount === null) {
+                return null;
+              }
               const steps = buildGettingStartedSteps({
                 user,
                 workoutCount,
                 scheduledCount,
-                goalCount: goals.length,
+                goalCount,
               });
               if (shouldShowGettingStarted(steps)) return steps;
               this.remember();

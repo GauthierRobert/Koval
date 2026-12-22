@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { ScheduledWorkout } from './coach.service';
@@ -62,8 +62,14 @@ export class CoachPlanningService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}/api/coach`;
 
-  getWeeklyCompliance(weekStart: string): Observable<WeeklyCompliance> {
-    return this.http.get<WeeklyCompliance>(`${this.apiUrl}/compliance`, { params: { weekStart } });
+  getWeeklyCompliance(
+    weekStart: string,
+    context = new HttpContext(),
+  ): Observable<WeeklyCompliance> {
+    return this.http.get<WeeklyCompliance>(`${this.apiUrl}/compliance`, {
+      params: { weekStart },
+      context,
+    });
   }
 
   copyWeek(request: CopyWeekRequest): Observable<CopyWeekResult> {

@@ -63,6 +63,23 @@ describe('RaceGoalService', () => {
     expect(await firstValueFrom(service.goals$)).toEqual([]);
   });
 
+  it('says the goals are unknown after a failed load, until one succeeds', async () => {
+    service.loadGoals();
+    http.expectOne(goalsUrl).flush(null, { status: 503, statusText: 'x' });
+    expect(await firstValueFrom(service.goalsFailed$)).toBe(true);
+
+    seed([goal('a', '2099-01-01')]);
+    expect(await firstValueFrom(service.goalsFailed$)).toBe(false);
+  });
+
+  it('keeps the loaded goals when a refresh fails', async () => {
+    seed([goal('a', '2099-01-01')]);
+    service.loadGoals();
+    http.expectOne(goalsUrl).flush(null, { status: 503, statusText: 'x' });
+    expect(await firstValueFrom(service.goalsFailed$)).toBe(false);
+    expect(await firstValueFrom(service.goals$)).toHaveLength(1);
+  });
+
   it('nextGoal$ picks the soonest future goal, ignoring past and undated ones', async () => {
     seed([
       goal('later', '2099-09-01'),
@@ -111,7 +128,7 @@ describe('RaceGoalService', () => {
 
   it('deleteGoal removes the goal only after the server confirms', async () => {
     seed([goal('a', '2099-01-01'), goal('b', '2099-06-01')]);
-    service.deleteGoal('a');
+    service.deleteGoal('a').subscribe();
     expect(await firstValueFrom(service.goals$)).toHaveLength(2);
     http.expectOne(`${goalsUrl}/a`).flush(null);
     expect((await firstValueFrom(service.goals$)).map((g) => g.id)).toEqual(['b']);

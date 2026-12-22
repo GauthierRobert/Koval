@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { SILENT_ERRORS } from '../interceptors/error.interceptor';
 import { environment } from '../../environments/environment';
 import {
   BatchImportResponse,
@@ -20,16 +21,24 @@ export class NotationService {
   private trainingsUrl = `${environment.apiUrl}/api/trainings/notation`;
   private plansUrl = `${environment.apiUrl}/api/plans/notation`;
 
+  /** Previews run while typing: the editor says that the check failed, no toast per keystroke. */
+  private readonly silent = { context: new HttpContext().set(SILENT_ERRORS, true) };
+
   /** Never fails on bad notation: the problem comes back in `error`. */
   parse(notation: string, sportType?: string): Observable<NotationParseResponse> {
-    return this.http.post<NotationParseResponse>(`${this.trainingsUrl}/parse`, {
-      notation,
-      sportType,
-    });
+    return this.http.post<NotationParseResponse>(
+      `${this.trainingsUrl}/parse`,
+      { notation, sportType },
+      this.silent,
+    );
   }
 
   previewBatch(text: string): Observable<BatchPreviewResponse> {
-    return this.http.post<BatchPreviewResponse>(`${this.trainingsUrl}/batch/preview`, { text });
+    return this.http.post<BatchPreviewResponse>(
+      `${this.trainingsUrl}/batch/preview`,
+      { text },
+      this.silent,
+    );
   }
 
   importBatch(text: string, groupIds?: string[]): Observable<BatchImportResponse> {
@@ -37,7 +46,7 @@ export class NotationService {
   }
 
   previewPlan(text: string): Observable<PlanPreviewResponse> {
-    return this.http.post<PlanPreviewResponse>(`${this.plansUrl}/preview`, { text });
+    return this.http.post<PlanPreviewResponse>(`${this.plansUrl}/preview`, { text }, this.silent);
   }
 
   /** `goalId` links the created plan to one of the athlete's goals. */

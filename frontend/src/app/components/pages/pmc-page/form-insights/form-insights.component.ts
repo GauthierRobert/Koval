@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PmcDataPoint } from '../../../../services/metrics.service';
+import { LoadErrorLineComponent } from '../../analytics/load-error-line/load-error-line.component';
 import { uiLocale } from '../../../../utils/locale.util';
 import { formZone } from '../../../../utils/form-zone.util';
 import { daysBetween, GoalProjection, RAMP_RATE_LIMIT, WeekLoad, weekVsUsual } from '../form.utils';
@@ -18,7 +19,7 @@ const dayLabel = (date: string) =>
 @Component({
   selector: 'app-form-insights',
   standalone: true,
-  imports: [DecimalPipe, RouterLink, TranslatePipe],
+  imports: [DecimalPipe, LoadErrorLineComponent, RouterLink, TranslatePipe],
   templateUrl: './form-insights.component.html',
   styleUrl: './form-insights.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,6 +33,9 @@ export class FormInsightsComponent {
   readonly loadWeeks = input<WeekLoad[]>([]);
   /** Links to the athlete's own plan and calendar (hidden when a coach views an athlete). */
   readonly ownData = input(true);
+  /** The goals could not be loaded: a missing race must not read as "no race". */
+  readonly goalsFailed = input(false);
+  readonly retryGoals = output<void>();
 
   readonly race = computed(() => {
     const p = this.projection();

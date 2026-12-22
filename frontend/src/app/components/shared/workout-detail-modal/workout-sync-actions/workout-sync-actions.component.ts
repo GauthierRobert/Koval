@@ -48,18 +48,22 @@ export class WorkoutSyncActionsComponent {
   /** Provider currently being sent to. */
   readonly sending = signal<SyncProviderId | null>(null);
 
-  readonly targets$: Observable<WorkoutSyncTarget[]> = combineLatest([
+  /** The connected apps this workout can go to; null when they could not be loaded. */
+  readonly targets$: Observable<WorkoutSyncTarget[] | null> = combineLatest([
     this.workout$,
     this.authService.user$,
     this.refresh$,
   ]).pipe(
     switchMap(([workout, user]) =>
       workout && isSendable(workout, user)
-        ? // Errors are surfaced by the error interceptor; the section then stays hidden.
-          this.syncService.getTargets(workout.id).pipe(catchError(() => of([])))
+        ? this.syncService.getTargets(workout.id).pipe(catchError(() => of(null)))
         : of([]),
     ),
   );
+
+  retry(): void {
+    this.refresh$.next();
+  }
 
   providerName(id: SyncProviderId): string {
     return SYNC_PROVIDER_NAMES[id] ?? id;

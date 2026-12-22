@@ -85,7 +85,13 @@
     }
   </div>
 
-  @if (!complete()) {
+  @if (!complete() && failed()) {
+    <app-load-error
+      [bare]="true"
+      [title]="'RACES.DETAIL_LOAD_FAILED' | translate"
+      (retry)="retry.emit()"
+    />
+  } @else if (!complete()) {
     <div class="skeleton-stack" aria-hidden="true">
       <span class="skeleton skeleton-block--md"></span>
       <span class="skeleton skeleton-cell--sm"></span>
@@ -137,7 +143,12 @@
 
     <section class="section">
       <h3 class="section__title">{{ 'RACES.SECTION_COURSE' | translate }}</h3>
-      <p class="hint">{{ simulateHint() }}</p>
+      <p class="hint">
+        {{ simulateHint() }}
+        @if (ownFileOnly()) {
+          <a class="link" routerLink="/pacing">{{ 'RACES.OPEN_PACING' | translate }}</a>
+        }
+      </p>
       <ul class="ui-list legs" role="list">
         @for (disc of disciplines(); track disc) {
           <li class="leg">
@@ -162,7 +173,7 @@
               </span>
             </span>
             <span class="leg__side">
-              @if (hasGpx(r, disc)) {
+              @if (hasGpx(r, disc) && canEdit()) {
                 <label class="leg__loops">
                   <span class="sr-only">{{ 'RACES.LOOPS_LABEL' | translate }}</span>
                   ×
@@ -175,28 +186,38 @@
                   />
                 </label>
               }
-              <label
-                class="btn-ghost-neutral small leg__upload"
-                [class.is-busy]="isUploading(disc)"
-              >
-                @if (isUploading(disc)) {
-                  <span class="btn-spinner"></span>
-                  {{ 'RACES.GPX_UPLOADING' | translate }}
-                } @else {
-                  {{
-                    hasGpx(r, disc)
-                      ? ('RACES.GPX_REPLACE' | translate)
-                      : ('RACES.GPX_IMPORT' | translate)
-                  }}
-                }
-                <input
-                  type="file"
-                  accept=".gpx"
-                  class="sr-only"
-                  (change)="gpxSelected.emit({ race: r, discipline: disc, event: $event })"
-                />
-              </label>
+              @if (!canEdit() && getLoopCount(r, disc) > 1) {
+                <span class="leg__loops">{{
+                  'RACES.LOOPS_COUNT' | translate: { count: getLoopCount(r, disc) }
+                }}</span>
+              }
+              @if (canUpload(disc)) {
+                <label
+                  class="btn-ghost-neutral small leg__upload"
+                  [class.is-busy]="isUploading(disc)"
+                >
+                  @if (isUploading(disc)) {
+                    <span class="btn-spinner"></span>
+                    {{ 'RACES.GPX_UPLOADING' | translate }}
+                  } @else {
+                    {{
+                      hasGpx(r, disc)
+                        ? ('RACES.GPX_REPLACE' | translate)
+                        : ('RACES.GPX_IMPORT' | translate)
+                    }}
+                  }
+                  <input
+                    type="file"
+                    [attr.accept]="accept"
+                    class="sr-only"
+                    (change)="gpxSelected.emit({ race: r, discipline: disc, event: $event })"
+                  />
+                </label>
+              }
             </span>
+            @if (gpxError(disc); as message) {
+              <p class="leg__error" role="alert">{{ message }}</p>
+            }
           </li>
         }
       </ul>

@@ -20,6 +20,7 @@
     <app-plan-week-row
       [week]="week"
       [trainingMap]="trainingMap()"
+      [library]="library()"
       [startDate]="datedFrom(week)"
       [editable]="editable()"
       [isCurrent]="running() && focus"
@@ -59,8 +60,10 @@
   [weekNumber]="pick?.weekNumber ?? 1"
   [dayOfWeek]="pick?.day ?? 'MONDAY'"
   [trainings]="trainings()"
+  [library]="library()"
   [currentTrainingId]="pick?.trainingId"
   [currentNotes]="pick?.notes"
   (confirmed)="onPicked($event)"
+  (retryLibrary)="retryLibrary.emit()"
   (closed)="picking.set(null)"
 />

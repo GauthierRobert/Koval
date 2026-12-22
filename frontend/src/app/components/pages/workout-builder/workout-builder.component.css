@@ -172,3 +172,8 @@
     --wb-control-h-lg: 44px;
   }
 }
+
+/* Comes into view between the sticky header and, on phones, the shapes above the tab bar. */
+app-save-error {
+  scroll-margin-block: 80px 230px;
+}

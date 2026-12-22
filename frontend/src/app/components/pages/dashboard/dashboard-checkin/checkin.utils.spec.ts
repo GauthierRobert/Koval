@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WellnessEntry, WellnessTrend } from '../../../../services/wellness.service';
-import { canSaveCheckin, todaysEntry, toInput } from './checkin.utils';
+import { firstImplausible, hasAnswer, todaysEntry, toInput } from './checkin.utils';
 
 const entry: WellnessEntry = {
   id: 'w1',
@@ -17,11 +17,17 @@ describe('check-in', () => {
     expect(todaysEntry({ latest: null } as WellnessTrend, '2026-12-24')).toBeNull();
   });
 
-  it('needs at least one value, all of them plausible', () => {
-    expect(canSaveCheckin({})).toBe(false);
-    expect(canSaveCheckin({ notes: 'only a note' })).toBe(false);
-    expect(canSaveCheckin({ fatigue: 2 })).toBe(true);
-    expect(canSaveCheckin({ fatigue: 2, restingHr: 300 })).toBe(false);
+  it('needs at least one answer', () => {
+    expect(hasAnswer({})).toBe(false);
+    expect(hasAnswer({ notes: 'only a note' })).toBe(false);
+    expect(hasAnswer({ fatigue: 2 })).toBe(true);
+    expect(hasAnswer({ restingHr: 52 })).toBe(true);
+  });
+
+  it('finds the first number that cannot be right', () => {
+    expect(firstImplausible({ fatigue: 2 })).toBeNull();
+    expect(firstImplausible({ sleepHours: 7.5, restingHr: 300 })).toBe('restingHr');
+    expect(firstImplausible({ sleepHours: 75, restingHr: 300 })).toBe('sleepHours');
   });
 
   it('keeps the values the form does not show when it replaces the day', () => {

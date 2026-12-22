@@ -1,13 +1,17 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
+  Injector,
   input,
   OnInit,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -19,6 +23,7 @@ import { goalDate, RaceGoal, RaceGoalService } from '../../../../services/race-g
 import { PlanGenerationResponse } from '../../../../models/plan-generation.model';
 import { toDateKey } from '../../../../utils/date.utils';
 import { PlanAiDraftService } from '../plan-ai-draft.service';
+import { PlanAiFailure, planAiFailure } from './plan-ai-failure';
 import {
   defaultAnswers,
   goalAnswers,
@@ -64,10 +69,14 @@ export class PlanAiWizardComponent implements OnInit {
   private translate = inject(TranslateService);
   private draft = inject(PlanAiDraftService);
   private destroyRef = inject(DestroyRef);
+  private injector = inject(Injector);
+  private readonly body = viewChild<ElementRef<HTMLElement>>('body');
 
   /** Goal to prepare: answers the first questions and links the plan to it. */
   readonly goal = input<RaceGoal | null>(null);
   readonly closed = output<void>();
+  /** Write or paste the plan instead, when the AI cannot be used. */
+  readonly fromText = output<void>();
   readonly generated = output<PlanGenerationResponse>();
 
   readonly today = toDateKey(new Date());
@@ -76,12 +85,12 @@ export class PlanAiWizardComponent implements OnInit {
   readonly stepIndex = signal(0);
   readonly step = computed<PlanAiStep>(() => this.steps()[this.stepIndex()]);
   readonly errors = computed(() => stepErrors(this.step(), this.answers()));
-  readonly raceOutside = computed(() =>
-    stepErrors('schedule', this.answers()).includes('PLAN_AI.ERR_RACE_OUTSIDE'),
-  );
   /** Continue was pressed on an incomplete step: show what is missing. */
   readonly attempted = signal(false);
+  readonly shownErrors = computed(() => (this.attempted() ? this.errors() : []));
   readonly generating = signal(false);
+  /** Why the last generation gave no plan; said here, above the answers that are still there. */
+  readonly failure = signal<PlanAiFailure | null>(null);
   /** Opened on the answers of an earlier visit. */
   readonly restored = signal(false);
 
@@ -138,6 +147,7 @@ export class PlanAiWizardComponent implements OnInit {
   next(): void {
     if (this.errors().length) {
       this.attempted.set(true);
+      afterNextRender(() => this.showFirstError(), { injector: this.injector });
       return;
     }
     this.attempted.set(false);
@@ -149,6 +159,14 @@ export class PlanAiWizardComponent implements OnInit {
     }
   }
 
+  /** The first wrong field, or the question left without an answer. */
+  private showFirstError(): void {
+    const body = this.body()?.nativeElement;
+    const field = body?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (field) field.focus();
+    else body?.querySelector('.ai-error')?.scrollIntoView({ block: 'center' });
+  }
+
   back(): void {
     this.attempted.set(false);
     this.stepIndex.update((i) => Math.max(0, i - 1));
@@ -156,6 +174,7 @@ export class PlanAiWizardComponent implements OnInit {
   }
 
   private moved(): void {
+    this.failure.set(null);
     this.restored.set(false);
     this.keep();
   }
@@ -166,8 +185,9 @@ export class PlanAiWizardComponent implements OnInit {
     this.moved();
   }
 
-  private generate(): void {
+  generate(): void {
     this.generating.set(true);
+    this.failure.set(null);
     const lang = this.translate.getCurrentLang() || 'en';
     this.generation.generate(toRequest(this.answers(), lang)).subscribe({
       next: (res) => {
@@ -177,8 +197,11 @@ export class PlanAiWizardComponent implements OnInit {
         this.generating.set(false);
         this.generated.emit(res);
       },
-      // The error interceptor shows the toast; the answers stay so the athlete can retry.
-      error: () => this.generating.set(false),
+      // The answers stay: change them or try again.
+      error: (error) => {
+        this.generating.set(false);
+        this.failure.set(planAiFailure(error));
+      },
     });
   }
 }

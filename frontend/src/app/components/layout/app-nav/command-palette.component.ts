@@ -19,6 +19,7 @@ import { AuthService } from '../../../services/auth.service';
 import { ClubService } from '../../../services/club.service';
 import { ShellUiService } from '../../../services/shell-ui.service';
 import { ThemeService } from '../../../services/theme.service';
+import { CloseOnEscapeDirective } from '../../shared/close-on-escape/close-on-escape.directive';
 import { NavIconComponent } from './nav-icon.component';
 import {
   ACCOUNT_ITEMS,
@@ -53,7 +54,7 @@ interface PaletteEntry {
 @Component({
   selector: 'app-command-palette',
   standalone: true,
-  imports: [TranslatePipe, NavIconComponent, A11yModule],
+  imports: [TranslatePipe, NavIconComponent, A11yModule, CloseOnEscapeDirective],
   templateUrl: './command-palette.component.html',
   styleUrl: './command-palette.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -124,8 +125,12 @@ export class CommandPaletteComponent {
       })),
       ...ACCOUNT_ITEMS.map((i) => page(i, account)),
       {
-        ...action('settings', 'NAV.SETTINGS', 'settings', 'preferences theme language role', () =>
-          this.auth.toggleSettings(true),
+        ...action(
+          'settings',
+          'NAV.SETTINGS',
+          'settings',
+          'preferences theme language role langue apparence',
+          () => this.auth.toggleSettings(true),
         ),
         hint: t(account),
       },
@@ -140,13 +145,17 @@ export class CommandPaletteComponent {
         hint: t(account),
       },
       {
-        ...action('memberships', 'NAV.MEMBERSHIPS', 'id-card', 'join invite code group coach', () =>
-          this.memberships.emit(),
+        ...action(
+          'memberships',
+          'NAV.MEMBERSHIPS',
+          'id-card',
+          'join leave invite code group coach member rejoindre quitter invitation',
+          () => this.memberships.emit(),
         ),
         hint: t(account),
       },
       {
-        ...action('notifications', 'NAV.NOTIFICATIONS', 'bell', 'alerts unread inbox', () =>
+        ...action('notifications', 'NAV.NOTIFICATIONS', 'bell', 'alerts unread inbox alertes', () =>
           this.notifications.emit(),
         ),
         hint: t(account),
@@ -214,10 +223,15 @@ export class CommandPaletteComponent {
       event.preventDefault();
       const entry = this.results()[this.activeIndex()];
       if (entry) this.select(entry);
-    } else if (event.key === 'Escape') {
-      event.preventDefault();
-      this.shell.closePalette();
     }
+  }
+
+  /**
+   * The mouse picks an entry only when it moves: a list that appears or shrinks under a resting
+   * pointer also sends mouse events, and must not change what Enter opens.
+   */
+  onPoint(event: MouseEvent, index: number): void {
+    if (event.movementX || event.movementY) this.activeIndex.set(index);
   }
 
   select(entry: PaletteEntry): void {

@@ -1,267 +1,159 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  EventEmitter,
+  computed,
+  DestroyRef,
+  ElementRef,
   inject,
-  Input,
-  OnChanges,
-  Output,
-  SimpleChanges,
+  input,
+  OnInit,
+  output,
+  signal,
+  viewChild,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { TranslatePipe } from '@ngx-translate/core';
 import {
   ActionContext,
   ActionResult,
   AIActionService,
   AIActionType,
 } from '../../../services/ai-action.service';
-import { ClubGroup, ClubService } from '../../../services/club.service';
-import { ClubSessionService } from '../../../services/club-session.service';
 import { ZoneService } from '../../../services/zone.service';
 import { ZoneSystem } from '../../../services/zone';
-import { TrainingService } from '../../../services/training.service';
-import { Training } from '../../../models/training.model';
-import { BehaviorSubject } from 'rxjs';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
-import { TrainingSearchListComponent } from '../training-action-modal/training-search-list/training-search-list.component';
-import { getSessionSubtitle } from '../training-action-modal/training-action-modal.helpers';
+import { SaveErrorComponent } from '../save-error/save-error.component';
 
-interface ModalState {
-  loading: boolean;
-  errorMessage: string;
-  aiMessage: string;
-  successMessage: string;
-}
+const SPORTS = ['CYCLING', 'RUNNING', 'SWIMMING'] as const;
 
+/**
+ * Describe a workout (or a zone system) and let the AI create it. Lives for one opening: put it
+ * under `@if`. The description stays when the AI refuses or fails, so it can be changed.
+ */
 @Component({
-  selector: 'app-create-with-ai-modal',
+  selector: 'app-create-with-ai-form',
   standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    TranslatePipe,
-    ModalShellComponent,
-    TrainingSearchListComponent,
-  ],
-  templateUrl: './create-with-ai-modal.component.html',
-  styleUrl: './create-with-ai-modal.component.css',
+  imports: [TranslatePipe, ModalShellComponent, SaveErrorComponent],
+  templateUrl: './create-with-ai-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CreateWithAiModalComponent implements OnChanges {
-  @Input() isOpen = false;
-  @Input() actionType: AIActionType = 'TRAINING_WITH_SESSION';
-  @Input() context: ActionContext = {};
-  /** Dialog title; defaults to the translated "Create with AI". */
-  @Input() label = '';
-  @Input() sessionInfo: { scheduledAt?: string; sport?: string; clubGroupName?: string } | null =
-    null;
-
-  @Output() closed = new EventEmitter<void>();
-  @Output() created = new EventEmitter<ActionResult>();
-
+export class CreateWithAiFormComponent implements OnInit {
   private aiActionService = inject(AIActionService);
-  private clubService = inject(ClubService);
-  private clubSessionService = inject(ClubSessionService);
   private zoneService = inject(ZoneService);
-  private trainingService = inject(TrainingService);
-  private translate = inject(TranslateService);
+  private destroyRef = inject(DestroyRef);
 
-  // Reactive state
-  private stateSubject = new BehaviorSubject<ModalState>({
-    loading: false,
-    errorMessage: '',
-    aiMessage: '',
-    successMessage: '',
-  });
-  state$ = this.stateSubject.asObservable();
+  readonly actionType = input.required<AIActionType>();
+  readonly context = input<ActionContext>({});
+  readonly label = input('');
+  readonly closed = output<void>();
+  readonly created = output<ActionResult>();
 
-  private groupsSubject = new BehaviorSubject<ClubGroup[]>([]);
-  groups$ = this.groupsSubject.asObservable();
+  private readonly promptField = viewChild.required<ElementRef<HTMLTextAreaElement>>('promptField');
 
-  private allZoneSystemsSubject = new BehaviorSubject<ZoneSystem[]>([]);
-  private filteredZoneSystemsSubject = new BehaviorSubject<ZoneSystem[]>([]);
-  filteredZoneSystems$ = this.filteredZoneSystemsSubject.asObservable();
+  readonly sports = SPORTS;
+  readonly forZones = computed(() => this.actionType() === 'ZONE_CREATION');
+  /** Prefix of the texts that differ between a workout and a zone system. */
+  readonly kind = computed(() => (this.forZones() ? 'ZONES' : 'WORKOUT'));
 
-  private trainingsSubject = new BehaviorSubject<Training[]>([]);
-  trainings$ = this.trainingsSubject.asObservable();
+  readonly prompt = signal('');
+  readonly sport = signal<string>('CYCLING');
+  /** Null: the default system of the sport. */
+  private readonly pickedZoneSystem = signal<string | null>(null);
+  private readonly allZoneSystems = signal<ZoneSystem[]>([]);
+  readonly zoneSystems = computed(() =>
+    this.allZoneSystems().filter((z) => z.sportType === this.sport()),
+  );
+  readonly zoneSystemId = computed(
+    () => this.pickedZoneSystem() ?? this.zoneSystems().find((z) => z.defaultForSport)?.id ?? '',
+  );
 
-  prompt = '';
-  selectedGroupId = '';
-  selectedSport = '';
-  selectedZoneSystemId = '';
-  readonly sports = ['CYCLING', 'RUNNING', 'SWIMMING'];
-  mode: 'ai' | 'select' = 'ai';
-  selectedTrainingId: string | null = null;
-  searchQuery = '';
+  readonly loading = signal(false);
+  readonly promptMissing = signal(false);
+  readonly error = signal<unknown>(null);
+  /** What the AI answered instead of creating something. */
+  readonly answer = signal<string | null>(null);
 
-  get promptPlaceholder(): string {
-    switch (this.actionType) {
-      case 'ZONE_CREATION':
-        return this.translate.instant('CREATE_WITH_AI.PLACEHOLDER_PROMPT_ZONE_CREATION');
-      case 'TRAINING_CREATION':
-        return this.translate.instant('CREATE_WITH_AI.PLACEHOLDER_PROMPT_TRAINING_NOTATION');
-      default:
-        return this.translate.instant('CREATE_WITH_AI.PLACEHOLDER_PROMPT_DEFAULT');
-    }
-  }
-
-  get sessionSubtitle(): string {
-    return getSessionSubtitle(this.sessionInfo, this.translate);
-  }
-
-  get showSportSelector(): boolean {
-    return this.actionType === 'TRAINING_CREATION' || this.actionType === 'TRAINING_WITH_SESSION';
-  }
-
-  get showTagSelector(): boolean {
-    return (
-      (this.actionType === 'TRAINING_WITH_SESSION' || this.actionType === 'TRAINING_CREATION') &&
-      !!this.context.clubId
-    );
-  }
-
-  get showSelectTab(): boolean {
-    return !!this.context.sessionId && !!this.context.clubId;
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['isOpen'] && this.isOpen) {
-      this.resetState();
-      if (this.showTagSelector) {
-        this.clubService.loadGroups(this.context.clubId!);
-        this.clubService.groups$.subscribe((groups) => this.groupsSubject.next(groups));
-      }
-      if (this.showSportSelector) {
-        this.zoneService.getMyZoneSystems().subscribe({
-          next: (systems) => {
-            this.allZoneSystemsSubject.next(systems);
-            this.selectedSport = 'CYCLING';
-            this.onSportChange();
-          },
-          error: () => {
-            this.allZoneSystemsSubject.next([]);
-            this.selectedSport = 'CYCLING';
-          },
-        });
-      }
-      if (this.showSelectTab) {
-        this.trainingService.trainings$.subscribe((trainings) =>
-          this.trainingsSubject.next(trainings),
-        );
-        this.trainingService.loadAllTrainings({ refresh: true });
-      }
-    }
-  }
-
-  onSportChange(): void {
-    const filtered = this.allZoneSystemsSubject.value.filter(
-      (z) => z.sportType === this.selectedSport,
-    );
-    this.filteredZoneSystemsSubject.next(filtered);
-    const defaultSystem = filtered.find((z) => z.defaultForSport);
-    this.selectedZoneSystemId = defaultSystem?.id ?? '';
-  }
-
-  onSearchQueryChange(query: string): void {
-    this.searchQuery = query;
-  }
-
-  setMode(mode: 'ai' | 'select'): void {
-    this.mode = mode;
-    this.patchState({ errorMessage: '', aiMessage: '', successMessage: '' });
-  }
-
-  selectTraining(t: Training): void {
-    this.selectedTrainingId = this.selectedTrainingId === t.id ? null : t.id;
-  }
-
-  confirmSelection(): void {
-    const state = this.stateSubject.value;
-    if (
-      !this.selectedTrainingId ||
-      state.loading ||
-      !this.context.clubId ||
-      !this.context.sessionId
-    )
-      return;
-
-    this.patchState({ loading: true, errorMessage: '', aiMessage: '', successMessage: '' });
-
-    this.clubSessionService
-      .linkTrainingToSession(this.context.clubId, this.context.sessionId, this.selectedTrainingId)
+  ngOnInit(): void {
+    if (this.forZones()) return;
+    this.zoneService
+      .getMyZoneSystems()
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
-          this.patchState({
-            loading: false,
-            successMessage: this.translate.instant('CREATE_WITH_AI.SUCCESS_TRAINING_LINKED'),
-          });
-          this.created.emit({ success: true, content: 'Training linked.' });
-        },
-        error: (err) => {
-          this.patchState({
-            loading: false,
-            errorMessage:
-              err?.error?.message ?? this.translate.instant('CREATE_WITH_AI.ERROR_FAILED_LINK'),
-          });
-        },
+        next: (systems) => this.allZoneSystems.set(systems),
+        error: () => undefined, // optional: without the list the sport's default zones are used
       });
   }
 
+  onPrompt(text: string): void {
+    this.prompt.set(text);
+    if (text.trim()) this.promptMissing.set(false);
+  }
+
+  pickSport(sport: string): void {
+    this.sport.set(sport);
+    this.pickedZoneSystem.set(null);
+  }
+
+  pickZoneSystem(id: string): void {
+    this.pickedZoneSystem.set(id);
+  }
+
   submit(): void {
-    const state = this.stateSubject.value;
-    if (!this.prompt.trim() || state.loading) return;
-
-    this.patchState({ loading: true, errorMessage: '', aiMessage: '', successMessage: '' });
-
-    const ctx: ActionContext = {
-      ...this.context,
-      clubGroupId: this.selectedGroupId || this.context.clubGroupId,
-      sport: this.selectedSport || undefined,
-      zoneSystemId: this.selectedZoneSystemId || undefined,
-    };
-
-    this.aiActionService.executeAction(this.prompt.trim(), this.actionType, ctx).subscribe({
+    if (this.loading()) return;
+    const prompt = this.prompt().trim();
+    if (!prompt) {
+      this.promptMissing.set(true);
+      this.promptField().nativeElement.focus();
+      return;
+    }
+    this.loading.set(true);
+    this.error.set(null);
+    this.answer.set(null);
+    const context: ActionContext = this.forZones()
+      ? this.context()
+      : { ...this.context(), sport: this.sport(), zoneSystemId: this.zoneSystemId() || undefined };
+    this.aiActionService.executeAction(prompt, this.actionType(), context).subscribe({
       next: (result) => {
-        if (result.success) {
-          this.patchState({ loading: false, successMessage: result.content });
-          this.created.emit(result);
-        } else {
-          this.patchState({ loading: false, aiMessage: result.content });
+        this.loading.set(false);
+        if (result.success) this.created.emit(result);
+        else {
+          // A crash on the server comes back as an answer too, with its technical message.
+          const technical = /^(Action failed:|Could not complete)/.test(result.content ?? '');
+          this.answer.set(technical ? '' : (result.content ?? ''));
         }
       },
-      error: (err) => {
-        this.patchState({
-          loading: false,
-          errorMessage:
-            err?.error?.message ?? this.translate.instant('CREATE_WITH_AI.ERROR_UNEXPECTED'),
-        });
+      error: (error) => {
+        this.loading.set(false);
+        this.error.set(error);
       },
     });
   }
+}
 
-  close(): void {
-    if (this.stateSubject.value.loading) return;
-    this.closed.emit();
-  }
-
-  private patchState(patch: Partial<ModalState>): void {
-    this.stateSubject.next({ ...this.stateSubject.value, ...patch });
-  }
-
-  private resetState(): void {
-    this.prompt = '';
-    this.selectedGroupId = '';
-    this.selectedSport = '';
-    this.selectedZoneSystemId = '';
-    this.mode = 'ai';
-    this.selectedTrainingId = null;
-    this.searchQuery = '';
-    this.stateSubject.next({ loading: false, errorMessage: '', aiMessage: '', successMessage: '' });
-    this.groupsSubject.next([]);
-    this.allZoneSystemsSubject.next([]);
-    this.filteredZoneSystemsSubject.next([]);
-    this.trainingsSubject.next([]);
-  }
+/** "Create with AI", opened by `isOpen`. */
+@Component({
+  selector: 'app-create-with-ai-modal',
+  standalone: true,
+  imports: [CreateWithAiFormComponent],
+  template: `
+    @if (isOpen()) {
+      <app-create-with-ai-form
+        [actionType]="actionType()"
+        [context]="context()"
+        [label]="label()"
+        (closed)="closed.emit()"
+        (created)="created.emit($event)"
+      />
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class CreateWithAiModalComponent {
+  readonly isOpen = input(false);
+  readonly actionType = input<AIActionType>('TRAINING_CREATION');
+  readonly context = input<ActionContext>({});
+  /** Dialog title; defaults to the translated "Create with AI". */
+  readonly label = input('');
+  readonly closed = output<void>();
+  readonly created = output<ActionResult>();
 }

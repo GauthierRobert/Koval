@@ -12,9 +12,7 @@
     />
   </header>
 
-  @if (!vm || vm.loading) {
-    <div class="skeleton trends-skeleton" aria-hidden="true"></div>
-  } @else {
+  @if (vm) {
     @if (vm.pending) {
       <p class="ui-meta" role="status">
         {{ 'POWER_TRENDS.PENDING' | translate: { count: vm.pending } }}
@@ -37,6 +35,14 @@
         }
         @if (vm.cp) {
           <app-cp-history-chart [points]="vm.cp.months" [windowDays]="vm.cp.windowDays" />
+        } @else if (vm.cpStatus === 'failed') {
+          <app-load-error
+            [bare]="true"
+            [title]="'POWER_TRENDS.CP_FAILED' | translate"
+            (retry)="retryCp$.next()"
+          />
+        } @else {
+          <div class="skeleton trends-skeleton" aria-hidden="true"></div>
         }
       </article>
       <article class="card-durability ui-panel">
@@ -44,9 +50,17 @@
         @if (vm.drop; as drop) {
           <p class="lead">{{ 'POWER_TRENDS.DURABILITY_LEAD' | translate: drop }}</p>
         }
-        <p class="ui-meta explain">{{ 'POWER_TRENDS.DURABILITY_EXPLAIN' | translate }}</p>
         @if (vm.durability) {
+          <p class="ui-meta explain">{{ 'POWER_TRENDS.DURABILITY_EXPLAIN' | translate }}</p>
           <app-durability-panel [durability]="vm.durability" />
+        } @else if (vm.durabilityStatus === 'failed') {
+          <app-load-error
+            [bare]="true"
+            [title]="'POWER_TRENDS.DURABILITY_FAILED' | translate"
+            (retry)="retryDurability$.next()"
+          />
+        } @else {
+          <div class="skeleton trends-skeleton" aria-hidden="true"></div>
         }
       </article>
     </div>

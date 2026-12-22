@@ -250,6 +250,16 @@
   .done-btn {
     width: 100%;
   }
+
+  .unsaved .ui-callout__actions,
+  .unsaved .btn-primary,
+  .strava-status {
+    width: 100%;
+  }
+
+  .strava-status {
+    flex-direction: column;
+  }
 }
 
 /* ── Small phone ── */

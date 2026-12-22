@@ -14,20 +14,16 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { catchError, map, Observable, of, startWith, tap } from 'rxjs';
+import { catchError, Observable, of, Subject, tap, throwError } from 'rxjs';
 import { AlignmentService } from '../../../services/alignment.service';
 import { AlignmentEstimate, AlignmentScore, alignmentZone } from '../../../models/alignment.model';
+import { SaveErrorComponent } from '../save-error/save-error.component';
+import { isServerDown } from '../../../utils/failure-message.util';
+import { loadState, LoadState } from '../../../utils/load-state.util';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 import { AlignmentBadgeComponent } from '../alignment-badge/alignment-badge.component';
 
 export type AlignmentMode = 'athlete' | 'coach';
-
-interface EstimateState {
-  loading: boolean;
-  estimate: AlignmentEstimate | null;
-}
-
-const ESTIMATE_LOADING: EstimateState = { loading: true, estimate: null };
 
 /**
  * Dialog for rating how a completed session matched its scheduled workout. On open it fetches the
@@ -38,7 +34,14 @@ const ESTIMATE_LOADING: EstimateState = { loading: true, estimate: null };
 @Component({
   selector: 'app-alignment-score-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, ModalShellComponent, AlignmentBadgeComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    TranslatePipe,
+    ModalShellComponent,
+    AlignmentBadgeComponent,
+    SaveErrorComponent,
+  ],
   templateUrl: './alignment-score-modal.component.html',
   styleUrl: './alignment-score-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,9 +62,11 @@ export class AlignmentScoreModalComponent implements OnInit {
 
   readonly score = signal(100);
   note = '';
-  estimateState$: Observable<EstimateState> = of(ESTIMATE_LOADING);
+  readonly retryEstimate$ = new Subject<void>();
+  /** Null data: this session has nothing to compare with the plan. */
+  estimateState$!: Observable<LoadState<AlignmentEstimate | null>>;
   readonly saving = signal(false);
-  readonly error = signal(false);
+  readonly saveError = signal<unknown>(null);
   readonly zoneClass = computed(() => `zone-${alignmentZone(this.score())}`);
 
   ngOnInit(): void {
@@ -72,15 +77,14 @@ export class AlignmentScoreModalComponent implements OnInit {
     if (existing != null) this.score.set(existing);
     if (existingNote) this.note = existingNote;
 
-    this.estimateState$ = this.alignmentService.getEstimate(this.sessionId).pipe(
-      catchError(() => of(null)),
+    const estimate$ = this.alignmentService.getEstimate(this.sessionId).pipe(
+      catchError((err) => (isServerDown(err) ? throwError(() => err) : of(null))),
       // Pre-fill from the estimate only when no rating exists yet for this role.
       tap((est) => {
         if (existing == null && est) this.score.set(est.score);
       }),
-      map((estimate): EstimateState => ({ loading: false, estimate })),
-      startWith(ESTIMATE_LOADING),
     );
+    this.estimateState$ = loadState(() => estimate$, this.retryEstimate$);
   }
 
   get athleteScore(): number | null {
@@ -124,7 +128,7 @@ export class AlignmentScoreModalComponent implements OnInit {
   save(): void {
     this.clampScore();
     this.saving.set(true);
-    this.error.set(false);
+    this.saveError.set(null);
     const note = this.note.trim() || null;
     const call$ =
       this.mode === 'coach'
@@ -136,9 +140,9 @@ export class AlignmentScoreModalComponent implements OnInit {
         this.saving.set(false);
         this.saved.emit(result.alignmentScore ?? {});
       },
-      error: () => {
+      error: (err) => {
         this.saving.set(false);
-        this.error.set(true);
+        this.saveError.set(err);
       },
     });
   }

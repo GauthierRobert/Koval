@@ -2,10 +2,12 @@
   @if (sessions$ | async; as sessions) {
     @let filtered = applyFilters(sessions);
     @let weekCount = countWeekSessions(filtered);
+    @let unanswered = (sessionsFailed$ | async) || (sessionsLoading$ | async);
+    @let countKnown = weekCount > 0 || !unanswered;
 
     <app-sessions-toolbar
       [weekLabel]="calendarWeekStart() | weekRange"
-      [sessionCount]="weekCount"
+      [sessionCount]="countKnown ? weekCount : null"
       [isCurrentWeek]="isCurrentWeek()"
       [canCreateSingle]="canCreateSingle"
       [canCreateRecurring]="canCreateRecurring"
@@ -19,6 +21,7 @@
       <app-day-strip
         [days]="calendarDays()"
         [sessions]="filtered"
+        [countKnown]="!!countKnown"
         [selected]="selectedDay()"
         (selectedChange)="selectedDay.set($event)"
       />
@@ -71,6 +74,11 @@
           </details>
         }
       </div>
+    } @else if (sessionsFailed$ | async) {
+      <app-load-error
+        [title]="'CLUB_SESSIONS.LOAD_ERROR' | translate"
+        (retry)="loadCalendarSessions()"
+      />
     } @else {
       <app-empty-state
         glyph="calendar"

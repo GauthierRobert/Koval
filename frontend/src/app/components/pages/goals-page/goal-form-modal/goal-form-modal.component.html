@@ -1,16 +1,17 @@
-@let saving = (saving$ | async) === true;
 <app-modal-shell
   #modal
   size="md"
   mobile="fullscreen"
   [title]="titleKey() | translate"
-  [dismissible]="!saving"
+  unsaved="typed"
+  [dismissible]="!saving()"
   (closed)="closed.emit()"
 >
   @if (step() === 'search') {
     <app-goal-race-search
       [(query)]="query"
       (picked)="selectRace($event)"
+      (existing)="existing.emit($event)"
       (manual)="enterManually()"
       (leave)="closed.emit()"
     />
@@ -98,7 +99,6 @@
           id="goal-target"
           name="targetTime"
           type="text"
-          inputmode="numeric"
           autocomplete="off"
           [(ngModel)]="form.targetTime"
           [placeholder]="'GOALS.FIELD_TARGET_TIME_PLACEHOLDER' | translate"
@@ -127,6 +127,8 @@
         </details>
       }
 
+      <app-save-error class="modal-field--full" [error]="saveError()" />
+
       <ng-template #nameField>
         <div class="modal-field modal-field--full">
           <label for="goal-title">{{ 'GOALS.FIELD_RACE_NAME_LABEL' | translate }}</label>
@@ -136,9 +138,16 @@
             type="text"
             autocomplete="off"
             required
+            [attr.aria-invalid]="nameMissing() && !form.title?.trim() ? 'true' : null"
+            [attr.aria-describedby]="nameMissing() ? 'goal-title-error' : null"
             [(ngModel)]="form.title"
             [placeholder]="'GOALS.FIELD_RACE_NAME_PLACEHOLDER' | translate"
           />
+          @if (nameMissing() && !form.title?.trim()) {
+            <p id="goal-title-error" class="modal-error" role="alert">
+              {{ 'GOALS.NAME_REQUIRED' | translate }}
+            </p>
+          }
         </div>
       </ng-template>
 
@@ -186,7 +195,7 @@
   @if (step() === 'details') {
     <div modal-footer>
       @if (isEditing()) {
-        <button type="button" class="btn-ghost-danger" [disabled]="saving" (click)="remove()">
+        <button type="button" class="btn-ghost-danger" [disabled]="saving()" (click)="remove()">
           {{ 'GOALS.BTN_DELETE_TITLE' | translate }}
         </button>
         <span class="modal-footer-spacer"></span>
@@ -200,19 +209,14 @@
         <button
           type="button"
           class="btn-ghost-neutral"
-          [disabled]="saving"
+          [disabled]="saving()"
           (click)="modal.dismiss()"
         >
           {{ 'GOALS.BTN_CANCEL' | translate }}
         </button>
       }
-      <button
-        type="submit"
-        form="goal-form"
-        class="btn-primary"
-        [disabled]="!form.title?.trim() || saving"
-      >
-        @if (saving) {
+      <button type="submit" form="goal-form" class="btn-primary" [disabled]="saving()">
+        @if (saving()) {
           <span class="btn-spinner" aria-hidden="true"></span>
         }
         {{ 'GOALS.BTN_SAVE' | translate }}

@@ -22,10 +22,14 @@
           ></span>
         }
       </span>
-      <span class="sr-only">{{
-        (count === 1 ? 'CLUB_SESSIONS.WEEK_SESSION_COUNT_ONE' : 'CLUB_SESSIONS.WEEK_SESSION_COUNT')
-          | translate: { count }
-      }}</span>
+      @if (countKnown()) {
+        <span class="sr-only">{{
+          (count === 1
+            ? 'CLUB_SESSIONS.WEEK_SESSION_COUNT_ONE'
+            : 'CLUB_SESSIONS.WEEK_SESSION_COUNT'
+          ) | translate: { count }
+        }}</span>
+      }
     </button>
   }
 </div>

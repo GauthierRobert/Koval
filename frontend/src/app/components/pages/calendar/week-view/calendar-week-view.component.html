@@ -2,7 +2,7 @@
 
 <div class="week" [class.is-dragging]="!!drag.dragged()">
   @for (d of days(); track d.day.key) {
-    @let empty = !d.entries.length && !d.goals.length;
+    @let empty = !incomplete() && !d.entries.length && !d.goals.length;
     <section
       class="day-column"
       [attr.data-day]="d.day.key"

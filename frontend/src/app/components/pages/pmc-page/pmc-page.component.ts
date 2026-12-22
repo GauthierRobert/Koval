@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AsyncPipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
-import { catchError, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
+import { BehaviorSubject, combineLatest, Observable, Subject } from 'rxjs';
+import { map, shareReplay, switchMap } from 'rxjs/operators';
 import { MetricsService, PmcDataPoint, PmcSport } from '../../../services/metrics.service';
 import { CoachService } from '../../../services/coach.service';
 import { goalDate, RaceGoal, RaceGoalService } from '../../../services/race-goal.service';
 import { ChartPanelSkeletonComponent } from '../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
 import { toDateKey } from '../../../utils/date.utils';
+import { LoadState, loadState } from '../../../utils/load-state.util';
 import { formZone } from '../../../utils/form-zone.util';
 import { uiLocale } from '../../../utils/locale.util';
 import { FormChartComponent } from './form-chart/form-chart.component';
@@ -27,6 +28,7 @@ import {
 } from './form.utils';
 import { SegmentedComponent, SegmentedOption } from '../../shared/segmented/segmented.component';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { PeriodPickerComponent } from '../analytics/period-picker/period-picker.component';
 import { PeriodDays } from '../analytics/period-picker/period';
 
@@ -53,6 +55,7 @@ const addDays = (days: number) => {
     DecimalPipe,
     SegmentedComponent,
     EmptyStateComponent,
+    LoadErrorComponent,
     PeriodPickerComponent,
     AsyncPipe,
     RouterLink,
@@ -87,40 +90,37 @@ export class PmcPageComponent {
 
   private readonly today = toDateKey(new Date());
 
+  private readonly retry$ = new Subject<void>();
+  private readonly retryGoals$ = new Subject<void>();
+
   /**
    * Actual points and the backend forecast from pending scheduled workouts (same data the MCP
-   * tools see), for the selected sport. `null` while loading.
+   * tools see), for the selected sport.
    */
-  private readonly pmc$: Observable<{ real: PmcDataPoint[]; predicted: PmcDataPoint[] } | null> =
-    this.sport$.pipe(
-      switchMap((sport) => {
-        const options = { sport, forecastDays: PROJECTION_DAYS };
-        const from = addDays(-HISTORY_DAYS);
-        return (
-          this.athleteId
-            ? this.coachService.getAthletePmc(this.athleteId, from, this.today, options)
-            : this.metricsService.getPmc(from, this.today, options)
-        ).pipe(
-          map((data) => splitForecast(data)),
-          catchError(() => of(splitForecast([]))),
-          startWith(null),
-        );
-      }),
-      shareReplay({ bufferSize: 1, refCount: true }),
-    );
+  private readonly pmc$: Observable<
+    LoadState<{ real: PmcDataPoint[]; predicted: PmcDataPoint[] }>
+  > = this.sport$.pipe(
+    switchMap((sport) =>
+      loadState(() => this.fetchPmc(sport).pipe(map((data) => splitForecast(data))), this.retry$),
+    ),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
 
-  private readonly goals$: Observable<RaceGoal[]> = this.athleteId
-    ? this.raceGoalService.getAthleteGoals(this.athleteId).pipe(
-        catchError(() => of([])),
-        startWith([]),
+  /** The races to mark; `failed` when they could not be loaded, so the outlook can say so. */
+  private readonly goals$: Observable<{ goals: RaceGoal[]; failed: boolean }> = this.athleteId
+    ? loadState(() => this.raceGoalService.getAthleteGoals(this.athleteId!), this.retryGoals$).pipe(
+        map((s) => ({ goals: s.data ?? [], failed: s.status === 'failed' })),
       )
-    : this.raceGoalService.goals$;
+    : combineLatest([this.raceGoalService.goals$, this.raceGoalService.goalsFailed$]).pipe(
+        map(([goals, failed]) => ({ goals, failed })),
+      );
 
   readonly vm$ = combineLatest([this.pmc$, this.goals$, this.range$]).pipe(
-    map(([pmc, goals, range]) => {
-      if (pmc === null) return { loading: true as const, empty: false as const };
-      const { real, predicted } = pmc;
-      if (!real.length) return { loading: false as const, empty: true as const };
+    map(([pmc, { goals, failed: goalsFailed }, range]) => {
+      if (pmc.status === 'loading') return { status: 'loading' as const };
+      if (pmc.status === 'failed') return { status: 'failed' as const };
+      const { real, predicted } = pmc.data;
+      if (!real.length) return { status: 'empty' as const };
       const plannedDays = predicted.filter((p) => p.dailyTss > 0).length;
       const projection = projectGoal(goals, predicted, this.today);
       const futureDays = projection
@@ -134,8 +134,8 @@ export class PmcPageComponent {
         .map(({ g, i }) => ({ index: i, label: g.title }));
       const peakAt = this.metricsService.findPeakForm(predicted.slice(0, DEFAULT_FUTURE_DAYS * 2));
       return {
-        loading: false as const,
-        empty: false as const,
+        status: 'ready' as const,
+        goalsFailed,
         today: real[real.length - 1],
         weekAgo: real[real.length - 8] ?? null,
         visible,
@@ -173,5 +173,24 @@ export class PmcPageComponent {
 
   selectSport(sport: PmcSport): void {
     this.sport$.next(sport);
+  }
+
+  /** The whole page failed: the races most likely did too. */
+  retryAll(): void {
+    this.retry$.next();
+    this.retryGoals();
+  }
+
+  retryGoals(): void {
+    if (this.athleteId) this.retryGoals$.next();
+    else this.raceGoalService.loadGoals();
+  }
+
+  private fetchPmc(sport: PmcSport): Observable<PmcDataPoint[]> {
+    const options = { sport, forecastDays: PROJECTION_DAYS };
+    const from = addDays(-HISTORY_DAYS);
+    return this.athleteId
+      ? this.coachService.getAthletePmc(this.athleteId, from, this.today, options)
+      : this.metricsService.getPmc(from, this.today, options);
   }
 }

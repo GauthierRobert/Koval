@@ -8,6 +8,7 @@
     [class.is-collapsed]="vm.collapsed"
     [class.is-open]="vm.drawerOpen"
     [attr.aria-label]="'NAV.MAIN_LABEL' | translate"
+    [cdkTrapFocus]="vm.drawerOpen"
   >
     <div class="sidenav-head">
       <a class="brand" routerLink="/dashboard" [attr.aria-label]="'NAV.HOME_LABEL' | translate">
@@ -122,7 +123,12 @@
   </aside>
 
   @if (vm.drawerOpen) {
-    <div class="drawer-backdrop" (click)="shell.closeDrawer()"></div>
+    <div
+      class="drawer-backdrop"
+      (click)="shell.closeDrawer()"
+      (appCloseOnEscape)="shell.closeDrawer()"
+      closeOnBack
+    ></div>
   }
 
   <!-- ───────── Mobile header ───────── -->
@@ -188,26 +194,34 @@
 />
 
 @if (showMemberships()) {
-  @defer {
+  @defer (on immediate) {
     <app-memberships-modal (closed)="showMemberships.set(false)" />
+  } @error {
+    <app-open-failed (closed)="showMemberships.set(false)" />
   }
 }
 @if (showNotifPrefs()) {
-  @defer {
+  @defer (on immediate) {
     <app-notification-preferences (closed)="showNotifPrefs.set(false)" />
+  } @error {
+    <app-open-failed (closed)="showNotifPrefs.set(false)" />
   }
 }
 @if (showNotifCenter()) {
-  @defer {
+  @defer (on immediate) {
     <app-notification-center
       [class.nc-rail]="collapsed$ | async"
       (closed)="showNotifCenter.set(false)"
       (openPrefs)="showNotifCenter.set(false); showNotifPrefs.set(true)"
     />
+  } @error {
+    <app-open-failed (closed)="showNotifCenter.set(false)" />
   }
 }
 @if (showConnectedApps()) {
-  @defer {
+  @defer (on immediate) {
     <app-connected-apps-modal (closed)="showConnectedApps.set(false)" />
+  } @error {
+    <app-open-failed (closed)="showConnectedApps.set(false)" />
   }
 }

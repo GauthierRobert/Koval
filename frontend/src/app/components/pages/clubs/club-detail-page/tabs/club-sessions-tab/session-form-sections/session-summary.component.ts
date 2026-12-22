@@ -40,11 +40,6 @@ import { formatDuration, sessionSportIcon } from './session-form-format';
           }
         </span>
       </span>
-      @if (mode() === 'weekly') {
-        <span class="ui-tag ui-tag--accent">{{
-          'CLUB_SESSIONS.BTN_CREATE_RECURRING' | translate
-        }}</span>
-      }
     </div>
   `,
 })

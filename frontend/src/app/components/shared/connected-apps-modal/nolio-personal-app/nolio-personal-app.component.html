@@ -93,7 +93,9 @@
           <label class="modal-field">
             <span class="modal-label">{{ 'SETTINGS.NOLIO_BYO_CLIENT_ID' | translate }}</span>
             <input
+              #clientIdInput
               name="clientId"
+              [attr.aria-invalid]="checked() && clientIdMissing() ? 'true' : null"
               type="text"
               autocomplete="off"
               autocapitalize="off"
@@ -102,11 +104,18 @@
               [ngModel]="clientId()"
               (ngModelChange)="clientId.set($event)"
             />
+            @if (checked() && clientIdMissing()) {
+              <span class="modal-error" role="alert">
+                {{ 'SETTINGS.NOLIO_BYO_CLIENT_ID_REQUIRED' | translate }}
+              </span>
+            }
           </label>
           <label class="modal-field">
             <span class="modal-label">{{ 'SETTINGS.NOLIO_BYO_CLIENT_SECRET' | translate }}</span>
             <input
+              #clientSecretInput
               name="clientSecret"
+              [attr.aria-invalid]="checked() && clientSecretMissing(app) ? 'true' : null"
               type="password"
               autocomplete="new-password"
               maxlength="500"
@@ -114,6 +123,11 @@
               [ngModel]="clientSecret()"
               (ngModelChange)="clientSecret.set($event)"
             />
+            @if (checked() && clientSecretMissing(app)) {
+              <span class="modal-error" role="alert">
+                {{ 'SETTINGS.NOLIO_BYO_CLIENT_SECRET_REQUIRED' | translate }}
+              </span>
+            }
           </label>
           <label class="modal-field">
             <span class="modal-label">{{ 'SETTINGS.NOLIO_BYO_WEBHOOK_SECRET' | translate }}</span>
@@ -134,6 +148,8 @@
             {{ 'SETTINGS.NOLIO_BYO_RECONNECT_NOTE' | translate }}
           </p>
 
+          <app-save-error [error]="saveError()" />
+
           <div class="byo-actions">
             @if (app.configured) {
               <button
@@ -145,7 +161,7 @@
                 {{ 'COMMON.REMOVE' | translate }}
               </button>
             }
-            <button type="submit" class="btn-primary" [disabled]="!canSave(app)">
+            <button type="submit" class="btn-primary" [disabled]="saving()">
               @if (saving()) {
                 <span class="btn-spinner" aria-hidden="true"></span>
               }
@@ -155,5 +171,12 @@
         </form>
       </div>
     }
+  </div>
+} @else if (loadFailed()) {
+  <div class="byo-failed" role="status">
+    <span>{{ 'SETTINGS.NOLIO_BYO_LOAD_FAILED' | translate }}</span>
+    <button type="button" class="btn-ghost-neutral small" (click)="load()">
+      {{ 'COMMON.RETRY' | translate }}
+    </button>
   </div>
 }

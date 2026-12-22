@@ -5,14 +5,24 @@ import {
   Input,
   OnChanges,
   Output,
-  SimpleChanges,
+  inject,
   signal,
+  SimpleChanges,
 } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
+import { map, of, Subject, switchMap, tap, BehaviorSubject, shareReplay } from 'rxjs';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
-import { SavedSession, sessionMovingSeconds } from '../../../../services/history.service';
+import {
+  HistoryService,
+  SavedSession,
+  sessionMovingSeconds,
+} from '../../../../services/history.service';
 import { formatTimeOfDay } from '../../../../utils/date.utils';
+import { loadState } from '../../../../utils/load-state.util';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
+import { SaveErrorComponent } from '../../../shared/save-error/save-error.component';
 import { formatShortDuration } from '../history-list.utils';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
@@ -33,7 +43,15 @@ export interface LinkChange {
 @Component({
   selector: 'app-link-sessions-modal',
   standalone: true,
-  imports: [IconComponent, TranslatePipe, ModalShellComponent, SportIconComponent],
+  imports: [
+    AsyncPipe,
+    IconComponent,
+    LoadErrorComponent,
+    TranslatePipe,
+    ModalShellComponent,
+    SaveErrorComponent,
+    SportIconComponent,
+  ],
   templateUrl: './link-sessions-modal.component.html',
   styleUrl: './link-sessions-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,31 +59,40 @@ export interface LinkChange {
 export class LinkSessionsModalComponent implements OnChanges {
   @Input() open = false;
   @Input() anchor: SavedSession | null = null;
-  /** Other sessions completed on the same calendar day as the anchor. */
-  @Input() candidates: SavedSession[] = [];
   @Output() closed = new EventEmitter<void>();
   @Output() apply = new EventEmitter<LinkChange>();
 
   readonly selected = signal<ReadonlySet<string>>(new Set());
   readonly submitting = signal(false);
+  readonly saveError = signal<unknown>(null);
+
+  private readonly history = inject(HistoryService);
+  private readonly anchor$ = new BehaviorSubject<SavedSession | null>(null);
+  readonly retry$ = new Subject<void>();
+  /** The other activities of the anchor's day, whatever weeks and filters the list shows. */
+  readonly state$ = this.anchor$.pipe(
+    switchMap((anchor) => (anchor ? loadState(() => this.sameDay(anchor), this.retry$) : of(null))),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+  private candidates: SavedSession[] = [];
   readonly formatTimeOfDay = formatTimeOfDay;
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['open'] && this.open) {
-      this.seedSelection();
-    }
+    if (!changes['open']) return;
+    this.submitting.set(false);
+    this.saveError.set(null);
+    this.anchor$.next(this.open ? this.anchor : null);
   }
 
-  private seedSelection(): void {
-    const gid = this.anchor?.groupId;
-    const seeded = new Set<string>();
-    if (gid) {
-      for (const c of this.candidates) {
-        if (c.groupId === gid) seeded.add(c.id);
-      }
-    }
-    this.selected.set(seeded);
-    this.submitting.set(false);
+  private sameDay(anchor: SavedSession) {
+    return this.history.sessionsOn(anchor.date).pipe(
+      map((all) => all.filter((s) => s.id !== anchor.id)),
+      tap((others) => {
+        this.candidates = others;
+        const linked = others.filter((c) => !!anchor.groupId && c.groupId === anchor.groupId);
+        this.selected.set(new Set(linked.map((c) => c.id)));
+      }),
+    );
   }
 
   toggle(sessionId: string): void {
@@ -93,9 +120,14 @@ export class LinkSessionsModalComponent implements OnChanges {
   }
 
   onSubmit(): void {
-    if (!this.anchor) return;
-    this.submitting.set(true);
+    if (!this.anchor || this.submitting()) return;
     const selected = this.selected();
+    if (selected.size === 0 && !this.anchor.groupId) {
+      this.closed.emit(); // nothing was linked, nothing is
+      return;
+    }
+    this.submitting.set(true);
+    this.saveError.set(null);
     const memberIds = selected.size > 0 ? [this.anchor.id, ...Array.from(selected)] : [];
     // Reuse the existing groupId when keeping the same anchor group, otherwise mint one from the anchor's own id.
     const groupId = this.anchor.groupId ?? this.anchor.id;
@@ -106,8 +138,9 @@ export class LinkSessionsModalComponent implements OnChanges {
     });
   }
 
-  finish(): void {
+  /** The page could not save the change: the choice stays, with the reason. */
+  failed(error: unknown): void {
     this.submitting.set(false);
-    this.closed.emit();
+    this.saveError.set(error);
   }
 }

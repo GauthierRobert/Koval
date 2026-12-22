@@ -32,8 +32,18 @@
       (change)="onFileSelected($event)"
     />
 
-    @if (importErrorKey$ | async; as errorKey) {
-      <div class="import-error" role="alert">{{ errorKey | translate }}</div>
+    @if (importError$ | async; as problem) {
+      <div class="import-error" role="alert">
+        <span>{{ problem }}</span>
+        <button
+          type="button"
+          class="btn-icon import-error__close"
+          [attr.aria-label]="'COMMON.CLOSE' | translate"
+          (click)="dismissImportError()"
+        >
+          <svg appIcon="close" width="14" height="14" aria-hidden="true"></svg>
+        </button>
+      </div>
     }
     @if (stravaSyncing$ | async) {
       <div class="list__notice" role="status">
@@ -53,7 +63,7 @@
         (rowAction)="onRowAction($event)"
         (loadOlder)="loadOlder()"
         (clearFilters)="clearFilters()"
-        (retry)="retryLoad()"
+        (retry)="historyService.retryHistory()"
         (uploadFit)="triggerUpload()"
         (addManual)="manualModalOpen.set(true)"
       />
@@ -83,17 +93,34 @@
         (compareClicked)="compareAnchor = $event"
         (deleteClicked)="deleteSession($event)"
       />
-    } @else if (missing$ | async) {
+    } @else if (selectionError$ | async; as problem) {
+      @if (!listShown || mobile) {
+        <app-history-detail-bar
+          selectedId=""
+          [mobile]="mobile"
+          (showList)="mobile ? backToList() : setListHidden(false)"
+        />
+        <h1 class="sr-only">{{ 'WORKOUT_HISTORY.SIDEBAR_TITLE' | translate }}</h1>
+      }
       <div class="missing">
-        <app-empty-state
-          glyph="activity"
-          [title]="'WORKOUT_HISTORY.MISSING_TITLE' | translate"
-          [caption]="'WORKOUT_HISTORY.MISSING_TEXT' | translate"
-        >
-          <button type="button" class="btn-primary" (click)="backToList()">
-            {{ 'WORKOUT_HISTORY.MISSING_BACK' | translate }}
-          </button>
-        </app-empty-state>
+        @if (problem === 'failed') {
+          <app-load-error
+            [level]="2"
+            [title]="'WORKOUT_HISTORY.OPEN_FAILED' | translate"
+            (retry)="retrySelection()"
+          />
+        } @else {
+          <app-empty-state
+            glyph="activity"
+            [level]="2"
+            [title]="'WORKOUT_HISTORY.MISSING_TITLE' | translate"
+            [caption]="'WORKOUT_HISTORY.MISSING_TEXT' | translate"
+          >
+            <button type="button" class="btn-primary" (click)="backToList()">
+              {{ 'WORKOUT_HISTORY.MISSING_BACK' | translate }}
+            </button>
+          </app-empty-state>
+        }
       </div>
     } @else if ((isListView$ | async) === false) {
       <!-- An activity is on its way: its skeleton, not an invitation to pick one. -->
@@ -139,7 +166,6 @@
 <app-link-sessions-modal
   [open]="linkModalOpen()"
   [anchor]="linkAnchor()"
-  [candidates]="linkCandidates()"
   (closed)="closeLinkModal()"
   (apply)="onLinkApply($event)"
 />

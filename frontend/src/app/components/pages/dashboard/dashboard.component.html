@@ -3,8 +3,8 @@
     <app-dashboard-header
       [userName]="vm.user?.displayName ?? ''"
       [today]="today"
-      [goal]="vm.nextGoal ?? null"
-      [goalLoading]="vm.nextGoal === undefined"
+      [goal]="vm.goal.data"
+      [goalLoading]="vm.goal.status === 'loading'"
     />
 
     @if (vm.user?.role === 'COACH' && vm.reminders.length > 0) {
@@ -38,70 +38,121 @@
       </ul>
     }
 
-    <app-dashboard-getting-started />
-
-    <div class="dash-row">
-      @if (vm.focus; as focus) {
-        <app-dashboard-focus-card
-          class="dash-wide"
-          [focus]="focus"
-          [ftp]="vm.user?.ftp ?? null"
-          (openDetail)="openDetail($event)"
-        />
-      } @else {
-        <app-dashboard-card-skeleton class="dash-wide" variant="focus" />
+    @if (vm.allFailed) {
+      <app-load-error [level]="2" [title]="'DASHBOARD.FAILED_ALL' | translate" (retry)="retry()" />
+    } @else {
+      <!-- Not while something is missing: it would ask to create what the athlete may have. -->
+      @if (!vm.anyFailed) {
+        <app-dashboard-getting-started />
       }
-      <div class="dash-narrow dash-column">
-        <!-- First thing to answer in the morning; readiness only takes reading. -->
-        <app-dashboard-checkin [todayKey]="todayKey" />
-        @if (vm.form; as form) {
-          <app-dashboard-readiness-card [form]="form" />
+
+      <div class="dash-row">
+        <div class="dash-wide dash-column dash-today">
+          @if (vm.focus.data; as focus) {
+            <app-dashboard-focus-card
+              [focus]="focus"
+              [ftp]="vm.user?.ftp ?? null"
+              [clubsFailed]="vm.clubsFailed"
+              (openDetail)="openDetail($event)"
+              (retry)="retry()"
+            />
+          } @else if (vm.focus.status === 'failed') {
+            <app-load-error [title]="'DASHBOARD.FAILED_FOCUS' | translate" (retry)="retry()" />
+          } @else {
+            <app-dashboard-card-skeleton variant="focus" />
+          }
+          <app-dashboard-checkin [todayKey]="todayKey" />
+        </div>
+        @if (vm.form.data; as form) {
+          <app-dashboard-readiness-card class="dash-narrow" [form]="form" />
+        } @else if (vm.form.status === 'failed') {
+          <app-load-error
+            class="dash-narrow"
+            [title]="'DASHBOARD.FAILED_FORM' | translate"
+            (retry)="retry()"
+          />
         } @else {
-          <app-dashboard-card-skeleton variant="readiness" />
+          <app-dashboard-card-skeleton class="dash-narrow" variant="readiness" />
         }
       </div>
-    </div>
 
-    @if (vm.week; as week) {
-      <app-dashboard-week-strip [view]="week" (openWorkout)="openDetail($event)" />
-    } @else {
-      <app-dashboard-card-skeleton variant="week" />
+      @if (vm.week.data; as week) {
+        <app-dashboard-week-strip [view]="week" (openWorkout)="openDetail($event)" />
+      } @else if (vm.week.status === 'failed') {
+        <app-load-error [title]="'DASHBOARD.FAILED_WEEK' | translate" (retry)="retry()" />
+      } @else {
+        <app-dashboard-card-skeleton variant="week" />
+      }
+
+      <div class="dash-row">
+        @if (vm.load.data; as load) {
+          <app-dashboard-load-card class="dash-wide" [volume]="load.volume" [pmc]="load.pmc" />
+        } @else if (vm.load.status === 'failed') {
+          <app-load-error
+            class="dash-wide"
+            [title]="'DASHBOARD.FAILED_LOAD' | translate"
+            (retry)="retry()"
+          />
+        } @else {
+          <app-dashboard-card-skeleton class="dash-wide" variant="load" />
+        }
+        @if (vm.latest.data; as latest) {
+          <app-last-activity-card class="dash-narrow" [session]="latest" />
+        } @else if (vm.latest.status === 'failed') {
+          <app-load-error
+            class="dash-narrow"
+            [title]="'DASHBOARD.FAILED_ACTIVITY' | translate"
+            (retry)="retry()"
+          />
+        } @else if (vm.latest.status === 'loading') {
+          <app-dashboard-card-skeleton class="dash-narrow" variant="activity" />
+        }
+      </div>
+
+      <div class="dash-row">
+        @if (vm.goal.status === 'ready') {
+          <app-dashboard-goal-card class="dash-narrow" [goal]="vm.goal.data" />
+        } @else if (vm.goal.status === 'failed') {
+          <app-load-error
+            class="dash-narrow"
+            [title]="'DASHBOARD.FAILED_GOAL' | translate"
+            (retry)="retry()"
+          />
+        } @else {
+          <app-dashboard-card-skeleton class="dash-narrow" variant="goal" />
+        }
+        <!-- Below the fold: its code and club requests wait until the row scrolls into view. -->
+        @defer (on viewport) {
+          <app-dashboard-club-cards class="dash-wide" />
+        } @placeholder {
+          <app-dashboard-card-skeleton class="dash-wide" variant="clubs" />
+        } @error {
+          <app-load-error
+            class="dash-wide"
+            [title]="'DASHBOARD.FAILED_CLUBS' | translate"
+            (retry)="reloadPage()"
+          />
+        }
+      </div>
     }
-
-    <div class="dash-row">
-      @if (vm.volume && vm.pmc) {
-        <app-dashboard-load-card class="dash-wide" [volume]="vm.volume" [pmc]="vm.pmc" />
-      } @else {
-        <app-dashboard-card-skeleton class="dash-wide" variant="load" />
-      }
-      @if (vm.latestFit === undefined) {
-        <app-dashboard-card-skeleton class="dash-narrow" variant="activity" />
-      } @else if (vm.latestFit; as latest) {
-        <app-last-activity-card class="dash-narrow" [session]="latest" />
-      }
-    </div>
-
-    <div class="dash-row">
-      @if (vm.nextGoal === undefined) {
-        <app-dashboard-card-skeleton class="dash-narrow" variant="goal" />
-      } @else {
-        <app-dashboard-goal-card class="dash-narrow" [goal]="vm.nextGoal" />
-      }
-      <!-- Below the fold: its code and club requests wait until the row scrolls into view. -->
-      @defer (on viewport) {
-        <app-dashboard-club-cards class="dash-wide" />
-      } @placeholder {
-        <app-dashboard-card-skeleton class="dash-wide" variant="clubs" />
-      }
-    </div>
   </div>
 }
 
-<!-- The detail modal's chunk loads the first time a workout is opened, not with the page. -->
-@defer (when selectedScheduledWorkout) {
+<!-- The detail modal's chunk is fetched once the page is idle, so it opens on a lost connection too. -->
+@defer (when selectedScheduledWorkout; prefetch on idle) {
   <app-workout-detail-modal
     [workout]="selectedScheduledWorkout"
     (closed)="closeDetail()"
     (started)="closeDetail()"
   />
+} @error {
+  @if (selectedScheduledWorkout; as workout) {
+    <app-modal-shell [title]="workout.trainingTitle ?? ''" size="sm" (closed)="closeDetail()">
+      <app-load-error
+        [bare]="true"
+        [title]="'WORKOUT_DETAIL.ERROR_LOAD_FAILED' | translate"
+        (retry)="reloadPage()"
+      />
+    </app-modal-shell>
+  }
 }

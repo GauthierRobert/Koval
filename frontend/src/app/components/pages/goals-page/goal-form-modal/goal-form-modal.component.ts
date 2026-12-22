@@ -12,13 +12,13 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { AsyncPipe, DatePipe, NgTemplateOutlet } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { BehaviorSubject } from 'rxjs';
 import { RaceGoal, RaceGoalService } from '../../../../services/race-goal.service';
 import { Race } from '../../../../services/race.service';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
+import { SaveErrorComponent } from '../../../shared/save-error/save-error.component';
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { uiLocale } from '../../../../utils/locale.util';
@@ -33,12 +33,12 @@ import { GoalRaceSearchComponent } from './goal-race-search/goal-race-search.com
   selector: 'app-goal-form-modal',
   standalone: true,
   imports: [
-    AsyncPipe,
     DatePipe,
     FormsModule,
     NgTemplateOutlet,
     TranslatePipe,
     ModalShellComponent,
+    SaveErrorComponent,
     SportIconComponent,
     GoalRaceSearchComponent,
   ],
@@ -60,6 +60,8 @@ export class GoalFormModalComponent implements OnInit {
   readonly hasMainGoal = input(false);
   /** A goal the athlete can now act on: just created, or just given its date. */
   readonly saved = output<RaceGoal>();
+  /** The picked race already is a goal: open that one. */
+  readonly existing = output<RaceGoal>();
   readonly closed = output<void>();
 
   readonly sports = GOAL_SPORTS;
@@ -71,7 +73,10 @@ export class GoalFormModalComponent implements OnInit {
   readonly step = signal<'search' | 'details'>('search');
   readonly selectedRace = signal<Race | null>(null);
   readonly isEditing = computed(() => !!this.goal());
-  readonly saving$ = new BehaviorSubject(false);
+  readonly saving = signal(false);
+  readonly saveError = signal<unknown>(null);
+  /** Save was pressed without a name: said under the field until there is one. */
+  readonly nameMissing = signal(false);
 
   form: Partial<RaceGoal> = { sport: 'CYCLING', priority: 'A' };
   query = '';
@@ -131,9 +136,29 @@ export class GoalFormModalComponent implements OnInit {
     afterNextRender(() => this.search()?.focus(), { injector: this.injector });
   }
 
+  /** Moves to the name, unfolding the race's own fields when it is in there. */
+  private showMissingName(): void {
+    this.nameMissing.set(true);
+    afterNextRender(
+      () => {
+        const field = this.detailsForm()?.nativeElement.querySelector<HTMLElement>('#goal-title');
+        const fold = field?.closest('details');
+        if (fold) fold.open = true;
+        field?.focus();
+      },
+      { injector: this.injector },
+    );
+  }
+
   save(): void {
-    if (!this.form.title?.trim() || this.saving$.value) return;
-    this.saving$.next(true);
+    if (this.saving()) return;
+    if (!this.form.title?.trim()) {
+      this.showMissingName();
+      return;
+    }
+    this.nameMissing.set(false);
+    this.saveError.set(null);
+    this.saving.set(true);
     const goal = this.goal();
     // A cleared date input yields '': send null so the backend stores no date.
     const payload: Partial<RaceGoal> = { ...this.form, targetDate: this.form.targetDate || null };
@@ -142,13 +167,13 @@ export class GoalFormModalComponent implements OnInit {
       : this.raceGoalService.createGoal(payload);
     request$.subscribe({
       next: (saved) => {
-        this.saving$.next(false);
+        this.saving.set(false);
         // A new goal, or one that just got its date, has a next step to show.
         const dated = !!goal && !goal.targetDate && !goal.race?.scheduledDate && saved.targetDate;
         if (!goal || dated) this.saved.emit(saved);
         else this.closed.emit();
       },
-      error: () => this.saving$.next(false),
+      error: (error: unknown) => this.failed(error),
     });
   }
 
@@ -160,7 +185,16 @@ export class GoalFormModalComponent implements OnInit {
       danger: true,
     });
     if (!confirmed) return;
-    this.raceGoalService.deleteGoal(goal.id);
-    this.closed.emit();
+    this.saveError.set(null);
+    this.saving.set(true);
+    this.raceGoalService.deleteGoal(goal.id).subscribe({
+      next: () => this.closed.emit(),
+      error: (error: unknown) => this.failed(error),
+    });
+  }
+
+  private failed(error: unknown): void {
+    this.saving.set(false);
+    this.saveError.set(error);
   }
 }

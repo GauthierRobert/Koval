@@ -19,3 +19,8 @@
     display: none;
   }
 }
+
+.skel-workout {
+  height: 64px;
+  border-radius: var(--radius-md);
+}

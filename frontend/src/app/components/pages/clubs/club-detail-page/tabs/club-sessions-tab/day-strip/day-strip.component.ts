@@ -21,6 +21,8 @@ import { isPastDay } from '../session-agenda.util';
 export class DayStripComponent {
   readonly days = input.required<Date[]>();
   readonly sessions = input<ClubTrainingSession[]>([]);
+  /** False while the week is loading or could not be loaded: a day without a dot is unknown. */
+  readonly countKnown = input(true);
   readonly selected = input<Date | null>(null);
 
   readonly selectedChange = output<Date | null>();

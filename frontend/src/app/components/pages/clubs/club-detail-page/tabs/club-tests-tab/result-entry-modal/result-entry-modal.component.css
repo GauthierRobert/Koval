@@ -81,3 +81,13 @@ textarea {
     min-width: 0;
   }
 }
+
+.effort__error {
+  flex-basis: 100%;
+}
+
+.result-for {
+  margin: 0;
+  font-size: var(--text-base);
+  color: var(--text-muted);
+}

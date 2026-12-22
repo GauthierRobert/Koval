@@ -8,6 +8,7 @@ import {
   OnInit,
   Output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
@@ -24,6 +25,7 @@ import { WahooSyncService } from '../../../services/wahoo-sync.service';
 import { IntegrationAvailabilityService } from '../../../services/integration-availability.service';
 import { ErrorToastService } from '../../../services/error-toast.service';
 import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
+import { failureMessage } from '../../../utils/failure-message.util';
 import { withOAuthState } from '../../../utils/oauth-state';
 import { NolioPersonalAppComponent } from './nolio-personal-app/nolio-personal-app.component';
 import { ConnectedAppRowComponent } from './connected-app-row/connected-app-row.component';
@@ -117,6 +119,7 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
   suuntoImporting$ = this.suuntoSync.importing$;
   corosImporting$ = this.corosSync.importing$;
   wahooImporting$ = this.wahooSync.importing$;
+  readonly nolioForm = viewChild(NolioPersonalAppComponent);
   readonly unlinking = signal(false);
   /** The switch whose change is being saved. */
   readonly savingSwitch = signal<SwitchSetting | null>(null);
@@ -217,7 +220,9 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
       message: this.translate.instant(
         provider === 'google'
           ? 'SETTINGS.UNLINK_GOOGLE_CONFIRM_MESSAGE'
-          : 'SETTINGS.UNLINK_CONFIRM_MESSAGE',
+          : provider === 'strava' || provider === 'garmin'
+            ? 'SETTINGS.UNLINK_SIGN_IN_CONFIRM_MESSAGE'
+            : 'SETTINGS.UNLINK_CONFIRM_MESSAGE',
         { name },
       ),
       confirmLabel: this.translate.instant('SETTINGS.BTN_UNLINK'),
@@ -311,14 +316,12 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** One toast that names the app, in place of the nameless one of the error interceptor. */
   private reportError(err: unknown, label: string): void {
-    const e = err as { error?: { message?: string; detail?: string; error?: string } };
-    const detail =
-      e?.error?.message ||
-      e?.error?.detail ||
-      e?.error?.error ||
-      this.translate.instant('SETTINGS.CONNECT_FAILED');
-    this.toast.show(`${label}: ${detail}`, 'error');
+    const reason = failureMessage(err, this.translate);
+    const detail = (err as { error?: { detail?: string } | null } | null)?.error?.detail;
+    this.toast.dismissMessage(reason);
+    this.toast.show(`${label}: ${detail || reason}`, 'error');
   }
 }
 

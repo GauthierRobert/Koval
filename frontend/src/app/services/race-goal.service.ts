@@ -1,8 +1,9 @@
 import { inject, Injectable, NgZone } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { BehaviorSubject, Observable } from 'rxjs';
-import { filter, map } from 'rxjs/operators';
+import { filter, map, tap } from 'rxjs/operators';
 import { AuthService } from './auth.service';
+import { SILENT_ERRORS } from '../interceptors/error.interceptor';
 import { environment } from '../../environments/environment';
 import { Race } from './race.service';
 import { toDateKey } from '../utils/date.utils';
@@ -53,6 +54,14 @@ export class RaceGoalService {
   private loadingSubject = new BehaviorSubject<boolean>(true);
   loading$ = this.loadingSubject.asObservable();
 
+  /**
+   * The goals are unknown because they could not be loaded: never show that as "no goal yet".
+   * Stays false when a later refresh fails, since the goals already loaded are still shown.
+   */
+  private goalsFailedSubject = new BehaviorSubject<boolean>(false);
+  goalsFailed$ = this.goalsFailedSubject.asObservable();
+  private loaded = false;
+
   nextGoal$: Observable<RaceGoal | null> = this.goals$.pipe(
     map((goals) => {
       const today = toDateKey(new Date());
@@ -69,13 +78,21 @@ export class RaceGoalService {
 
   loadGoals(): void {
     this.loadingSubject.next(true);
-    this.http.get<RaceGoal[]>(this.apiUrl).subscribe({
+    this.goalsFailedSubject.next(false);
+    // Never loaded: the screens say it themselves. A failed refresh keeps its toast.
+    const context = new HttpContext().set(SILENT_ERRORS, !this.loaded);
+    this.http.get<RaceGoal[]>(this.apiUrl, { context }).subscribe({
       next: (goals) =>
         this.ngZone.run(() => {
+          this.loaded = true;
           this.goalsSubject.next(goals);
           this.loadingSubject.next(false);
         }),
-      error: () => this.ngZone.run(() => this.loadingSubject.next(false)),
+      error: () =>
+        this.ngZone.run(() => {
+          this.goalsFailedSubject.next(!this.loaded);
+          this.loadingSubject.next(false);
+        }),
     });
   }
 
@@ -116,14 +133,10 @@ export class RaceGoalService {
     });
   }
 
-  deleteGoal(id: string): void {
-    this.http.delete(`${this.apiUrl}/${id}`).subscribe({
-      next: () =>
-        this.ngZone.run(() =>
-          this.goalsSubject.next(this.goalsSubject.value.filter((g) => g.id !== id)),
-        ),
-      error: () => {},
-    });
+  deleteGoal(id: string): Observable<void> {
+    return this.http
+      .delete<void>(`${this.apiUrl}/${id}`)
+      .pipe(tap(() => this.goalsSubject.next(this.goalsSubject.value.filter((g) => g.id !== id))));
   }
 
   linkToRace(goalId: string, raceId: string): Observable<RaceGoal> {
@@ -142,8 +155,11 @@ export class RaceGoalService {
     });
   }
 
-  getAthleteGoals(athleteId: string): Observable<RaceGoal[]> {
-    return this.http.get<RaceGoal[]>(`${environment.apiUrl}/api/coach/athletes/${athleteId}/goals`);
+  getAthleteGoals(athleteId: string, context = new HttpContext()): Observable<RaceGoal[]> {
+    return this.http.get<RaceGoal[]>(
+      `${environment.apiUrl}/api/coach/athletes/${athleteId}/goals`,
+      { context },
+    );
   }
 
   getPriorityColor(priority: string): string {

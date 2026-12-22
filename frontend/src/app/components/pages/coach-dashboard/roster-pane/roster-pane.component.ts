@@ -37,7 +37,9 @@ export class RosterPaneComponent {
   @Input() multiSelectedIds: ReadonlySet<string> = new Set();
   @Input() complianceById: ReadonlyMap<string, AthleteCompliance> = new Map();
   @Input() loading = false;
+  @Input() groupsFailed = false;
 
+  @Output() retryGroups = new EventEmitter<void>();
   @Output() selectAthlete = new EventEmitter<User>();
   @Output() toggleTagFilter = new EventEmitter<string>();
   @Output() toggleClubFilter = new EventEmitter<string>();

@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ClubTrainingSession } from '../../../../../../../services/club.service';
 import { ClubSessionService } from '../../../../../../../services/club-session.service';
+import { SaveErrorComponent } from '../../../../../../shared/save-error/save-error.component';
 import { DayTimePipe } from '../../../../../../shared/format/when.pipes';
 import { ModalShellComponent } from '../../../../../../shared/modal-shell/modal-shell.component';
 import { confirmSessionCancellation, confirmSessionDeletion } from '../club-sessions-tab.helpers';
@@ -15,7 +16,7 @@ import { confirmSessionCancellation, confirmSessionDeletion } from '../club-sess
 @Component({
   selector: 'app-cancel-session-dialogs',
   standalone: true,
-  imports: [DayTimePipe, FormsModule, ModalShellComponent, TranslatePipe],
+  imports: [DayTimePipe, FormsModule, ModalShellComponent, SaveErrorComponent, TranslatePipe],
   templateUrl: './cancel-session-dialogs.component.html',
   styleUrl: './cancel-session-dialogs.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -30,15 +31,22 @@ export class CancelSessionDialogsComponent {
   readonly step = signal<'cancel' | 'delete'>('cancel');
   readonly scope = signal<'single' | 'series'>('single');
   readonly busy = signal(false);
+  readonly failure = signal<unknown>(null);
   reason = '';
 
   open(session: ClubTrainingSession): void {
     this.reason = '';
     this.busy.set(false);
+    this.failure.set(null);
     this.scope.set('single');
     // Already cancelled: the only thing left to do is remove it from the agenda.
     this.step.set(session.cancelled ? 'delete' : 'cancel');
     this.target.set(session);
+  }
+
+  showDelete(): void {
+    this.failure.set(null);
+    this.step.set('delete');
   }
 
   close(): void {
@@ -47,6 +55,7 @@ export class CancelSessionDialogsComponent {
 
   confirmCancel(session: ClubTrainingSession): void {
     this.busy.set(true);
+    this.failure.set(null);
     confirmSessionCancellation(
       this.sessionService,
       this.clubId(),
@@ -59,6 +68,7 @@ export class CancelSessionDialogsComponent {
 
   confirmDelete(session: ClubTrainingSession): void {
     this.busy.set(true);
+    this.failure.set(null);
     confirmSessionDeletion(
       this.sessionService,
       this.clubId(),
@@ -71,6 +81,9 @@ export class CancelSessionDialogsComponent {
   private readonly callbacks = {
     reload: () => this.changed.emit(),
     onClose: () => this.close(),
-    onError: () => this.busy.set(false),
+    onError: (err: unknown) => {
+      this.busy.set(false);
+      this.failure.set(err);
+    },
   };
 }

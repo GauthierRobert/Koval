@@ -10,3 +10,13 @@
   height: 200px;
   border-radius: var(--card-radius);
 }
+
+.codes-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}

@@ -1,7 +1,8 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { BehaviorSubject, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { SILENT_ERRORS } from '../interceptors/error.interceptor';
 import { NotificationService } from './notification.service';
 
 export interface PersistedNotification {
@@ -67,9 +68,11 @@ export class NotificationCenterService {
   }
 
   refreshUnreadCount(): void {
-    this.http.get<{ count: number }>(`${this.apiUrl}/unread-count`).subscribe({
+    // Nobody asked for the badge: a failure is no reason for a toast on every page.
+    const context = new HttpContext().set(SILENT_ERRORS, true);
+    this.http.get<{ count: number }>(`${this.apiUrl}/unread-count`, { context }).subscribe({
       next: (resp) => this.unreadCountSubject.next(resp.count),
-      error: () => this.unreadCountSubject.next(0),
+      error: () => undefined, // unknown is not zero: the last known count stays
     });
   }
 

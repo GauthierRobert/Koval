@@ -1,5 +1,6 @@
 <div role="tabpanel" aria-labelledby="coach-tab-goals">
-  @if (athleteGoals$ | async; as goals) {
+  @let goals = (athleteGoals$ | async) ?? [];
+  @if (phase === 'ready') {
     @if (goals.length > 0) {
       <ul class="goals">
         @for (goal of goals; track goal.id) {
@@ -64,6 +65,8 @@
         [caption]="'COACH_DASHBOARD.EMPTY_RACE_GOALS_CAPTION' | translate"
       />
     }
+  } @else if (phase === 'failed') {
+    <app-load-error [title]="'COACH_PAGE.GOALS_ERROR' | translate" (retry)="retry.emit()" />
   } @else {
     <div class="skeleton-stack skeleton-stack--tight" aria-busy="true" aria-hidden="true">
       @for (r of [0, 1, 2]; track r) {

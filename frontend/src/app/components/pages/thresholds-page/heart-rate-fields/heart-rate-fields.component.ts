@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, linkedSignal, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ThresholdProblems } from '../threshold-problems';
 import { ThresholdFieldComponent } from '../threshold-field/threshold-field.component';
 
 export type HeartRateKey = 'maxHr' | 'lthr' | 'restingHr';
@@ -22,16 +23,13 @@ export class HeartRateFieldsComponent {
   readonly restingHr = input<number | null>(null);
   readonly valueChange = output<{ key: HeartRateKey; value: number | null }>();
 
-  /** Same ordering rules as the backend: resting < threshold ≤ max. */
-  readonly invalid = computed(() => {
-    const max = this.maxHr();
-    const lthr = this.lthr();
-    const rest = this.restingHr();
-    return (
-      (!!max && !!lthr && lthr > max) ||
-      (!!rest && !!lthr && rest >= lthr) ||
-      (!!rest && !!max && rest >= max)
-    );
+  readonly problems = input<ThresholdProblems>({});
+  readonly reveal = input(false);
+
+  /** Open once there is something to show; clearing the values does not fold it back. */
+  readonly opened = linkedSignal<boolean, boolean>({
+    source: () => !!this.lthr() || !!this.maxHr(),
+    computation: (filled, previous) => filled || (previous?.value ?? false),
   });
 
   emit(key: HeartRateKey, value: number | null): void {

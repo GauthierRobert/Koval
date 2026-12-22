@@ -77,8 +77,12 @@ export class LoginComponent implements OnInit {
       localStorage.setItem('oauth_return_to', returnTo);
     }
     this.intent = pendingIntent();
-    if (this.route.snapshot.queryParamMap.has('error')) {
-      this.stateSubject.next({ pending: null, error: 'signin' });
+    const error = this.route.snapshot.queryParamMap.get('error');
+    if (error !== null) {
+      this.stateSubject.next({
+        pending: null,
+        error: error === 'unreachable' ? 'unreachable' : 'signin',
+      });
     }
 
     for (const provider of PROVIDERS) {

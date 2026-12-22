@@ -243,9 +243,6 @@
   .strip__label {
     left: 50%;
     transform: translateX(-50%);
-    max-width: 1ch;
-    overflow: hidden;
-    text-overflow: clip;
   }
 
   .board {

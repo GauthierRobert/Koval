@@ -1,12 +1,13 @@
 import { inject, Injectable } from '@angular/core';
-import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
-import { catchError, map, shareReplay } from 'rxjs/operators';
+import { BehaviorSubject, combineLatest, Observable, Subject } from 'rxjs';
+import { map, shareReplay } from 'rxjs/operators';
 import { AuthService } from '../../../services/auth.service';
 import { FitRecord } from '../../../services/metrics.service';
 import { ZoneService } from '../../../services/zone.service';
 import { SportType, Zone, ZoneBlock, ZoneSystem } from '../../../services/zone';
 import { ZoneClassificationService } from '../../../services/zone-classification.service';
 import { ZoneInterpolationService } from '../../../services/zone-interpolation.service';
+import { loadState } from '../../../utils/load-state.util';
 import { SessionAnalysisStore } from './session-analysis.store';
 import { zonePaint, ZonePaint } from './analysis/zone-paint';
 import {
@@ -47,11 +48,20 @@ export class SessionZonesStore {
   /** Zone labels the athlete filtered on (empty = no filter). */
   readonly filters$ = new BehaviorSubject<Set<string>>(new Set());
 
+  private readonly retrySystems$ = new Subject<void>();
+  private readonly allSystems$ = loadState(
+    () => this.zoneService.getMyZoneSystems(),
+    this.retrySystems$,
+  ).pipe(shareReplay(1));
+
+  /** The athlete's own zones could not be loaded: Koval's default ones are shown instead. */
+  readonly systemsFailed$ = this.allSystems$.pipe(map((s) => s.status === 'failed'));
+
   readonly systems$: Observable<ZoneSystem[]> = combineLatest([
-    this.zoneService.getMyZoneSystems().pipe(catchError(() => of([] as ZoneSystem[]))),
+    this.allSystems$,
     this.core.sport$,
   ]).pipe(
-    map(([systems, sport]) => systems.filter((s) => s.sportType === sport)),
+    map(([{ data }, sport]) => (data ?? []).filter((s) => s.sportType === sport)),
     shareReplay(1),
   );
 
@@ -230,6 +240,10 @@ export class SessionZonesStore {
     map(([blocks, series]) => (series ? intervalsFromZoneBlocks(blocks, series.t) : [])),
     shareReplay(1),
   );
+
+  retrySystems(): void {
+    this.retrySystems$.next();
+  }
 
   toggleFilter(label: string): void {
     const next = new Set(this.filters$.value);

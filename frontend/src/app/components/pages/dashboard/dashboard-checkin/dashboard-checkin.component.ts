@@ -12,8 +12,32 @@ import { DashboardCheckinModalComponent } from './dashboard-checkin-modal.compon
   standalone: true,
   imports: [AsyncPipe, DecimalPipe, TranslatePipe, IconComponent, DashboardCheckinModalComponent],
   template: `
-    <!-- Hidden when the log cannot be read: the rest of the dashboard does not need it. -->
-    @if (trend$ | async; as trend) {
+    @let trend = trend$ | async;
+    @if (trend === undefined) {
+      <div class="ck glass" aria-busy="true">
+        <span class="skeleton ck-skeleton-icon" aria-hidden="true"></span>
+        <div class="ck-text" aria-hidden="true">
+          <span class="skeleton skeleton-cell ck-skeleton-title"></span>
+          <span class="skeleton skeleton-cell--sm ck-skeleton-hint"></span>
+        </div>
+      </div>
+    } @else if (trend === null) {
+      <!-- No check-in without knowing today's: saving replaces the whole day. -->
+      <section class="ck glass" aria-labelledby="ck-title" role="status">
+        <svg appIcon="alert-circle" class="ck-icon" width="20" height="20" aria-hidden="true"></svg>
+        <div class="ck-text">
+          <h2 id="ck-title" class="ck-title">{{ 'DASHBOARD.CHECKIN_FAILED' | translate }}</h2>
+        </div>
+        <button
+          type="button"
+          class="btn-ghost-neutral"
+          data-testid="checkin-retry"
+          (click)="load()"
+        >
+          {{ 'COMMON.RETRY' | translate }}
+        </button>
+      </section>
+    } @else {
       @let entry = todaysEntry(trend, todayKey());
       <section class="ck glass" aria-labelledby="ck-title" data-testid="dashboard-checkin">
         <svg appIcon="heart" class="ck-icon" width="20" height="20" aria-hidden="true"></svg>
@@ -89,6 +113,18 @@ import { DashboardCheckinModalComponent } from './dashboard-checkin-modal.compon
       flex: none;
       color: var(--text-muted);
     }
+    .ck-skeleton-icon {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+    }
+    .ck-skeleton-title {
+      width: 55%;
+    }
+    .ck-skeleton-hint {
+      width: 80%;
+    }
     .ck-text {
       display: flex;
       flex: 1 1 auto;
@@ -133,6 +169,10 @@ export class DashboardCheckinComponent {
   }
 
   constructor() {
+    this.load();
+  }
+
+  load(): void {
     this.wellness.loadTrend();
   }
 }

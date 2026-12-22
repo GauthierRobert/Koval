@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, inject, Output } from '@angular/core';
+import { HttpContext } from '@angular/common/http';
 import { AsyncPipe } from '@angular/common';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { CoachAvatarComponent } from '../coach-avatar/coach-avatar.component';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -15,6 +17,7 @@ import {
   startWith,
   switchMap,
 } from 'rxjs/operators';
+import { SILENT_ERRORS } from '../../../../interceptors/error.interceptor';
 import { CoachService, ScheduledWorkout } from '../../../../services/coach.service';
 import {
   AthleteCompliance,
@@ -44,6 +47,7 @@ const PARALLEL_LOOKUPS = 4;
 
 export interface ComplianceView {
   loading: boolean;
+  failed?: boolean;
   weekStart: string;
   weekEnd: string;
   rows: AthleteCompliance[];
@@ -78,6 +82,7 @@ function emptyView(weekStart: string, loading: boolean): ComplianceView {
     WeekRangePipe,
     TranslatePipe,
     EmptyStateComponent,
+    LoadErrorComponent,
     IconComponent,
     CoachAvatarComponent,
   ],
@@ -103,7 +108,10 @@ export class CoachComplianceOverviewComponent {
     switchMap((weekStart) =>
       this.workoutActions.changed$.pipe(
         startWith(undefined),
-        switchMap(() => this.load(weekStart)),
+        // The first load says in place that it failed; a refresh keeps what is shown, and a toast.
+        switchMap((_, index) => this.load(weekStart, index === 0)),
+        // A failed refresh keeps the week that is on screen.
+        scan((shown, next) => (next.failed && !shown.failed && !shown.loading ? shown : next)),
         startWith(emptyView(weekStart, true)),
       ),
     ),
@@ -163,8 +171,9 @@ export class CoachComplianceOverviewComponent {
     return weekStart >= this.thisWeek;
   }
 
-  private load(weekStart: string): Observable<ComplianceView> {
-    return this.planningService.getWeeklyCompliance(weekStart).pipe(
+  private load(weekStart: string, silent: boolean): Observable<ComplianceView> {
+    const context = new HttpContext().set(SILENT_ERRORS, silent);
+    return this.planningService.getWeeklyCompliance(weekStart, context).pipe(
       map((res): ComplianceView => ({
         loading: false,
         weekStart: res.weekStart,
@@ -173,8 +182,7 @@ export class CoachComplianceOverviewComponent {
         sections: groupByAttention(res.athletes),
         totals: rosterTotals(res.athletes),
       })),
-      // HTTP errors are surfaced by the error interceptor; render the empty week.
-      catchError(() => of(emptyView(weekStart, false))),
+      catchError(() => of({ ...emptyView(weekStart, false), failed: true })),
     );
   }
 
@@ -185,6 +193,10 @@ export class CoachComplianceOverviewComponent {
 
   navigate(weeks: -1 | 1): void {
     this.weekStart$.next(shiftWeekKey(this.weekStart$.value, weeks));
+  }
+
+  retry(): void {
+    this.weekStart$.next(this.weekStart$.value);
   }
 
   goToThisWeek(): void {

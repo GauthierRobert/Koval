@@ -1,8 +1,12 @@
 import { inject, Injectable, NgZone } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { BehaviorSubject } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { SILENT_ERRORS } from '../interceptors/error.interceptor';
 import type { MessagePayload, Messaging } from 'firebase/messaging';
+
+/** Housekeeping the user did not ask for: a failure raises no toast, and is retried later. */
+const inBackground = () => new HttpContext().set(SILENT_ERRORS, true);
 
 const TIME_ZONE_SYNC_KEY = 'koval.timeZoneSynced';
 
@@ -42,10 +46,12 @@ export class NotificationService {
     if (!zone) return;
     const marker = `${userId}|${zone}`;
     if (localStorage.getItem(TIME_ZONE_SYNC_KEY) === marker) return;
-    this.http.put<void>(`${this.apiUrl}/time-zone`, { timeZone: zone }).subscribe({
-      next: () => localStorage.setItem(TIME_ZONE_SYNC_KEY, marker),
-      error: () => undefined,
-    });
+    this.http
+      .put<void>(`${this.apiUrl}/time-zone`, { timeZone: zone }, { context: inBackground() })
+      .subscribe({
+        next: () => localStorage.setItem(TIME_ZONE_SYNC_KEY, marker),
+        error: () => undefined,
+      });
   }
 
   /** Loads Firebase and starts listening for foreground messages. Safe to call more than once. */
@@ -101,9 +107,11 @@ export class NotificationService {
 
       if (token && token !== this.currentToken) {
         this.currentToken = token;
-        this.http.post(`${this.apiUrl}/register-token`, { token }).subscribe({
-          error: (err) => console.warn('Failed to register FCM token:', err),
-        });
+        this.http
+          .post(`${this.apiUrl}/register-token`, { token }, { context: inBackground() })
+          .subscribe({
+            error: (err) => console.warn('Failed to register FCM token:', err),
+          });
       }
     } catch (err) {
       console.warn('Failed to get FCM token:', err);
@@ -113,7 +121,10 @@ export class NotificationService {
   unregisterToken(): void {
     if (this.currentToken) {
       this.http
-        .delete(`${this.apiUrl}/unregister-token`, { body: { token: this.currentToken } })
+        .delete(`${this.apiUrl}/unregister-token`, {
+          body: { token: this.currentToken },
+          context: inBackground(),
+        })
         .subscribe({
           error: (err) => console.warn('Failed to unregister FCM token:', err),
         });

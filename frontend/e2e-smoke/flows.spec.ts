@@ -54,10 +54,14 @@ test.describe('workout library', () => {
   test('a new workout can be built and saved', async ({ page, problems }) => {
     await page.goto('/trainings/new');
     const create = page.getByRole('button', { name: 'Create', exact: true });
-    await expect(create).toBeDisabled();
+    const title = page.getByLabel('Title', { exact: true });
+    // Pressed too early: nothing is saved, the missing title gets the focus.
+    await create.click();
+    await expect(page).toHaveURL(/\/trainings\/new$/);
+    await expect(title).toBeFocused();
     await expect(page.getByText('Add a title and at least one block to save')).toBeVisible();
 
-    await page.getByLabel('Title', { exact: true }).fill('Smoke test tempo');
+    await title.fill('Smoke test tempo');
     await expect(page.getByText('Add at least one block to save')).toBeVisible();
     // A tap on a shape adds it at the end.
     await page.getByTestId('builder-shape-RAMP_UP').click();
@@ -314,7 +318,7 @@ test.describe('scheduling from the calendar', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog.locator('[data-testid="tab-select"]')).toHaveClass(/active/);
     await dialog.getByText('Recovery spin').first().click();
-    await dialog.getByRole('button', { name: 'Schedule', exact: true }).click();
+    await dialog.getByRole('button', { name: /^Schedule for / }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     const recoverySpin = page.getByText('Recovery spin', { exact: true });
     await expect(page.locator('.workout-card').filter({ has: recoverySpin })).toHaveCount(2);
@@ -372,9 +376,10 @@ test.describe('French locale', () => {
 test.describe('training plans', () => {
   test.beforeEach(() => resetMockApi());
 
-  test('the create form explains its disabled button and cancels on Escape', async ({
+  test('the create dialog says what is missing and asks before losing what was typed', async ({
     page,
     problems,
+    isMobile,
   }) => {
     await page.goto('/plans');
     await page
@@ -382,16 +387,20 @@ test.describe('training plans', () => {
       .first()
       .click();
     await page.getByTestId('plan-create-manual').click();
-    const form = page.getByRole('form', { name: 'Create training plan' });
-    await expect(page.getByLabel('Title')).toBeFocused();
-    await expect(page.getByRole('button', { name: /New plan/ })).toHaveCount(0);
-    const create = form.getByRole('button', { name: 'Create', exact: true });
-    await expect(create).toBeDisabled();
-    await expect(form).toContainText('Add a title to create the plan');
-    await page.getByLabel('Title').fill('Base block');
-    await expect(create).toBeEnabled();
+    const dialog = page.getByRole('dialog', { name: 'Create training plan' });
+    const title = dialog.locator('#plan-title');
+    // Phones: no keyboard over the dialog before it was read.
+    if (!isMobile) await expect(title).toBeFocused();
+    await dialog.getByRole('button', { name: 'Create plan' }).click();
+    await expect(dialog).toContainText('Give the plan a title');
+    await expect(title).toBeFocused();
+
+    await title.fill('Base block');
     await page.keyboard.press('Escape');
-    await expect(form).toHaveCount(0);
+    const question = page.getByRole('alertdialog');
+    await expect(question).toContainText('Discard your changes?');
+    await question.getByTestId('confirm-dialog-confirm').click();
+    await expect(dialog).toHaveCount(0);
     expect(problems.errors).toEqual([]);
   });
 });
@@ -426,7 +435,8 @@ test.describe('activity list', () => {
     await page.getByTestId('history-filters-btn').click();
     const dialog = page.getByRole('dialog', { name: 'Filter activities' });
     await dialog.getByRole('button', { name: 'This year' }).click();
-    await dialog.getByRole('button', { name: 'Done' }).click();
+    // "Done" until the filtered list is there, then what the button leads to.
+    await dialog.getByRole('button', { name: /^Show \d+\+? activities$/ }).click();
     await expect(page.getByTestId('history-filters-btn')).toContainText('1');
     await expectNoHorizontalOverflow(page);
     expect(problems.errors).toEqual([]);
@@ -682,7 +692,7 @@ test.describe('live session (simulated trainer)', () => {
   }) => {
     await page.goto('/active-session');
     await page.getByRole('button', { name: 'Ride this workout' }).click();
-    await page.getByRole('button', { name: 'Devices' }).click();
+    // Nothing is paired yet: the device manager opens by itself (and covers the page).
     const devices = page.getByRole('dialog', { name: 'Devices' });
     await devices.getByLabel('Simulate a smart trainer and heart-rate strap (no hardware)').check();
     await devices.getByRole('button', { name: 'Done' }).click();

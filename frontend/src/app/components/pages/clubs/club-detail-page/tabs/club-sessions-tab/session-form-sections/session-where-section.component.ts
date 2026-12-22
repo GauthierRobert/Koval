@@ -76,22 +76,24 @@ import { SessionFormPayload } from '../session-form-mapper';
           ></svg>
         </button>
 
-        <label class="sf-addon" [class.is-set]="gpxFile || existingGpxName">
-          <svg appIcon="upload" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
-          <span class="sf-addon__text">
-            <span class="sf-addon__title">{{ 'CLUB_SESSIONS.FORM_LABEL_GPX' | translate }}</span>
-            <span class="sf-addon__hint sf-addon__file">{{
-              gpxFile?.name || existingGpxName || ('CLUB_SESSIONS.FORM_GPX_NONE' | translate)
+        @if (withRoute) {
+          <label class="sf-addon" [class.is-set]="gpxFile || existingGpxName">
+            <svg appIcon="upload" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
+            <span class="sf-addon__text">
+              <span class="sf-addon__title">{{ 'CLUB_SESSIONS.FORM_LABEL_GPX' | translate }}</span>
+              <span class="sf-addon__hint sf-addon__file">{{
+                gpxFile?.name || existingGpxName || ('CLUB_SESSIONS.FORM_GPX_NONE' | translate)
+              }}</span>
+            </span>
+            <span class="sf-addon__action">{{
+              (gpxFile || existingGpxName
+                ? 'CLUB_SESSIONS.FORM_GPX_REPLACE'
+                : 'CLUB_SESSIONS.FORM_GPX_CHOOSE'
+              ) | translate
             }}</span>
-          </span>
-          <span class="sf-addon__action">{{
-            (gpxFile || existingGpxName
-              ? 'CLUB_SESSIONS.FORM_GPX_REPLACE'
-              : 'CLUB_SESSIONS.FORM_GPX_CHOOSE'
-            ) | translate
-          }}</span>
-          <input type="file" accept=".gpx" (change)="onGpxFileSelected($event)" />
-        </label>
+            <input type="file" accept=".gpx" (change)="onGpxFileSelected($event)" />
+          </label>
+        }
       </div>
 
       @if (showMap) {
@@ -104,8 +106,13 @@ import { SessionFormPayload } from '../session-form-mapper';
         </div>
       }
 
-      @if (existingGpxName && !gpxFile) {
-        <button type="button" class="btn-ghost small sf-remove" (click)="removeGpx.emit()">
+      @if (withRoute && existingGpxName && !gpxFile) {
+        <button
+          type="button"
+          class="btn-ghost small sf-remove"
+          [disabled]="removing"
+          (click)="removeGpx.emit()"
+        >
           <svg appIcon="trash" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>
           {{ 'CLUB_SESSIONS.FORM_GPX_REMOVE' | translate }}
         </button>
@@ -116,6 +123,9 @@ import { SessionFormPayload } from '../session-form-mapper';
 export class SessionWhereSectionComponent implements OnInit {
   @Input({ required: true }) form!: SessionFormPayload;
   @Input() gpxFile: File | null = null;
+  /** A route file belongs to one session: a weekly series has none. */
+  @Input() withRoute = true;
+  @Input() removing = false;
   /** Route already attached to the session being edited (offers a remove button). */
   @Input() existingGpxName: string | null | undefined = null;
 

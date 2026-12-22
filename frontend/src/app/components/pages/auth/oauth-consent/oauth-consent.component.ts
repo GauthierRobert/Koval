@@ -1,17 +1,21 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AsyncPipe } from '@angular/common';
 import { BehaviorSubject, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { AuthService } from '../../../../services/auth.service';
+import { ErrorToastService } from '../../../../services/error-toast.service';
+import { failureMessage, isServerDown } from '../../../../utils/failure-message.util';
 import { IconComponent } from '../../../shared/icon/icon.component';
 
 interface ConsentView {
   state: 'loading' | 'consent' | 'redirecting' | 'error';
   clientName?: string;
   redirectHost?: string;
+  /** The server did not answer: the same request can be tried again. */
+  canRetry?: boolean;
 }
 
 const FORBIDDEN_PROTOCOLS = new Set([
@@ -57,6 +61,8 @@ export class OauthConsentComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly toasts = inject(ErrorToastService);
+  private readonly translate = inject(TranslateService);
 
   private readonly viewSubject = new BehaviorSubject<ConsentView>({ state: 'loading' });
   readonly view$ = this.viewSubject.asObservable();
@@ -138,7 +144,14 @@ export class OauthConsentComponent implements OnInit {
             // Session expired: the auth interceptor sends us to /login; come back here afterwards.
             localStorage.setItem('oauth_return_to', window.location.origin + this.router.url);
           }
-          this.viewSubject.next({ state: 'error', clientName });
+          const reason = failureMessage(err, this.translate);
+          this.toasts.dismissMessage(reason);
+          this.viewSubject.next({
+            state: 'error',
+            clientName,
+            redirectHost,
+            canRetry: isServerDown(err),
+          });
         },
       });
   }

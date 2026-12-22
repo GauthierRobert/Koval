@@ -6,15 +6,21 @@ import {
   filter,
   map,
   shareReplay,
+  startWith,
   switchMap,
+  tap,
 } from 'rxjs/operators';
 import { AuthService } from '../../../services/auth.service';
 import { CalendarService } from '../../../services/calendar.service';
 import { ClubGroup, ClubService } from '../../../services/club.service';
-import { ScheduledWorkout } from '../../../services/coach.service';
 import { ScheduledWorkoutActionsService } from '../../../services/scheduled-workout-actions.service';
-import { SavedSession } from '../../../services/history.service';
-import { buildFilterOptions, CalendarData, ViewState, windowKey } from './calendar-vm';
+import {
+  buildFilterOptions,
+  CalendarData,
+  lacksEntries,
+  ViewState,
+  windowKey,
+} from './calendar-vm';
 import { FilterOptions } from './filter-panel/calendar-filter-panel.component';
 import { buildRange } from './calendar.utils';
 
@@ -26,6 +32,8 @@ export class CalendarDataService {
   private readonly user$ = inject(AuthService).user$;
   private readonly workoutActions = inject(ScheduledWorkoutActionsService);
   private readonly reload$ = new BehaviorSubject<void>(undefined);
+  /** What the page shows, and for whom. */
+  private shown: { userId: string; data: CalendarData } | null = null;
 
   constructor() {
     this.clubService.loadMyClubRoles();
@@ -35,8 +43,11 @@ export class CalendarDataService {
     this.reload$.next();
   }
 
-  /** Data for the visible window; refetched when the window changes or after an edit. */
-  data$(view$: Observable<ViewState>): Observable<CalendarData> {
+  /**
+   * Data for the visible window; refetched when the window changes or after an edit. Null while a
+   * window that failed is tried again: what was on screen was not the calendar.
+   */
+  data$(view$: Observable<ViewState>): Observable<CalendarData | null> {
     return combineLatest([
       this.user$.pipe(filter((u) => !!u)),
       view$.pipe(
@@ -45,12 +56,18 @@ export class CalendarDataService {
       ),
       this.reload$,
     ]).pipe(
-      switchMap(([, window]) => this.load(window)),
+      switchMap(([user, window]) => {
+        const shown = this.shown?.userId === user!.id ? this.shown.data : null;
+        const load$ = this.load(window, shown?.window === window ? shown : null).pipe(
+          tap((data) => (this.shown = { userId: user!.id, data })),
+        );
+        return shown && lacksEntries(shown.failed) ? load$.pipe(startWith(null)) : load$;
+      }),
       shareReplay({ bufferSize: 1, refCount: true }),
     );
   }
 
-  filterOptions$(data$: Observable<CalendarData>): Observable<FilterOptions> {
+  filterOptions$(data$: Observable<CalendarData | null>): Observable<FilterOptions> {
     const groups$ = this.clubService.myClubRoles$.pipe(
       switchMap((roles) =>
         roles.length
@@ -64,25 +81,45 @@ export class CalendarDataService {
           : of(new Map<string, ClubGroup[]>()),
       ),
     );
-    return combineLatest([this.clubService.myClubRoles$, groups$, data$]).pipe(
-      map(([roles, groups, data]) => buildFilterOptions(roles, groups, data.clubSessions)),
-    );
+    return combineLatest([
+      this.clubService.myClubRoles$,
+      groups$,
+      data$.pipe(filter(Boolean)),
+    ]).pipe(map(([roles, groups, data]) => buildFilterOptions(roles, groups, data.clubSessions)));
   }
 
-  /** Each source falls back to empty on error so the window still settles (no endless loading). */
-  private load(window: string): Observable<CalendarData> {
+  /**
+   * The window's three sources. One that fails keeps what it showed for the same window (an edit
+   * whose reload fails must not empty the calendar), else it is listed in `failed`.
+   */
+  private load(window: string, shown: CalendarData | null): Observable<CalendarData> {
     const [start, end] = window.split('|');
+    const kept = <K extends 'schedule' | 'sessions' | 'clubSessions'>(
+      source: K,
+      request: Observable<CalendarData[K]>,
+    ): Observable<CalendarData[K] | null> =>
+      request.pipe(
+        catchError(() => of(shown && !shown.failed.includes(source) ? shown[source] : null)),
+      );
     return forkJoin({
-      schedule: this.calendarService.getMySchedule(start, end).pipe(
-        map((schedule) => this.workoutActions.withPendingSkips(schedule)),
-        catchError(() => of([] as ScheduledWorkout[])),
+      schedule: kept('schedule', this.calendarService.getMySchedule(start, end)),
+      sessions: kept('sessions', this.calendarService.getSessionsForCalendar(start, end)),
+      clubSessions: kept(
+        'clubSessions',
+        this.calendarService.getClubSessionsForCalendar(start, end),
       ),
-      sessions: this.calendarService
-        .getSessionsForCalendar(start, end)
-        .pipe(catchError(() => of([] as SavedSession[]))),
-      clubSessions: this.calendarService
-        .getClubSessionsForCalendar(start, end)
-        .pipe(catchError(() => of([] as CalendarData['clubSessions']))),
-    }).pipe(map((d) => ({ ...d, window })));
+    }).pipe(
+      map(({ schedule, sessions, clubSessions }) => ({
+        window,
+        schedule: this.workoutActions.withPendingSkips(schedule ?? []),
+        sessions: sessions ?? [],
+        clubSessions: clubSessions ?? [],
+        failed: [
+          ...(schedule ? [] : ['schedule' as const]),
+          ...(sessions ? [] : ['sessions' as const]),
+          ...(clubSessions ? [] : ['clubSessions' as const]),
+        ],
+      })),
+    );
   }
 }

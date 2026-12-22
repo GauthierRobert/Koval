@@ -20,6 +20,11 @@
   scrollbar-color: var(--overlay-15) transparent;
 }
 
+.training-skeleton {
+  flex: none;
+  height: 76px;
+}
+
 .training-item {
   display: flex;
   flex-direction: column;

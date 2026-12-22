@@ -184,7 +184,8 @@ export function buildSessionSummary(
   };
 }
 
-export type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
+/** `partial`: the ride is in the history, its second-by-second data (FIT file) is not yet. */
+export type SaveStatus = 'idle' | 'saving' | 'saved' | 'partial' | 'error';
 
 export interface ActiveSessionState {
   training: Training | null;

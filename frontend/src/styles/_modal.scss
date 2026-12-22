@@ -85,6 +85,20 @@ html.modal-open body {
   color: var(--text-dim);
 }
 
+// What is wrong with a field, right under it. Point the field at it:
+// <input [attr.aria-invalid]="error() ? 'true' : null" [attr.aria-describedby]="error() ? 'x-error' : null" />
+// <p id="x-error" class="modal-error" role="alert">Enter a date after today.</p>
+.modal-error {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  color: var(--danger-text);
+}
+
+.modal-shell-panel :is(input, select, textarea)[aria-invalid='true'] {
+  border-color: var(--danger-color);
+}
+
 // ── Sections ────────────────────────────────────────────────────
 
 .modal-section {

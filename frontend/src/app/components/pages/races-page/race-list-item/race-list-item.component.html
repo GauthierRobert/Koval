@@ -45,6 +45,13 @@
         <span>{{ place() }}</span>
       </span>
     </span>
+    @if (inGoals()) {
+      <!-- Phones: under the place, so the race name keeps the full width. -->
+      <span class="item__goal-line mobile-only">
+        <svg appIcon="flag" width="12" height="12" aria-hidden="true"></svg>
+        {{ 'RACES.TAG_IN_GOALS' | translate }}
+      </span>
+    }
   </span>
 
   <span class="item__side">
@@ -56,10 +63,9 @@
       </span>
     }
     @if (inGoals()) {
-      <!-- Phones: the flag alone, so the race name keeps the room. -->
-      <span class="ui-tag ui-tag--accent item__goal">
+      <span class="ui-tag ui-tag--accent desktop-only">
         <svg appIcon="flag" width="12" height="12" aria-hidden="true"></svg>
-        <span class="item__goal-text">{{ 'RACES.TAG_IN_GOALS' | translate }}</span>
+        {{ 'RACES.TAG_IN_GOALS' | translate }}
       </span>
     }
   </span>

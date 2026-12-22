@@ -6,6 +6,8 @@
     data-testid="cancel-confirm-modal"
     [title]="'CLUB_SESSIONS.CANCEL_SESSION_DIALOG_TITLE' | translate"
     [subtitle]="session.title + ' · ' + (session.scheduledAt | dayTime)"
+    unsaved="typed"
+    [dismissible]="!busy()"
     (closed)="close()"
   >
     <div class="modal-stack">
@@ -46,13 +48,19 @@
           rows="2"
           data-testid="cancel-reason-textarea"
         ></textarea>
-        <span class="modal-hint">{{ 'CLUB_SESSIONS.CANCEL_WARNING' | translate }}</span>
+        <span class="modal-hint">{{
+          (scope() === 'series'
+            ? 'CLUB_SESSIONS.CANCEL_SERIES_EFFECT'
+            : 'CLUB_SESSIONS.CANCEL_WARNING'
+          ) | translate
+        }}</span>
       </label>
       <button
         type="button"
         class="cd-delete"
         data-testid="btn-delete-instead"
-        (click)="step.set('delete')"
+        [disabled]="busy()"
+        (click)="showDelete()"
       >
         {{
           (scope() === 'series' ? 'CLUB_SESSIONS.DELETE_SERIES' : 'CLUB_SESSIONS.DELETE_INSTEAD')
@@ -60,17 +68,27 @@
         }}
       </button>
     </div>
+    <app-save-error [error]="failure()" />
     <div modal-footer>
-      <button type="button" class="btn-ghost-neutral" (click)="cancelModal.dismiss()">
+      <button
+        type="button"
+        class="btn-ghost-neutral"
+        cdkFocusInitial
+        [disabled]="busy()"
+        (click)="cancelModal.dismiss()"
+      >
         {{ 'CLUB_SESSIONS.BTN_GO_BACK' | translate }}
       </button>
       <button
         type="button"
-        class="btn-danger"
+        class="btn-danger btn-danger--solid"
         data-testid="btn-confirm-cancel"
         [disabled]="busy()"
         (click)="confirmCancel(session)"
       >
+        @if (busy()) {
+          <span class="btn-spinner"></span>
+        }
         {{
           (scope() === 'series'
             ? 'CLUB_SESSIONS.BTN_CANCEL_ALL_FUTURE_CONFIRM'
@@ -94,6 +112,7 @@
         : 'CLUB_SESSIONS.DELETE_SESSION_DIALOG_TITLE'
       ) | translate
     "
+    [dismissible]="!busy()"
     (closed)="close()"
   >
     <div class="modal-stack">
@@ -109,19 +128,33 @@
         {{ 'CLUB_SESSIONS.DELETE_WARNING' | translate }}
       </p>
     </div>
+    <app-save-error [error]="failure()" />
     <div modal-footer>
-      <button type="button" class="btn-ghost-neutral" (click)="deleteModal.dismiss()">
+      <button
+        type="button"
+        class="btn-ghost-neutral"
+        cdkFocusInitial
+        [disabled]="busy()"
+        (click)="deleteModal.dismiss()"
+      >
         {{ 'CLUB_SESSIONS.BTN_GO_BACK' | translate }}
       </button>
       <button
         type="button"
-        class="btn-danger"
-        cdkFocusInitial
+        class="btn-danger btn-danger--solid"
         [disabled]="busy()"
         (click)="confirmDelete(session)"
         data-testid="btn-confirm-delete"
       >
-        {{ 'CLUB_SESSIONS.BTN_DELETE_CONFIRM' | translate }}
+        @if (busy()) {
+          <span class="btn-spinner"></span>
+        }
+        {{
+          (scope() === 'series'
+            ? 'CLUB_SESSIONS.BTN_DELETE_SERIES'
+            : 'CLUB_SESSIONS.BTN_DELETE_SESSION'
+          ) | translate
+        }}
       </button>
     </div>
   </app-modal-shell>

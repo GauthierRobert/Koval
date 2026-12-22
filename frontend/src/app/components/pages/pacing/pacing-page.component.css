@@ -18,6 +18,16 @@
   gap: var(--space-xs) var(--space-sm);
 }
 
+.saved-failed {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
 .race-skeleton {
   width: 100%;
 }

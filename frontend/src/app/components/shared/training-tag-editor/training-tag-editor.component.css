@@ -1,7 +1,7 @@
-/* Tags share one shape (the .ui-tag look): 28px high, small radius, neutral fill. The add
+/* Tags share one shape (the .ui-tag look): 32px high, small radius, neutral fill. The add
    button, the input and the suggestions use the same box so the row stays even. */
 .tag-editor {
-  --tag-h: 28px;
+  --tag-h: 32px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -48,9 +48,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  margin-right: -6px;
+  width: 32px;
+  height: 32px;
+  margin-right: calc(-1 * var(--space-sm));
   padding: 0;
   border: none;
   border-radius: var(--radius-sm);
@@ -89,7 +89,7 @@
 
 /* ── Input: same box as a tag, focus ring from the theme ── */
 .chip-input-wrap {
-  padding-right: 3px;
+  padding-right: 0;
   background: var(--overlay-5);
   box-shadow: inset 0 0 0 1px var(--overlay-10);
   transition: box-shadow var(--transition-fast);
@@ -123,8 +123,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: none;
   border-radius: var(--radius-sm);
@@ -169,10 +169,11 @@
   cursor: default;
 }
 
-/* Touch screens: taller tags and a larger hit area on the small buttons. */
+/* Touch screens: a 44px hit area on the small buttons, and rows far enough apart for it. */
 @media (pointer: coarse) {
-  .tag-editor {
-    --tag-h: 32px;
+  .chips,
+  .suggestions {
+    gap: 12px var(--space-sm);
   }
 
   .chip-remove,
@@ -184,6 +185,6 @@
   .chip-confirm::after {
     content: '';
     position: absolute;
-    inset: -4px;
+    inset: -6px;
   }
 }

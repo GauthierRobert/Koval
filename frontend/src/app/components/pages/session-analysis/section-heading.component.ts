@@ -3,7 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { AnalysisSection } from './analysis-sections';
 
-/** Title of a deep-dive section and the question it answers; folds the section on a phone. */
+/** Title of a deep-dive section and the question it answers; folds the section. */
 @Component({
   selector: 'app-section-heading',
   standalone: true,
@@ -12,25 +12,13 @@ import { AnalysisSection } from './analysis-sections';
     @let s = section();
     <div class="text">
       <h2 class="ui-head__title title" [id]="titleId()">
-        @if (foldable()) {
-          <button
-            type="button"
-            class="toggle"
-            [attr.aria-expanded]="open()"
-            (click)="toggled.emit()"
-          >
-            {{ s.labelKey | translate }}
-            @if (s.count) {
-              <span class="count">{{ s.count }}</span>
-            }
-            <svg appIcon="chevron-down" class="chevron" aria-hidden="true"></svg>
-          </button>
-        } @else {
+        <button type="button" class="toggle" [attr.aria-expanded]="open()" (click)="toggled.emit()">
           {{ s.labelKey | translate }}
           @if (s.count) {
             <span class="count">{{ s.count }}</span>
           }
-        }
+          <svg appIcon="chevron-down" class="chevron" aria-hidden="true"></svg>
+        </button>
       </h2>
       <p class="ui-head__sub">{{ s.askKey | translate }}</p>
     </div>
@@ -99,7 +87,6 @@ import { AnalysisSection } from './analysis-sections';
 export class SectionHeadingComponent {
   readonly section = input.required<AnalysisSection>();
   readonly titleId = input.required<string>();
-  readonly foldable = input(false);
   readonly open = input(true);
 
   readonly toggled = output<void>();

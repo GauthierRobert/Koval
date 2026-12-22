@@ -35,42 +35,6 @@
 
 /* ── Empty / error ───────────────────────────────────────── */
 
-.timeline-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-xs);
-  padding: var(--space-2xl) var(--space-md);
-  text-align: center;
-}
-
-.timeline-empty svg {
-  width: 28px;
-  height: 28px;
-  margin-bottom: var(--space-xs);
-  fill: none;
-  stroke: var(--text-dim);
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.empty-title {
-  font-size: var(--text-base);
-  font-weight: 600;
-  color: var(--text-color);
-}
-
-.empty-hint {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  max-width: 42ch;
-}
-
-.timeline-empty.is-error .empty-title {
-  color: var(--danger-color);
-}
-
 @media (max-width: 768px) {
   :host {
     --tl-pad: var(--space-md);

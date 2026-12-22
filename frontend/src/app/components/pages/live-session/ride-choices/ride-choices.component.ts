@@ -10,16 +10,18 @@ import {
 import { AsyncPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { combineLatest, Observable, of } from 'rxjs';
-import { catchError, finalize, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
+import { combineLatest, Observable, of, Subject } from 'rxjs';
+import { finalize, map, shareReplay, switchMap } from 'rxjs/operators';
 import { flattenElements, Training, WorkoutBlock } from '../../../../models/training.model';
 import { CalendarService } from '../../../../services/calendar.service';
 import { ScheduledWorkout } from '../../../../services/coach.service';
 import { TrainingService } from '../../../../services/training.service';
 import { toDateKey } from '../../../../utils/date.utils';
+import { loadState } from '../../../../utils/load-state.util';
 import { uiLocale } from '../../../../utils/locale.util';
 import { formatTimeText } from '../../../shared/format/format.utils';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { scheduledDayLabel } from '../../../shared/workout-detail-modal/workout-detail.utils';
 import { RideChartComponent } from '../ride-chart/ride-chart.component';
 import { libraryRides, nextPlannedRide } from './ride-suggestions';
@@ -46,7 +48,14 @@ interface PlannedRide {
 @Component({
   selector: 'app-ride-choices',
   standalone: true,
-  imports: [AsyncPipe, RouterLink, TranslatePipe, IconComponent, RideChartComponent],
+  imports: [
+    AsyncPipe,
+    RouterLink,
+    TranslatePipe,
+    IconComponent,
+    LoadErrorComponent,
+    RideChartComponent,
+  ],
   templateUrl: './ride-choices.component.html',
   styleUrl: './ride-choices.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,16 +72,22 @@ export class RideChoicesComponent implements OnInit {
   /** The workout being fetched after a tap. */
   readonly opening = signal<string | null>(null);
 
-  /** undefined while loading, null when no ride is planned this week. */
-  readonly planned$: Observable<PlannedRide | null | undefined> = this.loadPlanned().pipe(
-    startWith(undefined),
+  readonly retryPlan$ = new Subject<void>();
+  /** The next planned ride; ready with null when none is planned this week. */
+  readonly plan$ = loadState(() => this.loadPlanned(), this.retryPlan$).pipe(
     shareReplay({ bufferSize: 1, refCount: true }),
   );
-  readonly library$ = combineLatest([this.trainings.trainings$, this.planned$]).pipe(
-    map(([list, planned]) => libraryRides(list, planned?.training.id ?? null)),
+  readonly library$ = combineLatest([this.trainings.trainings$, this.plan$]).pipe(
+    map(([list, plan]) => libraryRides(list, plan.data?.training.id ?? null)),
   );
+  readonly libraryLoading$ = this.trainings.trainingsLoading$;
+  readonly libraryFailed$ = this.trainings.trainingsFailed$;
 
   ngOnInit(): void {
+    this.loadLibrary();
+  }
+
+  loadLibrary(): void {
     this.trainings.loadTrainings();
   }
 
@@ -112,7 +127,6 @@ export class RideChoicesComponent implements OnInit {
     return this.calendar.getMySchedule(toDateKey(from), toDateKey(to)).pipe(
       map((schedule) => nextPlannedRide(schedule)),
       switchMap((workout) => (workout ? this.withTraining(workout) : of(null))),
-      catchError(() => of(null)),
     );
   }
 

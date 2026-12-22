@@ -3,14 +3,19 @@
     <h2 class="ui-head__title toolbar__title">{{ weekLabel() }}</h2>
     <p class="ui-head__sub">
       @if (isCurrentWeek()) {
-        {{ 'CLUB_SESSIONS.THIS_WEEK' | translate }} ·
+        {{ 'CLUB_SESSIONS.THIS_WEEK' | translate }}
       }
-      {{
-        (sessionCount() === 1
-          ? 'CLUB_SESSIONS.WEEK_SESSION_COUNT_ONE'
-          : 'CLUB_SESSIONS.WEEK_SESSION_COUNT'
-        ) | translate: { count: sessionCount() }
-      }}
+      @if (sessionCount() !== null) {
+        @if (isCurrentWeek()) {
+          ·
+        }
+        {{
+          (sessionCount() === 1
+            ? 'CLUB_SESSIONS.WEEK_SESSION_COUNT_ONE'
+            : 'CLUB_SESSIONS.WEEK_SESSION_COUNT'
+          ) | translate: { count: sessionCount() }
+        }}
+      }
     </p>
   </div>
   <div class="ui-head__actions toolbar__actions">

@@ -84,6 +84,16 @@
   border-radius: 2px;
 }
 
+.system-skeleton {
+  height: 62px;
+  border-radius: var(--radius-md);
+}
+
+.editor-skeleton {
+  height: 480px;
+  border-radius: var(--card-radius);
+}
+
 .detail {
   display: flex;
   flex-direction: column;
@@ -102,6 +112,7 @@
   }
 
   /* One thing at a time: the list, or the system that is open. */
+  .editor-skeleton,
   .has-selection .list {
     display: none;
   }

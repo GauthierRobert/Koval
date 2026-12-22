@@ -1,5 +1,3 @@
-import { TranslateService } from '@ngx-translate/core';
-import { Race } from '../../../services/race.service';
 import {
   AthleteProfile,
   PacingContext,
@@ -7,7 +5,6 @@ import {
   PacingSegment,
   RouteCoordinate,
 } from '../../../services/pacing.service';
-import { GpxCourse } from './gpx-course.util';
 import { formatFixed } from '../../shared/format/format.utils';
 
 export function needsSwim(discipline: string): boolean {
@@ -37,14 +34,21 @@ export function targetPaceSec(thresholdSec: number | undefined, pct: number | nu
   return pct && thresholdSec ? Math.round((thresholdSec * pct) / 100) : null;
 }
 
+export function percentOf(value: number | undefined, reference: number | undefined): number | null {
+  return value && reference ? Math.round((value / reference) * 100) : null;
+}
+
 /** Profile sent to the engine: absolute targets recomputed from the % inputs. */
 export function withTargets(
   profile: AthleteProfile,
   powerPct: number | null,
   pacePct: number | null,
 ): AthleteProfile {
+  const whole = (n: number | undefined) => (n == null ? n : Math.round(n));
   return {
     ...profile,
+    ftp: whole(profile.ftp),
+    weightKg: whole(profile.weightKg),
     targetPowerWatts: targetPowerWatts(profile.ftp, powerPct) ?? undefined,
     targetPaceSecPerKm: targetPaceSec(profile.thresholdPaceSec, pacePct) ?? undefined,
   };
@@ -110,32 +114,6 @@ export function applyContextDefaults(
   )
     next.windDirectionDeg = Math.round(context.windDirectionDeg) % 360;
   return next;
-}
-
-export interface GenerateBlockedInput {
-  discipline: string;
-  linkedRace: Race | null;
-  bikeCourse: GpxCourse | null;
-  runCourse: GpxCourse | null;
-}
-
-export function generateBlockedReason(
-  input: GenerateBlockedInput,
-  translate: TranslateService,
-): string | null {
-  const { discipline, linkedRace } = input;
-  const hasBike = linkedRace ? !!linkedRace.hasBikeGpx : !!input.bikeCourse;
-  const hasRun = linkedRace ? !!linkedRace.hasRunGpx : !!input.runCourse;
-
-  const missing: string[] = [];
-  if (needsBike(discipline) && !hasBike)
-    missing.push(translate.instant('PACING.GPX_INDICATOR_BIKE'));
-  if (needsRun(discipline) && !hasRun) missing.push(translate.instant('PACING.GPX_INDICATOR_RUN'));
-  if (!missing.length) return null;
-  return translate.instant(
-    linkedRace ? 'PACING.BLOCKED_RACE_MISSING_MULTI' : 'PACING.ERROR_UPLOAD_BIKE_RUN',
-    { missing: missing.join(' + ') },
-  );
 }
 
 export function disciplineFromRaceSport(sport: string | undefined): string | null {

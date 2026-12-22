@@ -117,20 +117,23 @@ export class TrainingListItemComponent {
     event.stopPropagation();
     const { id, title } = this.training;
     const confirmed = await this.confirmDialog.ask({
-      message: this.translate.instant('TRAINING_HISTORY.DELETE_CONFIRM', { title }),
-      confirmLabel: this.translate.instant('COMMON.DELETE'),
+      title: this.translate.instant('WORKOUT_VIZ.CONFIRM_DELETE_TITLE'),
+      message: this.translate.instant('WORKOUT_VIZ.CONFIRM_DELETE', { title }),
+      confirmLabel: this.translate.instant('WORKOUT_VIZ.CONFIRM_DELETE_BTN'),
       danger: true,
     });
     if (!confirmed) return;
     const wasActive = this.route.snapshot.paramMap.get('id') === id;
-    const done = () => {
-      this.trainingService.removeTrainingLocally(id);
-      if (wasActive) this.router.navigate(['/trainings']);
-    };
     this.trainingService
       .deleteTraining(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: done, error: done });
+      .subscribe({
+        next: () => {
+          if (wasActive) this.router.navigate(['/trainings']);
+        },
+        // Not deleted: the workout stays in the list, the error interceptor says why.
+        error: () => undefined,
+      });
   }
 
   onToggleFavorite(event: Event): void {

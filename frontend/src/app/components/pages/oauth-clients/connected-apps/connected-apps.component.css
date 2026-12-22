@@ -102,17 +102,22 @@
   color: var(--text-dim);
 }
 
-/* Narrow phones: the name and dates take the row, the button goes under them. */
+/* Narrow phones (320px): the button drops the row's padding, the name may take two lines. */
 @media (max-width: 480px) {
   .app-row {
-    flex-wrap: wrap;
+    gap: var(--space-sm);
   }
 
-  .app-info {
-    flex-basis: calc(100% - 36px - var(--space-md));
+  .app-name {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .app-meta {
+    flex-direction: column;
   }
 
   .revoke-btn {
-    margin-left: calc(36px + var(--space-md));
+    min-height: 40px;
   }
 }

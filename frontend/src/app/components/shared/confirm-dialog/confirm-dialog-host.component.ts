@@ -17,7 +17,7 @@ import { ConfirmDialogService } from './confirm-dialog.service';
       <app-modal-shell
         #modal
         size="sm"
-        role="alertdialog"
+        [role]="'alertdialog'"
         [title]="req.title ?? ''"
         [ariaLabel]="req.message"
         [showCloseButton]="false"

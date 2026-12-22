@@ -79,21 +79,31 @@
       </div>
     }
 
-    @if (activeIter) {
+    @if ((iterationsPhase$ | async) === 'loading') {
+      <div class="skeleton skeleton-block sk-table" aria-busy="true"></div>
+    } @else if ((iterationsPhase$ | async) === 'failed') {
+      <app-load-error
+        [title]="'CLUB_TESTS.PERIODS_LOAD_FAILED' | translate"
+        (retry)="loadPeriods()"
+      />
+    } @else if (activeIter) {
+      @let resultsPhase = resultsPhase$ | async;
       <div class="layout">
         <!-- ═══ Results ═══ -->
         <section class="results" aria-labelledby="results-title">
           <div class="section-head">
             <h3 id="results-title" class="section-title">
               {{ 'CLUB_TESTS.RESULTS' | translate }}
-              <span class="count">{{ visible.length }}</span>
+              @if (resultsPhase === 'ready') {
+                <span class="count">{{ visible.length }}</span>
+              }
             </h3>
             <div class="section-actions">
-              @if (activeIter.status === 'OPEN') {
+              @if (activeIter.status === 'OPEN' && resultsPhase === 'ready') {
                 <button
                   type="button"
                   class="btn-primary"
-                  (click)="openRecordOwn()"
+                  (click)="openRecord(myResult)"
                   data-testid="btn-record-own"
                 >
                   {{
@@ -109,7 +119,15 @@
             </div>
           </div>
 
-          @if (visible.length === 0) {
+          @if (resultsPhase === 'loading') {
+            <div class="skeleton skeleton-block sk-table" aria-busy="true"></div>
+          } @else if (resultsPhase === 'failed') {
+            <app-load-error
+              bare
+              [title]="'CLUB_TESTS.RESULTS_LOAD_FAILED' | translate"
+              (retry)="onIterationChange(activeIter.id)"
+            />
+          } @else if (visible.length === 0) {
             <p class="results-empty">{{ 'CLUB_TESTS.RESULTS_EMPTY' | translate }}</p>
           } @else {
             <app-test-results-table
@@ -142,7 +160,7 @@
           aria-hidden="true"
         ></svg>
         @if (isCoach) {
-          <button type="button" class="btn-primary" (click)="showNewPeriod.set(true)">
+          <button type="button" class="btn-primary" (click)="openNewPeriod()">
             {{ 'CLUB_TESTS.START_ITERATION' | translate }}
           </button>
         }
@@ -156,7 +174,7 @@
           class="ui-menu__item"
           cdkMenuItem
           data-testid="btn-edit-test"
-          (cdkMenuItemTriggered)="showEditModal.set(true)"
+          (cdkMenuItemTriggered)="openEdit()"
         >
           <svg appIcon="edit" aria-hidden="true"></svg>
           {{ 'CLUB_TESTS.EDIT' | translate }}
@@ -166,7 +184,7 @@
           class="ui-menu__item"
           cdkMenuItem
           data-testid="btn-new-period"
-          (cdkMenuItemTriggered)="showNewPeriod.set(true)"
+          (cdkMenuItemTriggered)="openNewPeriod()"
         >
           <svg appIcon="plus" aria-hidden="true"></svg>
           {{ 'CLUB_TESTS.START_ITERATION' | translate }}
@@ -199,7 +217,10 @@
 
     @if (showNewPeriod()) {
       <app-new-period-modal
-        [saving]="startingPeriod()"
+        [saving]="saving()"
+        [saveError]="saveError()"
+        [current]="activeIter?.status === 'OPEN' ? activeIter!.label : null"
+        [taken]="iterations"
         (closed)="showNewPeriod.set(false)"
         (start)="startNewIteration($event)"
       />
@@ -209,6 +230,8 @@
       <app-test-form-modal
         [club]="club"
         [test]="test"
+        [saving]="saving()"
+        [saveError]="saveError()"
         (cancelled)="showEditModal.set(false)"
         (save)="saveEdited($event)"
       />
@@ -218,23 +241,35 @@
       <app-result-entry-modal
         [iteration]="activeIter"
         [existing]="resultModalResult()"
-        [recordingForAthleteId]="resultModalRecordingFor()"
+        [recorded]="results"
         [coachMode]="isCoach"
+        [currentUserId]="currentUserId"
+        [saving]="saving()"
+        [saveError]="saveError()"
         [members]="(members$ | async) ?? []"
         (cancelled)="showResultModal.set(false)"
         (save)="saveResult($event, activeIter.id)"
       />
     }
 
-    @if (showApplyModal() && activeIter && applyModalResult(); as applyResult) {
+    @if (activeIter && applyModalResult(); as applyResult) {
       <app-apply-references-confirm-modal
         [iteration]="activeIter"
         [result]="applyResult"
-        (cancelled)="showApplyModal.set(false); applyModalResult.set(null)"
-        (confirm)="applyReferences($event, activeIter.id)"
+        [own]="applyResult.athleteId === currentUserId"
+        [saving]="saving()"
+        [saveError]="saveError()"
+        (cancelled)="applyModalResult.set(null)"
+        (confirm)="applyReferences($event, activeIter.id, applyResult)"
       />
     }
   </div>
+} @else if ((testPhase$ | async) === 'failed') {
+  <button type="button" class="crumb" (click)="back.emit()">
+    <svg appIcon="chevron-left" width="14" height="14" stroke-width="2.5" aria-hidden="true"></svg>
+    {{ 'CLUB_TESTS.TITLE' | translate }}
+  </button>
+  <app-load-error [title]="'CLUB_TESTS.TEST_LOAD_FAILED' | translate" (retry)="loadTest()" />
 } @else {
   <div class="detail-skeleton" aria-busy="true">
     <div class="skeleton skeleton-block sk-crumb"></div>

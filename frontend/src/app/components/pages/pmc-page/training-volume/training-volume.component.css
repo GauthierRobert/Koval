@@ -33,6 +33,13 @@
   min-width: 0;
 }
 
+.dates-problem {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--danger-text);
+}
+
 .volume-summary {
   flex: 1 1 260px;
   margin: 0;

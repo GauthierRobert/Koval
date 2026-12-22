@@ -1,4 +1,6 @@
-@if (points$ | async; as points) {
+@let phase = history.phase$ | async;
+@let points = (history.value$ | async) ?? [];
+@if (phase === 'ready') {
   @if (points.length === 0) {
     <app-empty-state
       glyph="columns"
@@ -34,6 +36,8 @@
       </section>
     </div>
   }
+} @else if (phase === 'failed') {
+  <app-load-error [title]="'ALIGNMENT.LOAD_ERROR' | translate" (retry)="load()" />
 } @else {
   <div class="skeleton skeleton-block skeleton-block--xl" aria-busy="true" aria-hidden="true"></div>
 }

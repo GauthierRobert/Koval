@@ -6,11 +6,6 @@
 .invite-row input {
   flex: 1 1 auto;
   min-width: 0;
-  text-transform: uppercase;
-}
-
-.invite-row input::placeholder {
-  text-transform: none;
 }
 
 .invite-row button {
@@ -80,6 +75,14 @@
   font-size: var(--text-sm);
   text-align: center;
   color: var(--text-muted);
+}
+
+.membership-empty p {
+  margin: 0;
+}
+
+.membership-empty button {
+  margin-top: var(--space-sm);
 }
 
 .membership-skeleton {

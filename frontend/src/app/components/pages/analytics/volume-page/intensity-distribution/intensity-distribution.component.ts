@@ -3,19 +3,20 @@ import { AsyncPipe, DecimalPipe } from '@angular/common';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest, of } from 'rxjs';
-import { catchError, debounceTime, map, startWith, switchMap } from 'rxjs/operators';
+import { BehaviorSubject, combineLatest, Subject } from 'rxjs';
+import { debounceTime, map, switchMap } from 'rxjs/operators';
 import {
   IntensityBasis,
-  IntensityDistribution,
   PerformanceAnalyticsService,
 } from '../../../../../services/performance-analytics.service';
 import { uiLocale } from '../../../../../utils/locale.util';
+import { loadState } from '../../../../../utils/load-state.util';
 import {
   SegmentedComponent,
   SegmentedOption,
 } from '../../../../shared/segmented/segmented.component';
 import { EmptyStateComponent } from '../../../../shared/empty-state/empty-state.component';
+import { LoadErrorComponent } from '../../../../shared/load-error/load-error.component';
 import { pollWhileRidesPending } from '../../poll-pending.util';
 import {
   dominantModel,
@@ -42,6 +43,7 @@ const formatWeek = (iso: string) =>
     TranslatePipe,
     SegmentedComponent,
     EmptyStateComponent,
+    LoadErrorComponent,
   ],
   templateUrl: './intensity-distribution.component.html',
   styleUrl: './intensity-distribution.component.css',
@@ -71,28 +73,24 @@ export class IntensityDistributionComponent {
   readonly basis$ = new BehaviorSubject<IntensityBasis>('POWER');
   private readonly range$ = toObservable(computed(() => ({ from: this.from(), to: this.to() })));
 
+  readonly retry$ = new Subject<void>();
+
   readonly vm$ = combineLatest({ range: this.range$, basis: this.basis$ }).pipe(
     debounceTime(0),
     switchMap(({ range, basis }) =>
-      !range.from || !range.to || range.from > range.to
-        ? of({ basis, data: null as IntensityDistribution | null, loading: false })
-        : pollWhileRidesPending(() =>
+      loadState(
+        () =>
+          pollWhileRidesPending(() =>
             this.analytics.getIntensityDistribution(range.from, range.to, basis),
-          ).pipe(
-            map((data) => ({ basis, data: data as IntensityDistribution | null, loading: false })),
-            catchError(() =>
-              of({ basis, data: null as IntensityDistribution | null, loading: false }),
-            ),
-            startWith({ basis, data: null as IntensityDistribution | null, loading: true }),
           ),
+        this.retry$,
+      ).pipe(map((state) => ({ basis, state }))),
     ),
-    map(({ basis, data, loading }) => {
-      if (!data) return { basis, loading, empty: !loading, data: null };
-      const hasData = totalSeconds(data.total) > 0;
+    map(({ basis, state: { status, data } }) => {
+      if (!data || totalSeconds(data.total) <= 0) return { basis, status, data: null };
       return {
         basis,
-        loading: false,
-        empty: !hasData,
+        status,
         data,
         shares: zoneShares(data.total),
         hours: Math.round((totalSeconds(data.total) / 3600) * 10) / 10,

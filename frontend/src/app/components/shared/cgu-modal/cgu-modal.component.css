@@ -22,3 +22,7 @@
     min-height: 320px;
   }
 }
+
+.cgu-error {
+  flex: 1 0 100%;
+}

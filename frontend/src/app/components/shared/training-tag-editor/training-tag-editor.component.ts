@@ -55,6 +55,7 @@ export class TrainingTagEditorComponent {
   private filterService = inject(TrainingFilterService);
   private cdr = inject(ChangeDetectorRef);
 
+  readonly maxTags = 16;
   _tags: string[] = [];
   editing = false;
   draft = '';
@@ -145,7 +146,7 @@ export class TrainingTagEditorComponent {
       this.syncSuggestions();
       return;
     }
-    if (this._tags.length >= 16) {
+    if (this._tags.length >= this.maxTags) {
       this.draft = '';
       return;
     }
@@ -153,6 +154,7 @@ export class TrainingTagEditorComponent {
     this._tags = next;
     this.draft = '';
     this.syncSuggestions();
+    if (next.length >= this.maxTags) this.editing = false;
     this.tagsChange.emit(next);
     this.cdr.markForCheck();
   }

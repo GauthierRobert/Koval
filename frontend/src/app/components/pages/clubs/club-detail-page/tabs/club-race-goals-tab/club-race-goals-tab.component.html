@@ -1,6 +1,6 @@
 @let view = view$ | async;
 @let userId = currentUserId$ | async;
-@let loading = loading$ | async;
+@let phase = phase$ | async;
 
 @if (vm$ | async; as vm) {
   <div class="ui-head">
@@ -68,7 +68,7 @@
     </div>
   </div>
 
-  @if (loading) {
+  @if (phase === 'loading') {
     <ul class="ui-list races" aria-busy="true">
       @for (i of [0, 1, 2, 3]; track i) {
         <li class="race-row" aria-hidden="true">
@@ -80,6 +80,8 @@
         </li>
       }
     </ul>
+  } @else if (phase === 'failed') {
+    <app-load-error [title]="'CLUB_RACE_GOALS.LOAD_FAILED' | translate" (retry)="reload()" />
   } @else if (vm.rows.length === 0) {
     <app-empty-state
       [title]="'CLUB_RACE_GOALS.EMPTY_TITLE' | translate: { season: seasonLabel(vm.season) }"
@@ -225,6 +227,7 @@
   <app-add-race-goal-modal
     [goal]="goal"
     [saving]="(saving$ | async) ?? false"
+    [saveError]="saveError$ | async"
     (cancelled)="adding$.next(null)"
     (confirmed)="confirmAdd(goal, $event)"
   />

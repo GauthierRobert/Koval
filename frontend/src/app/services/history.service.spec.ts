@@ -49,6 +49,7 @@ describe('HistoryService', () => {
   const uploadFit = vi.fn();
   const buildFit = vi.fn();
   const showWithAction = vi.fn();
+  const dismissMessage = vi.fn();
 
   const isWindow = (r: { url: string }) => r.url === `${base}/window`;
   const state = () => firstValueFrom(service.historyState$);
@@ -66,7 +67,7 @@ describe('HistoryService', () => {
         { provide: AuthService, useValue: { user$ } },
         { provide: FitExportService, useValue: { buildFit } },
         { provide: MetricsService, useValue: { uploadFit } },
-        { provide: ErrorToastService, useValue: { showWithAction } },
+        { provide: ErrorToastService, useValue: { showWithAction, dismissMessage } },
         { provide: TranslateService, useValue: { instant: (key: string) => key } },
       ],
     });
@@ -205,6 +206,58 @@ describe('HistoryService', () => {
       service.selectSessionById('gone');
       http.expectOne(`${base}/gone`).flush(null, { status: 404, statusText: 'x' });
       expect(await firstValueFrom(service.selectedSession$)).toBeNull();
+      expect(await firstValueFrom(service.selectionError$)).toBe('missing');
+    });
+
+    it('tells a server that is down from a deleted session, and can be asked again', async () => {
+      service.selectSessionById('far');
+      http.expectOne(`${base}/far`).flush(null, { status: 503, statusText: 'x' });
+      expect(await firstValueFrom(service.selectionError$)).toBe('failed');
+
+      service.selectSessionById('far');
+      http.expectOne(`${base}/far`).flush(raw('far'));
+      expect(await firstValueFrom(service.selectionError$)).toBeNull();
+      expect((await firstValueFrom(service.selectedSession$))?.id).toBe('far');
+    });
+  });
+
+  describe('failed loads', () => {
+    const fail = { status: 503, statusText: 'x' };
+
+    it('keeps what is shown when older weeks fail, and retries those weeks', async () => {
+      signIn(['s1'], true);
+      service.loadOlderHistory();
+      http.expectOne(isWindow).flush(null, fail);
+      expect(await state()).toMatchObject({ failed: true, loading: false });
+      expect((await state()).sessions.map((s) => s.id)).toEqual(['s1']);
+
+      service.retryHistory();
+      const again = http.expectOne(isWindow);
+      expect(again.request.params.get('before')).toBe('2026-10-01');
+      again.flush(windowResp(['s2']));
+      expect((await state()).failed).toBe(false);
+      expect((await state()).sessions.map((s) => s.id)).toEqual(['s1', 's2']);
+    });
+
+    it('retries the filters that failed', async () => {
+      signIn(['s1']);
+      service.setHistoryFilters({ sport: 'RUNNING' });
+      http.expectOne(isWindow).flush(null, fail);
+      expect((await state()).failed).toBe(true);
+
+      service.retryHistory();
+      const again = http.expectOne(isWindow);
+      expect(again.request.params.get('sport')).toBe('RUNNING');
+      again.flush(windowResp(['r1']));
+      expect((await state()).sessions.map((s) => s.id)).toEqual(['r1']);
+    });
+
+    it('starts at the end of a period that is over', () => {
+      signIn(['s1']);
+      service.setHistoryFilters({ from: '2020-06-01', to: '2020-06-10' });
+      const req = http.expectOne(isWindow);
+      expect(req.request.params.get('before')).toBe('2020-06-11');
+      req.flush(windowResp([]));
     });
   });
 
@@ -276,11 +329,46 @@ describe('HistoryService', () => {
       expect(uploadFit).toHaveBeenCalledWith('new', built);
     });
 
-    it('still resolves with the local session when the FIT upload fails', async () => {
+    it('says when the session is stored without its FIT file', async () => {
       uploadFit.mockReturnValue(throwError(() => new Error('nope')));
       const result = firstValueFrom(service.saveSession(summary(), new ArrayBuffer(4)));
       http.expectOne((r) => r.url === base && r.method === 'POST').flush(raw('new', { tss: 10 }));
-      expect((await result).tss).toBe(10);
+      expect(await result).toMatchObject({ id: 'new', tss: 10, detailsMissing: true });
+      expect(dismissMessage).toHaveBeenCalled();
+    });
+
+    it('sends only the missing file when an earlier save was cut short', async () => {
+      const completedAt = new Date('2026-12-01T10:00:00');
+      uploadFit.mockReturnValue(of(undefined));
+      const result = firstValueFrom(
+        service.saveSession(summary({ totalDuration: 3600 }), new ArrayBuffer(4), completedAt),
+      );
+      http
+        .expectOne((r) => r.url === base && r.method === 'POST')
+        .flush({ code: 'SESSION_DUPLICATE' }, { status: 400, statusText: 'x' });
+      const day = http.expectOne(isWindow);
+      expect(day.request.params.get('from')).toBe('2026-12-01');
+      day.flush(windowResp(['stored']));
+
+      expect(uploadFit).toHaveBeenCalledWith('stored', expect.any(ArrayBuffer));
+      http.expectOne(`${base}/stored`).flush(raw('stored', { fitFileId: 'f1' }));
+      expect((await result).detailsMissing).toBeFalsy();
+    });
+
+    it('reports a real duplicate as such', async () => {
+      const completedAt = new Date('2026-12-01T10:00:00');
+      const result = firstValueFrom(
+        service.saveSession(summary({ totalDuration: 3600 }), new ArrayBuffer(4), completedAt),
+      );
+      http
+        .expectOne((r) => r.url === base && r.method === 'POST')
+        .flush({ code: 'SESSION_DUPLICATE' }, { status: 400, statusText: 'x' });
+      http.expectOne(isWindow).flush({
+        ...windowResp([]),
+        sessions: [raw('stored', { fitFileId: 'f1' })],
+      });
+      await expect(result).rejects.toMatchObject({ status: 400 });
+      expect(uploadFit).not.toHaveBeenCalled();
     });
 
     it('propagates a failed save', async () => {

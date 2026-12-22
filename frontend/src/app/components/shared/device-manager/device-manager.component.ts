@@ -10,7 +10,7 @@ import {
   DeviceRole,
 } from '../../../models/bluetooth-types.model';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
-import { IconShapeComponent } from '../icon/icon.component';
+import { IconComponent, IconShapeComponent } from '../icon/icon.component';
 import { circle, IconShape } from '../icon/icon-shape';
 import { SPORT_SHAPES } from '../sport-icon/sport-icon.shapes';
 import { NAV_ICON_SHAPES } from '../../layout/app-nav/nav-icon.shapes';
@@ -65,7 +65,7 @@ const LINKED: ReadonlySet<ConnectionStatus> = new Set(['connected', 'reconnectin
 @Component({
   selector: 'app-device-manager',
   standalone: true,
-  imports: [AsyncPipe, TranslatePipe, ModalShellComponent, IconShapeComponent],
+  imports: [AsyncPipe, TranslatePipe, ModalShellComponent, IconComponent, IconShapeComponent],
   templateUrl: './device-manager.component.html',
   styleUrl: './device-manager.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -104,6 +104,11 @@ export class DeviceManagerComponent {
 
   statusKey(state: DeviceConnectionState): string {
     return 'DEVICE_MANAGER.STATUS_' + state.status.toUpperCase();
+  }
+
+  /** Something was tried: only then is there a Bluetooth trace worth sending. */
+  hasTrace(devices: Record<DeviceRole, DeviceConnectionState>): boolean {
+    return Object.values(devices).some((state) => state.status !== 'disconnected');
   }
 
   isBusy(state: DeviceConnectionState): boolean {

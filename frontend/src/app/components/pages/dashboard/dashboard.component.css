@@ -38,7 +38,8 @@
   gap: var(--panel-gap);
 }
 
-.dash-column > :last-child {
+/* Today's workout takes what the check-in under it leaves of the row. */
+.dash-today > :first-child {
   flex: 1;
 }
 

@@ -124,4 +124,90 @@ describe('ModalStackService', () => {
     await new Promise((r) => setTimeout(r));
     expect(back).not.toHaveBeenCalled();
   });
+
+  it('a dialog that asks first keeps its history entry', () => {
+    const push = vi.spyOn(history, 'pushState');
+    const ref = service.register({ dismiss: () => false });
+    popTo(null);
+    // Back was answered with a question: the entry is there again for the next back press.
+    expect(push).toHaveBeenCalledTimes(2);
+    ref.release();
+  });
+
+  it('leaves the entries of dialogs closed together one by one', () => {
+    vi.useFakeTimers();
+    vi.spyOn(history, 'pushState');
+    const back = vi.spyOn(history, 'back').mockImplementation(() => {});
+    const outer = service.register({ dismiss: () => {} });
+    const inner = service.register({ dismiss: () => {} });
+    const state = vi.spyOn(history, 'state', 'get');
+    state.mockReturnValue({ [MODAL_HISTORY_KEY]: inner.id });
+    inner.release();
+    outer.release();
+    vi.advanceTimersByTime(50);
+    expect(back).toHaveBeenCalledTimes(1);
+
+    state.mockReturnValue({ [MODAL_HISTORY_KEY]: outer.id });
+    popTo({ [MODAL_HISTORY_KEY]: outer.id });
+    vi.advanceTimersByTime(50);
+    expect(back).toHaveBeenCalledTimes(2);
+
+    state.mockReturnValue({});
+    popTo(null);
+    vi.advanceTimersByTime(50);
+    expect(back).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+
+  it('a dialog opened while a closed one leaves the history stays open', () => {
+    vi.useFakeTimers();
+    const push = vi.spyOn(history, 'pushState');
+    const back = vi.spyOn(history, 'back').mockImplementation(() => {});
+    const state = vi.spyOn(history, 'state', 'get');
+    const palette = service.register({ dismiss: () => {} });
+    state.mockReturnValue({ [MODAL_HISTORY_KEY]: palette.id });
+    palette.release();
+    vi.advanceTimersByTime(1);
+    expect(back).toHaveBeenCalledTimes(1); // under way, not landed
+
+    const dismiss = vi.fn();
+    const next = service.register({ dismiss });
+    expect(push).toHaveBeenCalledTimes(1);
+    state.mockReturnValue({});
+    popTo(null);
+    vi.advanceTimersByTime(50);
+    expect(dismiss).not.toHaveBeenCalled();
+    expect(push).toHaveBeenCalledTimes(2); // it has its own entry now
+
+    popTo(null);
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    next.release();
+    vi.useRealTimers();
+  });
+
+  it('back onto the entry of a dialog closed earlier closes only what was opened after it', () => {
+    vi.useFakeTimers();
+    vi.spyOn(history, 'pushState');
+    const back = vi.spyOn(history, 'back').mockImplementation(() => {});
+    const state = vi.spyOn(history, 'state', 'get').mockReturnValue({});
+    const outer = vi.fn();
+    const top = vi.fn();
+    const outerRef = service.register({ dismiss: outer });
+    const gone = service.register({ dismiss: () => {} });
+    gone.release();
+    const topRef = service.register({ dismiss: top }); // on top of the entry not left yet
+    state.mockReturnValue({ [MODAL_HISTORY_KEY]: topRef.id });
+    vi.advanceTimersByTime(50);
+    expect(back).not.toHaveBeenCalled();
+
+    state.mockReturnValue({ [MODAL_HISTORY_KEY]: gone.id });
+    popTo({ [MODAL_HISTORY_KEY]: gone.id });
+    expect(top).toHaveBeenCalledTimes(1);
+    expect(outer).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(50);
+    expect(back).toHaveBeenCalledTimes(1); // steps over it by itself
+    topRef.release();
+    outerRef.release();
+    vi.useRealTimers();
+  });
 });

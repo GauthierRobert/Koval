@@ -160,6 +160,7 @@ export interface RecurringSessionTemplate {
   description?: string;
   linkedTrainingId?: string;
   maxParticipants?: number;
+  durationMinutes?: number;
   clubGroupId?: string;
   responsibleCoachId?: string;
   openToAll?: boolean;
@@ -571,6 +572,7 @@ export interface CreateRecurringSessionData {
   description?: string;
   linkedTrainingId?: string;
   maxParticipants?: number;
+  durationMinutes?: number;
   clubGroupId?: string;
   responsibleCoachId?: string;
   openToAll?: boolean;

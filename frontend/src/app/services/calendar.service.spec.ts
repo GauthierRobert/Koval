@@ -33,12 +33,6 @@ describe('CalendarService', () => {
     withClub.flush([]);
   });
 
-  it('falls back to an empty schedule when the request fails', async () => {
-    const result = firstValueFrom(service.getMySchedule('a', 'b'));
-    http.expectOne((r) => r.url === scheduleUrl).flush(null, { status: 500, statusText: 'x' });
-    expect(await result).toEqual([]);
-  });
-
   it('sends schedule mutations with the expected verbs and bodies', () => {
     service.scheduleWorkout('t1', '2026-12-10', 'easy').subscribe();
     const create = http.expectOne(scheduleUrl);
@@ -96,18 +90,17 @@ describe('CalendarService', () => {
     expect(session.clubSessionId).toBeUndefined();
   });
 
-  it('returns empty lists when calendar sessions or club sessions fail', async () => {
-    const sessions = firstValueFrom(service.getSessionsForCalendar('a', 'b'));
-    http
-      .expectOne((r) => r.url.endsWith('/api/sessions/calendar'))
-      .flush(null, { status: 503, statusText: 'x' });
-    expect(await sessions).toEqual([]);
-
-    const club = firstValueFrom(service.getClubSessionsForCalendar('a', 'b'));
-    http
-      .expectOne((r) => r.url === `${scheduleUrl}/club-sessions`)
-      .flush(null, { status: 500, statusText: 'x' });
-    expect(await club).toEqual([]);
+  it('reports a failed list as an error, never as an empty one', async () => {
+    const requests = [
+      [service.getMySchedule('a', 'b'), scheduleUrl],
+      [service.getSessionsForCalendar('a', 'b'), 'http://localhost:8080/api/sessions/calendar'],
+      [service.getClubSessionsForCalendar('a', 'b'), `${scheduleUrl}/club-sessions`],
+    ] as const;
+    for (const [request$, url] of requests) {
+      const result = firstValueFrom<unknown>(request$);
+      http.expectOne((r) => r.url === url).flush(null, { status: 503, statusText: 'x' });
+      await expect(result).rejects.toMatchObject({ status: 503 });
+    }
   });
 
   it('links a session to a scheduled workout or club session', () => {

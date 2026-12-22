@@ -1,8 +1,9 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
+import { Loadable } from '../utils/loadable.util';
 import { AthleteProfile, PacingPlanResponse } from './pacing.service';
 
 /** A pacing plan saved by the athlete. List entries carry summaries only (no segments/route). */
@@ -36,22 +37,21 @@ export class PacingPlansService {
   private http = inject(HttpClient);
   private apiUrl = `${environment.apiUrl}/api/pacing/plans`;
 
-  private plansSubject = new BehaviorSubject<SavedPacingPlan[] | null>(null);
+  private readonly plans = new Loadable<SavedPacingPlan[] | null>(null);
   /** Saved plans, newest first; `null` until loaded. */
-  readonly plans$ = this.plansSubject.asObservable();
+  readonly plans$ = this.plans.value$;
+  /** They could not be loaded: not the same as having saved none. */
+  readonly plansFailed$ = this.plans.failed$;
 
   refresh(): void {
-    this.http.get<SavedPacingPlan[]>(this.apiUrl).subscribe({
-      next: (plans) => this.plansSubject.next(plans),
-      error: () => this.plansSubject.next([]), // surfaced by the error interceptor
-    });
+    this.plans.load((context) => this.http.get<SavedPacingPlan[]>(this.apiUrl, { context }));
   }
 
   save(request: SavePacingPlanRequest): Observable<SavedPacingPlan> {
     return this.http.post<SavedPacingPlan>(this.apiUrl, request).pipe(
       tap((saved) => {
         const summary = { ...saved, plan: summaryOnly(saved.plan) };
-        this.plansSubject.next([summary, ...(this.plansSubject.value ?? [])]);
+        this.plans.set([summary, ...(this.plans.value ?? [])]);
       }),
     );
   }
@@ -63,11 +63,7 @@ export class PacingPlansService {
   delete(id: string): Observable<void> {
     return this.http
       .delete<void>(`${this.apiUrl}/${encodeURIComponent(id)}`)
-      .pipe(
-        tap(() =>
-          this.plansSubject.next((this.plansSubject.value ?? []).filter((p) => p.id !== id)),
-        ),
-      );
+      .pipe(tap(() => this.plans.set((this.plans.value ?? []).filter((p) => p.id !== id))));
   }
 
   exportCsv(id: string): Observable<Blob> {

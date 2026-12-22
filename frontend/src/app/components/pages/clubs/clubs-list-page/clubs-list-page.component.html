@@ -10,7 +10,7 @@
     <!-- A brand-new account gets these two in the empty state instead. -->
     @if (((userClubs$ | async)?.length ?? 0) > 0) {
       <div class="page-header__actions">
-        <button type="button" class="btn-ghost-neutral" (click)="openCode()">
+        <button type="button" class="btn-ghost-neutral" (click)="isCodeOpen.set(true)">
           {{ 'CLUBS_LIST.BTN_JOIN_WITH_CODE' | translate }}
         </button>
         <button
@@ -27,10 +27,19 @@
   </header>
 
   <!-- ═══ Your clubs ═══ -->
-  @if (userClubsLoading$ | async) {
+  @let clubsPhase = userClubsPhase$ | async;
+  @if (clubsPhase === 'loading') {
     <section class="clubs-section" aria-busy="true">
       <div class="skeleton skeleton-block clubs-skeleton-label"></div>
       <app-skeleton variant="card" [rows]="3" rowHeight="132px" />
+    </section>
+  } @else if (clubsPhase === 'failed') {
+    <section class="clubs-section">
+      <app-load-error
+        [level]="2"
+        [title]="'CLUBS_LIST.LOAD_FAILED' | translate"
+        (retry)="loadUserClubs()"
+      />
     </section>
   } @else if (userClubs$ | async; as userClubs) {
     @if (userClubs.length > 0) {
@@ -71,7 +80,7 @@
           >
             {{ 'CLUBS_LIST.BTN_CREATE_FIRST_CLUB' | translate }}
           </button>
-          <button type="button" class="btn-ghost-neutral" (click)="openCode()">
+          <button type="button" class="btn-ghost-neutral" (click)="isCodeOpen.set(true)">
             {{ 'CLUBS_LIST.BTN_JOIN_WITH_CODE' | translate }}
           </button>
         </app-empty-state>
@@ -87,21 +96,31 @@
           <h2 class="ui-head__title">{{ 'CLUBS_LIST.SECTION_BROWSE_PUBLIC' | translate }}</h2>
           <p class="ui-head__sub">{{ 'CLUBS_LIST.SECTION_BROWSE_SUB' | translate }}</p>
         </div>
-        <label class="search">
-          <svg appIcon="search" width="15" height="15" stroke-width="2" aria-hidden="true"></svg>
-          <span class="sr-only">{{ 'CLUBS_LIST.SEARCH_LABEL' | translate }}</span>
-          <input
-            type="search"
-            [ngModel]="query$ | async"
-            (ngModelChange)="query$.next($event)"
-            [placeholder]="'CLUBS_LIST.SEARCH_PLACEHOLDER' | translate"
-          />
-        </label>
+        @if (discover.status === 'ready') {
+          <label class="search">
+            <svg appIcon="search" width="15" height="15" stroke-width="2" aria-hidden="true"></svg>
+            <span class="sr-only">{{ 'CLUBS_LIST.SEARCH_LABEL' | translate }}</span>
+            <input
+              type="search"
+              [ngModel]="query$ | async"
+              (ngModelChange)="query$.next($event)"
+              [placeholder]="'CLUBS_LIST.SEARCH_PLACEHOLDER' | translate"
+            />
+          </label>
+        }
       </div>
 
-      @if (discover.length > 0) {
+      @if (discover.status === 'loading') {
+        <app-skeleton variant="card" [rows]="3" rowHeight="64px" aria-busy="true" />
+      } @else if (discover.status === 'failed') {
+        <app-load-error
+          bare
+          [title]="'CLUBS_LIST.BROWSE_FAILED' | translate"
+          (retry)="loadPublicClubs()"
+        />
+      } @else if (discover.clubs.length > 0) {
         <ul class="ui-list discover" role="list">
-          @for (club of discover; track club.id) {
+          @for (club of discover.clubs; track club.id) {
             @let role = badge(club.membershipStatus);
             <li class="discover-row" data-testid="club-card">
               <a class="club-card__link" [routerLink]="['/clubs', club.id]">
@@ -173,43 +192,6 @@
   <app-create-club-modal (closed)="isFormOpen.set(false)" (created)="onCreated($event)" />
 }
 
-<!-- ═══ Join with an invite code ═══ -->
-@if (isCodeOpen) {
-  <app-modal-shell
-    #codeModal
-    size="sm"
-    [title]="'CLUBS_LIST.MODAL_CODE_TITLE' | translate"
-    (closed)="isCodeOpen = false"
-  >
-    <form id="invite-code-form" (ngSubmit)="redeemCode()">
-      <label class="modal-field">
-        <span class="modal-label">{{ 'CLUBS_LIST.FORM_LABEL_CODE' | translate }}</span>
-        <input
-          type="text"
-          name="code"
-          cdkFocusInitial
-          enterkeyhint="go"
-          [(ngModel)]="inviteInput"
-          [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_CODE' | translate"
-          autocomplete="off"
-          autocapitalize="characters"
-          spellcheck="false"
-        />
-        <span class="modal-hint">{{ 'CLUBS_LIST.FORM_HINT_CODE' | translate }}</span>
-      </label>
-    </form>
-    <div modal-footer>
-      <button type="button" class="btn-ghost-neutral" (click)="codeModal.dismiss()">
-        {{ 'CLUBS_LIST.BTN_CANCEL' | translate }}
-      </button>
-      <button
-        type="submit"
-        form="invite-code-form"
-        class="btn-primary"
-        [disabled]="!parseInviteCode(inviteInput)"
-      >
-        {{ 'CLUBS_LIST.BTN_CONTINUE' | translate }}
-      </button>
-    </div>
-  </app-modal-shell>
+@if (isCodeOpen()) {
+  <app-join-code-modal (closed)="isCodeOpen.set(false)" (joined)="openClub($event)" />
 }

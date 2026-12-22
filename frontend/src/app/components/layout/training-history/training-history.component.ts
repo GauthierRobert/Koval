@@ -45,6 +45,7 @@ import { TrainingListItemComponent } from './training-list-item/training-list-it
 
 import { IconComponent } from '../../shared/icon/icon.component';
 import { InfiniteScrollDirective } from '../../shared/infinite-scroll/infinite-scroll.directive';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { NewWorkoutButtonComponent } from './new-workout-button/new-workout-button.component';
 
@@ -61,6 +62,7 @@ import { NewWorkoutButtonComponent } from './new-workout-button/new-workout-butt
     TrainingListItemComponent,
     InfiniteScrollDirective,
     EmptyStateComponent,
+    LoadErrorComponent,
     NewWorkoutButtonComponent,
   ],
   templateUrl: './training-history.component.html',
@@ -76,8 +78,8 @@ export class TrainingHistoryComponent {
   /** The library is the whole page (no workout open): labelled controls and a grid of cards. */
   @Input() @HostBinding('class.wide') wide = false;
 
-  /** The library could not be loaded. */
-  @Input() failed = false;
+  /** The library could not be loaded, and nothing of it is on screen. */
+  readonly failed$ = this.trainingService.trainingsPhase$.pipe(map((phase) => phase === 'failed'));
   @Output() retry = new EventEmitter<void>();
 
   /** "Create with AI" lives in the page (it owns the modal). */
@@ -111,7 +113,7 @@ export class TrainingHistoryComponent {
     // Search and filters only see loaded rows: pull the rest of the library while they narrow it.
     this.hasActiveFilters$
       .pipe(filter(Boolean), takeUntilDestroyed())
-      .subscribe(() => this.trainingService.loadAllTrainings());
+      .subscribe(() => this.trainingService.loadAllTrainings({ silent: true }));
   }
 
   loadMore(): void {
@@ -167,7 +169,7 @@ export class TrainingHistoryComponent {
 
   openFilters(): void {
     // Tag and favorite counts in the sheet cover the whole library.
-    this.trainingService.loadAllTrainings();
+    this.trainingService.loadAllTrainings({ silent: true });
     this.filtersOpen = true;
   }
 

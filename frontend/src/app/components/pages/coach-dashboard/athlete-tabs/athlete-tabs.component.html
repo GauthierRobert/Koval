@@ -31,8 +31,12 @@
         [weekStart]="week!.start"
         [weekLabel]="week!.label"
         [schedule]="detail.schedule$ | async"
+        [schedulePhase]="(detail.schedulePhase$ | async) ?? 'loading'"
         [sessions]="detail.sessions$ | async"
+        [sessionsPhase]="(detail.sessionsPhase$ | async) ?? 'loading'"
         [volume]="detail.volume$ | async"
+        [volumePhase]="(detail.volumePhase$ | async) ?? 'loading'"
+        (retry)="retry($event)"
         (navigateWeek)="detail.navigateWeek($event)"
         (assignWorkout)="assignWorkout.emit($event)"
         (openWorkout)="openWorkout.emit($event)"
@@ -48,8 +52,10 @@
     @case ('history') {
       <app-coach-history-tab
         [athleteSessions$]="detail.sessions$"
-        [athleteSessionsError$]="detail.sessionsError$"
+        [phase]="(detail.sessionsPhase$ | async) ?? 'loading'"
         [selectedAthleteSession$]="detail.openedSession$"
+        [opening]="(detail.openingSession$ | async) ?? false"
+        (retry)="detail.loadSessions()"
         [selectedAthlete]="athlete"
         (openSessionAnalysis)="detail.openSession($event)"
         (closeSessionAnalysis)="detail.closeSession()"
@@ -58,12 +64,18 @@
     @case ('pmc') {
       <app-coach-pmc-tab
         [pmc$]="detail.fullPmc$"
+        [phase]="(detail.pmcPhase$ | async) ?? 'loading'"
         [goals$]="detail.goals$"
+        (retry)="detail.loadPmc()"
         (viewFullPmc)="viewFullPmc.emit()"
       />
     }
     @case ('goals') {
-      <app-coach-goals-tab [athleteGoals$]="detail.goals$" />
+      <app-coach-goals-tab
+        [athleteGoals$]="detail.goals$"
+        [phase]="(detail.goalsPhase$ | async) ?? 'loading'"
+        (retry)="detail.loadGoals()"
+      />
     }
     @case ('plans') {
       <app-coach-plans-tab [athleteId]="athlete.id" />

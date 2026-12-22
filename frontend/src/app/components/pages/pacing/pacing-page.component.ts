@@ -10,16 +10,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import {
-  BehaviorSubject,
-  catchError,
-  map,
-  Observable,
-  of,
-  shareReplay,
-  startWith,
-  switchMap,
-} from 'rxjs';
+import { BehaviorSubject, catchError, filter, Observable, of, shareReplay, switchMap } from 'rxjs';
 import {
   AthleteProfile,
   PacingContext,
@@ -31,6 +22,10 @@ import {
   SavedPacingPlan,
   SavePacingPlanRequest,
 } from '../../../services/pacing-plans.service';
+import { ErrorToastService } from '../../../services/error-toast.service';
+import { failureMessage } from '../../../utils/failure-message.util';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
+import { LinkedRaceStore } from './linked-race.store';
 import { PacingSavedPlanStore } from './pacing-saved-plan.store';
 import { SavedPacingPlansComponent } from './saved-pacing-plans/saved-pacing-plans.component';
 import { planTitle } from './pacing-results/pacing-results.facts';
@@ -45,11 +40,12 @@ import { GpxCourse } from './gpx-course.util';
 import {
   applyContextDefaults,
   disciplineFromRaceSport,
-  generateBlockedReason,
   needsBike,
   needsRun,
+  percentOf,
   withTargets,
 } from './pacing-page.helpers';
+import { generateBlockedReason, PacingInputs, sameInputs } from './pacing-inputs';
 
 @Component({
   selector: 'app-pacing-page',
@@ -57,6 +53,7 @@ import {
   imports: [
     AsyncPipe,
     TranslatePipe,
+    LoadErrorComponent,
     GpxUploadZoneComponent,
     DisciplineSelectorComponent,
     PacingAthleteFieldsComponent,
@@ -65,7 +62,7 @@ import {
     PacingSettingsModalComponent,
     SavedPacingPlansComponent,
   ],
-  providers: [PacingSavedPlanStore],
+  providers: [PacingSavedPlanStore, LinkedRaceStore],
   templateUrl: './pacing-page.component.html',
   styleUrl: './pacing-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,55 +70,30 @@ import {
 export class PacingPageComponent implements OnInit {
   private pacingService = inject(PacingService);
   private raceService = inject(RaceService);
+  private linkedRace = inject(LinkedRaceStore);
   private route = inject(ActivatedRoute);
   private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);
   private savedStore = inject(PacingSavedPlanStore);
+  private toasts = inject(ErrorToastService);
 
   readonly pacingPlan$ = this.pacingService.pacingPlan$;
   readonly loading$ = this.pacingService.loading$;
 
-  // Race pre-fill from query params (?raceId=…&goalId=…)
-  private readonly linkedRaceContext$: Observable<{ race: Race | null; goalId: string | null }> =
-    this.route.queryParamMap.pipe(
-      map((params) => ({ raceId: params.get('raceId'), goalId: params.get('goalId') })),
-      switchMap(({ raceId, goalId }) =>
-        raceId
-          ? this.raceService.getRace(raceId).pipe(
-              map((race) => ({ race, goalId })),
-              // HTTP errors are surfaced by the error interceptor; continue without a race.
-              catchError(() => of({ race: null, goalId: null })),
-            )
-          : of({ race: null, goalId: null }),
-      ),
-      shareReplay({ bufferSize: 1, refCount: false }),
-    );
-
-  /** Race the plan is generated for, when the page was opened from a race goal. */
-  readonly linkedRace$: Observable<Race | null> = this.linkedRaceContext$.pipe(
-    map((ctx) => ctx.race),
-  );
-  /** True while the race named in `?raceId=` is loading. */
-  readonly linkedRaceLoading$: Observable<boolean> = this.route.queryParamMap.pipe(
-    switchMap((params) =>
-      params.get('raceId')
-        ? this.linkedRaceContext$.pipe(
-            map(() => false),
-            startWith(true),
-          )
-        : of(false),
-    ),
-  );
+  readonly linkedRace$ = this.linkedRace.race$;
+  readonly linkedRaceStatus$ = this.linkedRace.status$;
   private linkedGoalId: string | null = null;
 
   /** Where the fatigue-resistance and wind defaults come from (FRI, race-day forecast). */
-  readonly context$: Observable<PacingContext | null> = this.linkedRaceContext$.pipe(
+  readonly context$: Observable<PacingContext | null> = this.linkedRace.context$.pipe(
+    filter(({ status }) => status !== 'loading'),
     switchMap(({ race }) =>
       this.pacingService.getContext(race?.id).pipe(catchError(() => of(null))),
     ),
     shareReplay({ bufferSize: 1, refCount: false }),
   );
   readonly savedPlans$ = this.savedStore.plans$;
+  readonly savedPlansFailed$ = this.savedStore.plansFailed$;
   readonly savedId$ = this.savedStore.savedId$;
   readonly busyId$ = this.savedStore.busyId$;
 
@@ -138,6 +110,8 @@ export class PacingPageComponent implements OnInit {
   });
   targetPowerPct: number | null = null;
   targetPacePct: number | null = null;
+  /** The inputs of the plan on screen while its settings are open: Cancel goes back to them. */
+  private inputsBefore: PacingInputs | null = null;
   showSettingsModal = false;
   /** Label of the saved plan being shown, used as its title. */
   readonly openedLabel = signal<string | null>(null);
@@ -149,6 +123,9 @@ export class PacingPageComponent implements OnInit {
   readonly needsRun = needsRun;
 
   ngOnInit(): void {
+    // Opened for a race: not the plan left on screen for another one.
+    if (this.route.snapshot.queryParamMap.has('raceId')) this.pacingService.clearPlan();
+
     // Seed the (user-editable) form model with the athlete's defaults.
     this.pacingService
       .getDefaults()
@@ -169,7 +146,7 @@ export class PacingPageComponent implements OnInit {
     this.savedStore.loadList();
 
     // Seed discipline / swim distance from the linked race; the race itself renders via linkedRace$.
-    this.linkedRaceContext$
+    this.linkedRace.context$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(({ race, goalId }) => {
         if (!race) return;
@@ -191,15 +168,7 @@ export class PacingPageComponent implements OnInit {
   }
 
   blockedReason(linkedRace: Race | null): string | null {
-    return generateBlockedReason(
-      {
-        discipline: this.discipline(),
-        linkedRace,
-        bikeCourse: this.bikeCourse,
-        runCourse: this.runCourse,
-      },
-      this.translate,
-    );
+    return generateBlockedReason({ ...this.inputs(), linkedRace }, this.translate);
   }
 
   /** Course file names in leg order, used for the results title. */
@@ -214,9 +183,63 @@ export class PacingPageComponent implements OnInit {
     this.runPlanGeneration(linkedRace, { saveRequest: true });
   }
 
+  /** The dialog stays open until the new plan is there, so a failure is said in it. */
   regenerate(linkedRace: Race | null): void {
-    this.showSettingsModal = false;
     this.runPlanGeneration(linkedRace, { saveRequest: false });
+  }
+
+  openSettings(): void {
+    this.errorSubject.next(null);
+    this.inputsBefore = this.inputs();
+    this.showSettingsModal = true;
+  }
+
+  settingsChanged(): boolean {
+    return !!this.inputsBefore && !sameInputs(this.inputs(), this.inputsBefore);
+  }
+
+  /** Closed without a new plan: the plan on screen keeps the inputs it was made from. */
+  cancelSettings(): void {
+    if (this.inputsBefore) this.restoreInputs(this.inputsBefore);
+    this.errorSubject.next(null);
+    this.closeSettings();
+  }
+
+  private closeSettings(): void {
+    this.inputsBefore = null;
+    this.showSettingsModal = false;
+  }
+
+  private inputs(): PacingInputs {
+    return {
+      discipline: this.discipline(),
+      profile: this.profile(),
+      bikeCourse: this.bikeCourse,
+      runCourse: this.runCourse,
+      bikeLoops: this.bikeLoops(),
+      runLoops: this.runLoops(),
+      targetPowerPct: this.targetPowerPct,
+      targetPacePct: this.targetPacePct,
+    };
+  }
+
+  private restoreInputs(inputs: PacingInputs): void {
+    this.discipline.set(inputs.discipline);
+    this.profile.set(inputs.profile);
+    this.bikeCourse = inputs.bikeCourse;
+    this.runCourse = inputs.runCourse;
+    this.bikeLoops.set(inputs.bikeLoops);
+    this.runLoops.set(inputs.runLoops);
+    this.targetPowerPct = inputs.targetPowerPct;
+    this.targetPacePct = inputs.targetPacePct;
+  }
+
+  retryRace(): void {
+    this.linkedRace.retry();
+  }
+
+  retrySavedPlans(): void {
+    this.savedStore.loadList();
   }
 
   clearPlan(): void {
@@ -245,6 +268,11 @@ export class PacingPageComponent implements OnInit {
           this.profile.set({ ...this.profile(), ...saved.athleteProfile });
           this.bikeLoops.set(saved.bikeLoops);
           this.runLoops.set(saved.runLoops);
+          // Targets of the plan being opened, not of the one filled in before.
+          const { ftp, thresholdPaceSec, targetPowerWatts, targetPaceSecPerKm } =
+            saved.athleteProfile ?? {};
+          this.targetPowerPct = percentOf(targetPowerWatts, ftp);
+          this.targetPacePct = percentOf(targetPaceSecPerKm, thresholdPaceSec);
         },
         error: () => undefined, // surfaced by the error interceptor
       });
@@ -273,10 +301,7 @@ export class PacingPageComponent implements OnInit {
   }
 
   private runPlanGeneration(linkedRace: Race | null, opts: { saveRequest: boolean }): void {
-    if (this.blockedReason(linkedRace)) {
-      this.errorSubject.next(this.translate.instant('PACING.ERROR_UPLOAD_REQUIRED_FILES'));
-      return;
-    }
+    if (this.blockedReason(linkedRace)) return;
     this.errorSubject.next(null);
     this.profile.set(withTargets(this.profile(), this.targetPowerPct, this.targetPacePct));
 
@@ -304,12 +329,13 @@ export class PacingPageComponent implements OnInit {
       next: () => {
         this.savedStore.markUnsaved();
         this.openedLabel.set(null);
+        this.closeSettings();
         if (opts.saveRequest && linkedRace) this.saveSimulationRequest(linkedRace);
       },
-      error: (err) => {
-        const msg =
-          err.error?.error || err.message || this.translate.instant('PACING.ERROR_FAILED_GENERATE');
-        this.errorSubject.next(msg);
+      error: (error: unknown) => {
+        const message = failureMessage(error, this.translate);
+        this.toasts.dismissMessage(message);
+        this.errorSubject.next(message);
       },
     });
   }

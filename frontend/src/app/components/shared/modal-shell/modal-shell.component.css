@@ -28,6 +28,13 @@
   animation: modal-shell-fade-out 0.2s ease-in both;
 }
 
+/* A dialog over a dialog: dim the one below, without turning the whole screen black. */
+.modal-shell-host ~ .modal-shell-host > .modal-shell-backdrop {
+  background: color-mix(in oklch, var(--overlay-backdrop) 60%, transparent);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 /* ── Panel ─────────────────────────────────────────────────────── */
 
 .modal-shell-panel {
@@ -303,11 +310,12 @@
       calc(var(--space-sm, 8px) + env(safe-area-inset-bottom, 0px));
   }
 
-  /* Thumb-friendly: actions share the row, primary last (rightmost). */
+  /* Thumb-friendly: equal actions share the row, primary last (rightmost). A label too long
+     for its share takes a row of its own instead of running out of the button. */
   .modal-shell-footer > [modal-footer] > button,
   .modal-shell-footer > [modal-footer] > a {
     flex: 1 1 0;
-    min-width: 0;
+    min-width: min-content;
     min-height: 48px;
   }
 

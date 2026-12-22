@@ -18,14 +18,14 @@ const MIN_PLAN_DAYS = 14;
 })
 export class GoalNextStepsComponent {
   readonly view = input.required<GoalView>();
-  /** The plan preparing this goal, when there is one. */
-  readonly planId = input<string | null>(null);
+  /** The plan preparing this goal, null when there is none, undefined when that is not known. */
+  readonly planId = input<string | null | undefined>(null);
   readonly edit = output<RaceGoal>();
 
   readonly step = computed<'date' | 'plan' | 'open-plan' | 'race'>(() => {
     if (this.planId()) return 'open-plan';
     const days = this.view().days;
     if (days === null) return 'date';
-    return days >= MIN_PLAN_DAYS ? 'plan' : 'race';
+    return days >= MIN_PLAN_DAYS && this.planId() === null ? 'plan' : 'race';
   });
 }

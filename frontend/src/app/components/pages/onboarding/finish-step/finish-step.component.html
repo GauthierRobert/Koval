@@ -66,6 +66,8 @@
     <input
       type="checkbox"
       [checked]="cguAccepted()"
+      [attr.aria-invalid]="showErrors() && !cguAccepted() ? 'true' : null"
+      [attr.aria-describedby]="showErrors() && !cguAccepted() ? 'onboarding-cgu-error' : null"
       (change)="cguChange.emit($any($event.target).checked)"
     />
     <span>
@@ -76,6 +78,8 @@
     </span>
   </label>
   @if (showErrors() && !cguAccepted()) {
-    <span class="f-hint error" role="alert">{{ 'ONBOARDING.CGU_REQUIRED' | translate }}</span>
+    <span id="onboarding-cgu-error" class="f-hint error" role="alert">{{
+      'ONBOARDING.CGU_REQUIRED' | translate
+    }}</span>
   }
 </div>

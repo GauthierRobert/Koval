@@ -27,7 +27,7 @@ import { GOAL_TYPES, PlanAiAnswers, SPORTS } from '../plan-ai.model';
           </button>
         }
       </div>
-      @if (showErrors() && !answers().sport) {
+      @if (errors().includes('PLAN_AI.ERR_SPORT')) {
         <p class="ai-error" role="alert">{{ 'PLAN_AI.ERR_SPORT' | translate }}</p>
       }
     </fieldset>
@@ -51,7 +51,7 @@ import { GOAL_TYPES, PlanAiAnswers, SPORTS } from '../plan-ai.model';
           </button>
         }
       </div>
-      @if (showErrors() && !answers().goalType) {
+      @if (errors().includes('PLAN_AI.ERR_GOAL')) {
         <p class="ai-error" role="alert">{{ 'PLAN_AI.ERR_GOAL' | translate }}</p>
       }
     </fieldset>
@@ -73,7 +73,8 @@ import { GOAL_TYPES, PlanAiAnswers, SPORTS } from '../plan-ai.model';
 })
 export class AiGoalStepComponent {
   readonly answers = input.required<PlanAiAnswers>();
-  readonly showErrors = input(false);
+  /** Keys of what is missing or wrong, once Continue was pressed. */
+  readonly errors = input<string[]>([]);
   readonly patch = output<Partial<PlanAiAnswers>>();
 
   readonly sports = SPORTS;

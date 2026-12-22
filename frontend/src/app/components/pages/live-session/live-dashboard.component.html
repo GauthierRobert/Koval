@@ -101,7 +101,7 @@
     <app-end-ride-dialog
       [elapsedSeconds]="state.elapsedTotalSeconds"
       (save)="saveRide()"
-      (discard)="discardRide()"
+      (discard)="discardRide(state)"
       (keepRiding)="keepRiding()"
     />
   }
@@ -113,6 +113,8 @@
       [saveStatus]="state.saveStatus"
       [gameRecap]="shownRecap()"
       (retrySave)="retrySave()"
+      (later)="saveLater()"
+      (giveUp)="giveUpSaving(state)"
       (closed)="closeSummary()"
     />
   }

@@ -3,14 +3,13 @@
   <app-training-history
     class="library-panel"
     [wide]="!!isList"
-    [failed]="libraryFailed()"
-    (retry)="loadLibrary()"
+    (retry)="openFailed() ? retryOpen() : loadLibrary()"
     (createWithAi)="showAiModal = true"
     (importWorkouts)="showImportModal = true"
   />
 
   @if (!isList) {
-    <main class="selection-main">
+    <div class="selection-main">
       @let training = selectedTraining$ | async;
       @if (training) {
         <!-- Phones: the detail replaces the list; this bar leads back to it. -->
@@ -39,21 +38,25 @@
           <div class="skeleton skeleton-block detail-skeleton__chart" aria-hidden="true"></div>
         </div>
       } @else if (openFailed()) {
+        <nav class="back-bar">
+          <a class="back-link" routerLink="/trainings">
+            <svg
+              appIcon="chevron-left"
+              width="16"
+              height="16"
+              stroke-width="2"
+              aria-hidden="true"
+            ></svg>
+            {{ 'WORKOUT_SELECTION.PANEL_TITLE' | translate }}
+          </a>
+        </nav>
         <h1 class="sr-only">{{ 'WORKOUT_SELECTION.PANEL_TITLE' | translate }}</h1>
-        <app-empty-state
+        <app-load-error
           class="not-found"
-          glyph="workout"
           [level]="2"
           [title]="'WORKOUT_SELECTION.OPEN_FAILED_TITLE' | translate"
-          [caption]="'WORKOUT_SELECTION.LOAD_FAILED_HINT' | translate"
-        >
-          <button type="button" class="btn-primary" (click)="retryOpen()">
-            {{ 'WORKOUT_SELECTION.RETRY' | translate }}
-          </button>
-          <a class="btn-ghost-neutral" routerLink="/trainings">
-            {{ 'WORKOUT_SELECTION.BACK_TO_LIBRARY' | translate }}
-          </a>
-        </app-empty-state>
+          (retry)="retryOpen()"
+        />
       } @else {
         <h1 class="sr-only">{{ 'WORKOUT_SELECTION.PANEL_TITLE' | translate }}</h1>
         <app-empty-state
@@ -68,14 +71,14 @@
           </a>
         </app-empty-state>
       }
-    </main>
+    </div>
   }
 
   <app-create-with-ai-modal
     [isOpen]="showAiModal"
     actionType="TRAINING_CREATION"
     (closed)="showAiModal = false"
-    (created)="onAiCreated($event)"
+    (created)="onAiCreated()"
   />
 
   @if (showImportModal) {

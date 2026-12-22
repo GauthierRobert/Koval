@@ -1,16 +1,31 @@
-@if (targets$ | async; as targets) {
+@let targets = targets$ | async;
+@if (targets === null) {
+  <section class="ws" data-testid="workout-sync-failed">
+    <h3 class="section-label">{{ 'WORKOUT_SYNC.HEADING' | translate }}</h3>
+    <div class="ws-row" role="status">
+      <span class="ws-failed">{{ 'WORKOUT_SYNC.LOAD_FAILED' | translate }}</span>
+      <button type="button" class="btn-ghost-neutral ws-send" (click)="retry()">
+        {{ 'COMMON.RETRY' | translate }}
+      </button>
+    </div>
+  </section>
+} @else {
   @if (targets.length) {
     <section class="ws" data-testid="workout-sync-actions">
       <h3 class="section-label">{{ 'WORKOUT_SYNC.HEADING' | translate }}</h3>
       <ul class="ui-list">
         @for (target of targets; track target.providerId) {
           <li class="ws-row">
-            <span class="ws-name">{{ providerName(target.providerId) }}</span>
+            <span class="ws-name">
+              {{ providerName(target.providerId) }}
+              @if (target.status === 'FAILED' && target.error) {
+                <small class="ws-error">{{ target.error }}</small>
+              }
+            </span>
             <span
               class="ui-tag"
               [class.ui-tag--success]="isSent(target)"
               [class.ui-tag--danger]="target.status === 'FAILED'"
-              [attr.title]="target.error"
             >
               {{ statusKey(target) | translate }}
             </span>

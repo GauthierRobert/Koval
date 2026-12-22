@@ -17,20 +17,23 @@
             #from
             type="date"
             [value]="range.from"
-            [max]="range.to"
             [attr.aria-label]="'ANALYTICS.DATE_FROM' | translate"
-            (change)="updateSpan({ from: from.value })"
+            [attr.aria-invalid]="datesProblem() ? 'true' : null"
+            (change)="setDates(from.value, to.value)"
           />
           <span aria-hidden="true">–</span>
           <input
             #to
             type="date"
             [value]="range.to"
-            [min]="range.from"
             [attr.aria-label]="'ANALYTICS.DATE_TO' | translate"
-            (change)="updateSpan({ to: to.value })"
+            [attr.aria-invalid]="datesProblem() ? 'true' : null"
+            (change)="setDates(from.value, to.value)"
           />
         </div>
+        @if (datesProblem(); as problem) {
+          <p class="dates-problem" role="alert">{{ 'PERIOD.DATES_' + problem | translate }}</p>
+        }
       } @else {
         <button type="button" class="ui-panel__link" (click)="openCustomDates()">
           {{ 'PERIOD.CUSTOM' | translate }}
@@ -43,7 +46,7 @@
   <div class="volume-card ui-panel">
     <div class="ui-panel__head volume-head">
       <p class="volume-summary">
-        @if (vm?.entries?.length && vm?.summary; as summary) {
+        @if (vm?.summary; as summary) {
           {{ summary.key | translate: summary.params }}
         }
       </p>
@@ -59,9 +62,15 @@
       </div>
     </div>
 
-    @if (loading$ | async) {
+    @if (!vm || vm.status === 'loading') {
       <div class="skeleton skeleton-block--md volume-chart" aria-busy="true"></div>
-    } @else if (vm) {
+    } @else if (vm.status === 'failed') {
+      <app-load-error
+        [bare]="true"
+        [title]="'ANALYTICS.VOLUME_LOAD_FAILED' | translate"
+        (retry)="retry$.next()"
+      />
+    } @else {
       @if (vm.entries.length === 0) {
         <app-empty-state
           glyph="bar-chart"

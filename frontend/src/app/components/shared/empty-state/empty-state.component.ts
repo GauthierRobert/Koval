@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { booleanAttribute, ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { IconComponent } from '../icon/icon.component';
 import { UiIconName } from '../icon/ui-icon.shapes';
 
@@ -98,6 +98,6 @@ export class EmptyStateComponent {
   readonly caption = input<string | undefined>(undefined);
   readonly icon = input<boolean>(true);
   readonly glyph = input<UiIconName | undefined>(undefined);
-  readonly bare = input<boolean>(false);
+  readonly bare = input(false, { transform: booleanAttribute });
   readonly level = input<2 | 3>(3);
 }

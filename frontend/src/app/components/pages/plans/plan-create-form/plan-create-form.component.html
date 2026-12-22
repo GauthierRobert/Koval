@@ -1,86 +1,109 @@
-<form
-  class="create-form ui-panel"
-  aria-labelledby="plan-create-heading"
-  (ngSubmit)="create()"
-  (appCloseOnEscape)="cancelled.emit()"
+<app-modal-shell
+  #modal
+  unsaved="typed"
+  [title]="'PLANS.CREATE_TITLE' | translate"
+  [subtitle]="'PLANS.CREATE_SUBTITLE' | translate"
+  (closed)="closed.emit()"
 >
-  <h2 id="plan-create-heading">{{ 'PLANS.CREATE_TITLE' | translate }}</h2>
-  <div class="form-row">
-    <label for="plan-title">{{ 'PLANS.FIELD_TITLE' | translate }}</label>
-    <input
-      id="plan-title"
-      name="title"
-      type="text"
-      #planTitle
-      [(ngModel)]="title"
-      [placeholder]="'PLANS.PLACEHOLDER_TITLE' | translate"
-    />
-  </div>
-  <div class="form-row">
-    <label for="plan-description">{{ 'PLANS.FIELD_DESCRIPTION' | translate }}</label>
-    <textarea
-      id="plan-description"
-      name="description"
-      [(ngModel)]="description"
-      rows="2"
-      [placeholder]="'PLANS.PLACEHOLDER_DESCRIPTION' | translate"
-    ></textarea>
-  </div>
-  <div class="form-grid">
-    <div class="form-row">
-      <label for="plan-sport">{{ 'PLANS.FIELD_SPORT' | translate }}</label>
-      <select id="plan-sport" name="sport" [(ngModel)]="sport">
-        <option value="CYCLING">{{ 'COMMON.CYCLING' | translate }}</option>
-        <option value="RUNNING">{{ 'COMMON.RUNNING' | translate }}</option>
-        <option value="SWIMMING">{{ 'COMMON.SWIMMING' | translate }}</option>
-        <option value="BRICK">{{ 'COMMON.BRICK' | translate }}</option>
-      </select>
-    </div>
-    <div class="form-row">
-      <label for="plan-duration">{{ 'PLANS.FIELD_DURATION' | translate }}</label>
+  <form
+    id="plan-create-form"
+    class="modal-stack"
+    novalidate
+    (ngSubmit)="create(titleField, weeksField)"
+  >
+    <div class="modal-field">
+      <label for="plan-title">{{ 'PLANS.FIELD_TITLE' | translate }}</label>
       <input
-        id="plan-duration"
-        name="durationWeeks"
-        type="number"
-        [(ngModel)]="weeks"
-        min="1"
-        max="52"
+        #titleField
+        id="plan-title"
+        name="title"
+        type="text"
+        cdkFocusInitial
+        [(ngModel)]="title"
+        [placeholder]="'PLANS.PLACEHOLDER_TITLE' | translate"
+        [attr.aria-invalid]="titleWrong() ? 'true' : null"
+        [attr.aria-describedby]="titleWrong() ? 'plan-title-error' : null"
+        (blur)="leave('title')"
       />
-      <div
-        class="duration-presets"
-        role="group"
-        [attr.aria-label]="'PLANS.DURATION_PRESETS' | translate"
-      >
-        @for (w of [4, 8, 12, 16]; track w) {
-          <button
-            type="button"
-            class="duration-chip"
-            [class.active]="weeks === w"
-            [attr.aria-pressed]="weeks === w"
-            (click)="weeks = w"
-          >
-            {{ w }} {{ 'PLANS.WEEKS' | translate }}
-          </button>
+      @if (titleWrong()) {
+        <p id="plan-title-error" class="modal-error" role="alert">
+          {{ 'PLANS.TITLE_MISSING' | translate }}
+        </p>
+      }
+    </div>
+    <div class="modal-field">
+      <label for="plan-description">{{ 'PLANS.FIELD_DESCRIPTION_OPTIONAL' | translate }}</label>
+      <textarea
+        id="plan-description"
+        name="description"
+        [(ngModel)]="description"
+        rows="2"
+        [placeholder]="'PLANS.PLACEHOLDER_DESCRIPTION' | translate"
+      ></textarea>
+    </div>
+    <div class="modal-form">
+      <div class="modal-field">
+        <label for="plan-sport">{{ 'PLANS.FIELD_SPORT' | translate }}</label>
+        <select id="plan-sport" name="sport" [(ngModel)]="sport">
+          <option value="CYCLING">{{ 'COMMON.CYCLING' | translate }}</option>
+          <option value="RUNNING">{{ 'COMMON.RUNNING' | translate }}</option>
+          <option value="SWIMMING">{{ 'COMMON.SWIMMING' | translate }}</option>
+          <option value="BRICK">{{ 'COMMON.BRICK' | translate }}</option>
+        </select>
+      </div>
+      <div class="modal-field">
+        <label for="plan-duration">{{ 'PLANS.FIELD_WEEKS' | translate }}</label>
+        <input
+          #weeksField
+          id="plan-duration"
+          name="durationWeeks"
+          type="number"
+          inputmode="numeric"
+          [(ngModel)]="weeks"
+          min="1"
+          max="52"
+          [attr.aria-invalid]="weeksWrong() ? 'true' : null"
+          [attr.aria-describedby]="weeksWrong() ? 'plan-weeks-error' : null"
+          (blur)="leave('weeks')"
+        />
+        @if (weeksWrong()) {
+          <p id="plan-weeks-error" class="modal-error" role="alert">
+            {{ 'PLANS.WEEKS_WRONG' | translate }}
+          </p>
         }
+        <div
+          class="duration-presets"
+          role="group"
+          [attr.aria-label]="'PLANS.DURATION_PRESETS' | translate"
+        >
+          @for (w of [4, 8, 12, 16]; track w) {
+            <button
+              type="button"
+              class="duration-chip"
+              [class.active]="weeks === w"
+              [attr.aria-pressed]="weeks === w"
+              [attr.aria-label]="'PLANS.WEEK_COUNT' | translate: { count: w }"
+              (click)="weeks = w"
+            >
+              {{ w }}
+            </button>
+          }
+        </div>
       </div>
     </div>
-  </div>
-  <div class="form-actions">
-    @if (!title.trim()) {
-      <span id="plan-create-hint" class="create-hint">
-        {{ 'PLANS.CREATE_HINT_TITLE' | translate }}
-      </span>
-    }
-    <button type="button" class="btn-ghost-neutral" (click)="cancelled.emit()">
+    <app-save-error [error]="saveError()" />
+  </form>
+  <div modal-footer>
+    <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
       {{ 'COMMON.CANCEL' | translate }}
     </button>
     <button
       type="submit"
+      form="plan-create-form"
       class="btn-primary"
-      [disabled]="!title.trim() || saving()"
-      [attr.aria-describedby]="title.trim() ? null : 'plan-create-hint'"
+      [attr.aria-disabled]="saving()"
     >
-      {{ 'COMMON.CREATE' | translate }}
+      {{ (saving() ? 'PLANS.CREATING' : 'PLANS.CREATE_BTN') | translate }}
     </button>
   </div>
-</form>
+</app-modal-shell>

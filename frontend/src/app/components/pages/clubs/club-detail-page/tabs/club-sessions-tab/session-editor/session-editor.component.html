@@ -1,24 +1,3 @@
-<app-create-single-session-modal
-  [isOpen]="form() === 'single'"
-  [isSaving]="saving()"
-  [clubGroups]="clubGroups()"
-  [coachMembers]="coachMembers()"
-  [sports]="sports"
-  (closed)="close()"
-  (saved)="saveSingle($event)"
-/>
-
-<app-create-recurring-template-modal
-  [isOpen]="form() === 'recurring'"
-  [isSaving]="saving()"
-  [clubGroups]="clubGroups()"
-  [coachMembers]="coachMembers()"
-  [sports]="sports"
-  [daysOfWeek]="daysOfWeek"
-  (closed)="close()"
-  (saved)="saveRecurring($event)"
-/>
-
 @if (askingScope(); as session) {
   <app-edit-recurring-choice
     (chosen)="startEditing(session, $event)"
@@ -26,14 +5,17 @@
   />
 }
 
-<app-session-form-modal
-  [isOpen]="form() === 'edit'"
-  [isSaving]="saving()"
-  [editingSession]="editing()"
-  [editAllFutureMode]="allFuture()"
-  [clubGroups]="clubGroups()"
-  [coachMembers]="coachMembers()"
-  [sports]="sports"
-  (closed)="close()"
-  (saved)="saveEdit($event)"
-/>
+@if (form(); as kind) {
+  <app-session-form-modal
+    [kind]="kind"
+    [session]="editing()"
+    [template]="template()"
+    [saving]="saving()"
+    [saveError]="saveError()"
+    [clubGroups]="clubGroups()"
+    [coachMembers]="coachMembers()"
+    (closed)="close()"
+    (saved)="save(kind, $event)"
+    (removeGpx)="removeGpx()"
+  />
+}

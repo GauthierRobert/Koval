@@ -18,7 +18,12 @@
     <span>{{ 'ONBOARDING.ESTIMATE_OR' | translate }}</span>
   </div>
 
-  <section class="est-section" aria-labelledby="est-test-title">
+  <section
+    class="est-section"
+    aria-labelledby="est-test-title"
+    (input)="left.set(false)"
+    (change)="left.set(true)"
+  >
     <h3 id="est-test-title" class="est-title">
       {{ spec().i18n + '.TEST_TITLE' | translate }}
     </h3>
@@ -106,6 +111,8 @@
       <button type="button" class="btn-ghost est-use" (click)="useResult()">
         {{ 'ONBOARDING.ESTIMATE_USE' | translate: { value: resultLabel() } }}
       </button>
+    } @else if (unusable()) {
+      <p class="est-error" role="alert">{{ 'ONBOARDING.ESTIMATE_UNUSABLE' | translate }}</p>
     }
   </section>
 </div>

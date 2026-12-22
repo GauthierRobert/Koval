@@ -240,3 +240,16 @@
     margin-top: var(--space-sm);
   }
 }
+
+.device-notice {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.device-notice svg {
+  flex: none;
+}
+
+.device-notice p {
+  margin: var(--space-xs) 0 0;
+}

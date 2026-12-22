@@ -1,11 +1,9 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { SILENT_ERRORS } from '../interceptors/error.interceptor';
 import { environment } from '../../environments/environment';
-import {
-  AlignmentEstimate,
-  AlignmentHistoryPoint,
-} from '../models/alignment.model';
+import { AlignmentEstimate, AlignmentHistoryPoint } from '../models/alignment.model';
 
 /** Wire shape of a session after an alignment rating is set (subset of CompletedSession). */
 export interface AlignmentUpdateResult {
@@ -24,7 +22,11 @@ export class AlignmentService {
 
   /** Deterministic suggestion for pre-filling the rating modal. */
   getEstimate(sessionId: string): Observable<AlignmentEstimate> {
-    return this.http.get<AlignmentEstimate>(`${this.apiUrl}/${sessionId}/alignment/estimate`);
+    // The rating dialog says it when there is no estimate.
+    const context = new HttpContext().set(SILENT_ERRORS, true);
+    return this.http.get<AlignmentEstimate>(`${this.apiUrl}/${sessionId}/alignment/estimate`, {
+      context,
+    });
   }
 
   /** Set the athlete's own rating (owner only). */

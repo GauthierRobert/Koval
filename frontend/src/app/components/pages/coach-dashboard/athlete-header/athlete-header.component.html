@@ -165,6 +165,8 @@
       } @else if (compliance && compliance.planned > 0) {
         <span class="kpi-value">{{ compliance.planned }}</span>
         <span class="kpi-sub">{{ 'COACH_PAGE.ALL_TO_COME' | translate }}</span>
+      } @else if (!compliance) {
+        <span class="kpi-value">–</span>
       } @else {
         <span class="kpi-value kpi-value--muted">{{
           'COACH_ROSTER.NOTHING_PLANNED_SHORT' | translate

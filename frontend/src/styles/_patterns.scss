@@ -684,7 +684,8 @@ label.ui-row {
 }
 
 .ui-save-bar__text {
-  flex: 1 1 220px;
+  // Narrow enough for the buttons to stay on the same row on a phone.
+  flex: 1 1 100px;
   min-width: 0;
 }
 

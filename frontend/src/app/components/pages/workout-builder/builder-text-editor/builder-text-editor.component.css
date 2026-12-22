@@ -35,8 +35,10 @@ textarea.invalid {
   color: var(--danger-text);
 }
 
-.warn {
-  color: var(--text-color);
+.unread {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
 }
 
 .syntax {

@@ -58,13 +58,25 @@ export const DATE_PRESETS: DatePreset[] = [
 })
 export class HistoryFiltersDialogComponent {
   readonly store = inject(HistoryFiltersStore);
+  private readonly history = inject(HistoryService);
   readonly closed = output<void>();
   readonly presets = DATE_PRESETS;
 
-  /** What the list shows with these filters; null while it loads. More may exist on the server. */
-  readonly found$ = inject(HistoryService).historyState$.pipe(
-    map((s) => (s.loading ? null : { count: s.sessions.length, more: s.hasMore })),
+  /** What the list shows with these filters; null while it loads or when it failed. More may exist on the server. */
+  readonly found$ = this.history.historyState$.pipe(
+    map((s) => (s.loading || s.failed ? null : { count: s.sessions.length, more: s.hasMore })),
   );
+
+  readonly failed$ = this.history.historyState$.pipe(map((s) => s.failed));
+
+  retry(): void {
+    this.history.retryHistory();
+  }
+
+  /** The lower bound is above the upper one: nothing can match. */
+  reversed(low: string | number | null, high: string | number | null): boolean {
+    return low != null && low !== '' && high != null && high !== '' && low > high;
+  }
 
   isPreset(preset: DatePreset, from: string, to: string): boolean {
     return from === preset.from() && to === (preset.to?.() ?? '');

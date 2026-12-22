@@ -1,0 +1,37 @@
+<ul
+  class="options"
+  role="radiogroup"
+  [attr.aria-label]="'WORKOUT_HISTORY.LINK_SCHEDULE_TITLE' | translate"
+>
+  @for (c of candidates(); track c.scheduledWorkoutId) {
+    @let checked = c.scheduledWorkoutId === selectedId();
+    <li role="presentation">
+      <button
+        type="button"
+        role="radio"
+        class="modal-option option"
+        [class.selected]="checked"
+        [attr.aria-checked]="checked"
+        [attr.cdkFocusInitial]="checked ? '' : null"
+        (click)="picked.emit(c.scheduledWorkoutId)"
+      >
+        <span class="option__head">
+          @if (c.sport) {
+            <app-sport-icon [sport]="$any(c.sport)" [size]="16" />
+          }
+          <span class="option__title">{{ c.title }}</span>
+        </span>
+        <span class="option__meta">{{ meta(c) }}</span>
+        <span class="option__match">
+          <span class="option__label">{{ matchLabelKey(c) | translate }}</span>
+          @for (key of matchReasonKeys(c); track key) {
+            <span class="option__reason">
+              <svg appIcon="check" width="12" height="12" stroke-width="3" aria-hidden="true"></svg>
+              {{ key | translate }}
+            </span>
+          }
+        </span>
+      </button>
+    </li>
+  }
+</ul>

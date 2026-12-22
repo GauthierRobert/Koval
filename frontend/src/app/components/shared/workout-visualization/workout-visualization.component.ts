@@ -1,5 +1,6 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   inject,
@@ -66,6 +67,7 @@ export class WorkoutVisualizationComponent implements OnChanges {
   @Input() compact = false;
 
   private trainingService = inject(TrainingService);
+  private cdr = inject(ChangeDetectorRef);
   private authService = inject(AuthService);
   private zoneService = inject(ZoneService);
   private statsService = inject(WorkoutStatsService);
@@ -134,7 +136,14 @@ export class WorkoutVisualizationComponent implements OnChanges {
     this.trainingService
       .updateTrainingTags(this.training.id, tags)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ error: () => undefined }); // errors surfaced by the error interceptor
+      .subscribe({
+        // Not saved (the error interceptor says so): show the tags the workout really has.
+        error: () => {
+          if (!this.training) return;
+          this.training = { ...this.training, tags: [...(this.training.tags ?? [])] };
+          this.cdr.markForCheck();
+        },
+      });
   }
 
   onNolioPushed(updated: Training): void {

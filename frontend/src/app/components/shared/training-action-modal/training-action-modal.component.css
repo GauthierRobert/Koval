@@ -13,3 +13,7 @@
   font-weight: var(--weight-regular, 400);
   color: var(--text-dim);
 }
+
+.ta-skeleton {
+  height: 180px;
+}

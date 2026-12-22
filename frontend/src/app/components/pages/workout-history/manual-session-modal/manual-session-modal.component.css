@@ -27,6 +27,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.duration-error {
+  margin-top: var(--space-xs);
+}
+
 .unit-field > span {
   position: absolute;
   top: 50%;

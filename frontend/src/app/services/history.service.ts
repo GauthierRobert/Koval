@@ -1,14 +1,16 @@
-import { toLocalDateTimeString } from '../utils/date.utils';
+import { toDateKey, toLocalDateTimeString } from '../utils/date.utils';
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, Observable, ReplaySubject } from 'rxjs';
 import { filter, map, tap } from 'rxjs/operators';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { SessionSummary } from './workout-session.util';
 import { AuthService } from './auth.service';
 import { FitExportService } from './fit-export.service';
 import { MetricsService } from './metrics.service';
 import { ErrorToastService } from './error-toast.service';
+import { SILENT_ERRORS } from '../interceptors/error.interceptor';
+import { failureMessage } from '../utils/failure-message.util';
 import { TranslateService } from '@ngx-translate/core';
 import { environment } from '../../environments/environment';
 import { AlignmentScore } from '../models/alignment.model';
@@ -52,6 +54,8 @@ export interface SavedSession extends SessionSummary {
   movingTime?: number;
   /** Athlete + coach/AI alignment ratings vs the scheduled workout; null until rated. */
   alignmentScore?: AlignmentScore | null;
+  /** Just saved, but its FIT file (second-by-second data) could not be stored: save it again. */
+  detailsMissing?: boolean;
 }
 
 /** Moving duration in seconds, falling back to elapsed total when moving time is unknown. */
@@ -110,8 +114,13 @@ export interface HistoryState {
   oldestWindowStart: string | null;
   hasMore: boolean;
   loading: boolean;
+  /** The last request failed: what is shown may be incomplete, and an empty list proves nothing. */
+  failed: boolean;
   filters: SessionFilters;
 }
+
+/** Why the requested session could not be opened: it is gone, or the request failed. */
+export type SelectionError = 'missing' | 'failed';
 
 /** Wire format the backend uses for SavedSession before client-side normalisation. */
 interface RawSavedSession {
@@ -157,11 +166,29 @@ const DEFAULT_WEEKS = 8;
 
 const EMPTY_FILTERS: SessionFilters = {};
 
+/** The day after a `YYYY-MM-DD` day. */
+function dayAfter(day: string): string {
+  const [y, m, d] = day.split('-').map(Number);
+  return toDateKey(new Date(y, m - 1, d + 1));
+}
+
+/**
+ * Where the first window of a filtered list ends: right after the "to" date when it is in the
+ * past, so a filter on last year does not start by looking at the recent weeks.
+ */
+function firstWindowEnd(filters: SessionFilters): string | null {
+  return filters.to && filters.to < toDateKey(new Date()) ? dayAfter(filters.to) : null;
+}
+
+/** The page or dialog shows a failed request itself: no toast on top. */
+const SAID_IN_PLACE = new HttpContext().set(SILENT_ERRORS, true);
+
 const initialHistoryState: HistoryState = {
   sessions: [],
   oldestWindowStart: null,
   hasMore: false,
   loading: true,
+  failed: false,
   filters: EMPTY_FILTERS,
 };
 
@@ -192,6 +219,15 @@ export class HistoryService {
   private loadingSubject = new BehaviorSubject<boolean>(true);
   loading$ = this.loadingSubject.asObservable();
 
+  /** The recent sessions could not be loaded; the ones loaded before stay in {@link sessions$}. */
+  private sessionsFailedSubject = new BehaviorSubject<boolean>(false);
+  sessionsFailed$ = this.sessionsFailedSubject.asObservable();
+
+  private selectionErrorSubject = new BehaviorSubject<SelectionError | null>(null);
+  selectionError$ = this.selectionErrorSubject.asObservable();
+  /** Session being fetched by {@link selectSessionById}; a later selection replaces it. */
+  private requestedId: string | null = null;
+
   /**
    * Paginated, filterable view used by the workout-history page. Independent of
    * {@link sessions$} so applying a filter here does not affect dashboard metrics.
@@ -206,6 +242,9 @@ export class HistoryService {
    */
   private historyGeneration = 0;
 
+  /** The last request for the history view, to run again when it failed. */
+  private lastHistoryRequest: () => void = () => this.loadInitialWindow();
+
   constructor() {
     this.authService.user$
       .pipe(
@@ -219,18 +258,26 @@ export class HistoryService {
     this.loadInitialWindow();
   }
 
+  /** "Try again" after {@link HistoryState.failed}: the recent weeks, the filters or older weeks. */
+  retryHistory(): void {
+    this.lastHistoryRequest();
+  }
+
   /**
    * Fetches the most recent unfiltered window and re-seeds both {@link sessions$}
    * and {@link historyState$}. Any active filters are cleared.
    */
   private loadInitialWindow(): void {
     const generation = ++this.historyGeneration;
+    this.lastHistoryRequest = () => this.loadInitialWindow();
     this.loadingSubject.next(true);
-    this.patchHistory({ loading: true });
+    this.sessionsFailedSubject.next(false);
+    this.patchHistory({ loading: true, failed: false });
 
     this.http
       .get<SessionWindowResponse>(`${this.apiUrl}/window`, {
         params: this.buildParams(EMPTY_FILTERS, null, DEFAULT_WEEKS),
+        context: SAID_IN_PLACE,
       })
       .subscribe({
         next: (resp) => {
@@ -244,12 +291,14 @@ export class HistoryService {
             oldestWindowStart: resp.windowStart,
             hasMore: resp.hasMore,
             loading: false,
+            failed: false,
             filters: EMPTY_FILTERS,
           });
         },
         error: () => {
+          this.sessionsFailedSubject.next(true);
           this.loadingSubject.next(false);
-          if (generation === this.historyGeneration) this.patchHistory({ loading: false });
+          if (generation === this.historyGeneration) this.historyFailed();
         },
       });
   }
@@ -261,16 +310,19 @@ export class HistoryService {
   setHistoryFilters(filters: SessionFilters): void {
     const normalized = this.normalizeFilters(filters);
     const generation = ++this.historyGeneration;
+    this.lastHistoryRequest = () => this.setHistoryFilters(normalized);
     this.patchHistory({
       sessions: [],
       oldestWindowStart: null,
       hasMore: false,
       loading: true,
+      failed: false,
       filters: normalized,
     });
     this.http
       .get<SessionWindowResponse>(`${this.apiUrl}/window`, {
-        params: this.buildParams(normalized, null, DEFAULT_WEEKS),
+        params: this.buildParams(normalized, firstWindowEnd(normalized), DEFAULT_WEEKS),
+        context: SAID_IN_PLACE,
       })
       .subscribe({
         next: (resp) => {
@@ -284,7 +336,7 @@ export class HistoryService {
           });
         },
         error: () => {
-          if (generation === this.historyGeneration) this.patchHistory({ loading: false });
+          if (generation === this.historyGeneration) this.historyFailed();
         },
       });
   }
@@ -298,10 +350,12 @@ export class HistoryService {
     if (state.loading || !state.hasMore || !state.oldestWindowStart) return;
 
     const generation = this.historyGeneration;
-    this.patchHistory({ loading: true });
+    this.lastHistoryRequest = () => this.loadOlderHistory();
+    this.patchHistory({ loading: true, failed: false });
     this.http
       .get<SessionWindowResponse>(`${this.apiUrl}/window`, {
         params: this.buildParams(state.filters, state.oldestWindowStart, DEFAULT_WEEKS),
+        context: SAID_IN_PLACE,
       })
       .subscribe({
         next: (resp) => {
@@ -316,12 +370,14 @@ export class HistoryService {
           });
         },
         error: () => {
-          if (generation === this.historyGeneration) this.patchHistory({ loading: false });
+          if (generation === this.historyGeneration) this.historyFailed();
         },
       });
   }
 
   selectSession(session: SavedSession | null) {
+    this.requestedId = null;
+    this.selectionErrorSubject.next(null);
     this.selectedSessionSubject.next(session);
   }
 
@@ -334,28 +390,47 @@ export class HistoryService {
       this.historyStateSubject.value.sessions.find((s) => s.id === id) ??
       this.sessionsSubject.value.find((s) => s.id === id);
     if (loaded) {
-      this.selectedSessionSubject.next(loaded);
+      this.selectSession(loaded);
       return;
     }
-    if (this.selectedSessionSubject.value?.id === id) return;
-    this.http.get<RawSavedSession>(`${this.apiUrl}/${id}`).subscribe({
-      next: (raw) => this.selectedSessionSubject.next(this.parseSession(raw)),
-      error: () => this.selectedSessionSubject.next(null),
+    if (this.selectedSessionSubject.value?.id === id || this.requestedId === id) return;
+    this.selectSession(null);
+    this.requestedId = id;
+    // The page says itself what went wrong: no toast on top.
+    const context = SAID_IN_PLACE;
+    this.http.get<RawSavedSession>(`${this.apiUrl}/${id}`, { context }).subscribe({
+      next: (raw) => {
+        if (this.requestedId === id) this.selectSession(this.parseSession(raw));
+      },
+      error: (err: HttpErrorResponse) => {
+        if (this.requestedId !== id) return;
+        this.requestedId = null;
+        this.selectionErrorSubject.next(
+          err.status >= 400 && err.status < 500 && err.status !== 429 ? 'missing' : 'failed',
+        );
+      },
     });
   }
 
   setSelectedSession(session: SavedSession) {
-    this.selectedSessionSubject.next(session);
+    this.selectSession(session);
   }
 
   /**
+   * Stores a session and its FIT file. Calling it again for the same activity (same finish time and
+   * duration) finishes the job: when only the file is missing, only the file is sent.
+   *
+   * Emits with `detailsMissing` when the session is stored but its file is not.
+   *
    * @param completedAt when the activity actually happened (e.g. from an imported FIT file);
    *   omitted, the server records the time of saving.
+   * @param select false for a save in the background: the activity on screen stays there.
    */
   saveSession(
     summary: SessionSummary,
     fitBuffer?: ArrayBuffer,
     completedAt?: Date,
+    select = true,
   ): Observable<SavedSession> {
     // Emits the saved session once it is stored (and, with a FIT file, once its metrics are in).
     const result = new ReplaySubject<SavedSession>(1);
@@ -372,7 +447,9 @@ export class HistoryService {
       scheduledWorkoutId: summary.scheduledWorkoutId,
     };
 
-    this.http.post<RawSavedSession>(this.apiUrl, payload).subscribe({
+    // Every caller shows a failed save where it happened: no toast on top.
+    const context = SAID_IN_PLACE;
+    this.http.post<RawSavedSession>(this.apiUrl, payload, { context }).subscribe({
       next: (saved) => {
         const session: SavedSession = {
           ...summary,
@@ -394,41 +471,99 @@ export class HistoryService {
         if (this.matchesFilters(session, state.filters)) {
           this.patchHistory({ sessions: [session, ...state.sessions] });
         }
-        this.selectedSessionSubject.next(session);
+        if (select) this.selectedSessionSubject.next(session);
         this.notifyIfAutoLinked(summary.scheduledWorkoutId, saved);
 
-        let bufferToUpload: ArrayBuffer | null = fitBuffer ?? null;
-        if (!bufferToUpload && summary.history && summary.history.length > 0) {
-          try {
-            bufferToUpload = this.fitExport.buildFit(summary, new Date(saved.completedAt));
-          } catch (e) {
-            // FIT generation failed — non-fatal
-          }
-        }
-        if (bufferToUpload) {
-          // The FIT upload recomputes metrics server-side: refresh just this session rather than
-          // reloading the recent window, which would drop an older imported activity.
-          this.metricsService.uploadFit(saved.id, bufferToUpload).subscribe({
-            next: () =>
-              this.http.get<RawSavedSession>(`${this.apiUrl}/${saved.id}`).subscribe({
-                next: (raw) => result.next(this.replaceSession(this.parseSession(raw))),
-                error: () => result.next(session),
-                complete: () => result.complete(),
-              }),
-            error: () => {
-              result.next(session);
-              result.complete();
-            },
-          });
+        this.storeFit(session, this.fitOf(summary, fitBuffer, session.date), result);
+      },
+      error: (err: HttpErrorResponse) => {
+        if (completedAt && err.error?.code === 'SESSION_DUPLICATE') {
+          this.finishEarlierSave(summary, fitBuffer, completedAt, err, result, select);
         } else {
-          result.next(session);
-          result.complete();
+          result.error(err);
         }
       },
-      // Failures surface through the error interceptor / caller; nothing is invented locally.
-      error: (err) => result.error(err),
     });
     return result.asObservable();
+  }
+
+  /** Every activity of a day, whatever weeks and filters the list shows. Failures: no toast. */
+  sessionsOn(date: Date): Observable<SavedSession[]> {
+    const day = toDateKey(date);
+    return this.http
+      .get<SessionWindowResponse>(`${this.apiUrl}/window`, {
+        params: this.buildParams({ from: day, to: day }, dayAfter(day), 1),
+        context: SAID_IN_PLACE,
+      })
+      .pipe(map(({ sessions }) => sessions.map(this.parseSession)));
+  }
+
+  /** The file to store with a session: the one given, else one built from the recorded seconds. */
+  private fitOf(summary: SessionSummary, given: ArrayBuffer | undefined, end: Date) {
+    if (given) return given;
+    if (!summary.history?.length) return null;
+    try {
+      return this.fitExport.buildFit(summary, end);
+    } catch {
+      return null; // nothing to send: the session keeps its summary
+    }
+  }
+
+  /**
+   * Uploads the FIT, then refreshes just this session (the server recomputes its metrics) rather
+   * than reloading the recent window, which would drop an older imported activity.
+   */
+  private storeFit(
+    session: SavedSession,
+    fit: ArrayBuffer | null,
+    result: ReplaySubject<SavedSession>,
+  ): void {
+    const done = (s: SavedSession) => {
+      result.next(s);
+      result.complete();
+    };
+    if (!fit) return done(session);
+    this.metricsService.uploadFit(session.id, fit).subscribe({
+      next: () =>
+        this.http.get<RawSavedSession>(`${this.apiUrl}/${session.id}`).subscribe({
+          next: (raw) => done(this.replaceSession(this.parseSession(raw))),
+          error: () => done(session),
+        }),
+      error: (err) => {
+        // The caller says it, with a way to try again.
+        this.errorToast.dismissMessage(failureMessage(err, this.translate));
+        done({ ...session, detailsMissing: true });
+      },
+    });
+  }
+
+  /**
+   * The server already has this activity. Without its FIT file, an earlier save was cut short:
+   * send the file. Otherwise it is a plain duplicate, reported as such.
+   */
+  private finishEarlierSave(
+    summary: SessionSummary,
+    fitBuffer: ArrayBuffer | undefined,
+    completedAt: Date,
+    duplicate: HttpErrorResponse,
+    result: ReplaySubject<SavedSession>,
+    select: boolean,
+  ): void {
+    this.sessionsOn(completedAt).subscribe({
+      next: (sessions) => {
+        const stored = sessions.find(
+          (s) =>
+            !s.fitFileId &&
+            s.totalDuration === summary.totalDuration &&
+            Math.abs(s.date.getTime() - completedAt.getTime()) < 1000,
+        );
+        const fit = stored && this.fitOf(summary, fitBuffer, stored.date);
+        if (!stored || !fit) return result.error(duplicate);
+        if (select) this.selectSession(stored);
+        this.storeFit(stored, fit, result);
+      },
+      error: (err) => result.error(err),
+    });
   }
 
   /** Swap a refreshed session into every list it appears in; returns it for chaining. */
@@ -503,7 +638,10 @@ export class HistoryService {
 
   /** Ranked link candidates for the picker; ±3 days, same sport, PENDING, unlinked. */
   getLinkCandidates(sessionId: string): Observable<LinkCandidate[]> {
-    return this.http.get<LinkCandidate[]>(`${this.apiUrl}/${sessionId}/link-candidates`);
+    const context = SAID_IN_PLACE;
+    return this.http.get<LinkCandidate[]>(`${this.apiUrl}/${sessionId}/link-candidates`, {
+      context,
+    });
   }
 
   /** Firmly link a session to a scheduled workout; mirrors the backend onto local state. */
@@ -536,7 +674,10 @@ export class HistoryService {
 
   /** Races the athlete has goals for whose scheduledDate matches this session's day. */
   getRaceCandidates(sessionId: string): Observable<RaceCandidate[]> {
-    return this.http.get<RaceCandidate[]>(`${this.apiUrl}/${sessionId}/race-candidates`);
+    const context = SAID_IN_PLACE;
+    return this.http.get<RaceCandidate[]>(`${this.apiUrl}/${sessionId}/race-candidates`, {
+      context,
+    });
   }
 
   /** Set the race classification (or dismiss the prompt with role=NONE). */
@@ -699,6 +840,10 @@ export class HistoryService {
     if (f.from && new Date(s.date) < new Date(f.from + 'T00:00:00')) return false;
     if (f.to && new Date(s.date) > new Date(f.to + 'T23:59:59')) return false;
     return true;
+  }
+
+  private historyFailed(): void {
+    this.patchHistory({ loading: false, failed: true });
   }
 
   private patchHistory(patch: Partial<HistoryState>): void {

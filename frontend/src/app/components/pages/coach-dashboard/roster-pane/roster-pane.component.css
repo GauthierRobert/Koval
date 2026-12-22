@@ -385,3 +385,14 @@
     box-shadow: var(--shadow-lg);
   }
 }
+
+.roster-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0 var(--space-md) var(--space-sm);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}

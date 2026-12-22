@@ -13,6 +13,7 @@
           {{ (isEditing ? 'BUILDER.EDIT_TITLE' : 'BUILDER.CREATE_TITLE') | translate }}
         </h1>
         <input
+          #titleField
           id="builder-title"
           class="page-title title-input"
           type="text"
@@ -20,6 +21,8 @@
           [attr.aria-label]="'BUILDER.FIELD_TITLE' | translate"
           [value]="vm.meta.title"
           [placeholder]="'BUILDER.TITLE_PLACEHOLDER_INLINE' | translate"
+          [attr.aria-invalid]="tried && vm.noTitle ? 'true' : null"
+          [attr.aria-describedby]="vm.hint ? 'builder-save-hint' : null"
           (input)="setTitle($any($event.target).value)"
         />
       </div>
@@ -51,10 +54,10 @@
         <button
           type="button"
           class="btn-primary"
-          [disabled]="!vm.canSave || saving"
+          [attr.aria-disabled]="saving"
           [title]="'BUILDER.SAVE_SHORTCUT' | translate"
           [attr.aria-describedby]="vm.hint ? 'builder-save-hint' : null"
-          (click)="save.emit()"
+          (click)="onSave(vm.noTitle, vm.hint)"
           data-testid="builder-save"
         >
           @if (saving) {
@@ -82,7 +85,13 @@
         </button>
       }
       @if (vm.hint) {
-        <span id="builder-save-hint" class="save-hint">{{ vm.hint | translate }}</span>
+        <span
+          id="builder-save-hint"
+          class="save-hint"
+          [class.is-missing]="tried"
+          [attr.role]="tried ? 'alert' : null"
+          >{{ vm.hint | translate }}</span
+        >
       }
     </div>
 

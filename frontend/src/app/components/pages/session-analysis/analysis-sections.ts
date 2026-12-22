@@ -26,6 +26,34 @@ export interface SectionData {
 /** Sections open at first on a phone; the others show their title and what they answer. */
 export const OPEN_ON_PHONE: readonly AnalysisSectionId[] = ['overview', 'intervals'];
 
+export const ALL_SECTIONS: readonly AnalysisSectionId[] = [
+  'overview',
+  'intervals',
+  'power',
+  'endurance',
+  'terrain',
+];
+
+const OPEN_SECTIONS_KEY = 'koval.analysis.openSections';
+
+/** The sections left open last time on this device; null when nothing was folded or opened yet. */
+export function readOpenSections(): ReadonlySet<AnalysisSectionId> | null {
+  try {
+    const stored: unknown = JSON.parse(localStorage.getItem(OPEN_SECTIONS_KEY) ?? 'null');
+    return Array.isArray(stored) ? new Set(ALL_SECTIONS.filter((id) => stored.includes(id))) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveOpenSections(open: ReadonlySet<AnalysisSectionId>): void {
+  try {
+    localStorage.setItem(OPEN_SECTIONS_KEY, JSON.stringify([...open]));
+  } catch {
+    /* storage unavailable: kept for this visit only */
+  }
+}
+
 /** DOM id of a section, for scrolling to it and labelling it. */
 export const sectionElementId = (id: AnalysisSectionId) => `analysis-section-${id}`;
 

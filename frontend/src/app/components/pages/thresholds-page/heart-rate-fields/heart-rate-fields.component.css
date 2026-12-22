@@ -27,12 +27,6 @@
   gap: var(--space-md);
 }
 
-.hr-warning {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--danger-text);
-}
-
 @media (max-width: 480px) {
   .hr-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

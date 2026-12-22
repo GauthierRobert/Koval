@@ -34,7 +34,10 @@ test.describe('zone systems', () => {
     await from.fill('0');
     const bar = page.getByTestId('zones-save-bar');
     await expect(second).toContainText('must start higher');
-    await expect(bar.getByRole('button', { name: 'Save' })).toBeDisabled();
+    // Save goes to what is wrong instead of saving it.
+    await bar.getByRole('button', { name: 'Save' }).click();
+    await expect(from).toBeFocused();
+    await expect(bar).toContainText('Correct what is marked');
     await from.fill('58');
     await bar.getByRole('button', { name: 'Save' }).click();
     await expect(bar).toBeHidden();

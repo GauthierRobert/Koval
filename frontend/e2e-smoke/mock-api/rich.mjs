@@ -283,6 +283,8 @@ function buildAthletes(baseUser) {
       schedule: schedule.map(([offset, trainingId, status, feedback], i) =>
         scheduled(`${user.id}-sw-${i}`, user.id, offset, trainingId, status, {
           ...(feedback ? { feedback } : {}),
+          // Workouts done lead to the recorded session.
+          ...(status === 'COMPLETED' && sessions[i] ? { sessionId: sessions[i].id } : {}),
         }),
       ),
       goals: athleteGoals(user.id),
@@ -827,8 +829,9 @@ export function richRoute(state, method, pathname, { query, body }, helpers) {
     };
   }
   if (is('GET', /^\/api\/coach\/invite-codes$/)) return state.inviteCodes;
-  if (is('POST', /^\/api\/coach\/assign$/)) {
-    const created = (body?.athleteIds ?? []).flatMap((id) => {
+  if (is('POST', /^\/api\/coach\/assign(-group)?$/)) {
+    const group = state.groups.find((g) => g.id === body?.groupId);
+    const created = (body?.athleteIds ?? group?.athleteIds ?? []).flatMap((id) => {
       const a = athlete(id);
       if (!a) return [];
       const sw = scheduled(

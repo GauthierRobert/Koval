@@ -1,8 +1,20 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
+import { Observable } from 'rxjs';
 import { ScheduledWorkout } from '../../../../services/coach.service';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
+import { SaveErrorComponent } from '../../../shared/save-error/save-error.component';
 import { buildRange, CalendarDay, shiftAnchor } from '../calendar.utils';
 
 /**
@@ -13,7 +25,7 @@ import { buildRange, CalendarDay, shiftAnchor } from '../calendar.utils';
 @Component({
   selector: 'app-calendar-reschedule-modal',
   standalone: true,
-  imports: [DatePipe, TranslatePipe, ModalShellComponent],
+  imports: [DatePipe, TranslatePipe, ModalShellComponent, SaveErrorComponent],
   template: `
     <app-modal-shell
       [title]="labels().title | translate"
@@ -25,6 +37,7 @@ import { buildRange, CalendarDay, shiftAnchor } from '../calendar.utils';
         (workout().scheduledDate | date: 'EEE d MMM')
       "
       size="sm"
+      [dismissible]="!saving()"
       (closed)="closed.emit()"
     >
       <div class="modal-stack">
@@ -38,8 +51,8 @@ import { buildRange, CalendarDay, shiftAnchor } from '../calendar.utils';
               [class.is-past]="day.isPast"
               [attr.aria-current]="isCurrent ? 'date' : null"
               [attr.aria-label]="day.date | date: 'fullDate'"
-              [disabled]="isCurrent && mode() === 'move'"
-              (click)="picked.emit(day.key)"
+              [disabled]="saving() || (isCurrent && mode() === 'move')"
+              (click)="pick(day.key)"
             >
               <span class="move-dow">{{ day.date | date: 'EEE' }}</span>
               <span class="move-num">{{ day.date | date: 'd' }}</span>
@@ -54,20 +67,30 @@ import { buildRange, CalendarDay, shiftAnchor } from '../calendar.utils';
               data-testid="move-date-input"
               class="reschedule-date-input"
               [value]="target() ?? workout().scheduledDate"
+              [attr.aria-invalid]="sameDay() ? 'true' : null"
               (change)="onDate($any($event.target).value)"
             />
             <button
               type="button"
               class="btn-ghost-neutral"
               data-testid="move-confirm"
-              [disabled]="!target()"
+              [disabled]="saving()"
               (click)="confirm()"
             >
+              @if (saving()) {
+                <span class="btn-spinner" aria-hidden="true"></span>
+              }
               {{ labels().confirm | translate }}
             </button>
           </div>
         </label>
-        <p class="modal-hint desktop-only">{{ labels().tip | translate }}</p>
+        @if (sameDay()) {
+          <p class="modal-error" role="alert">{{ 'CALENDAR.MOVE_SAME_DAY' | translate }}</p>
+        }
+        @if (dragTip()) {
+          <p class="modal-hint desktop-only">{{ labels().tip | translate }}</p>
+        }
+        <app-save-error [error]="saveError()" />
       </div>
     </app-modal-shell>
   `,
@@ -129,14 +152,29 @@ import { buildRange, CalendarDay, shiftAnchor } from '../calendar.utils';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CalendarRescheduleModalComponent {
+  private readonly destroyRef = inject(DestroyRef);
+
   readonly workout = input.required<ScheduledWorkout>();
   /** `move` reschedules the workout; `copy` plans the same training again on the picked day. */
   readonly mode = input<'move' | 'copy'>('move');
+  /** The drag-and-drop tip only holds where the workout's card can be dragged. */
+  readonly dragTip = input(true);
+  /**
+   * Does the move: the dialog then stays open until it succeeded, and says why when it did not.
+   * Without it, the day is only handed over in `picked`.
+   */
+  readonly save = input<
+    ((workout: ScheduledWorkout, dateKey: string) => Observable<unknown>) | null
+  >(null);
   readonly picked = output<string>();
   readonly closed = output<void>();
 
   /** The other date typed or picked, waiting for its button. */
   readonly target = signal<string | null>(null);
+  /** Asked to move the workout to the day it already is on. */
+  readonly sameDay = signal(false);
+  readonly saving = signal(false);
+  readonly saveError = signal<unknown>(null);
 
   readonly labels = computed(() =>
     this.mode() === 'copy'
@@ -158,11 +196,31 @@ export class CalendarRescheduleModalComponent {
 
   onDate(value: string): void {
     const sameDay = value === this.workout().scheduledDate && this.mode() === 'move';
+    this.sameDay.set(false);
     this.target.set(value && !sameDay ? value : null);
   }
 
   confirm(): void {
-    const target = this.target();
-    if (target) this.picked.emit(target);
+    const target = this.target() ?? (this.mode() === 'copy' ? this.workout().scheduledDate : null);
+    this.sameDay.set(!target);
+    if (target) this.pick(target);
+  }
+
+  pick(dateKey: string): void {
+    this.sameDay.set(false);
+    const save = this.save();
+    if (!save) return this.picked.emit(dateKey);
+    if (this.saving()) return;
+    this.saving.set(true);
+    this.saveError.set(null);
+    save(this.workout(), dateKey)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.closed.emit(),
+        error: (error) => {
+          this.saving.set(false);
+          this.saveError.set(error);
+        },
+      });
   }
 }

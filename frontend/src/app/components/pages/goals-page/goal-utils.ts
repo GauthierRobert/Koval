@@ -87,11 +87,15 @@ export function buildGoalViews(goals: RaceGoal[], today = new Date()): GoalView[
   return [...upcoming, ...past];
 }
 
-/** The plan that prepares a goal: a running one first, never a cancelled or finished one. */
+/**
+ * The plan that prepares a goal: a running one first, never a cancelled or finished one. Null when
+ * there is none, undefined when the plans are not known.
+ */
 export function planForGoal(
   goal: RaceGoal,
-  plans: Pick<TrainingPlan, 'id' | 'status' | 'goalRaceId'>[],
-): string | null {
+  plans: Pick<TrainingPlan, 'id' | 'status' | 'goalRaceId'>[] | null,
+): string | null | undefined {
+  if (!plans) return undefined;
   const linked = plans.filter(
     (p) => p.goalRaceId === goal.id && p.status !== 'CANCELLED' && p.status !== 'COMPLETED',
   );

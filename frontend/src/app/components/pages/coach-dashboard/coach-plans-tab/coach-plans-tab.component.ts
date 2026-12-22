@@ -3,22 +3,28 @@ import {
   Component,
   inject,
   Input,
-  NgZone,
   OnChanges,
   SimpleChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BehaviorSubject } from 'rxjs';
 import { AthletePlanSummary, CoachService } from '../../../../services/coach.service';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
+import { Loadable } from '../../../../utils/loadable.util';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-coach-plans-tab',
   standalone: true,
-  imports: [EmptyStateComponent, CommonModule, TranslatePipe, SportIconComponent],
+  imports: [
+    EmptyStateComponent,
+    LoadErrorComponent,
+    CommonModule,
+    TranslatePipe,
+    SportIconComponent,
+  ],
   templateUrl: './coach-plans-tab.component.html',
   styleUrl: './coach-plans-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,10 +34,8 @@ export class CoachPlansTabComponent implements OnChanges {
 
   private readonly coachService = inject(CoachService);
   private readonly router = inject(Router);
-  private readonly ngZone = inject(NgZone);
 
-  private plansSubject = new BehaviorSubject<AthletePlanSummary[] | null>(null);
-  plans$ = this.plansSubject.asObservable();
+  protected readonly loaded = new Loadable<AthletePlanSummary[]>([]);
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['athleteId'] && this.athleteId) {
@@ -39,12 +43,11 @@ export class CoachPlansTabComponent implements OnChanges {
     }
   }
 
-  private loadPlans(): void {
-    this.plansSubject.next(null);
-    this.coachService.getAthletePlans(this.athleteId).subscribe({
-      next: (plans) => this.ngZone.run(() => this.plansSubject.next(plans)),
-      error: () => this.ngZone.run(() => this.plansSubject.next([])),
-    });
+  loadPlans(): void {
+    this.loaded.load(
+      (context) => this.coachService.getAthletePlans(this.athleteId, context),
+      this.athleteId,
+    );
   }
 
   adherencePercent(plan: AthletePlanSummary): number | null {

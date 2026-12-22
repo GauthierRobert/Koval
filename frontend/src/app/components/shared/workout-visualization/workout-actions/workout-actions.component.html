@@ -48,7 +48,7 @@
         type="button"
         class="ui-menu__item"
         cdkMenuItem
-        (cdkMenuItemTriggered)="share()"
+        (cdkMenuItemTriggered)="sharing.set(true)"
         data-testid="viz-share"
       >
         <svg appIcon="users" aria-hidden="true"></svg>
@@ -129,13 +129,16 @@
   (closed)="scheduling.set(false)"
   (completed)="scheduling.set(false)"
 />
-@if (shareGroups(); as groups) {
+@if (sharing()) {
+  @let groups = shareGroups$ | async;
   <app-share-training-modal
     [isOpen]="true"
     [training]="shareable()"
     [choose]="false"
-    [availableTags]="groups"
+    [availableTags]="groups?.data ?? []"
+    [groupsPhase]="groups?.status ?? 'loading'"
+    (retryGroups)="retryGroups$.next()"
     (shared)="shareable.set($event)"
-    (closed)="shareGroups.set(null)"
+    (closed)="sharing.set(false)"
   />
 }

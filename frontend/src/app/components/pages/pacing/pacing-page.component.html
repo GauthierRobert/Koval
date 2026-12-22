@@ -1,6 +1,7 @@
 @let linkedRace = linkedRace$ | async;
 @let plan = pacingPlan$ | async;
-@let raceLoading = linkedRaceLoading$ | async;
+@let raceStatus = linkedRaceStatus$ | async;
+@let raceLoading = raceStatus === 'loading';
 @let loading = !!(loading$ | async);
 @let error = localError$ | async;
 @let blocked = blockedReason(linkedRace);
@@ -27,6 +28,13 @@
           (open)="openSaved($event)"
           (remove)="removeSaved($event)"
         />
+      } @else if (savedPlansFailed$ | async) {
+        <div class="ui-panel saved-failed" role="status">
+          <span>{{ 'PACING.SAVED.LOAD_FAILED' | translate }}</span>
+          <button type="button" class="btn-ghost-neutral small" (click)="retrySavedPlans()">
+            {{ 'COMMON.RETRY' | translate }}
+          </button>
+        </div>
       }
 
       @if (raceLoading) {
@@ -36,6 +44,15 @@
             <span class="skeleton skeleton-cell race-skeleton__title"></span>
           </div>
         </div>
+      } @else if (raceStatus === 'failed') {
+        <app-load-error
+          [level]="2"
+          [title]="'PACING.RACE_LOAD_FAILED' | translate"
+          [caption]="'PACING.RACE_LOAD_FAILED_HINT' | translate"
+          (retry)="retryRace()"
+        />
+      } @else if (raceStatus === 'gone') {
+        <p class="ui-callout" role="status">{{ 'PACING.RACE_GONE' | translate }}</p>
       } @else if (linkedRace) {
         <div class="race-card ui-panel">
           <span class="ui-meta race-eyebrow">{{ 'PACING.RACE_BANNER_LABEL' | translate }}</span>
@@ -194,14 +211,14 @@
         <div class="action-status">
           @if (error) {
             <p class="action-error" role="alert">{{ error }}</p>
-          } @else if (blocked) {
+          } @else if (blocked && !raceLoading) {
             <p class="action-hint" role="status">{{ blocked }}</p>
           }
         </div>
         <button
           type="button"
           class="btn-primary generate-btn"
-          [disabled]="loading || !!blocked"
+          [disabled]="loading || raceLoading || !!blocked"
           (click)="generate(linkedRace)"
         >
           @if (loading) {
@@ -227,7 +244,7 @@
       [raceTitle]="linkedRace?.title ?? openedLabel()"
       [saved]="!!savedId"
       [busy]="busyId === 'current'"
-      (editInputs)="showSettingsModal = true"
+      (editInputs)="openSettings()"
       (newPlan)="clearPlan()"
       (savePlan)="savePlan(plan, linkedRace)"
       (exportCsv)="exportCsv(plan, linkedRace)"
@@ -249,7 +266,8 @@
       [blockedReason]="blocked"
       [error]="error"
       [context]="context"
-      (closed)="showSettingsModal = false"
+      [unsaved]="settingsChanged()"
+      (closed)="cancelSettings()"
       (regenerate)="regenerate(linkedRace)"
       (disciplineChange)="discipline.set($event)"
       (bikeTypeChange)="onBikeTypeChange($event)"

@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { SILENT_ERRORS } from '../interceptors/error.interceptor';
 import { environment } from '../../environments/environment';
 
 /** Sport-filtered candidate ranked by similarity to the seed session. */
@@ -79,6 +80,9 @@ export interface ComparisonReport {
   biggestDeltas: ComparisonMetricDelta[];
 }
 
+/** The page and the picker show a failure themselves: no toast on top. */
+const SAID_IN_PLACE = new HttpContext().set(SILENT_ERRORS, true);
+
 @Injectable({ providedIn: 'root' })
 export class SessionComparisonService {
   private readonly apiUrl = `${environment.apiUrl}/api/sessions`;
@@ -86,11 +90,16 @@ export class SessionComparisonService {
 
   findSimilar(sessionId: string, limit = 10): Observable<SimilarSessionDto[]> {
     return this.http.get<SimilarSessionDto[]>(`${this.apiUrl}/${sessionId}/similar`, {
+      context: SAID_IN_PLACE,
       params: new HttpParams().set('limit', String(limit)),
     });
   }
 
   compare(sessionIds: string[]): Observable<ComparisonReport> {
-    return this.http.post<ComparisonReport>(`${this.apiUrl}/compare`, { sessionIds });
+    return this.http.post<ComparisonReport>(
+      `${this.apiUrl}/compare`,
+      { sessionIds },
+      { context: SAID_IN_PLACE },
+    );
   }
 }

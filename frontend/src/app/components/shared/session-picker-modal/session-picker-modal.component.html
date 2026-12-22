@@ -71,7 +71,13 @@
     </div>
 
     @if (view$ | async; as view) {
-      @if (view.loading) {
+      @if (view.status === 'failed') {
+        <app-load-error
+          [bare]="true"
+          [title]="'SESSION_COMPARE.PICKER_FAILED' | translate"
+          (retry)="retry$.next()"
+        />
+      } @else if (view.status === 'loading') {
         <div class="skeleton-stack skeleton-stack--tight" aria-hidden="true">
           @for (i of [1, 2, 3, 4, 5]; track i) {
             <div class="skeleton candidate-skeleton"></div>
@@ -120,7 +126,12 @@
           <app-empty-state
             glyph="search"
             [bare]="true"
-            [title]="'SESSION_COMPARE.PICKER_EMPTY_TITLE' | translate"
+            [title]="
+              (view.searching
+                ? 'SESSION_COMPARE.PICKER_NO_RESULTS_TITLE'
+                : 'SESSION_COMPARE.PICKER_EMPTY_TITLE'
+              ) | translate
+            "
             [caption]="
               (view.searching
                 ? 'SESSION_COMPARE.PICKER_NO_RESULTS'
@@ -176,19 +187,23 @@
       <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
         {{ 'COMMON.CANCEL' | translate }}
       </button>
-      <button
-        type="button"
-        class="btn-primary"
-        [disabled]="selected.length === 0"
-        (click)="onSubmit()"
-      >
-        {{
-          (selected.length === 0
-            ? 'SESSION_COMPARE.PICKER_CONFIRM_NONE'
-            : 'SESSION_COMPARE.PICKER_CONFIRM'
-          ) | translate: { count: baseIds.length + selected.length }
-        }}
-      </button>
+      @if (view$ | async; as view) {
+        @if (canPick(view)) {
+          <button
+            type="button"
+            class="btn-primary"
+            [disabled]="selected.length === 0"
+            (click)="onSubmit()"
+          >
+            {{
+              (selected.length === 0
+                ? 'SESSION_COMPARE.PICKER_CONFIRM_NONE'
+                : 'SESSION_COMPARE.PICKER_CONFIRM'
+              ) | translate: { count: baseIds.length + selected.length }
+            }}
+          </button>
+        }
+      }
     </div>
   </app-modal-shell>
 }

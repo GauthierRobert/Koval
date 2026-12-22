@@ -85,7 +85,7 @@ export class GpxUploadZoneComponent {
     this.reading.set(true);
     this.error.set(null);
     try {
-      this.courseSelected.emit(await readGpxCourse(file));
+      this.courseSelected.emit(await readGpxCourse(file, this.kind() === 'run' ? 'run' : 'bike'));
     } catch (e) {
       this.error.set(e instanceof GpxFileError ? e.code : 'UNREADABLE');
     } finally {

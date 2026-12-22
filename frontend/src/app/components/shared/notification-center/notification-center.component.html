@@ -1,4 +1,9 @@
-<div class="notif-center-overlay" (click)="closed.emit()" (appCloseOnEscape)="closed.emit()">
+<div
+  class="notif-center-overlay"
+  (click)="closed.emit()"
+  (appCloseOnEscape)="closed.emit()"
+  closeOnBack
+>
   <div
     class="notif-center-panel"
     role="dialog"
@@ -73,15 +78,11 @@
           }
         </div>
       } @else if (vm.state === 'failed') {
-        <app-empty-state
-          glyph="alert-circle"
+        <app-load-error
           [bare]="true"
           [title]="'NOTIFICATION_CENTER.LOAD_FAILED' | translate"
-        >
-          <button type="button" class="btn-ghost-neutral" (click)="load()">
-            {{ 'COMMON.RETRY' | translate }}
-          </button>
-        </app-empty-state>
+          (retry)="load()"
+        />
       } @else {
         <app-empty-state
           glyph="bell"

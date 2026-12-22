@@ -115,4 +115,24 @@ describe('TrainingService library paging', () => {
     expect(await firstValueFrom(service.trainingsTotal$)).toBe(1);
     expect(await firstValueFrom(service.getTrainingById('n'))).toEqual(created);
   });
+
+  it('tells a library that could not be loaded from an empty one', async () => {
+    service.loadTrainings();
+    expect(await firstValueFrom(service.trainingsPhase$)).toBe('loading');
+    http.expectOne(isPage(0)).flush(null, { status: 503, statusText: 'x' });
+    expect(await firstValueFrom(service.trainingsPhase$)).toBe('failed');
+
+    service.loadTrainings();
+    http.expectOne(isPage(0)).flush(pageOf([], 0, 0));
+    expect(await firstValueFrom(service.trainingsPhase$)).toBe('ready');
+  });
+
+  it('keeps the workouts on screen when a refresh fails', async () => {
+    service.loadTrainings();
+    http.expectOne(isPage(0)).flush(pageOf(['a'], 0, 1));
+    service.loadTrainings();
+    http.expectOne(isPage(0)).flush(null, { status: 503, statusText: 'x' });
+    expect((await firstValueFrom(service.trainings$)).map((t) => t.id)).toEqual(['a']);
+    expect(await firstValueFrom(service.trainingsPhase$)).toBe('ready');
+  });
 });

@@ -1,12 +1,14 @@
 @if (vm$ | async; as vm) {
   <div class="stats-tab">
-    @if (vm.loading) {
+    @if (vm.phase === 'loading') {
       <div class="kpis" aria-busy="true">
         @for (i of [0, 1, 2, 3]; track i) {
           <div class="skeleton kpi-skeleton"></div>
         }
       </div>
       <div class="skeleton chart-skeleton"></div>
+    } @else if (vm.phase === 'failed') {
+      <app-load-error [title]="'CLUB_STATS.LOAD_FAILED' | translate" (retry)="reload()" />
     } @else if (vm.stats && vm.hasData) {
       @let s = vm.stats;
 

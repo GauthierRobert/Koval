@@ -111,6 +111,14 @@
   color: var(--text-muted);
 }
 
+.save-hint.is-missing {
+  color: var(--danger-text);
+}
+
+.title-input[aria-invalid='true'] {
+  border-bottom-color: var(--danger-color);
+}
+
 .description {
   max-width: 720px;
   margin-left: calc(34px + var(--space-md));

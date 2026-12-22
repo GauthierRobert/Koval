@@ -1,13 +1,17 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, NgZone, OnDestroy, inject } from '@angular/core';
-import { Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationStart, Router } from '@angular/router';
 
 /** History-state key marking an entry pushed for an open dialog. */
 export const MODAL_HISTORY_KEY = 'kovalModal';
 
 export interface ModalStackOptions {
-  /** Called when Escape or the back button asks the top dialog to close. */
-  dismiss: () => void;
+  /**
+   * Called when Escape or the back button asks the top dialog to close. Return false when it stays
+   * open for now (it first asks whether to discard what was typed).
+   */
+  dismiss: () => boolean | void;
   /** Return false to refuse a dismissal (e.g. while a save is in flight). */
   canDismiss?: () => boolean;
   /**
@@ -49,6 +53,12 @@ export class ModalStackService implements OnDestroy {
   private readonly historyIds: number[] = [];
   private nextId = 1;
   private listening = false;
+  /** Leaving the history entries of closed dialogs: keep listening until done. */
+  private settling = false;
+  /** `history.back()` was called and has not landed yet. */
+  private steppingBack = false;
+  /** Dialogs opened during such a step: their history entry is added once it has landed. */
+  private waitingForEntry: number[] = [];
 
   private readonly onKeydown = (event: KeyboardEvent): void => {
     if (event.key !== 'Escape' || event.defaultPrevented) return;
@@ -59,13 +69,35 @@ export class ModalStackService implements OnDestroy {
   };
 
   private readonly onPopState = (event: PopStateEvent): void => {
+    // Our own step back is not the user's: it must not close a dialog opened meanwhile.
+    const ownStep = this.steppingBack;
+    this.steppingBack = false;
     const target = (event.state as Record<string, unknown> | null)?.[MODAL_HISTORY_KEY];
-    this.zone.run(() => this.unwindHistoryTo(typeof target === 'number' ? target : null));
+    if (!ownStep) {
+      this.zone.run(() => this.unwindHistoryTo(typeof target === 'number' ? target : null));
+      // Landed on the entry of a dialog closed earlier: step over it, or back would seem dead.
+      if (typeof target === 'number' && !this.historyIds.includes(target)) this.settling = true;
+    }
+    // After the router's own (same page) reaction to this event, which it also defers.
+    if (this.settling) setTimeout(() => this.leaveClosedEntry(), 20);
   };
+
+  constructor() {
+    // A dialog that leads to another page: the page takes the place of the dialog's own history
+    // entry, else the back button would first land on a dialog that is gone and seem dead.
+    this.router?.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      if (!(event instanceof NavigationStart) || event.navigationTrigger !== 'imperative') return;
+      const navigation = this.router?.currentNavigation();
+      if (navigation && this.currentHistoryModalId() !== null) {
+        navigation.extras.replaceUrl = true;
+      }
+    });
+  }
 
   ngOnDestroy(): void {
     this.stack.length = 0;
     this.historyIds.length = 0;
+    this.waitingForEntry.length = 0;
     this.stopListening();
     this.syncScrollLock();
   }
@@ -80,7 +112,10 @@ export class ModalStackService implements OnDestroy {
     this.ensureListening();
     this.syncScrollLock();
     // A dialog opened by a navigation guard must not add an entry the router then overwrites.
-    if (options.history !== false && !this.isNavigating()) this.pushHistory(entry.id);
+    if (options.history !== false && !this.isNavigating()) {
+      if (this.steppingBack) this.waitingForEntry.push(entry.id);
+      else this.pushHistory(entry.id);
+    }
 
     let released = false;
     return {
@@ -99,13 +134,12 @@ export class ModalStackService implements OnDestroy {
     if (i >= 0) this.stack.splice(i, 1);
     this.syncScrollLock();
     this.dropHistory(entry.id);
-    if (this.stack.length === 0) this.stopListening();
+    this.stopListeningWhenIdle();
   }
 
   private tryDismiss(entry: Entry): boolean {
     if (entry.options.canDismiss && !entry.options.canDismiss()) return false;
-    entry.options.dismiss();
-    return true;
+    return entry.options.dismiss() !== false;
   }
 
   // ── History (back button) ──────────────────────────────────────
@@ -127,25 +161,38 @@ export class ModalStackService implements OnDestroy {
   private dropHistory(id: number): void {
     const i = this.historyIds.indexOf(id);
     if (i < 0) return;
-    const wasTop = i === this.historyIds.length - 1;
     this.historyIds.splice(i, 1);
-    if (!wasTop) return;
-    const win = this.document.defaultView;
+    this.settling = true;
     // Defer: a navigation started by the same click must win, and its new entry must stay.
-    setTimeout(() => {
-      if (!win || this.currentHistoryModalId() !== id || this.isNavigating()) return;
-      win.history.back();
-    });
+    setTimeout(() => this.leaveClosedEntry());
+  }
+
+  /**
+   * Steps back while the current history entry belongs to a dialog that is gone. One step at a
+   * time (each lands with a popstate): dialogs closed together leave several entries behind.
+   */
+  private leaveClosedEntry(): void {
+    if (this.steppingBack) return;
+    const id = this.currentHistoryModalId();
+    if (id !== null && !this.historyIds.includes(id) && !this.isNavigating()) {
+      this.steppingBack = true;
+      this.document.defaultView?.history.back();
+      return;
+    }
+    this.settling = false;
+    const waiting = this.waitingForEntry.splice(0);
+    waiting.filter((w) => this.stack.some((e) => e.id === w)).forEach((w) => this.pushHistory(w));
+    this.stopListeningWhenIdle();
   }
 
   /** Back was pressed: close every dialog opened after the entry we landed on. */
   private unwindHistoryTo(targetId: number | null): void {
     while (this.historyIds.length > 0) {
       const topId = this.historyIds[this.historyIds.length - 1];
-      if (topId === targetId) return;
+      if (targetId !== null && topId <= targetId) return; // opened before the entry we landed on
       const entry = this.stack.find((e) => e.id === topId);
       if (entry && !this.tryDismiss(entry)) {
-        // Refused (busy): put the entry back so the next back press tries again.
+        // Refused (busy, or asking first): put the entry back so the next back press tries again.
         this.historyIds.pop();
         this.pushHistory(topId);
         return;
@@ -174,6 +221,10 @@ export class ModalStackService implements OnDestroy {
       this.document.addEventListener('keydown', this.onKeydown);
       this.document.defaultView?.addEventListener('popstate', this.onPopState);
     });
+  }
+
+  private stopListeningWhenIdle(): void {
+    if (this.stack.length === 0 && !this.settling) this.stopListening();
   }
 
   private stopListening(): void {

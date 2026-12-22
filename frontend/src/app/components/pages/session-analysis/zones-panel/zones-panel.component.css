@@ -249,3 +249,13 @@
     display: none;
   }
 }
+
+.systems-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-sm);
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}

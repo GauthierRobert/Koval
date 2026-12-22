@@ -35,6 +35,7 @@ import {
   clubTestResults,
   clubTests,
 } from './club-goals-tests.mjs';
+import { registerClubWrites, withClubEdits } from './club-writes.mjs';
 import { applyRich, athleteOfSession, richClubSessions, richRoute } from './rich.mjs';
 
 const args = process.argv.slice(2);
@@ -303,7 +304,12 @@ route('POST', '/api/sessions', (req) => {
   state.sessions.unshift(saved);
   return saved;
 });
-route('POST', '/api/sessions/:id/fit', () => null);
+// Like the backend, a stored file shows on its session (a second import is then a plain duplicate).
+route('POST', '/api/sessions/:id/fit', (req) => {
+  const s = state.sessions.find((x) => x.id === req.params.id);
+  if (s) s.fitFileId = `fit-${s.id}`;
+  return null;
+});
 // Stored FIT file: a synthetic activity matching the session's sport and duration.
 route('GET', '/api/sessions/:id/fit', (req) => {
   const s = state.sessions.find((x) => x.id === req.params.id);
@@ -518,6 +524,11 @@ const collection = (base, key) => {
     return null;
   });
 };
+registerClubWrites({
+  route,
+  getState: () => state,
+  clubSessionsFor: (clubId) => clubSessionsFor(clubId),
+});
 route('GET', '/api/clubs/my-roles', () =>
   state.clubs.map((c) => ({ clubId: c.id, clubName: c.name, role: c.currentMemberRole })),
 );
@@ -739,7 +750,11 @@ const dayOffset = (d, hour = 7) => {
   return t.toISOString().slice(0, 19);
 };
 const clubSessionsFor = (clubId) =>
-  (state.rich && richClubSessions(clubId, dayOffset)) || baseClubSessions(clubId);
+  withClubEdits(
+    state,
+    clubId,
+    (state.rich && richClubSessions(clubId, dayOffset)) || baseClubSessions(clubId),
+  );
 const baseClubSessions = (clubId) => [
   {
     id: 'cs-1',
@@ -846,7 +861,11 @@ route('GET', '/api/clubs/:id/sessions/:sessionId/route', (req) =>
 route('GET', '/api/clubs/:id/sessions', (req) =>
   state.clubs.some((c) => c.id === req.params.id)
     ? clubSessionsFor(req.params.id).map((base) => {
-        const cs = { ...base, ...state.cancelledSessions?.[base.id] };
+        const cs = {
+          ...base,
+          ...state.cancelledSessions?.[base.id],
+          ...state.sessionLinks?.[base.id],
+        };
         // What the caller joined or left since; untouched sessions stay as in the fixtures.
         const joined = rsvp()[cs.id];
         if (joined === undefined) return cs;
@@ -862,6 +881,25 @@ route('PUT', '/api/clubs/:id/sessions/:sessionId/cancel', (req) => {
     [req.params.sessionId]: { cancelled: true, cancellationReason: req.body?.reason ?? null },
   };
   return null;
+});
+// One workout per club group (none = the whole club), as the backend does.
+route('PUT', '/api/clubs/:id/sessions/:sessionId/link-training', (req) => {
+  const { sessionId } = req.params;
+  const session = clubSessionsFor(req.params.id).find((cs) => cs.id === sessionId) ?? notFound();
+  const known = state.sessionLinks?.[sessionId]?.linkedTrainings ?? session.linkedTrainings ?? [];
+  const training = state.trainings.find((t) => t.id === req.body?.trainingId) ?? notFound();
+  const clubGroupId = req.body.clubGroupId ?? undefined;
+  const linkedTrainings = [
+    ...known.filter((l) => l.clubGroupId !== clubGroupId),
+    {
+      clubGroupId,
+      trainingId: training.id,
+      trainingTitle: training.title,
+      trainingDescription: training.description,
+    },
+  ];
+  state.sessionLinks = { ...state.sessionLinks, [sessionId]: { linkedTrainings } };
+  return { ...session, linkedTrainings };
 });
 route('POST', '/api/clubs/:id/sessions/:sessionId/duplicate', (req) => {
   const source = clubSessionsFor(req.params.id).find((s) => s.id === req.params.sessionId);
@@ -1277,6 +1315,20 @@ route('GET', '/api/races/:id/briefing', (req) => {
     generatedAt: new Date().toISOString(),
   };
 });
+// "Fill in with AI" on a race just added: the caller created it, so the course files are theirs to add.
+route('POST', '/api/races/:id/ai-complete', (req) => {
+  const race = state.races.find((r) => r.id === req.params.id);
+  if (!race) return notFound();
+  return Object.assign(race, {
+    createdBy: 'u-me',
+    sport: 'RUNNING',
+    scheduledDate: new Date(Date.now() + 120 * 864e5).toISOString().slice(0, 10),
+    location: 'Namur',
+    country: 'Belgium',
+    distance: '10 km',
+    runDistanceM: 10000,
+  });
+});
 collection('/api/races', 'races');
 // ---- Notation import (simplified: the real grammar lives in the backend) --------
 const NOTATION_SPORTS = {
@@ -1398,6 +1450,17 @@ route('POST', '/api/trainings/notation/batch', (req) => {
   return p.valid ? { trainings: createNotationTrainings(p.workouts) } : invalidNotation(p.errors);
 });
 route('POST', '/api/plans/notation/preview', (req) => notationPlan(req.body?.text ?? ''));
+// "Create a workout with AI": a fixed workout; a description with "refuse" gets an answer instead.
+route('POST', '/api/ai/action', (req) => {
+  if (/refuse/i.test(req.body?.message ?? '')) {
+    return { success: false, content: 'Which duration do you want?' };
+  }
+  if (req.body?.actionType === 'TRAINING_CREATION') {
+    const text = 'BIKE | AI endurance | ENDURANCE | 10min W - 60min 65% - 10min C';
+    createNotationTrainings(notationBatch(text).workouts);
+  }
+  return { success: true, content: 'Done' };
+});
 // "Generate a plan with AI": a fixed plan built from the answers (no model in the mock).
 route('POST', '/api/plans/ai/generate', (req) => {
   const a = req.body ?? {};
@@ -1484,6 +1547,7 @@ collection('/api/plans', 'plans');
 route('GET', '/api/zones/my-zones', () => state.zones);
 route('GET', '/api/zones/mine', () => state.zones);
 route('GET', '/api/zones/coach', () => state.zones);
+collection('/api/zones/coach', 'zones');
 collection('/api/zones', 'zones');
 collection('/api/groups', 'groups');
 
@@ -1645,7 +1709,28 @@ route('POST', '/api/coach/redeem-invite', (req) => {
   if (req.body?.code === 'EXPIRED') throw new HttpError(400, 'Invite code has expired');
   return { type: 'GROUP', message: 'Joined training group' };
 });
-route('GET', '/api/coach/invite-codes', () => []);
+// New codes last for one page load, like the rest of the mock's state.
+route('GET', '/api/coach/invite-codes', () => state.inviteCodes ?? []);
+route('POST', '/api/coach/invite-codes', (req) => {
+  const code = {
+    id: `ic-${Date.now()}`,
+    code: 'KOVAL7X2',
+    coachId: state.user.id,
+    groupIds: req.body?.groups ?? [],
+    maxUses: req.body?.maxUses ?? 0,
+    currentUses: 0,
+    active: true,
+    createdAt: new Date().toISOString(),
+  };
+  state.inviteCodes = [code, ...(state.inviteCodes ?? [])];
+  return code;
+});
+route('DELETE', '/api/coach/invite-codes/:id', (req) => {
+  state.inviteCodes = (state.inviteCodes ?? []).map((c) =>
+    c.id === req.params.id ? { ...c, active: false } : c,
+  );
+  return null;
+});
 route('GET', '/api/coach/compliance', (req) => {
   const weekStart = req.query.get('weekStart') ?? new Date().toISOString().slice(0, 10);
   const end = new Date(`${weekStart}T00:00:00Z`);

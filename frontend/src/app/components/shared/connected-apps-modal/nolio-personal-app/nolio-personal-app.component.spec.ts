@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { describe, expect, it, beforeEach, vi } from 'vitest';
-import { BehaviorSubject, of } from 'rxjs';
+import { BehaviorSubject, of, throwError } from 'rxjs';
 
 import { NolioPersonalAppComponent } from './nolio-personal-app.component';
 import {
@@ -47,7 +47,7 @@ describe('NolioPersonalAppComponent', () => {
             webhookUrl: () => null,
           },
         },
-        { provide: ErrorToastService, useValue: { show: vi.fn() } },
+        { provide: ErrorToastService, useValue: { show: vi.fn(), dismissMessage: vi.fn() } },
         { provide: ConfirmDialogService, useValue: { ask } },
       ],
     });
@@ -93,6 +93,30 @@ describe('NolioPersonalAppComponent', () => {
       webhookSecret: 'whsec_1',
     });
     expect(component.webhookSecret()).toBe('');
+  });
+
+  it('says what is missing instead of saving', () => {
+    const fresh = makeApp();
+    const component = create(fresh);
+    expect(component.unsaved()).toBe(false);
+    component.clientId.set('cid');
+    expect(component.unsaved()).toBe(true);
+    component.save(fresh);
+    expect(save).not.toHaveBeenCalled();
+    expect(component.checked()).toBe(true);
+    expect(component.clientSecretMissing(fresh)).toBe(true);
+  });
+
+  it('keeps what was typed when saving fails', () => {
+    const stored = makeApp({ configured: true, clientId: 'cid' });
+    const component = create(stored);
+    save.mockReturnValue(throwError(() => ({ status: 503 })));
+    component.clientId.set('cid2');
+    component.save(stored);
+    expect(component.saveError()).toBeTruthy();
+    expect(component.saving()).toBe(false);
+    expect(component.clientId()).toBe('cid2');
+    expect(component.unsaved()).toBe(true);
   });
 
   it('removes the app only after the user confirms', async () => {

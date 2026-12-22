@@ -2,6 +2,8 @@
 // KOVAL DESIGN SYSTEM — BUTTONS
 // Single source of truth for all button styles.
 // Import this partial in styles.scss.
+// Hover styles sit under `@media (hover: hover)`: on a touch screen :hover sticks after a tap,
+// and a dimmed primary button reads as disabled.
 // ═══════════════════════════════════════════════════════════════
 
 // ── Local SCSS aliases for the button tokens (read from CSS vars) ──
@@ -65,9 +67,11 @@ $btn-inner-light: var(--shadow-inner-light);
 @mixin btn-colors($color-prefix) {
   color: var(--#{$color-prefix}-color);
 
-  &:hover:not(:disabled) {
-    background: var(--#{$color-prefix}-hover);
-    border-color: var(--#{$color-prefix}-hover);
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--#{$color-prefix}-hover);
+      border-color: var(--#{$color-prefix}-hover);
+    }
   }
 }
 
@@ -77,8 +81,10 @@ $btn-inner-light: var(--shadow-inner-light);
   color: var(--#{$color-prefix}-text);
   border: 1px solid transparent;
 
-  &:hover:not(:disabled) {
-    background: var(--#{$color-prefix}-hover);
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--#{$color-prefix}-hover);
+    }
   }
 }
 
@@ -91,8 +97,10 @@ $btn-inner-light: var(--shadow-inner-light);
   background: var(--primary-color);
   color: var(--on-primary-color);
 
-  &:hover:not(:disabled) {
-    opacity: 0.85;
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      opacity: 0.85;
+    }
   }
 }
 
@@ -102,9 +110,11 @@ $btn-inner-light: var(--shadow-inner-light);
   color: var(--on-primary-color);
   box-shadow: $btn-inner-light;
 
-  &:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-accent-glow);
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-accent-glow);
+    }
   }
 }
 
@@ -116,29 +126,37 @@ $btn-inner-light: var(--shadow-inner-light);
   @extend %btn-base;
   color: var(--text-color);
 
-  &:hover:not(:disabled) {
-    background: var(--surface-hover);
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--surface-hover);
+    }
   }
 }
 
 .btn-ghost {
   @extend %btn-base;
+  box-shadow: none; // no surface to light
   color: var(--text-muted);
 
-  &:hover:not(:disabled) {
-    background: var(--surface-hover);
-    color: var(--text-color);
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--surface-hover);
+      color: var(--text-color);
+    }
   }
 }
 
 .btn-ghost-danger {
   @extend %btn-base;
+  box-shadow: none; // no surface to light
   color: var(--text-muted);
 
-  &:hover:not(:disabled) {
-    background: var(--danger-hover);
-    color: var(--danger-color);
-    border-color: var(--danger-hover);
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--danger-hover);
+      color: var(--danger-color);
+      border-color: var(--danger-hover);
+    }
   }
 }
 
@@ -147,9 +165,11 @@ $btn-inner-light: var(--shadow-inner-light);
   background: var(--overlay-5);
   color: var(--text-muted);
 
-  &:hover:not(:disabled) {
-    background: var(--surface-hover);
-    color: var(--text-color);
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--surface-hover);
+      color: var(--text-color);
+    }
   }
 }
 
@@ -177,9 +197,11 @@ $btn-inner-light: var(--shadow-inner-light);
   background: var(--danger-solid);
   color: var(--on-danger-color);
 
-  &:hover:not(:disabled) {
-    background: var(--danger-solid);
-    opacity: 0.88;
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      background: var(--danger-solid);
+      opacity: 0.88;
+    }
   }
 }
 
@@ -222,15 +244,19 @@ $btn-inner-light: var(--shadow-inner-light);
   color: var(--text-dim);
   transition: $btn-transition;
 
-  &:hover {
-    background: var(--overlay-8);
-    color: var(--text-color);
-    transform: translateY(-1px);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--overlay-8);
+      color: var(--text-color);
+      transform: translateY(-1px);
+    }
   }
 
-  &--danger:hover {
-    background: var(--danger-subtle);
-    color: var(--danger-color);
+  @media (hover: hover) {
+    &--danger:hover {
+      background: var(--danger-subtle);
+      color: var(--danger-color);
+    }
   }
 
   &--sm {
@@ -261,9 +287,11 @@ $btn-inner-light: var(--shadow-inner-light);
   line-height: 1;
   transition: $btn-transition;
 
-  &:hover {
-    color: var(--text-color);
-    background: var(--overlay-8);
+  @media (hover: hover) {
+    &:hover {
+      color: var(--text-color);
+      background: var(--overlay-8);
+    }
   }
 }
 
@@ -283,10 +311,12 @@ $btn-inner-light: var(--shadow-inner-light);
   justify-content: center;
   transition: $btn-transition;
 
-  &:hover {
-    background: var(--overlay-10);
-    color: var(--accent-text);
-    transform: translateX(-2px);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--overlay-10);
+      color: var(--accent-text);
+      transform: translateX(-2px);
+    }
   }
 }
 
@@ -306,9 +336,11 @@ $btn-inner-light: var(--shadow-inner-light);
   cursor: pointer;
   transition: $btn-transition;
 
-  &:hover {
-    background: var(--overlay-8);
-    color: var(--text-color);
+  @media (hover: hover) {
+    &:hover {
+      background: var(--overlay-8);
+      color: var(--text-color);
+    }
   }
 
   &.copied {
@@ -335,9 +367,11 @@ $btn-inner-light: var(--shadow-inner-light);
   transition: $btn-transition;
   white-space: nowrap;
 
-  &:hover {
-    color: var(--text-color);
-    background: var(--overlay-5);
+  @media (hover: hover) {
+    &:hover {
+      color: var(--text-color);
+      background: var(--overlay-5);
+    }
   }
 
   &.active {

@@ -1,123 +1,117 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  EventEmitter,
-  Input,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  input,
   OnInit,
-  Output,
+  output,
+  signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
   ClubTestIteration,
   ClubTestResult,
   RecordResultRequest,
-  SegmentResultUnit,
-  TestSegment,
 } from '../../../../../../../services/club-test.service';
-import { unitLabelKey } from '../test-display.utils';
+import { focusFirstInvalid } from '../../../../../../../utils/focus-invalid.util';
 import { ModalShellComponent } from '../../../../../../shared/modal-shell/modal-shell.component';
+import { SaveErrorComponent } from '../../../../../../shared/save-error/save-error.component';
+import { unitLabelKey } from '../test-display.utils';
+import {
+  entryProblem,
+  isTimeUnit,
+  ResultEntry,
+  toEntry,
+  toSegmentResults,
+} from './result-entry.util';
 
-interface SegmentEntry {
-  segment: TestSegment;
-  // Time-based units use mm/ss inputs; numeric units use plain number.
-  minutes: number | null;
-  seconds: number | null;
-  numericValue: number | null;
-}
+/** `athleteId` of the person using the app (the backend takes none for them). */
+const MYSELF = '';
 
+/** Enters or corrects the result of one athlete for a test period. One result per athlete. */
 @Component({
   selector: 'app-result-entry-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, ModalShellComponent],
+  imports: [FormsModule, TranslatePipe, ModalShellComponent, SaveErrorComponent],
   templateUrl: './result-entry-modal.component.html',
   styleUrl: './result-entry-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResultEntryModalComponent implements OnInit {
-  @Input() iteration!: ClubTestIteration;
-  @Input() existing: ClubTestResult | null = null;
-  @Input() recordingForAthleteId: string | null = null;
-  @Input() coachMode = false;
-  /** Club members a coach can record a result for (empty = only the current user). */
-  @Input() members: Array<{ userId: string; displayName: string }> = [];
-  @Output() cancelled = new EventEmitter<void>();
-  @Output() save = new EventEmitter<RecordResultRequest>();
+  readonly iteration = input.required<ClubTestIteration>();
+  /** The result being corrected; null to enter a new one. */
+  readonly existing = input<ClubTestResult | null>(null);
+  /** Every result of the period, to say when saving would replace one. */
+  readonly recorded = input<ClubTestResult[]>([]);
+  readonly coachMode = input(false);
+  /** Club members a coach can record a result for. */
+  readonly members = input<Array<{ userId: string; displayName: string }>>([]);
+  readonly currentUserId = input<string | null>(null);
+  readonly saving = input(false);
+  readonly saveError = input<unknown>(null);
+  readonly cancelled = output<void>();
+  readonly save = output<RecordResultRequest>();
 
-  entries: SegmentEntry[] = [];
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
+  entries: ResultEntry[] = [];
   notes = '';
-  athleteIdInput = '';
+  /** Null until a coach has said who the result is for. */
+  readonly athleteId = signal<string | null>(MYSELF);
+  readonly otherMembers = computed(() =>
+    this.members().filter((m) => m.userId !== this.currentUserId()),
+  );
+  /** The result already recorded for the picked athlete, which this one replaces. */
+  readonly replaced = computed(() => {
+    const id = this.athleteId();
+    if (this.existing() || id === null) return null;
+    const athleteId = id === MYSELF ? this.currentUserId() : id;
+    return this.recorded().find((r) => r.athleteId === athleteId) ?? null;
+  });
+
+  readonly submitted = signal(false);
+  readonly isTimeUnit = isTimeUnit;
+  readonly unitLabelKey = unitLabelKey;
+  readonly problem = entryProblem;
 
   ngOnInit(): void {
-    this.athleteIdInput = this.recordingForAthleteId ?? '';
-    this.entries = this.iteration.segments.map((s) => {
-      const v = this.existing?.segmentResults?.[s.id]?.value;
-      return this.toEntry(s, v);
-    });
-    if (this.existing?.notes) this.notes = this.existing.notes;
+    const existing = this.existing();
+    this.athleteId.set(existing ? existing.athleteId : this.coachMode() ? null : MYSELF);
+    this.fill(existing);
   }
 
-  isTimeUnit(u: SegmentResultUnit): boolean {
-    return u === 'SECONDS' || u === 'PACE_S_PER_KM' || u === 'PACE_S_PER_100M';
+  pickAthlete(id: string | null): void {
+    this.athleteId.set(id);
+    const replaced = this.replaced();
+    if (replaced && this.isEmpty()) this.fill(replaced);
   }
 
-  unitLabelKey(u: SegmentResultUnit | string): string {
-    return unitLabelKey(u);
-  }
-
-  trackBySegId(_idx: number, e: SegmentEntry): string {
-    return e.segment.id;
-  }
-
-  hasAnyValue(): boolean {
-    return this.entries.some((e) => {
-      const v = this.entryToValue(e);
-      return v !== null && !isNaN(v);
-    });
+  isEmpty(): boolean {
+    return Object.keys(toSegmentResults(this.entries)).length === 0;
   }
 
   submit(): void {
-    const segmentResults: RecordResultRequest['segmentResults'] = {};
-    for (const e of this.entries) {
-      const value = this.entryToValue(e);
-      if (value === null || isNaN(value)) continue;
-      segmentResults[e.segment.id] = { value, unit: e.segment.resultUnit };
+    if (this.saving()) return;
+    this.submitted.set(true);
+    const athleteId = this.athleteId();
+    if (athleteId === null || this.isEmpty() || this.entries.some((e) => entryProblem(e))) {
+      focusFirstInvalid(this.host, this.injector);
+      return;
     }
-    if (Object.keys(segmentResults).length === 0) return;
-    const req: RecordResultRequest = {
-      athleteId: this.coachMode && this.athleteIdInput ? this.athleteIdInput : null,
-      segmentResults,
-      notes: this.notes || null,
-    };
-    this.save.emit(req);
+    this.save.emit({
+      athleteId: athleteId || null,
+      segmentResults: toSegmentResults(this.entries),
+      notes: this.notes.trim() || null,
+    });
   }
 
-  private toEntry(seg: TestSegment, existingValue: number | undefined): SegmentEntry {
-    if (this.isTimeUnit(seg.resultUnit) && existingValue !== undefined) {
-      const total = Math.round(existingValue);
-      return {
-        segment: seg,
-        minutes: Math.floor(total / 60),
-        seconds: total % 60,
-        numericValue: null,
-      };
-    }
-    return {
-      segment: seg,
-      minutes: null,
-      seconds: null,
-      numericValue: existingValue ?? null,
-    };
-  }
-
-  private entryToValue(e: SegmentEntry): number | null {
-    if (this.isTimeUnit(e.segment.resultUnit)) {
-      const min = e.minutes ?? 0;
-      const sec = e.seconds ?? 0;
-      const total = Number(min) * 60 + Number(sec);
-      return total > 0 ? total : null;
-    }
-    return e.numericValue !== null ? Number(e.numericValue) : null;
+  private fill(result: ClubTestResult | null): void {
+    this.entries = this.iteration().segments.map((segment) => toEntry(segment, result));
+    this.notes = result?.notes ?? '';
   }
 }

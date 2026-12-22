@@ -99,3 +99,13 @@
 .byo-actions button {
   min-height: 44px;
 }
+
+.byo-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}

@@ -14,8 +14,9 @@ import {
 } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { TranslatePipe } from '@ngx-translate/core';
 import { EMPTY, Subject } from 'rxjs';
-import { catchError, debounceTime, switchMap } from 'rxjs/operators';
+import { catchError, debounceTime, switchMap, tap } from 'rxjs/operators';
 import {
   HistoryService,
   SavedSession,
@@ -29,9 +30,12 @@ import { ChartPanelSkeletonComponent } from '../../shared/skeleton/chart-panel-s
 import { SessionAnalysisStore } from './session-analysis.store';
 import { SessionZonesStore } from './session-zones.store';
 import {
+  ALL_SECTIONS,
   AnalysisSectionId,
   analysisSections,
   OPEN_ON_PHONE,
+  readOpenSections,
+  saveOpenSections,
   sectionElementId,
 } from './analysis-sections';
 import { SectionHeadingComponent } from './section-heading.component';
@@ -66,6 +70,7 @@ const SIDE_MAP_MIN_WIDTH = 1100;
   standalone: true,
   imports: [
     AsyncPipe,
+    TranslatePipe,
     SectionHeadingComponent,
     SessionHeroComponent,
     SessionActionPanelComponent,
@@ -157,13 +162,18 @@ export class SessionAnalysisComponent {
   );
 
   readonly phone = toSignal(inject(ResponsiveService).isMobile$, { initialValue: false });
-  /** Phones: the sections unfolded (every section shows on wider screens). */
-  readonly openSections = signal<ReadonlySet<AnalysisSectionId>>(new Set(OPEN_ON_PHONE));
+  /** What the athlete folded or opened, on this device; null until they do. */
+  private readonly chosenSections = signal(readOpenSections());
+  readonly openSections = computed<ReadonlySet<AnalysisSectionId>>(
+    () => this.chosenSections() ?? new Set(this.phone() ? OPEN_ON_PHONE : ALL_SECTIONS),
+  );
   /** Something is selected on the timeline: on a phone it stays pinned only then. */
   readonly hasSelection = signal(false);
 
   readonly sectionId = sectionElementId;
 
+  /** The session as stored, while an effort rating waits to be saved. */
+  private unsavedRpe: SavedSession | null = null;
   private readonly rpeUpdate$ = new Subject<{ id: string; rpe: number }>();
 
   constructor() {
@@ -172,7 +182,13 @@ export class SessionAnalysisComponent {
         debounceTime(400),
         // One failed save must not end RPE autosave for the rest of the visit.
         switchMap(({ id, rpe }) =>
-          this.history.updateSession(id, { rpe }).pipe(catchError(() => EMPTY)),
+          this.history.updateSession(id, { rpe }).pipe(
+            tap(() => (this.unsavedRpe = null)),
+            catchError(() => {
+              this.undoRpe();
+              return EMPTY;
+            }),
+          ),
         ),
       )
       .subscribe();
@@ -181,16 +197,15 @@ export class SessionAnalysisComponent {
 
   /** A finding asks for the section that explains it. */
   openSection(id: AnalysisSectionId): void {
-    this.openSections.update((open) => new Set(open).add(id));
+    if (!this.openSections().has(id)) this.toggleSection(id);
     afterNextRender(() => this.scrollTo(`#${sectionElementId(id)}`), { injector: this.injector });
   }
 
   toggleSection(id: AnalysisSectionId): void {
-    this.openSections.update((open) => {
-      const next = new Set(open);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+    const next = new Set(this.openSections());
+    if (!next.delete(id)) next.add(id);
+    this.chosenSections.set(next);
+    saveOpenSections(next);
   }
 
   /**
@@ -235,8 +250,19 @@ export class SessionAnalysisComponent {
       updated.tssFromRpe = true;
       updated.tssSource = 'RPE';
     }
+    if (this.unsavedRpe?.id !== session.id) this.unsavedRpe = session;
     this.store.sessionSubject.next(updated);
     this.rpeUpdate$.next({ id: session.id, rpe });
+  }
+
+  /** Not saved (the toast says why): the scale shows the stored value again. */
+  private undoRpe(): void {
+    const before = this.unsavedRpe;
+    this.unsavedRpe = null;
+    const current = this.store.sessionSubject.value;
+    if (!before || current?.id !== before.id) return;
+    const { rpe, tss, tssFromRpe, tssSource } = before;
+    this.store.sessionSubject.next({ ...current, rpe, tss, tssFromRpe, tssSource });
   }
 
   /** Reflect a new alignment rating locally and in the history lists. */

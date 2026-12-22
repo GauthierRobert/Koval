@@ -52,3 +52,11 @@
 .field-hint.error {
   color: var(--danger-text);
 }
+
+.field-hint.note {
+  color: var(--text-color);
+}
+
+.field-box input[aria-invalid='true'] {
+  border-color: var(--danger-color);
+}

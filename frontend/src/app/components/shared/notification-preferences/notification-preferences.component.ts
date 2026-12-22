@@ -14,7 +14,7 @@ import { finalize } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../services/auth.service';
-import { EmptyStateComponent } from '../empty-state/empty-state.component';
+import { LoadErrorComponent } from '../load-error/load-error.component';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 
 export interface NotificationPreferences {
@@ -65,7 +65,7 @@ const GROUPS: readonly PreferenceGroup[] = [
 @Component({
   selector: 'app-notification-preferences',
   standalone: true,
-  imports: [TranslatePipe, ModalShellComponent, EmptyStateComponent],
+  imports: [TranslatePipe, ModalShellComponent, LoadErrorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal-shell
@@ -95,15 +95,11 @@ const GROUPS: readonly PreferenceGroup[] = [
           </section>
         }
       } @else if (failed()) {
-        <app-empty-state
-          glyph="alert-circle"
+        <app-load-error
           [bare]="true"
           [title]="'NOTIFICATIONS.LOAD_FAILED' | translate"
-        >
-          <button type="button" class="btn-ghost-neutral" (click)="load()">
-            {{ 'COMMON.RETRY' | translate }}
-          </button>
-        </app-empty-state>
+          (retry)="load()"
+        />
       } @else {
         <div
           class="skeleton-stack skeleton-stack--tight"

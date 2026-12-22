@@ -9,8 +9,8 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
+import { Observable, tap } from 'rxjs';
 import { isOpenStatus, ScheduledWorkout } from '../../../../services/coach.service';
 import { ScheduledWorkoutActionsService } from '../../../../services/scheduled-workout-actions.service';
 import { CalendarRescheduleModalComponent } from '../../../pages/calendar/reschedule-modal/calendar-reschedule-modal.component';
@@ -48,17 +48,19 @@ import { IconComponent } from '../../icon/icon.component';
           {{ 'WORKOUT_DETAIL.BTN_SKIP' | translate }}
         </button>
       }
-      <button
-        type="button"
-        class="tool"
-        data-testid="detail-library"
-        [disabled]="disabled()"
-        [title]="'WORKOUT_DETAIL.BTN_VIEW_IN_LIBRARY' | translate"
-        (click)="openInLibrary()"
-      >
-        <svg appIcon="external-link" width="18" height="18" aria-hidden="true"></svg>
-        {{ 'WORKOUT_DETAIL.BTN_LIBRARY' | translate }}
-      </button>
+      @if (inLibrary()) {
+        <button
+          type="button"
+          class="tool"
+          data-testid="detail-library"
+          [disabled]="disabled()"
+          [title]="'WORKOUT_DETAIL.BTN_VIEW_IN_LIBRARY' | translate"
+          (click)="library.emit()"
+        >
+          <svg appIcon="external-link" width="18" height="18" aria-hidden="true"></svg>
+          {{ 'WORKOUT_DETAIL.BTN_LIBRARY' | translate }}
+        </button>
+      }
       <button
         type="button"
         class="tool"
@@ -75,7 +77,7 @@ import { IconComponent } from '../../icon/icon.component';
     @if (moving()) {
       <app-calendar-reschedule-modal
         [workout]="workout()"
-        (picked)="move($event)"
+        [save]="move"
         (closed)="moving.set(false)"
       />
     }
@@ -123,40 +125,44 @@ import { IconComponent } from '../../icon/icon.component';
         padding: 6px 2px;
       }
     }
+    /* Four words in a row on the narrowest phones. */
+    @media (max-width: 360px) {
+      .tool {
+        flex: 1 1 auto;
+        font-size: var(--text-xs);
+      }
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkoutDetailToolsComponent {
   readonly workout = input.required<ScheduledWorkout>();
   readonly disabled = input(false);
+  /** False once the workout was deleted from the library. */
+  readonly inLibrary = input(true);
   readonly skip = output<void>();
-  /** The workout moved, was removed, or another page opened: the dialog has nothing to show. */
+  readonly library = output<void>();
+  /** Removing did not work; the reason is for the dialog to show. */
+  readonly failed = output<unknown>();
+  /** The workout moved or was removed: the dialog has nothing to show. */
   readonly leave = output<void>();
 
   private readonly actions = inject(ScheduledWorkoutActionsService);
-  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly moving = signal(false);
   readonly open = computed(() => isOpenStatus(this.workout().status));
 
-  move(dateKey: string): void {
-    this.moving.set(false);
-    this.actions
-      .move(this.workout(), dateKey)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.leave.emit());
-  }
+  readonly move = (workout: ScheduledWorkout, dateKey: string): Observable<unknown> =>
+    this.actions.move(workout, dateKey).pipe(tap(() => this.leave.emit()));
 
   remove(): void {
     this.actions
-      .remove(this.workout())
+      .remove(this.workout(), this.inLibrary())
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.leave.emit());
-  }
-
-  openInLibrary(): void {
-    this.leave.emit();
-    void this.router.navigate(['/trainings', this.workout().trainingId]);
+      .subscribe({
+        next: () => this.leave.emit(),
+        error: (error) => this.failed.emit(error),
+      });
   }
 }

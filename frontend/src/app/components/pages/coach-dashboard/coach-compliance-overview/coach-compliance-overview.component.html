@@ -65,6 +65,8 @@
           <span class="skeleton row-skeleton" aria-hidden="true"></span>
         }
       </div>
+    } @else if (view.failed) {
+      <app-load-error bare [title]="'COACH_COMPLIANCE.LOAD_ERROR' | translate" (retry)="retry()" />
     } @else {
       @for (section of view.sections; track section.key) {
         <div class="section">
@@ -118,7 +120,7 @@
                         </span>
                       }
                     </span>
-                    @if (row.compliancePercent !== null && row.compliancePercent !== undefined) {
+                    @if (row.compliancePercent) {
                       <span
                         class="pill"
                         data-testid="compliance-percent"

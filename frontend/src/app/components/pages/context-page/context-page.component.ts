@@ -10,6 +10,7 @@ import {
 } from '../../../models/context.model';
 import { ConfirmLeave } from '../../../guards/confirm-leave.guard';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { ContextEditorComponent } from '../../shared/context-editor/context-editor.component';
 
 /**
@@ -21,7 +22,7 @@ import { ContextEditorComponent } from '../../shared/context-editor/context-edit
 @Component({
   selector: 'app-context-page',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, ContextEditorComponent],
+  imports: [CommonModule, TranslatePipe, ContextEditorComponent, LoadErrorComponent],
   templateUrl: './context-page.component.html',
   styleUrl: './context-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,6 +43,10 @@ export class ContextPageComponent implements OnInit, ConfirmLeave {
   saving$ = this.savingSubject.asObservable();
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
     this.contextService.loadMyContext();
   }
 

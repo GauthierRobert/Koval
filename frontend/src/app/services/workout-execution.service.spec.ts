@@ -34,6 +34,7 @@ describe('WorkoutExecutionService', () => {
     setTargetPower: ReturnType<typeof vi.fn>;
   };
   let saveSession: ReturnType<typeof vi.fn>;
+  const reload = vi.fn();
   let user$: BehaviorSubject<typeof USER | null>;
   const stravaUpload = { shareRide: vi.fn(), reset: vi.fn() };
 
@@ -43,7 +44,7 @@ describe('WorkoutExecutionService', () => {
         { provide: BluetoothService, useValue: bluetooth },
         { provide: AuthService, useValue: { user$, currentUser: USER } },
         { provide: TrainingService, useValue: { currentFtp: null } },
-        { provide: HistoryService, useValue: { saveSession } },
+        { provide: HistoryService, useValue: { saveSession, reload } },
         { provide: DurationEstimationService, useValue: { estimateDuration: () => 0 } },
         { provide: StravaUploadService, useValue: stravaUpload },
       ],
@@ -158,6 +159,148 @@ describe('WorkoutExecutionService', () => {
     expect(loadCheckpoint(USER.id)?.history).toHaveLength(2);
     svc.retrySave();
     expect(svc.currentState.saveStatus).toBe('saved');
+  });
+
+  describe('a ride that is not saved', () => {
+    const offline = () => throwError(() => new Error('offline'));
+    const ride = () => {
+      stravaUpload.shareRide.mockClear();
+      const svc = setup();
+      svc.startWorkout(training());
+      svc.resumeWorkout();
+      vi.advanceTimersByTime(2000);
+      svc.stopWorkout();
+      return svc;
+    };
+
+    it('stays kept, and off Strava, while its second-by-second data is missing', () => {
+      saveSession.mockReturnValueOnce(of({ id: 's1', detailsMissing: true }));
+      const svc = ride();
+      expect(svc.currentState.saveStatus).toBe('partial');
+      expect(loadCheckpoint(USER.id)?.history).toHaveLength(2);
+      expect(stravaUpload.shareRide).not.toHaveBeenCalled();
+
+      svc.retrySave();
+      expect(svc.currentState.saveStatus).toBe('saved');
+      expect(stravaUpload.shareRide).toHaveBeenCalledWith('s1');
+      expect(loadCheckpoint(USER.id)).toBeNull();
+    });
+
+    it('is saved when the server already has it', () => {
+      saveSession.mockReturnValueOnce(
+        throwError(() => ({ status: 400, error: { code: 'SESSION_DUPLICATE' } })),
+      );
+      const svc = ride();
+      expect(svc.currentState.saveStatus).toBe('saved');
+      expect(reload).toHaveBeenCalled();
+    });
+
+    it('is not replaced by a new ride, and goes only when given up', () => {
+      saveSession.mockImplementation(offline);
+      const svc = ride();
+      expect(svc.startWorkout(training())).toBe(false);
+      expect(svc.currentState.finalSummary?.totalDuration).toBe(2);
+
+      svc.closeSummary();
+      expect(loadCheckpoint(USER.id)).toBeNull();
+      expect(svc.startWorkout(training())).toBe(true);
+    });
+
+    it('is saved as soon as the network is back', () => {
+      saveSession.mockImplementationOnce(offline);
+      const svc = ride();
+      dispatchEvent(new Event('online'));
+      expect(svc.currentState.saveStatus).toBe('saved');
+    });
+
+    it('leaves the screen with "Save later", is tried again, and comes back on demand', () => {
+      saveSession.mockImplementation(offline);
+      const svc = ride();
+      svc.saveLater();
+      expect(svc.currentState).toMatchObject({ finalSummary: null, training: null });
+      vi.advanceTimersByTime(60_000);
+      expect(saveSession).toHaveBeenCalledTimes(2);
+      expect(loadCheckpoint(USER.id)?.history).toHaveLength(2);
+
+      // Another ride cannot start over it: its summary says why.
+      expect(svc.startWorkout(training())).toBe(false);
+      expect(svc.currentState).toMatchObject({ saveStatus: 'error' });
+      expect(svc.currentState.finalSummary?.totalDuration).toBe(2);
+
+      svc.saveLater();
+      saveSession.mockImplementation(() => of({ id: 's1' }));
+      vi.advanceTimersByTime(60_000);
+      expect(svc.currentState).toMatchObject({ finalSummary: null, saveStatus: 'idle' });
+      expect(loadCheckpoint(USER.id)).toBeNull();
+      vi.advanceTimersByTime(120_000);
+      expect(saveSession).toHaveBeenCalledTimes(3);
+    });
+  });
+
+  describe('a finished ride not saved before the app closed', () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const offline = () => throwError(() => new Error('offline'));
+
+    function closeUnsaved(): void {
+      saveSession.mockImplementation(offline);
+      const svc = setup();
+      svc.startWorkout(training());
+      svc.resumeWorkout();
+      vi.advanceTimersByTime(5000);
+      svc.stopWorkout();
+      expect(svc.currentState.saveStatus).toBe('error');
+      TestBed.resetTestingModule();
+      saveSession.mockClear();
+    }
+
+    it('is saved on the next visit, days later, dated when it was ridden', () => {
+      closeUnsaved();
+      vi.advanceTimersByTime(5 * DAY);
+      saveSession.mockImplementation(() => of({ id: 's1' }));
+      const svc = setup();
+      expect(saveSession).toHaveBeenCalledTimes(1);
+      const [summary, , completedAt] = saveSession.mock.calls[0];
+      expect(summary).toMatchObject({ totalDuration: 5 });
+      expect(summary.blockSummaries).toHaveLength(2);
+      expect(completedAt).toEqual(new Date('2026-06-01T10:00:05Z'));
+      expect(svc.currentState).toMatchObject({ isActive: false, finalSummary: null });
+      expect(loadCheckpoint(USER.id)).toBeNull();
+    });
+
+    it('shows its summary, once, when it still cannot be saved', () => {
+      closeUnsaved();
+      const svc = setup();
+      expect(svc.currentState).toMatchObject({ isActive: false, saveStatus: 'error' });
+      expect(svc.currentState.finalSummary?.totalDuration).toBe(5);
+      svc.saveLater();
+      vi.advanceTimersByTime(120_000);
+      expect(svc.currentState.finalSummary).toBeNull();
+      expect(loadCheckpoint(USER.id)?.history).toHaveLength(5);
+    });
+
+    it('is not saved for somebody else', () => {
+      closeUnsaved();
+      user$.next({ id: 'u2', ftp: 200 });
+      expect(setup().currentState.finalSummary).toBeNull();
+      expect(saveSession).not.toHaveBeenCalled();
+      expect(loadCheckpoint(USER.id)?.history).toHaveLength(5);
+    });
+
+    it('leaves the screen when somebody else signs in', () => {
+      closeUnsaved();
+      const svc = setup();
+      user$.next({ id: 'u2', ftp: 200 });
+      expect(svc.currentState.finalSummary).toBeNull();
+      vi.advanceTimersByTime(120_000);
+      expect(saveSession).toHaveBeenCalledTimes(1);
+    });
+
+    it('is dropped after a week', () => {
+      closeUnsaved();
+      vi.advanceTimersByTime(8 * DAY);
+      expect(setup().currentState.finalSummary).toBeNull();
+      expect(saveSession).not.toHaveBeenCalled();
+    });
   });
 
   it('archives a skipped block with the time actually ridden', () => {

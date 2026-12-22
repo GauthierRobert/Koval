@@ -32,7 +32,7 @@ import { FOCUS_AREAS, LEVELS, PlanAiAnswers } from '../plan-ai.model';
           </button>
         }
       </div>
-      @if (showErrors() && !answers().level) {
+      @if (errors().includes('PLAN_AI.ERR_LEVEL')) {
         <p class="ai-error" role="alert">{{ 'PLAN_AI.ERR_LEVEL' | translate }}</p>
       }
     </fieldset>
@@ -43,23 +43,41 @@ import { FOCUS_AREAS, LEVELS, PlanAiAnswers } from '../plan-ai.model';
         <input
           id="ai-years"
           type="number"
+          inputmode="numeric"
           min="0"
           max="60"
           [value]="answers().yearsTraining"
           (input)="patch.emit({ yearsTraining: num($event) })"
+          [attr.aria-invalid]="errors().includes('PLAN_AI.ERR_YEARS') ? 'true' : null"
+          [attr.aria-describedby]="errors().includes('PLAN_AI.ERR_YEARS') ? 'ai-years-error' : null"
         />
+        @if (errors().includes('PLAN_AI.ERR_YEARS')) {
+          <p id="ai-years-error" class="ai-error" role="alert">
+            {{ 'PLAN_AI.ERR_YEARS' | translate }}
+          </p>
+        }
       </div>
       <div class="modal-field">
         <label for="ai-current">{{ 'PLAN_AI.CURRENT_HOURS' | translate }}</label>
         <input
           id="ai-current"
           type="number"
+          inputmode="decimal"
           min="0"
           max="40"
           step="0.5"
           [value]="answers().currentWeeklyHours"
           (input)="patch.emit({ currentWeeklyHours: num($event) })"
+          [attr.aria-invalid]="errors().includes('PLAN_AI.ERR_CURRENT_HOURS') ? 'true' : null"
+          [attr.aria-describedby]="
+            errors().includes('PLAN_AI.ERR_CURRENT_HOURS') ? 'ai-current-error' : null
+          "
         />
+        @if (errors().includes('PLAN_AI.ERR_CURRENT_HOURS')) {
+          <p id="ai-current-error" class="ai-error" role="alert">
+            {{ 'PLAN_AI.ERR_CURRENT_HOURS' | translate }}
+          </p>
+        }
       </div>
     </div>
 
@@ -109,7 +127,8 @@ import { FOCUS_AREAS, LEVELS, PlanAiAnswers } from '../plan-ai.model';
 })
 export class AiAthleteStepComponent {
   readonly answers = input.required<PlanAiAnswers>();
-  readonly showErrors = input(false);
+  /** Keys of what is missing or wrong, once Continue was pressed. */
+  readonly errors = input<string[]>([]);
   readonly patch = output<Partial<PlanAiAnswers>>();
 
   readonly levels: readonly PlanAiLevel[] = LEVELS;

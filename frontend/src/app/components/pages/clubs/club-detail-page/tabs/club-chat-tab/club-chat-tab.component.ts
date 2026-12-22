@@ -23,6 +23,7 @@ import { ClubFeedService } from '../../../../../../services/club-feed.service';
 import { ChatApiService } from '../../../../../../services/chat-api.service';
 import { ChatSseService } from '../../../../../../services/chat-sse.service';
 import { FitRemainingHeightDirective } from './fit-remaining-height.directive';
+import { LoadErrorComponent } from '../../../../../shared/load-error/load-error.component';
 import { EmbeddedChatComponent } from '../../../../../shared/embedded-chat/embedded-chat.component';
 import { ChatMessage, ChatRoomScope, ChatRoomSummary } from '../../../../../../models/chat.models';
 import { ClubGroup, ClubRaceGoalResponse } from '../../../../../../models/club.model';
@@ -53,6 +54,7 @@ interface ChatTarget {
     CommonModule,
     TranslatePipe,
     EmbeddedChatComponent,
+    LoadErrorComponent,
     FitRemainingHeightDirective,
   ],
   templateUrl: './club-chat-tab.component.html',
@@ -89,13 +91,18 @@ export class ClubChatTabComponent implements OnInit, OnChanges, OnDestroy {
     ),
   );
 
+  /** A room list missing the group or goal rooms must say so, not look complete. */
+  readonly roomsMissing$ = combineLatest([
+    this.clubService.groupsPhase$,
+    this.clubFeedService.raceGoalsPhase$,
+  ]).pipe(map((phases) => phases.includes('failed')));
+
   readonly selected = signal<ChatTarget | null>(null);
   readonly view = signal<'list' | 'chat'>('list');
   private destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
-    this.clubService.loadGroups(this.clubId);
-    this.clubFeedService.loadRaceGoals(this.clubId);
+    this.loadTargets();
     this.selected.set(this.defaultTarget());
 
     // Open the SSE stream for this chat-tab visit and fetch the rooms list
@@ -123,8 +130,7 @@ export class ClubChatTabComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['clubId'] && !changes['clubId'].firstChange) {
-      this.clubService.loadGroups(this.clubId);
-      this.clubFeedService.loadRaceGoals(this.clubId);
+      this.loadTargets();
       this.selected.set(this.defaultTarget());
       this.setView('list');
     }
@@ -134,6 +140,11 @@ export class ClubChatTabComponent implements OnInit, OnChanges, OnDestroy {
     // takeUntilDestroyed drops subscriptions before this fires; just close the
     // underlying SSE stream and cancel its reconnect timer.
     this.chatSse.disconnect();
+  }
+
+  loadTargets(): void {
+    this.clubService.loadGroups(this.clubId);
+    this.clubFeedService.loadRaceGoals(this.clubId);
   }
 
   selectTarget(target: ChatTarget): void {

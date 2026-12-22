@@ -1,11 +1,13 @@
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpClient, HttpContext } from '@angular/common/http';
-import { BehaviorSubject, forkJoin, Observable, of } from 'rxjs';
-import { finalize, map, shareReplay, switchMap, tap } from 'rxjs/operators';
+import { BehaviorSubject, combineLatest, forkJoin, Observable, of } from 'rxjs';
+import { distinctUntilChanged, finalize, map, shareReplay, switchMap, tap } from 'rxjs/operators';
+import { SILENT_ERRORS } from '../interceptors/error.interceptor';
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
 import { ReceivedTraining, Training } from '../models/training.model';
+import { LoadPhase } from '../utils/loadable.util';
 import { PageResponse, toPageResponse } from '../utils/page-response.util';
 
 // Re-export all model types so existing imports from this file continue to work.
@@ -48,6 +50,24 @@ export class TrainingService {
   /** True while {@link loadTrainings} is fetching the first page(s). */
   private trainingsLoadingSubject = new BehaviorSubject<boolean>(false);
   trainingsLoading$ = this.trainingsLoadingSubject.asObservable();
+
+  /** The last {@link loadTrainings} failed: an empty {@link trainings$} then means nothing. */
+  private trainingsFailedSubject = new BehaviorSubject<boolean>(false);
+  trainingsFailed$ = this.trainingsFailedSubject.asObservable();
+
+  /** What a screen can say of the library: a failed or running refresh keeps `ready` what is shown. */
+  readonly trainingsPhase$: Observable<LoadPhase> = combineLatest([
+    this.trainings$,
+    this.trainingsLoading$,
+    this.trainingsFailed$,
+  ]).pipe(
+    map(([trainings, loading, failed]): LoadPhase => {
+      if (trainings.length) return 'ready';
+      if (loading) return 'loading';
+      return failed ? 'failed' : 'ready';
+    }),
+    distinctUntilChanged(),
+  );
 
   /** True while further pages are fetched ({@link loadMoreTrainings} / {@link loadAllTrainings}). */
   private loadingMoreSubject = new BehaviorSubject<boolean>(false);
@@ -96,6 +116,7 @@ export class TrainingService {
       this.pendingFirst$ = null;
       this.pendingMore$ = null;
       this.trainingsLoadingSubject.next(false);
+      this.trainingsFailedSubject.next(false);
       this.loadingMoreSubject.next(false);
       this.hasMoreSubject.next(false);
       this.totalSubject.next(0);
@@ -119,10 +140,11 @@ export class TrainingService {
     return null;
   }
 
-  private fetchPage(page: number): Observable<PageResponse<Training>> {
+  private fetchPage(page: number, silent = false): Observable<PageResponse<Training>> {
     return this.http
       .get<PageResponse<Training>>(
         `${this.apiUrl}/summary?page=${page}&size=${TRAINING_PAGE_SIZE}&${TRAINING_PAGE_SORT}`,
+        { context: new HttpContext().set(SILENT_ERRORS, silent) },
       )
       .pipe(map((raw) => toPageResponse(raw)));
   }
@@ -138,15 +160,18 @@ export class TrainingService {
    * (Re)load the library summaries. Reloads as many pages as were already loaded (at least one)
    * so a refresh never shrinks a list the user scrolled through. Hot and replayable: callers
    * can fire-and-forget or subscribe for the loaded list.
+   * `silent`: the screen shows {@link trainingsPhase$} itself, so a first load that fails raises no
+   * toast (a failed refresh of a list on screen still does).
    */
-  loadTrainings(): Observable<Training[]> {
+  loadTrainings(options: { silent?: boolean } = {}): Observable<Training[]> {
+    const silent = !!options.silent && !this.trainingsSubject.value.length;
     const gen = ++this.generation;
     const pages = Math.max(1, this.nextPage);
     this.pendingMore$ = null;
     this.loadingMoreSubject.next(false);
     this.trainingsLoadingSubject.next(true);
     const req$ = hot(
-      forkJoin(Array.from({ length: pages }, (_, i) => this.fetchPage(i))).pipe(
+      forkJoin(Array.from({ length: pages }, (_, i) => this.fetchPage(i, silent))).pipe(
         map((responses) => {
           const list = mergeById(
             [],
@@ -155,12 +180,14 @@ export class TrainingService {
           if (gen === this.generation) {
             this.applyPageInfo(responses[responses.length - 1], pages);
             this.trainingsSubject.next(list);
+            this.trainingsFailedSubject.next(false);
           }
           return list;
         }),
         tap({
+          // What was already loaded stays: a failed refresh empties nothing.
           error: () => {
-            if (gen === this.generation) this.trainingsSubject.next([]);
+            if (gen === this.generation) this.trainingsFailedSubject.next(true);
           },
         }),
         finalize(() => {
@@ -187,12 +214,12 @@ export class TrainingService {
    * `refresh` first reloads the pages already loaded (picks up workouts created elsewhere,
    * e.g. through the MCP connector).
    */
-  loadAllTrainings(options: { refresh?: boolean } = {}): Observable<Training[]> {
+  loadAllTrainings(options: { refresh?: boolean; silent?: boolean } = {}): Observable<Training[]> {
     const ready$: Observable<unknown> = options.refresh
-      ? this.loadTrainings()
+      ? this.loadTrainings(options)
       : (this.pendingFirst$ ??
         this.pendingMore$ ??
-        (this.nextPage === 0 ? this.loadTrainings() : of(null)));
+        (this.nextPage === 0 ? this.loadTrainings(options) : of(null)));
     return hot(
       ready$.pipe(
         switchMap(() =>
@@ -315,12 +342,9 @@ export class TrainingService {
     // Mirror loadTrainings(): hot, replayable observable so callers can
     // fire-and-forget or await the populated list.
     return hot(
-      this.http.get<ReceivedTraining[]>(`${this.apiUrl}/received`).pipe(
-        tap({
-          next: (received) => this.receivedTrainingsSubject.next(received),
-          error: () => this.receivedTrainingsSubject.next([]),
-        }),
-      ),
+      this.http
+        .get<ReceivedTraining[]>(`${this.apiUrl}/received`)
+        .pipe(tap((received) => this.receivedTrainingsSubject.next(received))),
     );
   }
 

@@ -1,4 +1,4 @@
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as base, type Page, type Route } from '@playwright/test';
 
 const MOCK_API = process.env['MOCK_API_URL'] ?? 'http://localhost:8080';
 /**
@@ -18,6 +18,62 @@ export async function resetMockApi(opts: { empty?: boolean; rich?: boolean } = {
 /** Console errors and uncaught exceptions collected while a test runs. */
 export interface PageProblems {
   errors: string[];
+}
+
+/** Marks an answer made up by `failApi`, so the `problems` fixture does not count it. */
+const SIMULATED_FAILURE_HEADER = 'x-simulated-failure';
+const failingRoutes = new WeakMap<Page, (route: Route) => Promise<void>>();
+
+/**
+ * From now on the API answers `status` (503: server unreachable) to every call whose URL contains
+ * one of `patterns` ('all' = every call but the sign-in check). Call it again to change the list.
+ *
+ *   await failApi(page, '/api/goals', '/api/races');
+ *   … the page says what could not be loaded …
+ *   await restoreApi(page);
+ *   await page.getByTestId('load-error-retry').click();
+ */
+export async function failApi(page: Page, ...patterns: string[]): Promise<void> {
+  await failApiWith(page, 503, ...patterns);
+}
+
+/** `failApi` with another status, e.g. 404 for a wrong code or 409 for a conflict. */
+export async function failApiWith(
+  page: Page,
+  status: number,
+  ...patterns: string[]
+): Promise<void> {
+  await restoreApi(page);
+  const handler = async (route: Route): Promise<void> => {
+    const url = route.request().url();
+    const fails =
+      isApiCall(url) &&
+      route.request().method() !== 'OPTIONS' &&
+      patterns.some((pattern) =>
+        pattern === 'all' ? !url.includes('/api/auth/me') : url.includes(pattern),
+      );
+    if (!fails) return route.fallback();
+    return route.fulfill({
+      status,
+      contentType: 'application/json',
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Expose-Headers': SIMULATED_FAILURE_HEADER,
+        [SIMULATED_FAILURE_HEADER]: '1',
+      },
+      body: '{}',
+    });
+  };
+  failingRoutes.set(page, handler);
+  await page.route('**/api/**', handler);
+}
+
+/** Ends `failApi`: the mock API answers again. */
+export async function restoreApi(page: Page): Promise<void> {
+  const handler = failingRoutes.get(page);
+  if (!handler) return;
+  failingRoutes.delete(page);
+  await page.unroute('**/api/**', handler);
 }
 
 type Fixtures = { problems: PageProblems; pinnedToday: void };
@@ -68,7 +124,9 @@ export const test = base.extend<Fixtures>({
       }
     });
     page.on('response', (r) => {
-      if (isApiCall(r.url()) && r.status() >= 400) {
+      // `failApi` answers are the point of the test, not a problem.
+      const expected = r.headers()[SIMULATED_FAILURE_HEADER];
+      if (isApiCall(r.url()) && r.status() >= 400 && !expected) {
         problems.errors.push(`http ${r.status()} ${r.request().method()} ${r.url()}`);
       }
     });

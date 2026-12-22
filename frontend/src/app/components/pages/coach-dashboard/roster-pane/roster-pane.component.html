@@ -91,6 +91,15 @@
     </div>
   }
 
+  @if (groupsFailed && allAthletes.length > 0) {
+    <p class="roster-notice" role="alert">
+      {{ 'COACH_ROSTER.GROUPS_ERROR' | translate }}
+      <button type="button" class="btn-ghost-neutral small" (click)="retryGroups.emit()">
+        {{ 'COMMON.RETRY' | translate }}
+      </button>
+    </p>
+  }
+
   <div class="roster-list">
     @if (loading && allAthletes.length === 0) {
       <div class="roster-rows" aria-busy="true" aria-hidden="true">

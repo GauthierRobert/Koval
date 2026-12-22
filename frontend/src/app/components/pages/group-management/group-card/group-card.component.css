@@ -1,4 +1,5 @@
 :host {
+  container: group-card / inline-size;
   display: block;
   min-width: 0;
 }
@@ -89,4 +90,11 @@
 
 .group__assign {
   margin-left: auto;
+}
+
+@container group-card (max-width: 420px) {
+  /* Three buttons do not fit: the link is in the menu too. */
+  .group__foot:has(.group__assign) .group__invite {
+    display: none;
+  }
 }

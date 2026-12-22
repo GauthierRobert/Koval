@@ -22,6 +22,8 @@ import {
 } from '../../shared/session-picker-modal/session-picker-modal.component';
 import { SportIconComponent } from '../../shared/sport-icon/sport-icon.component';
 import { HistoryService } from '../../../services/history.service';
+import { isServerDown } from '../../../utils/failure-message.util';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { uiLocale } from '../../../utils/locale.util';
 import { MAX_COMPARED_SESSIONS, withMovingTime } from './comparison.utils';
 import { hasPowerCurves } from './comparison-blocks.utils';
@@ -44,7 +46,9 @@ interface TabDef {
 type PageState =
   | { status: 'loading' }
   | { status: 'invalid' }
-  | { status: 'error' }
+  /** Deleted, not readable, or of different sports: trying again changes nothing. */
+  | { status: 'missing' }
+  | { status: 'failed' }
   | { status: 'ready'; report: ComparisonReport; ids: string[]; dateRange: string };
 
 interface PageVm {
@@ -65,6 +69,7 @@ const TAB_IDS: CompareTab[] = ['overview', 'timeline', 'intervals', 'power'];
   imports: [
     EmptyStateComponent,
     IconComponent,
+    LoadErrorComponent,
     AsyncPipe,
     RouterLink,
     TranslatePipe,
@@ -117,7 +122,7 @@ export class SessionComparisonPageComponent {
           ids: report.sessions.map((s) => s.id),
           dateRange: this.dateRange(report),
         })),
-        catchError(() => of<PageState>({ status: 'error' })),
+        catchError((err) => of<PageState>({ status: isServerDown(err) ? 'failed' : 'missing' })),
         startWith<PageState>({ status: 'loading' }),
       );
     }),

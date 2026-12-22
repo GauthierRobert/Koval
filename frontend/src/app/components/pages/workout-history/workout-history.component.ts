@@ -26,18 +26,20 @@ import {
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 import { ResponsiveService } from '../../../services/responsive.service';
 import { HistoryService, SavedSession } from '../../../services/history.service';
-import { FitExportService } from '../../../services/fit-export.service';
 import { CsvExportService } from '../../../services/csv-export.service';
 import { AuthService } from '../../../services/auth.service';
 import { StravaSyncService } from '../../../services/strava-sync.service';
 import { goalDate, RaceGoalService } from '../../../services/race-goal.service';
+import { IconComponent } from '../../shared/icon/icon.component';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { SessionAnalysisComponent } from '../session-analysis/session-analysis.component';
 import { SessionActionKind } from '../session-analysis/session-action-panel/session-action-panel.component';
 import { SessionPickerModalComponent } from '../../shared/session-picker-modal/session-picker-modal.component';
 import { HistoryFitImportService } from './history-fit-import.service';
 import { linkPatches, pendingActionFor } from './history-list.utils';
-import { hasAnyFilter, HistoryFiltersStore, toSessionFilters } from './history-filters.store';
+import { SessionFileService } from './session-file.service';
+import { hasAnyFilter, HistoryFiltersStore } from './history-filters.store';
 import { HistoryListHeaderComponent } from './history-list-header/history-list-header.component';
 import { SessionRowAction } from './history-session-row/history-session-row.component';
 import { HistoryActivityListComponent } from './history-activity-list/history-activity-list.component';
@@ -64,12 +66,6 @@ function readListHidden(): boolean {
   }
 }
 
-/** Sessions on the same calendar day as the anchor, excluding the anchor itself. */
-function sameDayCandidates(anchor: SavedSession, all: SavedSession[]): SavedSession[] {
-  const day = new Date(anchor.date).toDateString();
-  return all.filter((s) => s.id !== anchor.id && new Date(s.date).toDateString() === day);
-}
-
 /**
  * Activity history: the list of recorded sessions (grouped by week) next to the analysis of
  * the selected one. The URL drives the selection: /history (list) and /history/:sessionId.
@@ -82,6 +78,8 @@ function sameDayCandidates(anchor: SavedSession, all: SavedSession[]): SavedSess
     TranslatePipe,
     SessionAnalysisComponent,
     EmptyStateComponent,
+    IconComponent,
+    LoadErrorComponent,
     SessionPickerModalComponent,
     HistoryListHeaderComponent,
     HistoryActivityListComponent,
@@ -104,7 +102,7 @@ export class WorkoutHistoryComponent implements OnInit {
   readonly historyService = inject(HistoryService);
   private readonly filters = inject(HistoryFiltersStore);
   private readonly fitImport = inject(HistoryFitImportService);
-  private readonly fitExport = inject(FitExportService);
+  private readonly sessionFile = inject(SessionFileService);
   private readonly csvExport = inject(CsvExportService);
   private readonly translate = inject(TranslateService);
   private readonly authService = inject(AuthService);
@@ -137,13 +135,8 @@ export class WorkoutHistoryComponent implements OnInit {
   private readonly sessionIdParam$ = this.route.paramMap.pipe(map((p) => p.get('sessionId')));
   readonly isListView$ = this.sessionIdParam$.pipe(map((id) => !id));
 
-  /** The activity in the URL could not be opened (deleted, or a wrong link). */
-  readonly missing$ = this.sessionIdParam$.pipe(
-    switchMap((id) =>
-      // The first value is what was selected before; a later null is the failed request.
-      id ? this.selected$.pipe(map((selected, i) => i > 0 && !selected)) : of(false),
-    ),
-  );
+  /** The activity in the URL could not be opened: gone, or not reachable right now. */
+  readonly selectionError$ = this.historyService.selectionError$;
 
   /** Sessions sharing a groupId with the selected one (chronological), for the analysis switcher. */
   readonly linkedSessions$ = combineLatest([this.selected$, this.sessions$]).pipe(
@@ -160,17 +153,16 @@ export class WorkoutHistoryComponent implements OnInit {
   readonly manualModalOpen = signal(false);
   readonly linkModalOpen = signal(false);
   readonly linkAnchor = signal<SavedSession | null>(null);
-  readonly linkCandidates = signal<SavedSession[]>([]);
   linkScheduleSession: SavedSession | null = null;
   /** Anchor session for the comparison picker. null = picker closed. */
   compareAnchor: SavedSession | null = null;
 
   readonly importing$ = this.fitImport.importing$;
-  readonly importErrorKey$ = this.fitImport.errorKey$;
+  readonly importError$ = this.fitImport.error$;
 
   ngOnInit(): void {
     // Keep the service selection in step with the route.
-    combineLatest([this.sessionIdParam$, this.sessions$])
+    combineLatest([this.sessionIdParam$, this.sessions$.pipe(distinctUntilChanged())])
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(([id, sessions]) => {
         if (!id) {
@@ -183,8 +175,16 @@ export class WorkoutHistoryComponent implements OnInit {
       });
 
     // Desktop landing on bare /history opens the latest activity so the analysis isn't empty.
-    combineLatest([this.sessions$, this.responsive.isMobile$, this.sessionIdParam$])
-      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+    this.historyState$
+      .pipe(
+        filter((state) => !state.loading && !state.failed),
+        take(1),
+        switchMap(({ sessions }) =>
+          combineLatest([of(sessions), this.responsive.isMobile$, this.sessionIdParam$]),
+        ),
+        take(1),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe(([sessions, mobile, id]) => {
         if (!mobile && !id && sessions.length > 0) {
           this.router.navigate(['/history', sessions[0].id], { replaceUrl: true });
@@ -197,7 +197,12 @@ export class WorkoutHistoryComponent implements OnInit {
     this.historyState$
       .pipe(
         filter(
-          (s) => !s.loading && s.hasMore && s.sessions.length === 0 && hasAnyFilter(s.filters),
+          (s) =>
+            !s.loading &&
+            !s.failed &&
+            s.hasMore &&
+            s.sessions.length === 0 &&
+            hasAnyFilter(s.filters),
         ),
         distinctUntilChanged(
           (a, b) => a.oldestWindowStart === b.oldestWindowStart && a.filters === b.filters,
@@ -254,11 +259,13 @@ export class WorkoutHistoryComponent implements OnInit {
     this.filters.resetAll();
   }
 
-  /** Loading failed: asks again, with the filters the athlete had set. */
-  retryLoad(): void {
-    const query = toSessionFilters(this.filters.snapshot);
-    if (hasAnyFilter(query)) this.historyService.setHistoryFilters(query);
-    else this.historyService.reload();
+  /** The activity in the URL could not be loaded: asks again for it, and for a list that failed. */
+  retrySelection(): void {
+    const id = this.route.snapshot.paramMap.get('sessionId');
+    if (id) this.historyService.selectSessionById(id);
+    this.historyState$.pipe(take(1)).subscribe((state) => {
+      if (state.failed) this.historyService.retryHistory();
+    });
   }
 
   open(sessionId: string): void {
@@ -290,7 +297,12 @@ export class WorkoutHistoryComponent implements OnInit {
   async deleteSession(session: SavedSession): Promise<void> {
     const confirmed = await this.confirmDialog.ask({
       title: this.translate.instant('WORKOUT_HISTORY.DELETE_TITLE'),
-      message: this.translate.instant('WORKOUT_HISTORY.DELETE_CONFIRM', { title: session.title }),
+      message: this.translate.instant(
+        session.scheduledWorkoutId
+          ? 'WORKOUT_HISTORY.DELETE_CONFIRM_PLANNED'
+          : 'WORKOUT_HISTORY.DELETE_CONFIRM',
+        { title: session.title },
+      ),
       confirmLabel: this.translate.instant('WORKOUT_HISTORY.BTN_DELETE'),
       danger: true,
     });
@@ -320,59 +332,46 @@ export class WorkoutHistoryComponent implements OnInit {
   }
 
   openLinkModal(session: SavedSession): void {
-    this.sessions$.pipe(take(1)).subscribe((all) => {
-      this.linkAnchor.set(session);
-      this.linkCandidates.set(sameDayCandidates(session, all));
-      this.linkModalOpen.set(true);
-    });
+    this.linkAnchor.set(session);
+    this.linkModalOpen.set(true);
   }
 
   closeLinkModal(): void {
     this.linkModalOpen.set(false);
     this.linkAnchor.set(null);
-    this.linkCandidates.set([]);
   }
 
   onLinkApply(change: LinkChange): void {
     const anchor = this.linkAnchor();
     if (!anchor) return;
-    const patches = linkPatches(anchor.id, change);
-    if (patches.length === 0) {
-      this.linkModal?.finish();
-      this.closeLinkModal();
-      return;
-    }
-    const updates$ = patches.map((p) => this.historyService.setSessionGroup(p.id, p.groupId));
-    forkJoin(updates$.length ? updates$ : [of(null)]).subscribe({
-      next: () => {
-        this.linkModal?.finish();
-        this.closeLinkModal();
-      },
-      error: () => this.linkModal?.finish(),
+    const updates = linkPatches(anchor.id, change).map((p) =>
+      this.historyService.setSessionGroup(p.id, p.groupId),
+    );
+    forkJoin(updates).subscribe({
+      next: () => this.closeLinkModal(),
+      error: (err) => this.linkModal?.failed(err),
     });
   }
 
-  /** Strava activities without a FIT get one built from their streams first. */
   download(session: SavedSession): void {
-    if (session.stravaActivityId && !session.fitFileId) {
-      this.stravaSync.buildFit(session.id).subscribe({
-        next: () => this.fitExport.exportSession(session, session.date),
-      });
-    } else {
-      this.fitExport.exportSession(session, session.date);
-    }
+    this.sessionFile.download(session).subscribe({
+      error: () => undefined, // surfaced by the error interceptor
+    });
   }
 
   // ── Adding activities ──────────────────────────────────────────
   onManualCreate(payload: ManualSessionInput): void {
     this.historyService.createManualSession(payload).subscribe({
-      next: () => {
-        this.manualModal?.clearAndClose();
+      next: (saved) => {
         this.manualModalOpen.set(false);
+        void this.router.navigate(['/history', saved.id]);
       },
-      error: () =>
-        this.manualModal?.setError(this.translate.instant('WORKOUT_HISTORY.MANUAL_SAVE_ERROR')),
+      error: (err) => this.manualModal?.failed(err),
     });
+  }
+
+  dismissImportError(): void {
+    this.fitImport.dismissError();
   }
 
   triggerUpload(): void {
@@ -390,7 +389,7 @@ export class WorkoutHistoryComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (saved) => this.router.navigate(['/history', saved.id]),
-        error: () => undefined, // shown inline (fitImport.errorKey$) or by the error interceptor
+        error: () => undefined, // shown inline (importError$)
       });
   }
 }

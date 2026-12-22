@@ -1,10 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   EventEmitter,
   inject,
   Input,
   Output,
+  ViewChild,
 } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -35,6 +37,10 @@ export class BuilderHeaderComponent {
   @Input() saving = false;
   @Output() save = new EventEmitter<void>();
 
+  @ViewChild('titleField') private titleField?: ElementRef<HTMLInputElement>;
+  /** Save was asked for while something was missing: the hint becomes what to fix. */
+  tried = false;
+
   readonly sports = SPORTS;
   readonly trainingTypes = TRAINING_TYPES;
   showDescription = false;
@@ -45,7 +51,7 @@ export class BuilderHeaderComponent {
       const noBlocks = blocks.length === 0;
       return {
         meta,
-        canSave: !noTitle && !noBlocks,
+        noTitle,
         hint:
           noTitle && noBlocks
             ? 'BUILDER.SAVE_HINT_TITLE_AND_BLOCKS'
@@ -57,6 +63,15 @@ export class BuilderHeaderComponent {
       };
     }),
   );
+
+  onSave(noTitle: boolean, hint: string | null): void {
+    this.tried = !!hint;
+    if (hint) {
+      if (noTitle) this.titleField?.nativeElement.focus();
+      return;
+    }
+    this.save.emit();
+  }
 
   setTitle(title: string): void {
     this.state.updateMeta({ title });

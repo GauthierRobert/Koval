@@ -2,8 +2,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   EventEmitter,
   inject,
+  Injector,
   Input,
   OnChanges,
   Output,
@@ -15,6 +17,9 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { User } from '../../../../services/auth.service';
 import { CoachPlanningService, CopyWeekResult } from '../../../../services/coach-planning.service';
 import { WeekRangePipe } from '../../../shared/format/when.pipes';
+import { IconComponent } from '../../../shared/icon/icon.component';
+import { SaveErrorComponent } from '../../../shared/save-error/save-error.component';
+import { focusFirstInvalid } from '../../../../utils/focus-invalid.util';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { weekStartKey } from '../coach-compliance-overview/compliance.utils';
 import { toDateKey } from '../../../../utils/date.utils';
@@ -26,7 +31,7 @@ import { toDateKey } from '../../../../utils/date.utils';
 @Component({
   selector: 'app-copy-week-modal',
   standalone: true,
-  imports: [ModalShellComponent, TranslatePipe, WeekRangePipe],
+  imports: [IconComponent, ModalShellComponent, SaveErrorComponent, TranslatePipe, WeekRangePipe],
   templateUrl: './copy-week-modal.component.html',
   styleUrl: './copy-week-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,6 +39,8 @@ import { toDateKey } from '../../../../utils/date.utils';
 export class CopyWeekModalComponent implements OnChanges {
   private readonly planningService = inject(CoachPlanningService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   @Input() isOpen = false;
   @Input() sourceAthlete: User | null = null;
@@ -45,6 +52,9 @@ export class CopyWeekModalComponent implements OnChanges {
   readonly targetWeek = signal('');
   readonly targetIds = signal<ReadonlySet<string>>(new Set());
   readonly saving = signal(false);
+  readonly saveError = signal<unknown>(null);
+  /** Pressed too early: says what is missing, next to it. */
+  readonly attempted = signal(false);
   readonly result = signal<CopyWeekResult | null>(null);
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -53,6 +63,8 @@ export class CopyWeekModalComponent implements OnChanges {
       this.targetIds.set(new Set(this.sourceAthlete ? [this.sourceAthlete.id] : []));
       this.result.set(null);
       this.saving.set(false);
+      this.saveError.set(null);
+      this.attempted.set(false);
     }
   }
 
@@ -82,18 +94,25 @@ export class CopyWeekModalComponent implements OnChanges {
     );
   }
 
-  canSubmit(): boolean {
-    return (
-      !this.saving() &&
-      !!this.sourceAthlete &&
-      !!this.targetWeek() &&
-      this.targetIds().size > 0 &&
-      !this.isSelfDuplicate()
-    );
+  hasChanges(): boolean {
+    if (this.result()) return false;
+    const ids = this.targetIds();
+    const onlySource = ids.size === 1 && !!this.sourceAthlete && ids.has(this.sourceAthlete.id);
+    return !onlySource || this.targetWeek() !== weekStartKey(this.sourceWeekStart, 1);
+  }
+
+  private isComplete(): boolean {
+    return !!this.targetWeek() && this.targetIds().size > 0 && !this.isSelfDuplicate();
   }
 
   submit(): void {
-    if (!this.canSubmit() || !this.sourceAthlete) return;
+    if (this.saving() || !this.sourceAthlete) return;
+    if (!this.isComplete()) {
+      this.attempted.set(true);
+      focusFirstInvalid(this.host, this.injector);
+      return;
+    }
+    this.saveError.set(null);
     this.saving.set(true);
     this.planningService
       .copyWeek({
@@ -109,7 +128,10 @@ export class CopyWeekModalComponent implements OnChanges {
           this.result.set(res);
           this.copied.emit(res);
         },
-        error: () => this.saving.set(false), // surfaced by the error interceptor
+        error: (err: unknown) => {
+          this.saving.set(false);
+          this.saveError.set(err);
+        },
       });
   }
 

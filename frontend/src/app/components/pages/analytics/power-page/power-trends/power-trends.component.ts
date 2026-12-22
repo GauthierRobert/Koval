@@ -1,13 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest, of } from 'rxjs';
-import { catchError, map, startWith, switchMap } from 'rxjs/operators';
-import {
-  CriticalPowerHistory,
-  Durability,
-  PerformanceAnalyticsService,
-} from '../../../../../services/performance-analytics.service';
+import { BehaviorSubject, combineLatest, Subject } from 'rxjs';
+import { map, switchMap } from 'rxjs/operators';
+import { PerformanceAnalyticsService } from '../../../../../services/performance-analytics.service';
+import { loadState } from '../../../../../utils/load-state.util';
+import { LoadErrorComponent } from '../../../../shared/load-error/load-error.component';
 import { toDateKey } from '../../../../../utils/date.utils';
 import { pollWhileRidesPending } from '../../poll-pending.util';
 import { PeriodPickerComponent } from '../../period-picker/period-picker.component';
@@ -28,6 +26,7 @@ const MONTHS: Partial<Record<PeriodDays, number>> = { 182: 6, 365: 12, 730: 24 }
     TranslatePipe,
     CpHistoryChartComponent,
     DurabilityPanelComponent,
+    LoadErrorComponent,
     PeriodPickerComponent,
   ],
   templateUrl: './power-trends.component.html',
@@ -43,6 +42,9 @@ export class PowerTrendsComponent {
   readonly spans: readonly PeriodDays[] = [182, 365, 730];
   readonly span$ = new BehaviorSubject<PeriodDays>(365);
 
+  readonly retryCp$ = new Subject<void>();
+  readonly retryDurability$ = new Subject<void>();
+
   readonly vm$ = this.span$.pipe(
     switchMap((span) => {
       const months = MONTHS[span] ?? 12;
@@ -50,31 +52,27 @@ export class PowerTrendsComponent {
       const from = new Date(to.getFullYear(), to.getMonth() - (months - 1), 1);
       const range = [toDateKey(from), toDateKey(to)] as const;
       return combineLatest({
-        cp: pollWhileRidesPending(() => this.analytics.getCriticalPowerHistory(...range)).pipe(
-          catchError(() => of(null as CriticalPowerHistory | null)),
+        cp: loadState(
+          () => pollWhileRidesPending(() => this.analytics.getCriticalPowerHistory(...range)),
+          this.retryCp$,
         ),
-        durability: pollWhileRidesPending(() => this.analytics.getDurability(...range)).pipe(
-          catchError(() => of(null as Durability | null)),
+        durability: loadState(
+          () => pollWhileRidesPending(() => this.analytics.getDurability(...range)),
+          this.retryDurability$,
         ),
       }).pipe(
         map(({ cp, durability }) => ({
-          loading: false,
-          cp,
-          durability,
-          change: cp ? cpChange(cp.months) : null,
-          drop: durability ? durabilityDrop(durability.levels) : null,
-          latestCp: cp ? ([...cp.months].reverse().find((p) => p.cp !== null)?.cp ?? null) : null,
-          pending: Math.max(cp?.pendingRides ?? 0, durability?.pendingRides ?? 0),
+          cpStatus: cp.status,
+          cp: cp.data,
+          durabilityStatus: durability.status,
+          durability: durability.data,
+          change: cp.data ? cpChange(cp.data.months) : null,
+          drop: durability.data ? durabilityDrop(durability.data.levels) : null,
+          latestCp: cp.data
+            ? ([...cp.data.months].reverse().find((p) => p.cp !== null)?.cp ?? null)
+            : null,
+          pending: Math.max(cp.data?.pendingRides ?? 0, durability.data?.pendingRides ?? 0),
         })),
-        startWith({
-          loading: true,
-          cp: null,
-          durability: null,
-          change: null,
-          drop: null,
-          latestCp: null,
-          pending: 0,
-        }),
       );
     }),
   );

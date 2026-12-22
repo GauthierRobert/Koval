@@ -90,6 +90,7 @@ Shared blocks live in `styles/_patterns.scss` (prefix `ui-`). Use them before wr
 | More than 2 actions | `.ui-menu` in a CDK overlay |
 | Unsaved changes on a page | `.ui-save-bar` + `__text`, undo, one primary "Save"; `.ui-save-bar--done` confirms. Text the user typed also needs `confirmLeaveGuard` on the route |
 | Nothing to show | `<app-empty-state>`; `[level]="2"` when it stands alone under the page title, `[bare]="true"` inside a panel |
+| A load failed | `<app-load-error (retry)="load()">` (same `level`/`bare`): never the empty state, never an endless skeleton. `utils/loadable.util.ts` keeps `phase$` (loading, failed, ready) for you |
 
 Dates and times: `utils/date.utils.ts` (`formatTimeOfDay`, `formatDayTime`, `formatWeekRange`) or the pipes `timeOfDay`, `dayTime`, `weekRange` (`components/shared/format/when.pipes.ts`). Never a hand-written pattern such as `'MMM d, HH:mm'`: the order and the 12/24 h clock follow the language.
 
@@ -252,10 +253,17 @@ focus trap + restore; safe-area and on-screen-keyboard handling; enter/exit anim
 - **Cancel** buttons call `modal.dismiss()` (animated); while saving set `[dismissible]="false"`.
 - **Content helpers** (`styles/_modal.scss`): `.modal-form`, `.modal-stack`, `.modal-field`, `.modal-hint`,
   `.modal-section(-title)`, `.modal-notice--danger|accent|success|info`, `.modal-option`.
+- **Save stays enabled**: pressed with something missing, it says so under the field (`.modal-error` + `aria-invalid`)
+  and focuses it. **A failed save** shows `<app-save-error [error]="saveError()" />` last in the body and keeps every value
+  (it scrolls into view and removes the interceptor's toast).
+- **Typed values are not lost**: `[unsaved]="dirty()"`, or `unsaved="typed"` to let the shell compare the fields. Closing
+  (Escape, backdrop, swipe, back button, ✕) then asks first; `modal.dismiss()` returns `false` while it asks.
+- **`@defer`red dialogs** need `@error { <app-open-failed (closed)="open.set(false)" /> }`, else a failed download opens nothing.
 - Slots: `[modal-header]` (tabs/segmented control under the title), `[modal-header-actions]`.
 - **Confirmations:** never `window.confirm()` — `await inject(ConfirmDialogService).ask({ message, danger: true })`.
 - Mark the first field `cdkFocusInitial` (desktop only; touch devices don't auto-focus, so the keyboard doesn't pop).
-- Lightweight non-dialog overlays (drawers, palettes) use `(appCloseOnEscape)`, which shares the shell's Escape stack.
+- Lightweight non-dialog overlays (drawers, palettes) use `(appCloseOnEscape)`, which shares the shell's Escape stack;
+  add `closeOnBack` when it covers the page (back button closes it, page scroll lock, focus returns to the opener).
 
 ### Dropdowns
 

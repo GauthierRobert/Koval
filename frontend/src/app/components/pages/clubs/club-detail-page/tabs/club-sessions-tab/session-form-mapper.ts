@@ -1,7 +1,10 @@
 import {
+  ClubTrainingSession,
   CreateRecurringSessionData,
   CreateSessionData,
+  RecurringSessionTemplate,
 } from '../../../../../../services/club.service';
+import { toDateKey } from '../../../../../../utils/date.utils';
 
 /**
  * Open-ended form-record passed between the session modals and their mappers.
@@ -23,19 +26,24 @@ export const DAYS_OF_WEEK = [
 ] as const;
 
 function commonSessionFields(form: SessionFormPayload) {
+  // Only a session kept for a group can open to the whole club later.
+  const openToAll = !!form['clubGroupId'] && !!form['openToAll'];
   return {
-    title: form['title'],
+    title: String(form['title']).trim(),
     sport: form['sport'],
     location: form['location'] || undefined,
     meetingPointLat: form['meetingPointLat'] ?? undefined,
     meetingPointLon: form['meetingPointLon'] ?? undefined,
     description: form['description'] || undefined,
     maxParticipants: form['maxParticipants'] || undefined,
+    durationMinutes: form['durationMinutes'] || undefined,
+    // The server replaces every field: a workout linked before must be sent back to stay.
+    linkedTrainingId: form['linkedTrainingId'] || undefined,
     clubGroupId: form['clubGroupId'] || undefined,
     responsibleCoachId: form['responsibleCoachId'] || undefined,
-    openToAll: form['openToAll'] ?? false,
-    openToAllDelayValue: form['openToAll'] ? form['openToAllDelayValue'] : undefined,
-    openToAllDelayUnit: form['openToAll'] ? form['openToAllDelayUnit'] : undefined,
+    openToAll,
+    openToAllDelayValue: openToAll ? form['openToAllDelayValue'] : undefined,
+    openToAllDelayUnit: openToAll ? form['openToAllDelayUnit'] : undefined,
   };
 }
 
@@ -47,7 +55,6 @@ export function toSessionDto(
     category,
     ...commonSessionFields(form),
     scheduledAt: form['scheduledAt'] || undefined,
-    durationMinutes: form['durationMinutes'] || undefined,
   };
 }
 
@@ -61,22 +68,42 @@ export function toRecurringSessionDto(form: SessionFormPayload): CreateRecurring
   };
 }
 
-/**
- * Recurring template DTO derived from a single edit form (uses scheduledAt to compute day/time).
- * Throws if `scheduledAt` is missing — backend requires both `dayOfWeek` and `timeOfDay`.
- */
-export function toRecurringSessionDtoFromEdit(
-  form: SessionFormPayload,
-): CreateRecurringSessionData {
-  if (!form['scheduledAt']) {
-    throw new Error('toRecurringSessionDtoFromEdit requires form.scheduledAt');
-  }
-  const scheduledAt = new Date(form['scheduledAt']);
+function toDatetimeLocal(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => n.toString().padStart(2, '0');
+  return `${toDateKey(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** The fields a form opens with: empty, or those of the session or the series being changed. */
+export function initialSessionForm(
+  mode: 'once' | 'weekly',
+  session: ClubTrainingSession | null,
+  template: RecurringSessionTemplate | null,
+): SessionFormPayload {
+  const source = template ?? session;
+  const when =
+    mode === 'weekly'
+      ? {
+          dayOfWeek: template?.dayOfWeek ?? '',
+          timeOfDay: template?.timeOfDay?.slice(0, 5) ?? '',
+          endDate: template?.endDate ?? '',
+        }
+      : { scheduledAt: session?.scheduledAt ? toDatetimeLocal(session.scheduledAt) : '' };
   return {
-    category: 'SCHEDULED',
-    ...commonSessionFields(form),
-    dayOfWeek: DAYS_OF_WEEK[(scheduledAt.getDay() + 6) % 7],
-    timeOfDay: scheduledAt.toTimeString().slice(0, 5),
-    endDate: form['endDate'] || undefined,
+    title: source?.title ?? '',
+    sport: source?.sport || 'CYCLING',
+    ...when,
+    location: source?.location ?? '',
+    meetingPointLat: source?.meetingPointLat ?? null,
+    meetingPointLon: source?.meetingPointLon ?? null,
+    description: source?.description ?? '',
+    maxParticipants: source?.maxParticipants || '',
+    durationMinutes: source?.durationMinutes || '',
+    clubGroupId: source?.clubGroupId ?? '',
+    responsibleCoachId: source?.responsibleCoachId ?? '',
+    openToAll: source?.openToAll ?? false,
+    openToAllDelayValue: source?.openToAllDelayValue || 2,
+    openToAllDelayUnit: source?.openToAllDelayUnit || 'DAYS',
+    linkedTrainingId: source?.linkedTrainingId,
   };
 }

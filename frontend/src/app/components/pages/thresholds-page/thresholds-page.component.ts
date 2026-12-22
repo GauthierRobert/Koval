@@ -1,27 +1,45 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, DOCUMENT, inject } from '@angular/core';
 import { AsyncPipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { TranslatePipe } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest, of } from 'rxjs';
-import { catchError, map, startWith } from 'rxjs/operators';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { BehaviorSubject, combineLatest, Observable, of, Subject } from 'rxjs';
+import { catchError, filter, map, scan, startWith, switchMap, tap } from 'rxjs/operators';
 import { AnalyticsService, PowerRecord } from '../../../services/analytics.service';
 import { AuthService } from '../../../services/auth.service';
+import {
+  ThresholdHistoryItem,
+  ThresholdHistoryService,
+} from '../../../services/threshold-history.service';
 import { SportType, ZoneSystem } from '../../../services/zone';
 import { ZoneService } from '../../../services/zone.service';
+import { ConfirmLeave } from '../../../guards/confirm-leave.guard';
+import { User } from '../../../models/user.model';
 import { toDateKey } from '../../../utils/date.utils';
+import { LoadState, loadState } from '../../../utils/load-state.util';
 import { uiLocale } from '../../../utils/locale.util';
 import { ZONE_SPORTS, ZonesPanelComponent } from '../../shared/zones-panel/zones-panel.component';
 import {
   ftpFromTwentyMinutes,
   shouldSuggestFtp,
 } from '../analytics/power-page/power-profile.utils';
+import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 import { IconComponent } from '../../shared/icon/icon.component';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
+import { SaveErrorComponent } from '../../shared/save-error/save-error.component';
+import { LoadErrorLineComponent } from '../analytics/load-error-line/load-error-line.component';
 import { SegmentedComponent, SegmentedOption } from '../../shared/segmented/segmented.component';
 import { CpTestComponent } from './cp-test/cp-test.component';
 import { ThresholdFieldComponent } from './threshold-field/threshold-field.component';
 import { HeartRateFieldsComponent } from './heart-rate-fields/heart-rate-fields.component';
 import { ThresholdHistoryComponent } from './threshold-history/threshold-history.component';
+import { signUpNote } from './threshold-history/threshold-history.utils';
+import {
+  THRESHOLD_FIELDS,
+  ThresholdProblems,
+  thresholdProblems,
+  usableDraft,
+} from './threshold-problems';
 import {
   draftFromUser,
   isDirty,
@@ -35,7 +53,13 @@ import { customPaceUnit } from '../../shared/zones-panel/zone-range.utils';
 type Edits = Partial<Record<ThresholdKey, number | null>> & {
   custom?: Record<string, number | null>;
 };
-type SaveState = 'idle' | 'saving' | 'saved';
+interface SaveState {
+  status: 'idle' | 'saving' | 'saved';
+  /** Why the last save failed; the values stay on the page. */
+  error?: unknown;
+}
+
+const IDLE: SaveState = { status: 'idle' };
 
 const RACE_PACES: { key: ThresholdKey; label: string }[] = [
   { key: 'pace5k', label: 'THRESHOLDS.PACE_5K' },
@@ -46,7 +70,8 @@ const RACE_PACES: { key: ThresholdKey; label: string }[] = [
 
 /**
  * Thresholds & zones: the athlete's reference values per sport on the left, the zones they
- * drive on the right, updated live while editing. Nothing is saved until Save.
+ * drive on the right, updated live while editing. Nothing is saved until Save, and Save with a
+ * wrong value goes to it instead. Zones are computed from the last good value.
  * `?ftp=292` opens with that FTP proposed (from the Power page's suggestion).
  */
 @Component({
@@ -63,16 +88,24 @@ const RACE_PACES: { key: ThresholdKey; label: string }[] = [
     CpTestComponent,
     HeartRateFieldsComponent,
     ThresholdHistoryComponent,
+    LoadErrorComponent,
+    LoadErrorLineComponent,
+    SaveErrorComponent,
   ],
   templateUrl: './thresholds-page.component.html',
   styleUrl: './thresholds-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:beforeunload)': 'warnUnsaved($event)' },
 })
-export class ThresholdsPageComponent {
+export class ThresholdsPageComponent implements ConfirmLeave {
   private auth = inject(AuthService);
   private zoneService = inject(ZoneService);
   private analytics = inject(AnalyticsService);
+  private historyService = inject(ThresholdHistoryService);
+  private confirmDialog = inject(ConfirmDialogService);
+  private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);
+  private document = inject(DOCUMENT);
 
   readonly sports: SegmentedOption<SportType>[] = ZONE_SPORTS.map((sport) => ({
     value: sport,
@@ -82,11 +115,27 @@ export class ThresholdsPageComponent {
 
   private readonly sport$ = new BehaviorSubject<SportType>('CYCLING');
   private readonly edits$ = new BehaviorSubject<Edits>(this.initialEdits());
-  private readonly save$ = new BehaviorSubject<SaveState>('idle');
+  private readonly save$ = new BehaviorSubject<SaveState>(IDLE);
+  /** Save was pressed with a wrong value: every problem shows until they are gone. */
+  private readonly reveal$ = new BehaviorSubject(false);
+  private dirty = false;
 
-  private readonly systems$ = this.zoneService.getMyZoneSystems().pipe(
-    catchError(() => of([] as ZoneSystem[])),
-    startWith([] as ZoneSystem[]),
+  readonly retrySystems$ = new Subject<void>();
+  readonly retryHistory$ = new Subject<void>();
+
+  /** Without the profile there is nothing to edit: saving would clear what could not be read. */
+  readonly userFailed$ = this.auth.userFailed$;
+
+  private readonly systems$ = loadState(
+    () => this.zoneService.getMyZoneSystems(),
+    this.retrySystems$,
+  );
+
+  /** Follows the saved profile; what is on screen stays until the new history is there. */
+  private readonly history$: Observable<LoadState<ThresholdHistoryItem[]>> = this.auth.user$.pipe(
+    filter((user) => !!user),
+    switchMap(() => loadState(() => this.historyService.getHistory(), this.retryHistory$)),
+    scan((shown, next) => (next.status !== 'ready' && shown.status === 'ready' ? shown : next)),
   );
 
   private readonly recentBest$ = this.analytics
@@ -98,20 +147,30 @@ export class ThresholdsPageComponent {
     );
 
   readonly vm$ = combineLatest({
-    user: this.auth.user$,
+    user: this.auth.user$.pipe(filter((user): user is User => !!user)),
     edits: this.edits$,
     sport: this.sport$,
-    systems: this.systems$,
+    systemsState: this.systems$,
+    history: this.history$,
     recentBest: this.recentBest$,
     save: this.save$,
+    reveal: this.reveal$,
   }).pipe(
-    map(({ user, edits, sport, systems, recentBest, save }) => {
+    map(({ user, edits, sport, systemsState, history, recentBest, save, reveal }) => {
+      const systems: ZoneSystem[] = systemsState.data ?? [];
       const saved = draftFromUser(user);
       const draft: ThresholdDraft = {
         ...saved,
         ...edits,
         custom: { ...saved.custom, ...edits.custom },
       };
+      const customPaces = new Set(
+        systems.filter((s) => s.id && customPaceUnit(s.referenceUnit)).map((s) => s.id!),
+      );
+      const problems = thresholdProblems(draft, user, customPaces);
+      const usable = usableDraft(draft, user, problems);
+      const note = (type: ThresholdHistoryItem['type'], value: number | null) =>
+        signUpNote(history.data ?? [], type, value);
       const suggested =
         recentBest && shouldSuggestFtp(recentBest.ftp, saved.ftp) && draft.ftp !== recentBest.ftp
           ? {
@@ -125,10 +184,21 @@ export class ThresholdsPageComponent {
             }
           : null;
       return {
+        user,
         draft,
         sport,
         systems,
-        zoneValues: zoneValues(draft),
+        systemsFailed: systemsState.status === 'failed',
+        history,
+        problems,
+        hasProblems: Object.keys(problems).length > 0,
+        reveal,
+        notes: {
+          ftp: note('FTP', draft.ftp),
+          pace: note('THRESHOLD_PACE', draft.functionalThresholdPace),
+          css: note('CSS', draft.criticalSwimSpeed),
+        },
+        zoneValues: zoneValues(usable),
         customSystems: systems
           .filter((s) => s.referenceType === 'CUSTOM' && s.sportType === sport && s.id)
           .map((s) => ({
@@ -140,10 +210,12 @@ export class ThresholdsPageComponent {
         dirty: isDirty(draft, user),
         save,
         suggested,
-        wkg: draft.ftp && draft.weightKg ? draft.ftp / draft.weightKg : null,
-        vo2max: draft.ftp ? ((draft.ftp / 0.757) * 10.8) / (draft.weightKg || 70) : null,
+        wkg: usable.ftp && usable.weightKg ? usable.ftp / usable.weightKg : null,
+        vo2max: usable.ftp ? ((usable.ftp / 0.757) * 10.8) / (usable.weightKg || 70) : null,
       };
     }),
+    // Read by the "leave without saving?" questions, which the browser asks synchronously.
+    tap((vm) => (this.dirty = vm.dirty)),
   );
 
   selectSport(sport: SportType): void {
@@ -152,31 +224,88 @@ export class ThresholdsPageComponent {
 
   set(key: ThresholdKey, value: number | null): void {
     this.edits$.next({ ...this.edits$.value, [key]: value });
-    this.save$.next('idle');
+    this.save$.next(IDLE);
   }
 
   setCustom(id: string, value: number | null): void {
     const edits = this.edits$.value;
     this.edits$.next({ ...edits, custom: { ...edits.custom, [id]: value } });
-    this.save$.next('idle');
+    this.save$.next(IDLE);
+  }
+
+  customKey(id: string): `custom:${string}` {
+    return `custom:${id}`;
+  }
+
+  /** The test's critical power becomes the FTP being edited; the zones move at once. */
+  useAsFtp(watts: number): void {
+    this.set('ftp', watts);
+    const box = this.document.getElementById('ref-ftp');
+    box?.scrollIntoView({ block: 'center' });
+    box?.focus({ preventScroll: true });
   }
 
   revert(): void {
     this.edits$.next({});
+    this.save$.next(IDLE);
+    this.reveal$.next(false);
   }
 
-  save(draft: ThresholdDraft): void {
-    this.save$.next('saving');
+  retryUser(): void {
+    this.auth.retryUser();
+  }
+
+  save(draft: ThresholdDraft, user: User, problems: ThresholdProblems): void {
+    if (this.save$.value.status === 'saving') return;
+    if (Object.keys(problems).length) {
+      this.reveal$.next(true);
+      this.goToFirstProblem(problems);
+      return;
+    }
+    this.save$.next({ status: 'saving' });
     this.auth
-      .updateSettings(toSettings(draft))
+      // The backend replaces every setting: hand back the one this page does not show.
+      .updateSettings({ ...toSettings(draft), aiPrePrompt: user.aiPrePrompt })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.edits$.next({});
-          this.save$.next('saved');
+          this.reveal$.next(false);
+          this.save$.next({ status: 'saved' });
         },
-        error: () => this.save$.next('idle'),
+        error: (error: unknown) => this.save$.next({ status: 'idle', error }),
       });
+  }
+
+  confirmLeave(): boolean | Promise<boolean> {
+    if (!this.dirty) return true;
+    return this.confirmDialog.ask({
+      message: this.translate.instant('THRESHOLDS.LEAVE_CONFIRM') as string,
+      confirmLabel: this.translate.instant('COMMON.LEAVE') as string,
+      danger: true,
+    });
+  }
+
+  warnUnsaved(event: BeforeUnloadEvent): void {
+    if (this.dirty) event.preventDefault();
+  }
+
+  /** Opens the sport and the section holding the first wrong value, and puts the cursor in it. */
+  private goToFirstProblem(problems: ThresholdProblems): void {
+    const sport = this.sport$.value;
+    const wrong = THRESHOLD_FIELDS.filter((f) => problems[f.key]);
+    const field = wrong.find((f) => !f.sport || f.sport === sport) ?? wrong[0];
+    const custom = Object.keys(problems).find((key) => key.startsWith('custom:'));
+    const id = field?.id ?? `ref-custom-${custom?.slice('custom:'.length)}`;
+    if (field?.sport) this.selectSport(field.sport);
+    // The other sport's fields are on the page after the next render.
+    setTimeout(() => {
+      const box = this.document.getElementById(id);
+      const fold = box?.closest('details');
+      if (fold) fold.open = true;
+      box?.scrollIntoView({ block: 'center' });
+      box?.focus({ preventScroll: true });
+    });
   }
 
   private initialEdits(): Edits {

@@ -1,5 +1,5 @@
 <div class="builder-page">
-  @if (editLoading$ | async) {
+  @if (work.phase() === 'loading') {
     <div class="builder-skeleton" aria-busy="true">
       <div class="builder-skeleton__head" aria-hidden="true">
         <div class="skeleton skeleton-block--md builder-skeleton__back"></div>
@@ -17,9 +17,41 @@
         }
       </div>
     </div>
+  } @else if (work.phase() !== 'ready') {
+    <header class="page-header">
+      <h1 class="page-title">{{ 'BUILDER.EDIT_TITLE' | translate }}</h1>
+    </header>
+    @if (work.phase() === 'failed') {
+      <app-load-error
+        [level]="2"
+        [title]="'WORKOUT_SELECTION.OPEN_FAILED_TITLE' | translate"
+        (retry)="work.retry()"
+      />
+    } @else {
+      <app-empty-state
+        glyph="workout"
+        [level]="2"
+        [title]="'WORKOUT_SELECTION.NOT_FOUND_TITLE' | translate"
+        [caption]="'WORKOUT_SELECTION.NOT_FOUND_HINT' | translate"
+      >
+        <a class="btn-primary" routerLink="/trainings">
+          {{ 'WORKOUT_SELECTION.BACK_TO_LIBRARY' | translate }}
+        </a>
+      </app-empty-state>
+    }
   } @else {
-    <app-builder-header [isEditing]="isEditing" [saving]="saving()" (save)="save()" />
+    <app-builder-header [isEditing]="isEditing" [saving]="work.saving()" (save)="save()" />
+    <app-save-error [error]="work.saveError()" />
+    @if (work.restoredAt(); as at) {
+      <app-builder-restored
+        [at]="at"
+        [editing]="isEditing"
+        (kept)="work.restoredAt.set(null)"
+        (discarded)="discardRestored()"
+      />
+    }
     @if (vm$ | async; as vm) {
+      @let unread = (unreadText$ | async) ?? null;
       <div class="workspace" [class.is-text]="mode === 'TEXT'">
         <aside class="deck-panel" [class.is-editing]="vm.hasSelection && mode === 'BLOCKS'">
           <app-builder-shape-deck />
@@ -42,7 +74,13 @@
 
           <section class="blocks" [attr.aria-label]="'WORKOUT_BUILDER.BLOCKS' | translate">
             <!-- An empty workout has nothing to undo, and its own link to the text editor. -->
-            @if (vm.stats.length || vm.history.canUndo || vm.history.canRedo || mode === 'TEXT') {
+            @if (
+              vm.stats.length ||
+              vm.history.canUndo ||
+              vm.history.canRedo ||
+              unread !== null ||
+              mode === 'TEXT'
+            ) {
               <div class="blocks-bar">
                 <div class="history">
                   <button
@@ -107,6 +145,25 @@
             }
 
             @if (mode === 'BLOCKS') {
+              @if (unread !== null) {
+                <aside class="ui-callout" data-testid="builder-unread">
+                  <svg
+                    appIcon="alert-circle"
+                    width="18"
+                    height="18"
+                    stroke-width="2"
+                    aria-hidden="true"
+                  ></svg>
+                  <p class="ui-callout__body">
+                    {{ 'WORKOUT_BUILDER.UNREAD_TEXT' | translate }}
+                  </p>
+                  <div class="ui-callout__actions">
+                    <button type="button" class="btn-ghost-neutral" (click)="setMode('TEXT')">
+                      {{ 'WORKOUT_BUILDER.UNREAD_BACK' | translate }}
+                    </button>
+                  </div>
+                </aside>
+              }
               <app-builder-block-list (writeText)="setMode('TEXT')" />
             } @else {
               <app-builder-text-editor />

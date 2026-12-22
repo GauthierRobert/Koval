@@ -50,9 +50,12 @@
     color var(--transition-fast);
 }
 
-.rpe-tick:hover {
-  background: var(--overlay-12);
-  color: var(--text-color);
+/* Not on touch: a tapped number would keep looking picked. */
+@media (hover: hover) {
+  .rpe-tick:hover {
+    background: var(--overlay-12);
+    color: var(--text-color);
+  }
 }
 
 .rpe-tick.filled {

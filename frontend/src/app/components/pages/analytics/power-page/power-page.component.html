@@ -5,16 +5,18 @@
       <h1 class="page-title">{{ 'POWER.TITLE' | translate }}</h1>
       <p class="page-subtitle">{{ 'POWER.SUBTITLE' | translate }}</p>
     </div>
-    @if (vm && !vm.loading && !vm.empty) {
+    @if (vm?.status !== 'empty' && vm?.status !== 'failed') {
       <div class="page-header__actions">
-        <app-period-picker [value]="vm.periodId" (valueChange)="selectPeriod($event)" />
+        <app-period-picker [value]="(period$ | async) ?? 42" (valueChange)="selectPeriod($event)" />
       </div>
     }
   </header>
 
-  @if (!vm || vm.loading) {
+  @if (!vm || vm.status === 'loading') {
     <app-chart-panel-skeleton height="420px" [showHeader]="false" />
-  } @else if (vm.empty) {
+  } @else if (vm.status === 'failed') {
+    <app-load-error [level]="2" [title]="'POWER.LOAD_FAILED' | translate" (retry)="retry$.next()" />
+  } @else if (vm.status === 'empty') {
     <app-empty-state
       data-testid="power-empty"
       glyph="bolt"
@@ -34,11 +36,17 @@
 
     <div class="main-grid">
       <section class="ui-panel" [attr.aria-label]="'POWER.CURVE_ARIA' | translate">
-        <p class="headline" data-testid="power-headline">
-          @for (h of vm.headline; track h.key) {
-            {{ h.key | translate: h.params }}
-          }
-        </p>
+        @if (vm.periodStatus === 'failed') {
+          <app-load-error-line [text]="'POWER.PERIOD_FAILED' | translate" (retry)="retry$.next()" />
+        } @else if (vm.periodStatus === 'loading') {
+          <div class="skeleton headline-skeleton" aria-hidden="true"></div>
+        } @else {
+          <p class="headline" data-testid="power-headline">
+            @for (h of vm.headline; track h.key) {
+              {{ h.key | translate: h.params }}
+            }
+          </p>
+        }
         <div class="curve-options">
           <app-compare-select [value]="vm.compareMode" (valueChange)="selectCompare($event)" />
           @if (vm.weight) {
@@ -54,6 +62,9 @@
             }}</a>
           }
         </div>
+        @if (vm.compareFailed) {
+          <app-load-error-line [text]="'COMPARE.FAILED' | translate" (retry)="retry$.next()" />
+        }
         <app-power-curve-plot
           class="curve"
           [allTime]="vm.all"

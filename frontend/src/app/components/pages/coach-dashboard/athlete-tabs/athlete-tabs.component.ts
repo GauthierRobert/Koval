@@ -81,6 +81,12 @@ export class AthleteTabsComponent {
     document.getElementById('coach-tab-' + tab)?.focus();
   }
 
+  retry(part: 'schedule' | 'sessions' | 'volume'): void {
+    if (part === 'schedule') this.detail.reloadSchedule();
+    else if (part === 'sessions') this.detail.loadSessions();
+    else this.detail.loadVolume();
+  }
+
   /** A session picked on the overview opens in the sessions tab, in its analysis. */
   openSessionAnalysis(session: SessionData): void {
     this.detail.openSession(session);

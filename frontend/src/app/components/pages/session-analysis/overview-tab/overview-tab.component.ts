@@ -30,6 +30,7 @@ export class OverviewTabComponent {
   readonly distribution = toSignal(this.zones.distribution$, { initialValue: [] });
   readonly intensity = toSignal(this.zones.intensity$, { initialValue: null });
   readonly systems = toSignal(this.zones.systems$, { initialValue: [] });
+  readonly systemsFailed = toSignal(this.zones.systemsFailed$, { initialValue: false });
   readonly systemId = toSignal(this.zones.selectedSystemId$, { initialValue: null });
   readonly filters = toSignal(this.zones.filters$, { requireSync: true });
   readonly averages = toSignal(this.zones.averages$, { initialValue: null });

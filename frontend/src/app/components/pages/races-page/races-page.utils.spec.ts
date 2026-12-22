@@ -11,6 +11,8 @@ import {
   mergeRaces,
   RaceFilterCriteria,
   raceSportIcon,
+  checkRaceForm,
+  webAddress,
 } from './races-page.utils';
 
 const NOW = new Date(2026, 5, 15); // 15 June 2026
@@ -164,5 +166,23 @@ describe('map and list helpers', () => {
       { id: '3', title: 'C', sport: 'RUNNING', scheduledDate: '2027-03-01' },
     ] as Race[];
     expect([...races].sort(byDateThenTitle).map((r) => r.id)).toEqual(['3', '2', '1']);
+  });
+});
+
+describe('checkRaceForm', () => {
+  it('accepts a race with only a name, and a website without https', () => {
+    expect(checkRaceForm({ title: 'Trail', website: 'www.trail.be' }).size).toBe(0);
+    expect(webAddress('www.trail.be')).toBe('https://www.trail.be/');
+  });
+
+  it('refuses no name, a negative or half metre, and a website that is not one', () => {
+    const problems = checkRaceForm({
+      title: ' ',
+      runDistanceM: -5,
+      elevationGainM: 10.5,
+      website: 'javascript:alert(1)',
+    });
+    expect([...problems].sort()).toEqual(['elevationGainM', 'runDistanceM', 'title', 'website']);
+    expect(webAddress('trail')).toBeNull();
   });
 });

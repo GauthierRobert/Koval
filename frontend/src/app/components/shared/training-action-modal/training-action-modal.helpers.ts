@@ -1,6 +1,8 @@
+import { afterNextRender, Injector } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { ClubGroup, ClubMember, GroupLinkedTraining } from '../../../services/club.service';
 import { User } from '../../../services/auth.service';
+import { uiLocale } from '../../../utils/locale.util';
 import { TrainingActionMode } from './training-action-mode.type';
 
 export function getModalTitle(mode: TrainingActionMode, translate: TranslateService): string {
@@ -25,25 +27,73 @@ export function getSessionSubtitle(
   return [sport, info.scheduledAt, info.clubGroupName].filter(Boolean).join(' · ');
 }
 
+/** "Ann, Bob, Cleo +4". */
+export function athleteNames(athletes: User[]): string {
+  const names = athletes.slice(0, 3).map((a) => a.displayName);
+  const more = athletes.length - names.length;
+  return names.join(', ') + (more ? ` +${more}` : '');
+}
+
+/** What the button will do: "Schedule for Thu 24 Dec", "Assign to 3 athletes". */
 export function getSubmitLabel(
   mode: TrainingActionMode,
   tab: 'ai' | 'select',
-  selectedAthleteCount: number,
+  selection: { dateKey: string; athleteCount: number },
   translate: TranslateService,
 ): string {
-  if (tab === 'ai') return translate.instant('TRAINING_ACTION.SUBMIT_GENERATE');
+  const t = (key: string, params?: object): string =>
+    translate.instant('TRAINING_ACTION.' + key, params);
+  if (tab === 'ai') return t(mode === 'session' ? 'SUBMIT_GENERATE_LINK' : 'SUBMIT_GENERATE');
+  const date = shortDay(selection.dateKey);
   switch (mode) {
     case 'session':
-      return translate.instant('TRAINING_ACTION.SUBMIT_LINK_TRAINING');
+      return t('SUBMIT_LINK_TRAINING');
     case 'self-schedule':
-      return translate.instant('TRAINING_ACTION.SUBMIT_SCHEDULE');
+      return date ? t('SUBMIT_SCHEDULE_FOR', { date }) : t('SUBMIT_SCHEDULE');
     case 'coach-assign':
-      return translate.instant('TRAINING_ACTION.SUBMIT_ASSIGN');
     case 'group-assign':
-      return translate.instant('TRAINING_ACTION.SUBMIT_ASSIGN_TO_N_ATHLETES', {
-        count: selectedAthleteCount,
-      });
+      if (selection.athleteCount > 1) {
+        return t('SUBMIT_ASSIGN_TO_N_ATHLETES', { count: selection.athleteCount });
+      }
+      return date ? t('SUBMIT_ASSIGN_FOR', { date }) : t('SUBMIT_ASSIGN');
   }
+}
+
+/** "Thu, Dec 24", or empty without a day. */
+export function shortDay(dateKey: string): string {
+  if (!dateKey) return '';
+  return new Date(dateKey + 'T00:00:00').toLocaleDateString(uiLocale(), {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+}
+
+/** What still has to be chosen or typed before the dialog can do its job. */
+export type MissingInput = 'prompt' | 'date' | 'workout' | 'athlete';
+
+export function findMissingInput(
+  mode: TrainingActionMode,
+  tab: 'ai' | 'select',
+  input: { prompt: string; dateKey: string; trainingId: string | null; athleteCount: number },
+): MissingInput | null {
+  if (tab === 'ai') return input.prompt.trim() ? null : 'prompt';
+  if (mode !== 'session' && !input.dateKey) return 'date';
+  if (!input.trainingId) return 'workout';
+  const needsAthlete = mode === 'coach-assign' || mode === 'group-assign';
+  return needsAthlete && !input.athleteCount ? 'athlete' : null;
+}
+
+/** Brings what is missing on screen, with the cursor in the field it is about. */
+export function showMissingInput(injector: Injector): void {
+  afterNextRender(
+    () => {
+      const body = document.querySelector('.modal-shell-panel .ta-body');
+      body?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+      body?.querySelector('.modal-error')?.scrollIntoView({ block: 'nearest' });
+    },
+    { injector },
+  );
 }
 
 export function getLoadingLabel(

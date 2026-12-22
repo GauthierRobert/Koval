@@ -17,7 +17,14 @@ import { DAYS, PlanAiAnswers } from '../plan-ai.model';
           type="date"
           [value]="answers().startDate"
           (change)="patch.emit({ startDate: $any($event.target).value })"
+          [attr.aria-invalid]="errors().includes('PLAN_AI.ERR_START') ? 'true' : null"
+          [attr.aria-describedby]="errors().includes('PLAN_AI.ERR_START') ? 'ai-start-error' : null"
         />
+        @if (errors().includes('PLAN_AI.ERR_START')) {
+          <p id="ai-start-error" class="ai-error" role="alert">
+            {{ 'PLAN_AI.ERR_START' | translate }}
+          </p>
+        }
         <p class="modal-hint">{{ 'PLAN_AI.START_HINT' | translate }}</p>
       </div>
       <div class="modal-field">
@@ -25,11 +32,19 @@ import { DAYS, PlanAiAnswers } from '../plan-ai.model';
         <input
           id="ai-weeks"
           type="number"
+          inputmode="numeric"
           min="1"
           max="52"
           [value]="answers().durationWeeks"
-          (input)="patch.emit({ durationWeeks: num($event) ?? 0 })"
+          (input)="patch.emit({ durationWeeks: num($event) })"
+          [attr.aria-invalid]="errors().includes('PLAN_AI.ERR_WEEKS') ? 'true' : null"
+          [attr.aria-describedby]="errors().includes('PLAN_AI.ERR_WEEKS') ? 'ai-weeks-error' : null"
         />
+        @if (errors().includes('PLAN_AI.ERR_WEEKS')) {
+          <p id="ai-weeks-error" class="ai-error" role="alert">
+            {{ 'PLAN_AI.ERR_WEEKS' | translate }}
+          </p>
+        }
         @if (answers().goalType === 'RACE' && answers().raceDate) {
           <p class="modal-hint">{{ 'PLAN_AI.WEEKS_FROM_RACE' | translate }}</p>
         } @else {
@@ -48,7 +63,7 @@ import { DAYS, PlanAiAnswers } from '../plan-ai.model';
         }
       </div>
     </div>
-    @if (showErrors() && answers().goalType === 'RACE' && raceOutside()) {
+    @if (errors().includes('PLAN_AI.ERR_RACE_OUTSIDE')) {
       <p class="ai-error" role="alert">{{ 'PLAN_AI.ERR_RACE_OUTSIDE' | translate }}</p>
     }
 
@@ -66,7 +81,7 @@ import { DAYS, PlanAiAnswers } from '../plan-ai.model';
           </button>
         }
       </div>
-      @if (showErrors() && !answers().trainingDays.length) {
+      @if (errors().includes('PLAN_AI.ERR_DAYS')) {
         <p class="ai-error" role="alert">{{ 'PLAN_AI.ERR_DAYS' | translate }}</p>
       }
     </fieldset>
@@ -93,35 +108,63 @@ import { DAYS, PlanAiAnswers } from '../plan-ai.model';
         <input
           id="ai-sessions"
           type="number"
+          inputmode="numeric"
           min="1"
           max="14"
           [value]="answers().sessionsPerWeek"
-          (input)="patch.emit({ sessionsPerWeek: num($event) ?? 0 })"
+          (input)="patch.emit({ sessionsPerWeek: num($event) })"
+          [attr.aria-invalid]="errors().includes('PLAN_AI.ERR_SESSIONS') ? 'true' : null"
+          [attr.aria-describedby]="
+            errors().includes('PLAN_AI.ERR_SESSIONS') ? 'ai-sessions-error' : null
+          "
         />
+        @if (errors().includes('PLAN_AI.ERR_SESSIONS')) {
+          <p id="ai-sessions-error" class="ai-error" role="alert">
+            {{ 'PLAN_AI.ERR_SESSIONS' | translate }}
+          </p>
+        }
       </div>
       <div class="modal-field">
         <label for="ai-hours">{{ 'PLAN_AI.AVAILABLE_HOURS' | translate }}</label>
         <input
           id="ai-hours"
           type="number"
+          inputmode="decimal"
           min="1"
           max="40"
           step="0.5"
           [value]="answers().availableWeeklyHours"
           (input)="patch.emit({ availableWeeklyHours: num($event) })"
+          [attr.aria-invalid]="errors().includes('PLAN_AI.ERR_HOURS') ? 'true' : null"
+          [attr.aria-describedby]="errors().includes('PLAN_AI.ERR_HOURS') ? 'ai-hours-error' : null"
         />
+        @if (errors().includes('PLAN_AI.ERR_HOURS')) {
+          <p id="ai-hours-error" class="ai-error" role="alert">
+            {{ 'PLAN_AI.ERR_HOURS' | translate }}
+          </p>
+        }
       </div>
       <div class="modal-field">
         <label for="ai-weekday">{{ 'PLAN_AI.WEEKDAY_MINUTES' | translate }}</label>
         <input
           id="ai-weekday"
           type="number"
+          inputmode="numeric"
           min="20"
           max="600"
           step="5"
           [value]="answers().maxWeekdayMinutes"
           (input)="patch.emit({ maxWeekdayMinutes: num($event) })"
+          [attr.aria-invalid]="errors().includes('PLAN_AI.ERR_WEEKDAY') ? 'true' : null"
+          [attr.aria-describedby]="
+            errors().includes('PLAN_AI.ERR_WEEKDAY') ? 'ai-weekday-error' : null
+          "
         />
+        @if (errors().includes('PLAN_AI.ERR_WEEKDAY')) {
+          <p id="ai-weekday-error" class="ai-error" role="alert">
+            {{ 'PLAN_AI.ERR_WEEKDAY' | translate }}
+          </p>
+        }
       </div>
       <fieldset class="modal-field">
         <legend>{{ 'PLAN_AI.INDOOR' | translate }}</legend>
@@ -146,8 +189,8 @@ import { DAYS, PlanAiAnswers } from '../plan-ai.model';
 })
 export class AiScheduleStepComponent {
   readonly answers = input.required<PlanAiAnswers>();
-  readonly showErrors = input(false);
-  readonly raceOutside = input(false);
+  /** Keys of what is missing or wrong, once Continue was pressed. */
+  readonly errors = input<string[]>([]);
   readonly patch = output<Partial<PlanAiAnswers>>();
 
   readonly days = DAYS;

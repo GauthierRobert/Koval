@@ -7,13 +7,21 @@
 .status {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   align-items: start;
-  gap: var(--space-xl);
+  gap: var(--space-sm) var(--space-xl);
 }
 
-.status-text {
+/* Two cards on phones (see below); one card, one grid, everywhere else. */
+.now,
+.more {
+  display: contents;
+}
+
+.meaning {
   display: flex;
   flex-direction: column;
+  grid-column: 1;
   gap: var(--space-sm);
   min-width: 0;
 }
@@ -124,6 +132,8 @@
 
 .numbers {
   display: grid;
+  grid-row: 1 / 3;
+  grid-column: 2;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 0;
 }
@@ -170,7 +180,7 @@
 /* "What do these numbers mean?": closed, one line under the card's content. */
 .explain {
   grid-column: 1 / -1;
-  margin-top: calc(-1 * var(--space-md));
+  margin-top: var(--space-sm);
   padding-top: 0;
 }
 
@@ -223,11 +233,17 @@
 @media (max-width: 900px) {
   .status {
     grid-template-columns: 1fr;
-    gap: var(--space-md);
+    grid-template-rows: none;
+  }
+
+  .numbers {
+    grid-row: 3;
+    grid-column: 1;
+    margin-top: var(--space-md);
   }
 
   .explain {
-    margin-top: calc(-1 * var(--space-sm));
+    margin-top: 0;
     margin-bottom: calc(-1 * var(--space-sm));
   }
 
@@ -237,19 +253,66 @@
   }
 }
 
-@media (max-width: 480px) {
-  .status-line {
-    font-size: var(--text-xl);
+/*
+ * Phones: today's three figures stay on top as a slim strip that doubles as the chart's key; what
+ * they mean becomes a second card, which the page places after the chart (`order`).
+ */
+@media (max-width: 640px) {
+  :host,
+  .status {
+    display: contents;
+  }
+
+  .now {
+    display: grid;
+    gap: var(--space-sm);
+  }
+
+  .more {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    order: 2;
+    padding: var(--card-padding);
+    background: var(--card-bg);
+    border: var(--card-border);
+    border-radius: var(--card-radius);
+  }
+
+  .numbers {
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    margin: 0;
   }
 
   .number {
-    padding: 0 var(--space-sm);
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-xs);
+    padding: 0;
+  }
+
+  .number dt {
+    align-items: center;
+    gap: var(--space-xs);
+    font-size: var(--text-xs);
   }
 
   .number .value {
-    font-size: var(--text-3xl);
+    margin: 0;
+    font-size: var(--text-xl);
   }
 
+  .number .note {
+    display: none;
+  }
+
+  .status-line {
+    font-size: var(--text-xl);
+  }
+}
+
+@media (max-width: 480px) {
   /* Too narrow for five names: keep only the band you are in, in place. */
   .gauge-labels span:not(.current) {
     visibility: hidden;

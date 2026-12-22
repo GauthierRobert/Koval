@@ -26,3 +26,48 @@
   height: 160px;
   border-radius: var(--card-radius);
 }
+
+/*
+ * Phones: the lines are the page, so they come right after today's figures. What the chart says,
+ * the period and the longer reading of today's form follow it.
+ */
+@media (max-width: 640px) {
+  .page-header {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .page-header__text,
+  .page-header__actions {
+    flex: 0 1 auto;
+    width: auto;
+  }
+
+  .status-skeleton {
+    height: 76px;
+  }
+
+  .stack {
+    gap: var(--space-md);
+  }
+
+  app-form-insights {
+    order: 3;
+  }
+
+  .chart-panel {
+    order: 1;
+    padding-top: var(--space-sm);
+  }
+
+  .chart-panel .chart-head {
+    order: 1;
+  }
+
+  .chart-story {
+    flex-basis: 100%;
+    font-size: var(--text-base);
+  }
+}

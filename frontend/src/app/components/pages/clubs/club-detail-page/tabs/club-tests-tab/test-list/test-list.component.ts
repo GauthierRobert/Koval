@@ -18,6 +18,8 @@ import {
 import { TestFormModalComponent } from '../test-form-modal/test-form-modal.component';
 import { EmptyStateComponent } from '../../../../../../shared/empty-state/empty-state.component';
 
+import { LoadErrorComponent } from '../../../../../../shared/load-error/load-error.component';
+import { LoadPhase } from '../../../../../../../utils/loadable.util';
 import { IconComponent } from '../../../../../../shared/icon/icon.component';
 
 @Component({
@@ -29,6 +31,7 @@ import { IconComponent } from '../../../../../../shared/icon/icon.component';
     TranslatePipe,
     TestFormModalComponent,
     EmptyStateComponent,
+    LoadErrorComponent,
   ],
   templateUrl: './test-list.component.html',
   styleUrl: './test-list.component.css',
@@ -38,14 +41,18 @@ export class TestListComponent {
   @Input() club!: ClubDetail;
   @Input() tests: ClubTestSummary[] = [];
   @Input() isCoach = false;
-  @Input() loading = false;
+  @Input() phase: LoadPhase = 'loading';
   @Output() open = new EventEmitter<string>();
+  @Output() retry = new EventEmitter<void>();
 
   private readonly testService = inject(ClubTestService);
 
   readonly showCreateModal = signal(false);
+  readonly creating = signal(false);
+  readonly createError = signal<unknown>(null);
 
   startCreate(): void {
+    this.createError.set(null);
     this.showCreateModal.set(true);
   }
 
@@ -54,8 +61,20 @@ export class TestListComponent {
   }
 
   saveCreated(req: CreateClubTestRequest): void {
+    if (this.creating()) return;
+    this.creating.set(true);
+    this.createError.set(null);
     this.testService.createTest(this.club.id, req).subscribe({
-      next: () => this.showCreateModal.set(false),
+      next: (created) => {
+        this.creating.set(false);
+        this.showCreateModal.set(false);
+        // A test nobody can record in yet is no use: go on to its page, which starts a period.
+        this.open.emit(created.id);
+      },
+      error: (err: unknown) => {
+        this.creating.set(false);
+        this.createError.set(err);
+      },
     });
   }
 

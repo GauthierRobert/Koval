@@ -1,13 +1,14 @@
-import { inject, Injectable, NgZone } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, of } from 'rxjs';
-import { catchError, tap } from 'rxjs/operators';
+import { BehaviorSubject, Observable } from 'rxjs';
+import { tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
-import { ErrorToastService } from './error-toast.service';
+import { Loadable } from '../utils/loadable.util';
 
 export type SportType = 'CYCLING' | 'RUNNING' | 'SWIMMING' | 'BRICK';
 
-export type SegmentResultUnit = 'SECONDS' | 'WATTS' | 'PACE_S_PER_KM' | 'PACE_S_PER_100M' | 'METERS';
+export type SegmentResultUnit =
+  'SECONDS' | 'WATTS' | 'PACE_S_PER_KM' | 'PACE_S_PER_100M' | 'METERS';
 
 export type ReferenceTarget =
   | 'FTP'
@@ -179,107 +180,94 @@ export interface RecordResultRequest {
 @Injectable({ providedIn: 'root' })
 export class ClubTestService {
   private readonly http = inject(HttpClient);
-  private readonly ngZone = inject(NgZone);
-  private readonly errorToast = inject(ErrorToastService);
 
-  private readonly testsSubject = new BehaviorSubject<ClubTestSummary[]>([]);
-  readonly tests$ = this.testsSubject.asObservable();
+  private readonly tests = new Loadable<ClubTestSummary[]>([]);
+  readonly tests$ = this.tests.value$;
+  readonly testsPhase$ = this.tests.phase$;
 
-  private readonly selectedTestSubject = new BehaviorSubject<ClubTestDetail | null>(null);
-  readonly selectedTest$ = this.selectedTestSubject.asObservable();
+  private readonly selectedTest = new Loadable<ClubTestDetail | null>(null);
+  readonly selectedTest$ = this.selectedTest.value$;
+  readonly selectedTestPhase$ = this.selectedTest.phase$;
 
-  private readonly iterationsSubject = new BehaviorSubject<ClubTestIteration[]>([]);
-  readonly iterations$ = this.iterationsSubject.asObservable();
+  private readonly iterations = new Loadable<ClubTestIteration[]>([]);
+  readonly iterations$ = this.iterations.value$;
+  readonly iterationsPhase$ = this.iterations.phase$;
 
   private readonly selectedIterationIdSubject = new BehaviorSubject<string | null>(null);
   readonly selectedIterationId$ = this.selectedIterationIdSubject.asObservable();
 
-  private readonly resultsSubject = new BehaviorSubject<ClubTestResult[]>([]);
-  readonly results$ = this.resultsSubject.asObservable();
+  private readonly results = new Loadable<ClubTestResult[]>([]);
+  readonly results$ = this.results.value$;
+  readonly resultsPhase$ = this.results.phase$;
 
-  private readonly myHistorySubject = new BehaviorSubject<ClubTestResult[]>([]);
-  readonly myHistory$ = this.myHistorySubject.asObservable();
-
-  private readonly presetsSubject = new BehaviorSubject<TestPreset[]>([]);
-  readonly presets$ = this.presetsSubject.asObservable();
-
-  private readonly loadingSubject = new BehaviorSubject<boolean>(false);
-  readonly loading$ = this.loadingSubject.asObservable();
+  private readonly presets = new Loadable<TestPreset[]>([]);
+  readonly presets$ = this.presets.value$;
+  readonly presetsPhase$ = this.presets.phase$;
 
   resetDetail(): void {
-    this.selectedTestSubject.next(null);
-    this.iterationsSubject.next([]);
+    this.selectedTest.reset();
+    this.iterations.reset();
     this.selectedIterationIdSubject.next(null);
-    this.resultsSubject.next([]);
-    this.myHistorySubject.next([]);
+    this.results.reset();
   }
 
   loadTests(clubId: string, includeArchived = false): void {
-    this.loadingSubject.next(true);
-    this.http
-      .get<ClubTestSummary[]>(`${this.baseUrl(clubId)}`, {
-        params: { includeArchived: String(includeArchived) },
-      })
-      .pipe(catchError(this.handleError([] as ClubTestSummary[])))
-      .subscribe((tests) =>
-        this.ngZone.run(() => {
-          this.testsSubject.next(tests);
-          this.loadingSubject.next(false);
+    this.tests.load(
+      (context) =>
+        this.http.get<ClubTestSummary[]>(this.baseUrl(clubId), {
+          params: { includeArchived: String(includeArchived) },
+          context,
         }),
-      );
+      clubId,
+    );
   }
 
   loadTestDetail(clubId: string, testId: string): void {
-    this.http
-      .get<ClubTestDetail>(`${this.baseUrl(clubId)}/${testId}`)
-      .pipe(catchError(this.handleError(null as ClubTestDetail | null)))
-      .subscribe((test) => this.ngZone.run(() => this.selectedTestSubject.next(test)));
+    this.selectedTest.load(
+      (context) => this.http.get<ClubTestDetail>(`${this.baseUrl(clubId)}/${testId}`, { context }),
+      testId,
+    );
   }
 
+  /** Loads the periods of a test, picks the running one (else the latest) and its results. */
   loadIterations(clubId: string, testId: string): void {
-    this.http
-      .get<ClubTestIteration[]>(`${this.baseUrl(clubId)}/${testId}/iterations`)
-      .pipe(catchError(this.handleError([] as ClubTestIteration[])))
-      .subscribe((its) =>
-        this.ngZone.run(() => {
-          this.iterationsSubject.next(its);
-          // Default-select the first OPEN iteration, else the most recent.
-          const open = its.find((i) => i.status === 'OPEN');
-          const target = open?.id ?? its[0]?.id ?? null;
-          this.selectedIterationIdSubject.next(target);
-          if (target) this.loadResults(clubId, testId, target);
-        }),
-      );
+    this.iterations.load(
+      (context) =>
+        this.http
+          .get<ClubTestIteration[]>(`${this.baseUrl(clubId)}/${testId}/iterations`, { context })
+          .pipe(
+            tap((its) => {
+              const target = its.find((i) => i.status === 'OPEN')?.id ?? its[0]?.id ?? null;
+              this.selectedIterationIdSubject.next(target);
+              if (target) this.loadResults(clubId, testId, target);
+            }),
+          ),
+      testId,
+    );
   }
 
   selectIteration(clubId: string, testId: string, iterationId: string | null): void {
     this.selectedIterationIdSubject.next(iterationId);
     if (iterationId) this.loadResults(clubId, testId, iterationId);
-    else this.resultsSubject.next([]);
+    else this.results.reset();
   }
 
   loadResults(clubId: string, testId: string, iterationId: string): void {
-    this.http
-      .get<ClubTestResult[]>(
-        `${this.baseUrl(clubId)}/${testId}/iterations/${iterationId}/results`,
-      )
-      .pipe(catchError(this.handleError([] as ClubTestResult[])))
-      .subscribe((results) => this.ngZone.run(() => this.resultsSubject.next(results)));
-  }
-
-  loadMyHistory(clubId: string, testId: string): void {
-    this.http
-      .get<ClubTestResult[]>(`${this.baseUrl(clubId)}/${testId}/me/history`)
-      .pipe(catchError(this.handleError([] as ClubTestResult[])))
-      .subscribe((results) => this.ngZone.run(() => this.myHistorySubject.next(results)));
+    this.results.load(
+      (context) =>
+        this.http.get<ClubTestResult[]>(
+          `${this.baseUrl(clubId)}/${testId}/iterations/${iterationId}/results`,
+          { context },
+        ),
+      iterationId,
+    );
   }
 
   loadPresets(clubId: string): void {
-    if (this.presetsSubject.value.length > 0) return;
-    this.http
-      .get<TestPreset[]>(`${this.baseUrl(clubId)}/presets`)
-      .pipe(catchError(this.handleError([] as TestPreset[])))
-      .subscribe((presets) => this.ngZone.run(() => this.presetsSubject.next(presets)));
+    if (this.presets.value.length > 0) return;
+    this.presets.load((context) =>
+      this.http.get<TestPreset[]>(`${this.baseUrl(clubId)}/presets`, { context }),
+    );
   }
 
   createTest(clubId: string, req: CreateClubTestRequest): Observable<ClubTestDetail> {
@@ -288,15 +276,17 @@ export class ClubTestService {
       .pipe(tap(() => this.loadTests(clubId)));
   }
 
-  updateTest(clubId: string, testId: string, req: UpdateClubTestRequest): Observable<ClubTestDetail> {
-    return this.http
-      .put<ClubTestDetail>(`${this.baseUrl(clubId)}/${testId}`, req)
-      .pipe(
-        tap((updated) => {
-          this.selectedTestSubject.next(updated);
-          this.loadTests(clubId);
-        }),
-      );
+  updateTest(
+    clubId: string,
+    testId: string,
+    req: UpdateClubTestRequest,
+  ): Observable<ClubTestDetail> {
+    return this.http.put<ClubTestDetail>(`${this.baseUrl(clubId)}/${testId}`, req).pipe(
+      tap((updated) => {
+        this.selectedTest.set(updated);
+        this.loadTests(clubId);
+      }),
+    );
   }
 
   archiveTest(clubId: string, testId: string): Observable<ClubTestDetail> {
@@ -315,7 +305,11 @@ export class ClubTestService {
       .pipe(tap(() => this.loadIterations(clubId, testId)));
   }
 
-  closeIteration(clubId: string, testId: string, iterationId: string): Observable<ClubTestIteration> {
+  closeIteration(
+    clubId: string,
+    testId: string,
+    iterationId: string,
+  ): Observable<ClubTestIteration> {
     return this.http
       .post<ClubTestIteration>(
         `${this.baseUrl(clubId)}/${testId}/iterations/${iterationId}/close`,
@@ -356,20 +350,5 @@ export class ClubTestService {
 
   private baseUrl(clubId: string): string {
     return `${environment.apiUrl}/api/clubs/${clubId}/tests`;
-  }
-
-  private handleError<T>(fallback: T) {
-    return (err: unknown) => {
-      const message = this.extractErrorMessage(err);
-      if (message) this.errorToast.show(message, 'error');
-      return of(fallback);
-    };
-  }
-
-  private extractErrorMessage(err: unknown): string | null {
-    if (!err) return null;
-    if (typeof err === 'string') return err;
-    const anyErr = err as { error?: { message?: string }; message?: string };
-    return anyErr?.error?.message ?? anyErr?.message ?? null;
   }
 }

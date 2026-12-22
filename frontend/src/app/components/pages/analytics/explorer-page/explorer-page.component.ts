@@ -3,16 +3,8 @@ import { AsyncPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
-import {
-  catchError,
-  distinctUntilChanged,
-  finalize,
-  map,
-  shareReplay,
-  startWith,
-  switchMap,
-} from 'rxjs/operators';
+import { BehaviorSubject, combineLatest, Observable, Subject } from 'rxjs';
+import { distinctUntilChanged, finalize, map, shareReplay, switchMap } from 'rxjs/operators';
 import {
   ExplorerResponse,
   PerformanceAnalyticsService,
@@ -20,15 +12,17 @@ import {
 } from '../../../../services/performance-analytics.service';
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
 import { ChartPanelSkeletonComponent } from '../../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
-import { toDateKey } from '../../../../utils/date.utils';
+import { LoadState, loadState } from '../../../../utils/load-state.util';
 import { pollWhileRidesPending } from '../poll-pending.util';
 import { ExplorerChartComponent } from './explorer-chart/explorer-chart.component';
 import { ExplorerControlsComponent } from './explorer-controls/explorer-controls.component';
 import { ExplorerSavedChartsComponent } from './explorer-saved-charts/explorer-saved-charts.component';
 import { MetricDef, metricDef } from './explorer-metrics';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
+import { LoadErrorLineComponent } from '../load-error-line/load-error-line.component';
 import { PeriodPickerComponent } from '../period-picker/period-picker.component';
-import { nearestPeriod, PeriodDays } from '../period-picker/period';
+import { nearestPeriod, PeriodDays, periodRange } from '../period-picker/period';
 import { ExplorerSaveChartComponent } from './explorer-save-chart/explorer-save-chart.component';
 import { buildExplorerView, DEFAULT_CONFIG, ExplorerConfig, savedAs } from './explorer-view';
 
@@ -44,6 +38,8 @@ import { buildExplorerView, DEFAULT_CONFIG, ExplorerConfig, savedAs } from './ex
     RouterLink,
     TranslatePipe,
     EmptyStateComponent,
+    LoadErrorComponent,
+    LoadErrorLineComponent,
     PeriodPickerComponent,
     ExplorerSaveChartComponent,
     ChartPanelSkeletonComponent,
@@ -70,51 +66,41 @@ export class ExplorerPageComponent {
   ] as const;
 
   private readonly config$ = new BehaviorSubject<ExplorerConfig>(DEFAULT_CONFIG);
-  private readonly refreshCharts$ = new BehaviorSubject<void>(undefined);
   readonly saving$ = new BehaviorSubject(false);
+  /** Why the last "Save" failed; its form stays open with the name. */
+  readonly saveError$ = new BehaviorSubject<unknown>(null);
+  private readonly retryData$ = new Subject<void>();
 
-  /** Sessions of the range, `null` while loading; re-fetched while rides are being analysed. */
-  private readonly data$: Observable<ExplorerResponse | null> = this.config$.pipe(
+  /** Sessions of the range; re-fetched while rides are being analysed. */
+  private readonly data$: Observable<LoadState<ExplorerResponse>> = this.config$.pipe(
     map((c) => c.rangeDays),
     distinctUntilChanged(),
     switchMap((days) => {
-      const to = new Date();
-      const from = new Date();
-      from.setDate(from.getDate() - days);
-      const empty: ExplorerResponse = {
-        from: toDateKey(from),
-        to: toDateKey(to),
-        metrics: [],
-        sessions: [],
-        pendingRides: 0,
-      };
-      return pollWhileRidesPending(() =>
-        this.analytics.getExplorerSessions(toDateKey(from), toDateKey(to)),
-      ).pipe(
-        catchError(() => of(empty)),
-        startWith(null),
+      const { from, to } = periodRange(days);
+      return loadState(
+        () => pollWhileRidesPending(() => this.analytics.getExplorerSessions(from, to)),
+        this.retryData$,
       );
     }),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  readonly savedCharts$: Observable<SavedChart[]> = this.refreshCharts$.pipe(
-    switchMap(() =>
-      this.analytics.listSavedCharts().pipe(catchError(() => of([] as SavedChart[]))),
-    ),
-    shareReplay({ bufferSize: 1, refCount: true }),
-  );
+  /** The kept charts; `null` until they are known. Saving and deleting change the list in place. */
+  private readonly charts$ = new BehaviorSubject<SavedChart[] | null>(null);
+  private readonly chartsFailed$ = new BehaviorSubject(false);
 
   readonly vm$ = combineLatest({
     data: this.data$,
     config: this.config$,
-    charts: this.savedCharts$.pipe(startWith([] as SavedChart[])),
+    charts: this.charts$,
+    chartsFailed: this.chartsFailed$,
   }).pipe(
-    map(({ data, config, charts }) => ({
-      charts,
-      openChart: savedAs(charts, config),
+    map(({ data: { status, data }, config, charts, chartsFailed }) => ({
+      charts: charts ?? [],
+      chartsFailed,
+      openChart: savedAs(charts ?? [], config),
       config,
-      loading: data === null,
+      status,
       pending: data?.pendingRides ?? 0,
       total: data?.sessions.length ?? 0,
       view: data ? buildExplorerView(data, config, Date.now()) : null,
@@ -123,7 +109,29 @@ export class ExplorerPageComponent {
     })),
   );
 
+  constructor() {
+    this.loadCharts();
+  }
+
+  /** The sessions did not load: ask again for them, and for the saved charts if they are missing. */
+  retryAll(): void {
+    this.retryData$.next();
+    if (!this.charts$.value) this.loadCharts();
+  }
+
+  loadCharts(): void {
+    this.chartsFailed$.next(false);
+    this.analytics
+      .listSavedCharts()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (charts) => this.charts$.next(charts),
+        error: () => this.chartsFailed$.next(true),
+      });
+  }
+
   setConfig(config: ExplorerConfig): void {
+    this.saveError$.next(null);
     this.config$.next(config);
   }
 
@@ -157,7 +165,9 @@ export class ExplorerPageComponent {
 
   saveChart(name: string): void {
     const c = this.config$.value;
+    if (this.saving$.value) return;
     this.saving$.next(true);
+    this.saveError$.next(null);
     this.analytics
       .saveChart({
         name,
@@ -172,7 +182,13 @@ export class ExplorerPageComponent {
         finalize(() => this.saving$.next(false)),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe(() => this.refreshCharts$.next());
+      .subscribe({
+        next: (chart) => {
+          if (this.charts$.value) this.charts$.next([...this.charts$.value, chart]);
+          else this.loadCharts();
+        },
+        error: (e: unknown) => this.saveError$.next(e),
+      });
   }
 
   async deleteChart(chart: SavedChart): Promise<void> {
@@ -184,6 +200,8 @@ export class ExplorerPageComponent {
     this.analytics
       .deleteChart(chart.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.refreshCharts$.next());
+      .subscribe(() =>
+        this.charts$.next((this.charts$.value ?? []).filter((c) => c.id !== chart.id)),
+      );
   }
 }

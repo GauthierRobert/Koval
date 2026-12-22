@@ -7,11 +7,12 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { ErrorToastService } from '../../../services/error-toast.service';
 import { TrainingService } from '../../../services/training.service';
-import { pageShowsNotFound } from '../../../interceptors/error.interceptor';
+import { SILENT_ERRORS } from '../../../interceptors/error.interceptor';
 import { Training } from '../../../models/training.model';
 import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
 import { catchError, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
@@ -22,6 +23,7 @@ import { CreateWithAiModalComponent } from '../../shared/create-with-ai-modal/cr
 import { NotationImportModalComponent } from '../../shared/notation-import-modal/notation-import-modal.component';
 
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { IconComponent } from '../../shared/icon/icon.component';
 
 /**
@@ -34,6 +36,7 @@ import { IconComponent } from '../../shared/icon/icon.component';
   imports: [
     EmptyStateComponent,
     IconComponent,
+    LoadErrorComponent,
     CommonModule,
     TranslatePipe,
     WorkoutVisualizationComponent,
@@ -48,14 +51,14 @@ import { IconComponent } from '../../shared/icon/icon.component';
 })
 export class WorkoutSelectionComponent implements OnInit {
   private trainingService = inject(TrainingService);
+  private toast = inject(ErrorToastService);
+  private translate = inject(TranslateService);
   private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
 
   showAiModal = false;
   showImportModal = false;
 
-  /** The library could not be loaded: say so instead of "no workouts yet". */
-  readonly libraryFailed = signal(false);
   /** The open workout could not be loaded, for another reason than being gone. */
   readonly openFailed = signal(false);
   private readonly reopen$ = new BehaviorSubject<void>(undefined);
@@ -88,38 +91,38 @@ export class WorkoutSelectionComponent implements OnInit {
   }
 
   loadLibrary(): void {
-    this.libraryFailed.set(false);
-    this.trainingService
-      .loadTrainings()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ error: () => this.libraryFailed.set(true) });
+    this.trainingService.loadTrainings({ silent: true });
   }
 
   private open(id: string): Observable<Training | null | undefined> {
     this.openFailed.set(false);
-    return this.trainingService.getTrainingById(id, pageShowsNotFound()).pipe(
-      catchError((err: HttpErrorResponse) => {
-        this.openFailed.set(![403, 404].includes(err.status));
-        return of(null);
-      }),
-      startWith(undefined),
-    );
+    return this.trainingService
+      .getTrainingById(id, new HttpContext().set(SILENT_ERRORS, true))
+      .pipe(
+        catchError((err: HttpErrorResponse) => {
+          this.openFailed.set(![403, 404].includes(err.status));
+          return of(null);
+        }),
+        startWith(undefined),
+      );
   }
 
   /** The connection may be back: load the workout, and the library next to it, again. */
   retryOpen(): void {
     this.reopen$.next();
-    if (this.libraryFailed()) this.loadLibrary();
+    this.loadLibrary();
   }
 
-  onAiCreated(_result: { success: boolean; content?: string }): void {
+  /** The answer does not say which workout it is: the toast says where to look. */
+  onAiCreated(): void {
     this.showAiModal = false;
-    this.trainingService.loadTrainings();
+    this.toast.show(this.translate.instant('CREATE_WITH_AI.WORKOUT_CREATED'), 'success');
+    this.trainingService.loadTrainings({ silent: true });
   }
 
   /** Workouts imported from text: refresh the library so they show up in the list. */
   onBatchImported(): void {
     this.showImportModal = false;
-    this.trainingService.loadTrainings();
+    this.trainingService.loadTrainings({ silent: true });
   }
 }

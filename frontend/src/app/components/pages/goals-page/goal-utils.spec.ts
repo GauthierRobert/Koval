@@ -118,6 +118,11 @@ describe('goal-utils', () => {
     expect(season.todayX).toBeLessThan(2);
   });
 
+  it('does not claim there is no plan while the plans are not known', () => {
+    expect(planForGoal({ id: 'g1' } as RaceGoal, null)).toBeUndefined();
+    expect(planForGoal({ id: 'g1' } as RaceGoal, [])).toBeNull();
+  });
+
   it('finds the plan that prepares a goal, a running one first', () => {
     const race = goal('a', 'A', '2027-02-02');
     const plan = (id: string, status: TrainingPlan['status'], goalRaceId = 'a') => ({

@@ -10,6 +10,9 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 import { SessionAnalysisComponent } from '../../session-analysis/session-analysis.component';
 import { AlignmentBadgeComponent } from '../../../shared/alignment-badge/alignment-badge.component';
 import { sessionDuration } from '../coach-dashboard.utils';
+import { ChartPanelSkeletonComponent } from '../../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
+import { LoadPhase } from '../../../../utils/loadable.util';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 
 @Component({
@@ -17,6 +20,8 @@ import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.com
   standalone: true,
   imports: [
     EmptyStateComponent,
+    LoadErrorComponent,
+    ChartPanelSkeletonComponent,
     CommonModule,
     TranslatePipe,
     SportIconComponent,
@@ -29,10 +34,13 @@ import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.com
 })
 export class CoachHistoryTabComponent {
   @Input() athleteSessions$!: Observable<SessionData[]>;
-  @Input() athleteSessionsError$!: Observable<boolean>;
+  @Input() phase: LoadPhase = 'loading';
+  /** A session was picked and is on its way. */
+  @Input() opening = false;
   @Input() selectedAthleteSession$!: Observable<SavedSession | null>;
   @Input() selectedAthlete!: User;
 
+  @Output() retry = new EventEmitter<void>();
   @Output() openSessionAnalysis = new EventEmitter<SessionData>();
   @Output() closeSessionAnalysis = new EventEmitter<void>();
 

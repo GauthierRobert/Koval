@@ -142,7 +142,7 @@
     }
     @if (loading()) {
       <div class="skeleton skeleton-block--md agenda-skeleton" aria-hidden="true"></div>
-    } @else if (!d.entries.length && !d.goals.length) {
+    } @else if (!incomplete() && !d.entries.length && !d.goals.length) {
       <p class="agenda-empty">{{ 'CALENDAR.NOTHING_PLANNED' | translate }}</p>
     }
   </section>

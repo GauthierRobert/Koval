@@ -27,6 +27,8 @@ export class AiPromptFormComponent {
   @Input() sessionAvailableGroups: ClubGroup[] = [];
   @Input() sessionShowNoGroupOption = true;
   @Input() loading = false;
+  /** Generating was tried without a description. */
+  @Input() missing = false;
 
   @Output() promptChange = new EventEmitter<string>();
   @Output() sportChange = new EventEmitter<SportFilter>();

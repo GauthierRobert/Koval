@@ -19,7 +19,13 @@
     }
   </header>
 
-  @if (clients === null || clients.length > 0) {
+  @if (clientsFailed$ | async) {
+    <app-load-error
+      [level]="2"
+      [title]="'OAUTH_CLIENTS.LOAD_FAILED' | translate"
+      (retry)="loadClients()"
+    />
+  } @else if (clients === null || clients.length > 0) {
     <app-connected-apps
       [clients]="clients"
       [revokingId]="revokingId$ | async"
@@ -48,9 +54,12 @@
     </section>
   }
 
+  @let skills = skills$ | async;
   <app-skills-library
-    [skills]="skills$ | async"
+    [skills]="skills?.data ?? null"
+    [failed]="skills?.status === 'failed'"
     [zipUrl]="skillsZipUrl"
     [downloadUrl]="skillDownloadUrl"
+    (retry)="retrySkills$.next()"
   />
 </div>

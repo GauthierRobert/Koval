@@ -12,8 +12,14 @@
     </div>
   </header>
 
-  @if (loading$ | async) {
-    <app-skeleton [rows]="5" />
+  @let status = status$ | async;
+  @if (status === 'loading') {
+    <div class="goals-loading" data-testid="goals-loading" aria-hidden="true">
+      <div class="skeleton goals-loading__focus"></div>
+      <div class="ui-panel"><app-skeleton [rows]="4" /></div>
+    </div>
+  } @else if (status === 'failed') {
+    <app-load-error [level]="2" [title]="'GOALS.LOAD_FAILED' | translate" (retry)="retry()" />
   } @else if (vm$ | async; as vm) {
     @if (vm.total === 0) {
       <app-empty-state
@@ -126,6 +132,7 @@
     [race]="state.race"
     [hasMainGoal]="(hasMainGoal$ | async) ?? false"
     (saved)="onSaved($event)"
+    (existing)="openExisting($event)"
     (closed)="form$.next(null)"
   />
 }

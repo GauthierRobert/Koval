@@ -67,6 +67,11 @@
       ></textarea>
     </label>
 
+    @if (nothingToSave() && !canSave()) {
+      <p class="modal-error" role="alert">{{ 'WORKOUT_FEEDBACK.NOTHING_TO_SAVE' | translate }}</p>
+    }
+    <app-save-error [error]="saveError()" />
+
     <div class="wf-actions">
       @if (current) {
         <button type="button" class="btn-ghost-neutral" [disabled]="saving()" (click)="cancel()">
@@ -77,7 +82,7 @@
         type="button"
         class="btn-primary"
         data-testid="feedback-save"
-        [disabled]="!canSave()"
+        [disabled]="saving()"
         (click)="save()"
       >
         @if (saving()) {

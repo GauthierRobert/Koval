@@ -7,12 +7,14 @@ import {
   Input,
   Output,
   signal,
+  viewChild,
 } from '@angular/core';
+import { HttpContext } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { BehaviorSubject, Observable, of } from 'rxjs';
+import { BehaviorSubject, Observable, of, Subject } from 'rxjs';
 import { catchError, distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
 import { TrainingService } from '../../../services/training.service';
 import { hasDurationEstimate, Training } from '../../../models/training.model';
@@ -26,6 +28,11 @@ import { ZoneSystem } from '../../../services/zone';
 import { AuthService } from '../../../services/auth.service';
 import { toDateKey } from '../../../utils/date.utils';
 import { uiLocale } from '../../../utils/locale.util';
+import { SILENT_ERRORS } from '../../../interceptors/error.interceptor';
+import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
+import { EmptyStateComponent } from '../empty-state/empty-state.component';
+import { LoadErrorComponent } from '../load-error/load-error.component';
+import { SaveErrorComponent } from '../save-error/save-error.component';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 import { WorkoutSheet } from '../workout-sheet/workout-sheet.model';
 import { WorkoutSheetService } from '../workout-sheet/workout-sheet.service';
@@ -39,15 +46,14 @@ import { displayStatus, scheduledDayLabel } from './workout-detail.utils';
 import { WorkoutSyncActionsComponent } from './workout-sync-actions/workout-sync-actions.component';
 
 interface TrainingState {
+  /** `missing`: the workout was deleted from the library, only its place in the calendar is left. */
+  status: 'loading' | 'ready' | 'failed' | 'missing';
   training: Training | null;
   /** Sport-aware read model of the training; null while loading or on error. */
   sheet: WorkoutSheet | null;
-  loading: boolean;
-  error: string | null;
 }
 
-const IDLE_STATE: TrainingState = { training: null, sheet: null, loading: false, error: null };
-const LOADING_STATE: TrainingState = { training: null, sheet: null, loading: true, error: null };
+const LOADING_STATE: TrainingState = { status: 'loading', training: null, sheet: null };
 
 @Component({
   selector: 'app-workout-detail-modal',
@@ -58,6 +64,9 @@ const LOADING_STATE: TrainingState = { training: null, sheet: null, loading: tru
     TranslatePipe,
     RouterModule,
     ModalShellComponent,
+    EmptyStateComponent,
+    LoadErrorComponent,
+    SaveErrorComponent,
     WorkoutSheetSummaryComponent,
     WorkoutSheetChartComponent,
     WorkoutSheetSetsComponent,
@@ -85,39 +94,54 @@ export class WorkoutDetailModalComponent {
   private toast = inject(ErrorToastService);
   private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);
+  private confirmDialog = inject(ConfirmDialogService);
+  private router = inject(Router);
 
   workout$ = new BehaviorSubject<ScheduledWorkout | null>(null);
   /** Status change in flight: locks the actions and the dialog until it answers. */
   readonly busy = signal<'complete' | 'skip' | null>(null);
+  /** Why the last action did not work. */
+  readonly actionError = signal<unknown>(null);
+  /** Feedback typed or picked and not saved yet. */
+  readonly feedbackForm = viewChild(WorkoutFeedbackComponent);
+  readonly retry$ = new Subject<void>();
 
+  /** Only the workout's content waits for this: its status, notes and actions show at once. */
   trainingState$ = this.workout$.pipe(
     // A status change keeps the training on screen: only another workout loads again.
     distinctUntilChanged((a, b) => a?.id === b?.id && a?.trainingId === b?.trainingId),
-    switchMap((w) => {
-      if (!w) return of(IDLE_STATE);
-      return this.trainingService.getTrainingById(w.trainingId).pipe(
-        switchMap((t) =>
-          this.loadZoneSystem(t).pipe(
-            map((zs): TrainingState => ({
-              training: t,
-              sheet: this.sheetService.build(t, zs, this.authService.currentUser),
-              loading: false,
-              error: null,
-            })),
-          ),
-        ),
-        catchError(() =>
-          of<TrainingState>({
-            training: null,
-            sheet: null,
-            loading: false,
-            error: 'WORKOUT_DETAIL.ERROR_LOAD_FAILED',
-          }),
-        ),
-        startWith(LOADING_STATE),
-      );
-    }),
+    switchMap((w) =>
+      w
+        ? this.retry$.pipe(
+            startWith(undefined),
+            switchMap(() => this.loadTraining(w.trainingId)),
+          )
+        : of(LOADING_STATE),
+    ),
   );
+
+  private loadTraining(id: string): Observable<TrainingState> {
+    const context = new HttpContext().set(SILENT_ERRORS, true);
+    return this.trainingService.getTrainingById(id, context).pipe(
+      switchMap((training) =>
+        this.loadZoneSystem(training).pipe(
+          map((zones): TrainingState => ({
+            status: 'ready',
+            training,
+            sheet: this.sheetService.build(training, zones, this.authService.currentUser),
+          })),
+        ),
+      ),
+      catchError((error: { status?: number }) =>
+        of<TrainingState>({
+          status: error.status === 404 ? 'missing' : 'failed',
+          training: null,
+          sheet: null,
+        }),
+      ),
+      startWith(LOADING_STATE),
+    );
+  }
 
   /** Emits null first so the training renders immediately, then the loaded zone system. */
   private loadZoneSystem(training: Training | null): Observable<ZoneSystem | null> {
@@ -130,12 +154,30 @@ export class WorkoutDetailModalComponent {
   }
 
   close(): void {
+    this.actionError.set(null);
     this.closed.emit();
   }
 
+  /** Leaves for the library, unless feedback being written would be lost. */
+  async openInLibrary(workout: ScheduledWorkout): Promise<void> {
+    const t = (key: string): string => this.translate.instant(key);
+    if (this.feedbackForm()?.dirty()) {
+      const leave = await this.confirmDialog.ask({
+        title: t('COMMON.DISCARD_TITLE'),
+        message: t('COMMON.DISCARD_MESSAGE'),
+        confirmLabel: t('COMMON.DISCARD'),
+        cancelLabel: t('COMMON.KEEP_EDITING'),
+        danger: true,
+      });
+      if (!leave) return;
+    }
+    this.close();
+    void this.router.navigate(['/trainings', workout.trainingId]);
+  }
+
   /** Cycling workouts can be ridden on a smart trainer straight from here. */
-  canStart(workout: ScheduledWorkout, training: Training): boolean {
-    return isOpenStatus(workout.status) && training.sportType === 'CYCLING';
+  canStart(workout: ScheduledWorkout, training: Training | null): training is Training {
+    return isOpenStatus(workout.status) && training?.sportType === 'CYCLING';
   }
 
   /** PENDING or MISSED: nothing decided yet. */
@@ -206,15 +248,20 @@ export class WorkoutDetailModalComponent {
     const workout = this.workout$.value;
     if (!workout || this.busy()) return;
     this.busy.set(kind);
+    this.actionError.set(null);
     request(workout)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (updated) => {
           this.busy.set(null);
           this.workout$.next(updated);
-          if (kind === 'skip' || !this.canGiveFeedback(updated)) this.close();
+          const writing = this.feedbackForm()?.dirty();
+          if (!writing && (kind === 'skip' || !this.canGiveFeedback(updated))) this.close();
         },
-        error: () => this.busy.set(null), // surfaced by the error interceptor
+        error: (error) => {
+          this.busy.set(null);
+          this.actionError.set(error);
+        },
       });
   }
 }

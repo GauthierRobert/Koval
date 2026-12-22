@@ -101,10 +101,13 @@
   flex-direction: column;
 }
 
-.chart-skeleton,
-.chart-empty {
+.chart-skeleton {
   flex: 1;
   border-radius: var(--radius-lg);
+}
+
+.chart-empty {
+  margin: auto;
 }
 
 @media (max-width: 480px) {

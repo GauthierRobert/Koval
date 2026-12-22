@@ -1,8 +1,12 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { finalize, tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
+import { SILENT_ERRORS } from '../interceptors/error.interceptor';
+
+/** Prefilled values: without them the athlete fills the fields, there is nothing to report. */
+const background = () => new HttpContext().set(SILENT_ERRORS, true);
 
 export interface AthleteProfile {
   ftp?: number;
@@ -130,13 +134,18 @@ export class PacingService {
   }
 
   getDefaults(): Observable<AthleteProfile> {
-    return this.http.get<AthleteProfile>(`${this.apiUrl}/defaults`);
+    return this.http.get<AthleteProfile>(`${this.apiUrl}/defaults`, {
+      context: background(),
+    });
   }
 
   /** Fatigue-resistance default (from the FRI) and, for a dated race, the race-day wind forecast. */
   getContext(raceId?: string | null): Observable<PacingContext> {
     const params: Record<string, string> = raceId ? { raceId } : {};
-    return this.http.get<PacingContext>(`${this.apiUrl}/context`, { params });
+    return this.http.get<PacingContext>(`${this.apiUrl}/context`, {
+      params,
+      context: background(),
+    });
   }
 
   /** Shows an already computed plan (e.g. a saved one) without generating it again. */

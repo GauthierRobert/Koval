@@ -5,11 +5,22 @@
     [title]="'COACH_BULK.ASSIGN_GROUP_TITLE' | translate"
     [subtitle]="'COACH_BULK.ASSIGN_GROUP_SUBTITLE' | translate"
     [dismissible]="!saving()"
+    [unsaved]="hasChanges()"
     (closed)="close()"
   >
     @if (assignableGroups.length === 0) {
       <p class="modal-notice modal-notice--info" role="status">
         {{ 'COACH_BULK.NO_GROUPS' | translate }}
+      </p>
+    } @else if (trainingsPhase === 'failed') {
+      <app-load-error
+        bare
+        [title]="'WORKOUT_SELECTION.LOAD_FAILED_TITLE' | translate"
+        (retry)="retryTrainings.emit()"
+      />
+    } @else if (trainingsPhase === 'ready' && trainings.length === 0) {
+      <p class="modal-notice modal-notice--info" role="status">
+        {{ 'COACH_BULK.NO_WORKOUTS' | translate }}
       </p>
     } @else {
       <div class="modal-stack">
@@ -17,6 +28,7 @@
           <span class="modal-label">{{ 'COACH_BULK.GROUP' | translate }}</span>
           <select
             data-testid="assign-group-group"
+            [attr.aria-invalid]="attempted() && !groupId() ? 'true' : null"
             [value]="groupId()"
             (change)="groupId.set($any($event.target).value)"
           >
@@ -30,20 +42,32 @@
               </option>
             }
           </select>
+          @if (attempted() && !groupId()) {
+            <span class="modal-error" role="alert">{{ 'COACH_BULK.ERR_GROUP' | translate }}</span>
+          }
         </label>
 
         <label class="modal-field">
           <span class="modal-label">{{ 'COACH_BULK.WORKOUT' | translate }}</span>
           <select
             data-testid="assign-group-training"
+            [attr.aria-invalid]="attempted() && !trainingId() ? 'true' : null"
             [value]="trainingId()"
             (change)="trainingId.set($any($event.target).value)"
           >
-            <option value="">{{ 'COACH_BULK.PICK_WORKOUT' | translate }}</option>
+            <option value="">
+              {{
+                (trainingsPhase === 'loading' ? 'COMMON.LOADING' : 'COACH_BULK.PICK_WORKOUT')
+                  | translate
+              }}
+            </option>
             @for (t of trainings; track t.id) {
               <option [value]="t.id">{{ t.title }}</option>
             }
           </select>
+          @if (attempted() && !trainingId()) {
+            <span class="modal-error" role="alert">{{ 'COACH_BULK.ERR_WORKOUT' | translate }}</span>
+          }
         </label>
 
         <label class="modal-field">
@@ -51,9 +75,14 @@
           <input
             type="date"
             data-testid="assign-group-date"
+            [attr.aria-invalid]="attempted() && !date() ? 'true' : null"
+            [min]="today"
             [value]="date()"
             (change)="date.set($any($event.target).value)"
           />
+          @if (attempted() && !date()) {
+            <span class="modal-error" role="alert">{{ 'COACH_BULK.ERR_DATE' | translate }}</span>
+          }
         </label>
 
         <label class="modal-field">
@@ -65,6 +94,7 @@
             (input)="notes.set($any($event.target).value)"
           ></textarea>
         </label>
+        <app-save-error [error]="saveError()" />
       </div>
     }
 
@@ -72,19 +102,27 @@
       <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
         {{ 'COMMON.CANCEL' | translate }}
       </button>
-      <span class="modal-footer-spacer"></span>
-      <button
-        type="button"
-        class="btn-primary"
-        data-testid="assign-group-submit"
-        [disabled]="!canSubmit()"
-        (click)="submit()"
-      >
-        @if (saving()) {
-          <span class="btn-spinner" aria-hidden="true"></span>
-        }
-        {{ 'COACH_BULK.ASSIGN_GROUP_BTN' | translate }}
-      </button>
+      @if (canFill()) {
+        <button
+          type="button"
+          class="btn-primary"
+          data-testid="assign-group-submit"
+          [disabled]="saving()"
+          (click)="submit()"
+        >
+          @if (saving()) {
+            <span class="btn-spinner" aria-hidden="true"></span>
+          }
+          {{
+            (athleteCount() === 1
+              ? 'COACH_BULK.ASSIGN_GROUP_BTN_ONE'
+              : athleteCount()
+                ? 'COACH_BULK.ASSIGN_GROUP_BTN_COUNT'
+                : 'COACH_BULK.ASSIGN_GROUP_BTN'
+            ) | translate: { count: athleteCount() }
+          }}
+        </button>
+      }
     </div>
   </app-modal-shell>
 }

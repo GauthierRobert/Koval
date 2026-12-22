@@ -46,3 +46,8 @@
     flex: 1 1 0;
   }
 }
+
+.headline-skeleton {
+  height: calc(var(--text-lg) * var(--leading-normal));
+  border-radius: var(--radius-sm);
+}

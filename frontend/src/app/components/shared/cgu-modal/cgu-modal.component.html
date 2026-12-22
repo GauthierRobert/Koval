@@ -29,6 +29,7 @@
         }
       </div>
       <div modal-footer>
+        <app-save-error class="cgu-error" [error]="saveError()" />
         @let accepting = (accepting$ | async) === true;
         <!-- The way out for someone who does not accept. -->
         <button type="button" class="btn-ghost-neutral" [disabled]="accepting" (click)="logout()">

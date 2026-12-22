@@ -1,4 +1,4 @@
-<details class="ui-fold" [open]="!!lthr() || !!maxHr()">
+<details class="ui-fold" [open]="opened()">
   <summary>
     {{ 'THRESHOLDS.HR_TITLE' | translate }}
     @if (lthr(); as l) {
@@ -14,8 +14,9 @@
         hintKey="THRESHOLDS.LTHR_HINT"
         unit="bpm"
         [compact]="true"
-        [min]="80"
-        [max]="230"
+        [emitInvalid]="true"
+        [problem]="problems().lthr"
+        [reveal]="reveal()"
         [value]="lthr()"
         (valueChange)="emit('lthr', $event)"
       />
@@ -24,8 +25,9 @@
         labelKey="THRESHOLDS.MAX_HR"
         unit="bpm"
         [compact]="true"
-        [min]="100"
-        [max]="250"
+        [emitInvalid]="true"
+        [problem]="problems().maxHr"
+        [reveal]="reveal()"
         [value]="maxHr()"
         (valueChange)="emit('maxHr', $event)"
       />
@@ -34,14 +36,12 @@
         labelKey="THRESHOLDS.RESTING_HR"
         unit="bpm"
         [compact]="true"
-        [min]="25"
-        [max]="120"
+        [emitInvalid]="true"
+        [problem]="problems().restingHr"
+        [reveal]="reveal()"
         [value]="restingHr()"
         (valueChange)="emit('restingHr', $event)"
       />
     </div>
-    @if (invalid()) {
-      <p class="hr-warning" role="alert">{{ 'THRESHOLDS.HR_INVALID' | translate }}</p>
-    }
   </div>
 </details>

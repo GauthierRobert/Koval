@@ -11,20 +11,11 @@
           <div class="detail-hero glass">
             <div class="eyebrow-row">
               @if (training.trainingType) {
-                <span
-                  class="sport-pill"
-                  [style.color]="getTrainingTypeColor()"
-                  [style.background]="
-                    'color-mix(in oklch, ' + getTrainingTypeColor() + ' 12%, transparent)'
-                  "
-                  [style.border]="
-                    '1px solid color-mix(in oklch, ' + getTrainingTypeColor() + ' 28%, transparent)'
-                  "
-                >
+                <span class="sport-pill" [style.--pill]="getTrainingTypeColor()">
                   {{ 'TRAINING_TYPE.' + training.trainingType | translate }}
                 </span>
               }
-              <span class="sport-pill sport-pill--ghost" [style.color]="getSportColor()">
+              <span class="sport-pill sport-pill--ghost" [style.--pill]="getSportColor()">
                 <app-sport-icon [sport]="training.sportType" [size]="14" />
                 {{ 'SPORT.' + training.sportType | translate }}
               </span>

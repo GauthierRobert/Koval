@@ -2,9 +2,10 @@ import { formatDate } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { defer, from, Observable, of, Subject } from 'rxjs';
-import { filter, map, switchMap, take, tap } from 'rxjs/operators';
+import { distinctUntilChanged, filter, map, skip, switchMap, take, tap } from 'rxjs/operators';
 import { ConfirmDialogService } from '../components/shared/confirm-dialog/confirm-dialog.service';
 import { angularLocaleFor } from '../utils/locale.util';
+import { AuthService } from './auth.service';
 import { CalendarService } from './calendar.service';
 import { ScheduledWorkout } from './coach.service';
 import { ErrorToastService, ToastAction } from './error-toast.service';
@@ -13,8 +14,14 @@ import { ErrorToastService, ToastAction } from './error-toast.service';
 const SKIP_UNDO_MS = 8000;
 
 interface PendingSkip {
+  /** Session the athlete skipped with: signing out or in as someone else must not change it. */
+  token: string | null;
   timer: ReturnType<typeof setTimeout>;
   undo: ToastAction;
+}
+
+function currentToken(): string | null {
+  return localStorage.getItem('token');
 }
 
 /** The answer to a status change lacks the training's title and numbers: keep the known ones. */
@@ -52,6 +59,15 @@ export class ScheduledWorkoutActionsService {
       if (document.visibilityState === 'hidden') this.sendPendingSkips();
     });
     window.addEventListener('pagehide', () => this.sendPendingSkips());
+    // Another account signs in without a page load: its screens have nothing to undo.
+    inject(AuthService)
+      .user$.pipe(
+        map((user) => user?.id),
+        filter((id) => !!id),
+        distinctUntilChanged(),
+        skip(1),
+      )
+      .subscribe(() => this.sendPendingSkips());
   }
 
   notifyChanged(): void {
@@ -83,7 +99,7 @@ export class ScheduledWorkoutActionsService {
         },
       };
       const timer = setTimeout(() => this.sendSkip(workout.id), SKIP_UNDO_MS);
-      this.pendingSkips.set(workout.id, { timer, undo });
+      this.pendingSkips.set(workout.id, { timer, undo, token: currentToken() });
       this.notifyChanged();
       this.toast.showWithAction(this.text('CALENDAR.SKIPPED'), undo, 'info', SKIP_UNDO_MS);
       return of<ScheduledWorkout>({ ...workout, status: 'SKIPPED' });
@@ -128,14 +144,18 @@ export class ScheduledWorkoutActionsService {
     );
   }
 
-  /** Removing cannot be undone, so it asks first; emits nothing when the user declines. */
-  remove(workout: ScheduledWorkout): Observable<void> {
+  /**
+   * Removing cannot be undone, so it asks first; emits nothing when the user declines.
+   * `inLibrary` is false when the training itself was deleted: nothing of it is left then.
+   */
+  remove(workout: ScheduledWorkout, inLibrary = true): Observable<void> {
     const title = workout.trainingTitle || workout.title;
+    const message = inLibrary ? 'CALENDAR.REMOVE_MESSAGE' : 'CALENDAR.REMOVE_MESSAGE_GONE';
     return from(
       this.confirmDialog.ask({
         title: this.text('CALENDAR.REMOVE_TITLE'),
         message: title
-          ? this.text('CALENDAR.REMOVE_MESSAGE', { title, date: this.day(workout.scheduledDate) })
+          ? this.text(message, { title, date: this.day(workout.scheduledDate) })
           : this.text('CALENDAR.REMOVE_MESSAGE_UNTITLED'),
         confirmLabel: this.text('CALENDAR.REMOVE_CONFIRM'),
         danger: true,
@@ -150,12 +170,21 @@ export class ScheduledWorkoutActionsService {
     );
   }
 
+  /** The page goes away, or the account changes: no more undo, and no time to wait. */
   private sendPendingSkips(): void {
-    for (const id of [...this.pendingSkips.keys()]) this.sendSkip(id);
+    for (const id of [...this.pendingSkips.keys()]) this.sendSkip(id, true);
   }
 
-  private sendSkip(id: string): void {
+  private sendSkip(id: string, leaving = false): void {
+    const token = this.pendingSkips.get(id)?.token;
     if (!this.dropPendingSkip(id)) return;
+    if (token && (leaving || token !== currentToken())) {
+      void this.calendar.markSkippedAs(token, id).then((sent) => {
+        if (!sent) this.toast.show(this.text('CALENDAR.SKIP_FAILED'), 'warning');
+        this.notifyChanged();
+      });
+      return;
+    }
     this.calendar.markSkipped(id).subscribe({
       // Either way the screen shows what the server holds; errors are toasted by the interceptor.
       next: () => this.notifyChanged(),

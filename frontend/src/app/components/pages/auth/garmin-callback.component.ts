@@ -8,6 +8,7 @@ import { AuthService } from '../../../services/auth.service';
 import { consumeOAuthState } from '../../../utils/oauth-state';
 import { navigateAfterLogin } from '../../../utils/post-login-navigation';
 import { completeProviderLink } from './provider-link-callback';
+import { ProviderLinkReport } from './provider-link-report';
 import { signInFailed } from './sign-in-failed';
 
 /**
@@ -26,6 +27,7 @@ import { signInFailed } from './sign-in-failed';
 export class GarminCallbackComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private linkReport = inject(ProviderLinkReport);
   private garminSync = inject(GarminSyncService);
   private authService = inject(AuthService);
   private destroyRef = inject(DestroyRef);
@@ -37,7 +39,7 @@ export class GarminCallbackComponent implements OnInit {
         this.signIn(params['code'], state, !!params['error']);
         return;
       }
-      completeProviderLink(params, this.router, 'Garmin', (code, linkState) =>
+      completeProviderLink(params, this.linkReport, 'Garmin', (code, linkState) =>
         this.garminSync.completeOAuth(code, linkState),
       );
     });
@@ -54,7 +56,7 @@ export class GarminCallbackComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => navigateAfterLogin(this.router, res.user),
-        error: () => signInFailed(this.router),
+        error: (error: unknown) => signInFailed(this.router, error),
       });
   }
 }

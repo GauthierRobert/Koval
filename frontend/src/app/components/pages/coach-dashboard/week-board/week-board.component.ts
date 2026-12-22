@@ -3,6 +3,8 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ScheduledWorkout } from '../../../../services/coach.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
+import { LoadPhase } from '../../../../utils/loadable.util';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import {
   buildWeekBoard,
@@ -19,7 +21,14 @@ import {
 @Component({
   selector: 'app-week-board',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, TranslatePipe, IconComponent, SportIconComponent],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    TranslatePipe,
+    IconComponent,
+    SportIconComponent,
+    LoadErrorComponent,
+  ],
   templateUrl: './week-board.component.html',
   styleUrl: './week-board.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,7 +37,9 @@ export class WeekBoardComponent {
   readonly weekStart = input.required<Date>();
   readonly weekLabel = input('');
   readonly schedule = input<ScheduledWorkout[] | null>(null);
+  readonly phase = input<LoadPhase>('ready');
 
+  readonly retry = output<void>();
   readonly navigate = output<-1 | 1>();
   /** Emits the day (YYYY-MM-DD) to plan on, or undefined for no particular day. */
   readonly assign = output<string | undefined>();
@@ -38,7 +49,7 @@ export class WeekBoardComponent {
 
   readonly days = computed(() => buildWeekBoard(this.weekStart(), this.schedule() ?? []));
   readonly totals = computed(() => weekTotals(this.schedule() ?? []));
-  readonly loading = computed(() => this.schedule() === null);
+  readonly loading = computed(() => this.phase() === 'loading');
 
   readonly title = workoutTitle;
   readonly duration = compactDuration;

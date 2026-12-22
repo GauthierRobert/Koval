@@ -7,9 +7,10 @@
       size="md"
       mobile="fullscreen"
       [dismissible]="!loading()"
-      (closed)="close()"
+      [unsaved]="unsaved()"
+      (closed)="closed.emit()"
     >
-      @if (showTabs) {
+      @if (!preselectedTrainingId) {
         <div modal-header class="ui-seg ta-tabs" role="tablist" [attr.aria-label]="modalTitle">
           @for (t of tabs; track t.id) {
             <button
@@ -28,8 +29,20 @@
         </div>
       }
 
-      <div class="modal-stack">
-        @if (mode === 'session' && !canLinkTraining(vm)) {
+      <div class="modal-stack ta-body">
+        @if (vm.groupsPhase === 'failed') {
+          <app-load-error
+            [bare]="true"
+            [title]="'TRAINING_ACTION.GROUPS_FAILED' | translate"
+            (retry)="retryGroups()"
+          />
+        } @else if (vm.groupsPhase === 'loading') {
+          <span
+            class="skeleton skeleton-block--md ta-skeleton"
+            role="status"
+            [attr.aria-label]="'COMMON.LOADING' | translate"
+          ></span>
+        } @else if (!canLinkTraining(vm)) {
           <p class="modal-notice modal-notice--info" role="status">
             {{ 'TRAINING_ACTION.MSG_ALL_GROUPS_LINKED' | translate }}
           </p>
@@ -47,6 +60,7 @@
             [sessionAvailableGroups]="sessionAvailableGroups(vm)"
             [sessionShowNoGroupOption]="sessionShowNoGroupOption"
             [loading]="loading()"
+            [missing]="missing() === 'prompt'"
             (promptChange)="prompt.set($event)"
             (sportChange)="onSportChange($event)"
             (zoneSystemChange)="onZoneSystemChange($event)"
@@ -55,16 +69,19 @@
         } @else {
           @if (showDatePicker) {
             <app-schedule-date-field
-              [date]="selectedDate"
+              [date]="selectedDate()"
               [known]="!!preselectedDate"
               [disabled]="loading()"
-              (dateChange)="selectedDate = $event"
+              [missing]="missing() === 'date'"
+              (dateChange)="selectedDate.set($event)"
             />
           }
 
           <app-training-search-list
             [trainings]="vm.trainings"
-            [selectedTrainingId]="selectedTrainingId"
+            [library]="vm.library"
+            [missing]="missing() === 'workout'"
+            [selectedTrainingId]="selectedTrainingId()"
             [pinnedTrainingId]="preselectedTrainingId"
             [searchQuery]="searchQuery"
             [mode]="mode"
@@ -74,25 +91,25 @@
             [loading]="loading()"
             (searchChange)="searchQuery = $event"
             (selectTraining)="selectTraining($event)"
-            (chooseTraining)="canSubmit(vm) && submit(vm)"
+            (chooseTraining)="chooseTraining($event, vm)"
+            (retry)="loadLibrary()"
             (groupChange)="selectedGroupId = $event"
           />
 
           <app-athlete-tag-selector
-            [preselectedAthletes]="preselectedAthletes ?? []"
             [availableAthletes]="vm.athletes"
             [availableTags]="vm.tags"
-            [selectedAthleteIds]="selectedAthleteIds"
+            [selectedAthleteIds]="selectedAthleteIds()"
+            [missing]="missing() === 'athlete'"
             [activeTags]="activeTags"
-            [showAthleteChip]="showAthleteChip"
-            [showTagFilter]="showTagFilter(vm)"
+            [showTagFilter]="showAthleteSelect && vm.tags.length > 0"
             [showAthleteSelect]="showAthleteSelect"
             [loading]="loading()"
             (toggleAthlete)="toggleAthlete($event)"
             (toggleTag)="toggleTag($event, vm.athletes)"
           />
 
-          @if (showNotes) {
+          @if (showDatePicker) {
             <div class="modal-field">
               <label for="ta-notes">
                 {{ 'TRAINING_ACTION.LABEL_NOTES' | translate }}
@@ -110,16 +127,12 @@
           }
         }
 
-        @if (errorMessage()) {
-          <p class="modal-notice modal-notice--danger" role="alert">
-            {{ errorMessage() }}
-          </p>
-        }
         @if (successMessage()) {
           <p class="modal-notice modal-notice--success" role="status">
             {{ successMessage() }}
           </p>
         }
+        <app-save-error [error]="failure()" [message]="failureText()" />
       </div>
 
       <div modal-footer>
@@ -131,14 +144,22 @@
         >
           {{ 'TRAINING_ACTION.BTN_CANCEL' | translate }}
         </button>
-        <button type="button" class="btn-primary" [disabled]="!canSubmit(vm)" (click)="submit(vm)">
-          @if (loading()) {
-            <span class="btn-spinner" aria-hidden="true"></span>
-            {{ loadingLabel }}
-          } @else {
-            {{ submitLabel }}
-          }
-        </button>
+        @if (canLinkTraining(vm)) {
+          <button
+            type="button"
+            class="btn-primary"
+            data-testid="training-action-submit"
+            [disabled]="loading()"
+            (click)="submit(vm)"
+          >
+            @if (loading()) {
+              <span class="btn-spinner" aria-hidden="true"></span>
+              {{ loadingLabel }}
+            } @else {
+              {{ submitLabel }}
+            }
+          </button>
+        }
       </div>
     </app-modal-shell>
   }

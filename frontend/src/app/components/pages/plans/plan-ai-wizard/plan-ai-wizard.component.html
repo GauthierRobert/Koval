@@ -47,46 +47,71 @@
       </p>
     }
 
-    <h3 class="ai-step-title">
-      {{ 'PLAN_AI.STEP_' + step().toUpperCase() + '_TITLE' | translate }}
-    </h3>
-
-    @switch (step()) {
-      @case ('goal') {
-        <app-ai-goal-step
-          [answers]="answers()"
-          [showErrors]="attempted()"
-          (patch)="patch($event)"
-        />
-      }
-      @case ('race') {
-        <app-ai-race-step
-          [answers]="answers()"
-          [goals]="(goals$ | async) ?? []"
-          [minDate]="today"
-          [showErrors]="attempted()"
-          (patch)="patch($event)"
-        />
-      }
-      @case ('schedule') {
-        <app-ai-schedule-step
-          [answers]="answers()"
-          [showErrors]="attempted()"
-          [raceOutside]="raceOutside()"
-          (patch)="patch($event)"
-        />
-      }
-      @case ('athlete') {
-        <app-ai-athlete-step
-          [answers]="answers()"
-          [showErrors]="attempted()"
-          (patch)="patch($event)"
-        />
-      }
-      @case ('review') {
-        <app-ai-review-step [answers]="answers()" (edit)="goTo($event)" />
-      }
+    @if (failure(); as failed) {
+      <div
+        class="modal-notice modal-notice--danger ai-failure"
+        role="alert"
+        data-testid="plan-ai-failure"
+      >
+        <div class="ai-failure-text">
+          <p class="ai-failure-title">
+            {{ 'PLAN_AI.FAILED.' + failed.key + '_TITLE' | translate }}
+          </p>
+          <p>{{ 'PLAN_AI.FAILED.' + failed.key + '_HINT' | translate }}</p>
+        </div>
+        @if (failed.step; as step) {
+          <button type="button" class="btn-ghost-neutral" (click)="goTo(step)">
+            {{ 'PLAN_AI.FAILED.CHANGE' | translate }}
+          </button>
+        } @else if (!failed.canRetry) {
+          <button type="button" class="btn-ghost-neutral" (click)="fromText.emit()">
+            {{ 'PLANS.CHOOSE_TEXT_TITLE' | translate }}
+          </button>
+        }
+      </div>
     }
+
+    <div #body>
+      <h3 class="ai-step-title">
+        {{ 'PLAN_AI.STEP_' + step().toUpperCase() + '_TITLE' | translate }}
+      </h3>
+
+      @switch (step()) {
+        @case ('goal') {
+          <app-ai-goal-step
+            [answers]="answers()"
+            [errors]="shownErrors()"
+            (patch)="patch($event)"
+          />
+        }
+        @case ('race') {
+          <app-ai-race-step
+            [answers]="answers()"
+            [goals]="(goals$ | async) ?? []"
+            [minDate]="today"
+            [errors]="shownErrors()"
+            (patch)="patch($event)"
+          />
+        }
+        @case ('schedule') {
+          <app-ai-schedule-step
+            [answers]="answers()"
+            [errors]="shownErrors()"
+            (patch)="patch($event)"
+          />
+        }
+        @case ('athlete') {
+          <app-ai-athlete-step
+            [answers]="answers()"
+            [errors]="shownErrors()"
+            (patch)="patch($event)"
+          />
+        }
+        @case ('review') {
+          <app-ai-review-step [answers]="answers()" (edit)="goTo($event)" />
+        }
+      }
+    </div>
   }
 
   <div modal-footer>
@@ -108,16 +133,10 @@
         </button>
       }
       <span class="modal-footer-spacer"></span>
-      <button
-        type="button"
-        class="btn-primary"
-        data-testid="plan-ai-next"
-        [class.blocked]="errors().length > 0"
-        (click)="next()"
-      >
+      <button type="button" class="btn-primary" data-testid="plan-ai-next" (click)="next()">
         @if (step() === 'review') {
           <svg appIcon="sparkles" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
-          {{ 'PLAN_AI.BTN_GENERATE' | translate }}
+          {{ (failure()?.canRetry ? 'COMMON.RETRY' : 'PLAN_AI.BTN_GENERATE') | translate }}
         } @else {
           {{ 'PLAN_AI.BTN_CONTINUE' | translate }}
           <svg

@@ -1,22 +1,31 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   inject,
+  Injector,
   input,
   OnInit,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Race, RaceService } from '../../../../services/race.service';
+import { SaveErrorComponent } from '../../../shared/save-error/save-error.component';
+import { isServerDown } from '../../../../utils/failure-message.util';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import {
   buildEditFormFromRace,
+  checkRaceForm,
   DISTANCE_PRESETS_BY_SPORT,
   getGpxDisciplines,
+  RaceFormProblem,
+  webAddress,
 } from '../races-page.utils';
 
 type LegField = 'swimDistanceM' | 'bikeDistanceM' | 'runDistanceM';
@@ -31,7 +40,7 @@ const LEGS: Record<string, { field: LegField; label: string }> = {
 @Component({
   selector: 'app-race-edit-modal',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, ModalShellComponent],
+  imports: [FormsModule, TranslatePipe, ModalShellComponent, SaveErrorComponent],
   templateUrl: './race-edit-modal.component.html',
   styleUrl: './race-edit-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,6 +48,8 @@ const LEGS: Record<string, { field: LegField; label: string }> = {
 export class RaceEditModalComponent implements OnInit {
   private readonly raceService = inject(RaceService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly formElement = viewChild<ElementRef<HTMLElement>>('formElement');
 
   readonly race = input.required<Race>();
   /** Set when AI completion failed right after creation: explains why the form is open. */
@@ -53,6 +64,9 @@ export class RaceEditModalComponent implements OnInit {
   readonly saving = signal(false);
   readonly completing = signal(false);
   readonly completeFailed = signal(false);
+  readonly saveError = signal<unknown>(null);
+  /** Fields to correct, after a first try to save. */
+  readonly problems = signal<ReadonlySet<RaceFormProblem>>(new Set());
   form: Partial<Race> = {};
 
   /** Only the disciplines of the chosen sport; all three when it is not a known one. */
@@ -72,6 +86,7 @@ export class RaceEditModalComponent implements OnInit {
     if (this.completing() || this.saving()) return;
     this.completing.set(true);
     this.completeFailed.set(false);
+    this.saveError.set(null);
     this.raceService
       .aiComplete(this.race().id)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -82,17 +97,45 @@ export class RaceEditModalComponent implements OnInit {
           this.form = { ...buildEditFormFromRace(race), title: this.form.title || race.title };
           this.completed.emit(race);
         },
-        error: () => {
+        error: (error: unknown) => {
           this.completing.set(false);
-          this.completeFailed.set(true);
+          // Only an answer can say that nothing was found.
+          if (isServerDown(error)) this.saveError.set(error);
+          else this.completeFailed.set(true);
         },
       });
   }
 
+  /** The distance categories depend on the sport: one of another sport means nothing. */
+  onSportChange(): void {
+    const presets = this.presetsBySport[this.form.sport ?? ''] ?? [];
+    if (!presets.some((preset) => preset.value === this.form.distanceCategory))
+      this.form.distanceCategory = undefined;
+  }
+
+  /** Takes back the message of a field being corrected. */
+  recheck(): void {
+    if (this.problems().size > 0) this.problems.set(checkRaceForm(this.form));
+  }
+
   save(): void {
-    if (this.saving() || !this.form.title?.trim()) return;
+    if (this.saving()) return;
+    this.problems.set(checkRaceForm(this.form));
+    if (this.problems().size > 0) {
+      afterNextRender(
+        () =>
+          this.formElement()?.nativeElement.querySelector<HTMLElement>('[aria-invalid]')?.focus(),
+        { injector: this.injector },
+      );
+      return;
+    }
+    this.saveError.set(null);
     this.saving.set(true);
-    const payload = { ...this.form, distanceCategory: this.form.distanceCategory || undefined };
+    const payload = {
+      ...this.form,
+      distanceCategory: this.form.distanceCategory || undefined,
+      website: webAddress(this.form.website) ?? '',
+    };
     this.raceService
       .updateRace(this.race().id, payload)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -101,7 +144,10 @@ export class RaceEditModalComponent implements OnInit {
           this.saving.set(false);
           this.saved.emit(updated);
         },
-        error: () => this.saving.set(false),
+        error: (error: unknown) => {
+          this.saving.set(false);
+          this.saveError.set(error);
+        },
       });
   }
 }

@@ -13,7 +13,7 @@ import { Router } from '@angular/router';
 import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
 import { map, startWith } from 'rxjs/operators';
 
-import { TranslateService } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ErrorToastService } from '../../../services/error-toast.service';
 import { WorkoutSyncService } from '../../../services/workout-sync.service';
 import { ScheduledWorkout } from '../../../services/coach.service';
@@ -43,7 +43,9 @@ import {
   shiftAnchor,
   toDateKey,
 } from './calendar.utils';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { CalendarEmptyHintComponent } from './empty-hint/calendar-empty-hint.component';
+import { CalendarMissingNoticeComponent } from './missing-notice/calendar-missing-notice.component';
 
 const PREFS_KEY = 'calendarClubPrefs';
 const MODE_KEY = 'calendarViewMode';
@@ -62,6 +64,7 @@ function readStorage<T>(key: string, fallback: T): T {
   standalone: true,
   imports: [
     AsyncPipe,
+    TranslatePipe,
     TrainingActionModalComponent,
     WorkoutDetailModalComponent,
     CalendarWeekViewComponent,
@@ -71,6 +74,8 @@ function readStorage<T>(key: string, fallback: T): T {
     CalendarLinkModalComponent,
     CalendarRescheduleModalComponent,
     CalendarEmptyHintComponent,
+    CalendarMissingNoticeComponent,
+    LoadErrorComponent,
   ],
   providers: [CalendarDragState, CalendarDataService],
   templateUrl: './calendar.component.html',
@@ -113,6 +118,7 @@ export class CalendarComponent {
     data: this.data$.pipe(startWith(null)),
     prefs: this.prefs$,
     goals: this.raceGoalService.goals$,
+    goalsFailed: this.raceGoalService.goalsFailed$,
     plans: this.planService.plans$,
     selectedKey: this.selectedKey$,
   }).pipe(map(buildVm));
@@ -123,6 +129,12 @@ export class CalendarComponent {
     this.workoutActions.changed$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.dataService.reload());
+  }
+
+  /** Loads again what could not be loaded. */
+  retry(vm: CalendarVm): void {
+    this.dataService.reload();
+    if (vm.failed.includes('goals')) this.raceGoalService.loadGoals();
   }
 
   // ── Navigation ────────────────────────────────────────────────
@@ -222,32 +234,43 @@ export class CalendarComponent {
     }
   }
 
-  moveWorkout(workout: ScheduledWorkout, dateKey: string): void {
-    this.rescheduleTarget.set(null);
+  /** Dropped on another day; the dialogs below move and copy on their own. */
+  private moveWorkout(workout: ScheduledWorkout, dateKey: string): void {
     this.send(this.workoutActions.move(workout, dateKey));
   }
 
-  copyWorkout(workout: ScheduledWorkout, dateKey: string): void {
-    this.copyTarget.set(null);
+  private copyWorkout(workout: ScheduledWorkout, dateKey: string): void {
     this.send(this.workoutActions.copy(workout, dateKey));
   }
+
+  readonly moveTo = (workout: ScheduledWorkout, dateKey: string): Observable<unknown> =>
+    this.workoutActions.move(workout, dateKey);
+
+  readonly copyTo = (workout: ScheduledWorkout, dateKey: string): Observable<unknown> =>
+    this.workoutActions.copy(workout, dateKey);
 
   /** Marks the workout done from its card, then offers to say how it went. */
   private complete(workout: ScheduledWorkout): void {
     this.workoutActions
       .complete(workout)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((done) => {
-        this.toast.showWithAction(this.translate.instant('CALENDAR.MARKED_DONE'), {
-          label: this.translate.instant('CALENDAR.ADD_FEEDBACK'),
-          onClick: () => this.detailWorkout.set(done),
-        });
+      .subscribe({
+        next: (done) =>
+          this.toast.showWithAction(this.translate.instant('CALENDAR.MARKED_DONE'), {
+            label: this.translate.instant('CALENDAR.ADD_FEEDBACK'),
+            onClick: () => this.detailWorkout.set(done),
+          }),
+        error: () => undefined,
       });
   }
 
   /** Downloads the planned workouts of the visible period as an .ics calendar file. */
   exportIcs(vm: CalendarVm): void {
     const t = (key: string): string => this.translate.instant(key);
+    if (vm.loading || vm.failed.includes('schedule')) {
+      this.toast.show(t('CALENDAR.EXPORT_NOT_LOADED'), 'warning');
+      return;
+    }
     if (!exportPeriodIcs(plannedWorkoutsInPeriod(vm), vm.range, t)) {
       this.toast.show(t('CALENDAR.EXPORT_EMPTY'), 'info', 3000);
     }
@@ -283,12 +306,14 @@ export class CalendarComponent {
     }
   }
 
-  /** Runs an edit whose reload comes from `changed$`. */
+  /** Runs an edit whose reload comes from `changed$`; a failure is toasted by the interceptor. */
   private send(request: Observable<unknown>): void {
-    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => undefined });
   }
 
   private run(request: Observable<unknown>): void {
-    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.dataService.reload());
+    request
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: () => this.dataService.reload(), error: () => undefined });
   }
 }

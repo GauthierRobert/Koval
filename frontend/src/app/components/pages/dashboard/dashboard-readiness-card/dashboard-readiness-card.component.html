@@ -29,22 +29,60 @@
     </div>
   </div>
 
+  <!-- Only takes the height today's workout leaves beside it: hidden when that is too little. -->
+  @if (form.trend; as trend) {
+    <div class="rc-trend">
+      <figure class="rc-trend-in">
+        <figcaption>
+          <span>{{ 'DASHBOARD.READINESS_TREND' | translate }}</span>
+          <span>{{
+            'DASHBOARD.READINESS_TREND_RANGE'
+              | translate: { low: signed(trend.low), high: signed(trend.high) }
+          }}</span>
+        </figcaption>
+        <div class="rc-trend-plot" aria-hidden="true">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+            <line
+              class="rc-trend-zero"
+              x1="0"
+              x2="100"
+              [attr.y1]="trend.zeroY"
+              [attr.y2]="trend.zeroY"
+            />
+            <polyline class="rc-trend-line" [attr.points]="trend.points" />
+            <!-- A line without length and round ends: a dot the stretched box cannot deform. -->
+            <line
+              class="rc-trend-now"
+              [attr.x1]="trend.last.x"
+              [attr.x2]="trend.last.x"
+              [attr.y1]="trend.last.y"
+              [attr.y2]="trend.last.y"
+            />
+          </svg>
+          <span class="rc-trend-tick" [style.top.%]="trend.zeroY">0</span>
+        </div>
+      </figure>
+    </div>
+  }
+
   <dl class="rc-stats">
     <div class="rc-stat">
       <dt>{{ 'DASHBOARD.LABEL_FITNESS' | translate }}</dt>
       <dd class="mono">{{ form.ctl !== null ? (form.ctl | number: '1.0-0') : '—' }}</dd>
-      <dd class="rc-delta" [class.is-good]="!isFlat(form.ctlDelta) && form.ctlDelta! > 0">
-        @let ctlChange = abs(form.ctlDelta) | number: '1.0-1';
-        {{ deltaKey(form.ctlDelta) | translate: { value: ctlChange } }}
-        @if (!isFlat(form.ctlDelta) && form.rampPct !== null) {
-          ({{ form.rampPct >= 0 ? '+' : '' }}{{ form.rampPct | number: '1.0-0' }}%)
-        }
-      </dd>
+      @if (form.ctlDelta !== null) {
+        <dd class="rc-delta" [class.is-good]="!isFlat(form.ctlDelta) && form.ctlDelta > 0">
+          @let ctlChange = abs(form.ctlDelta) | number: '1.0-1';
+          {{ deltaKey(form.ctlDelta) | translate: { value: ctlChange } }}
+          @if (!isFlat(form.ctlDelta) && form.rampPct !== null) {
+            ({{ form.rampPct >= 0 ? '+' : '' }}{{ form.rampPct | number: '1.0-0' }}%)
+          }
+        </dd>
+      }
     </div>
     <div class="rc-stat">
       <dt>{{ 'DASHBOARD.LABEL_FATIGUE' | translate }}</dt>
       <dd class="mono">{{ form.atl !== null ? (form.atl | number: '1.0-0') : '—' }}</dd>
-      @if (form.atl !== null) {
+      @if (form.atlDelta !== null) {
         <dd class="rc-delta">
           @let atlChange = abs(form.atlDelta) | number: '1.0-1';
           {{ deltaKey(form.atlDelta) | translate: { value: atlChange } }}

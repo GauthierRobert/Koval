@@ -3,6 +3,7 @@ import {
   ThresholdHistoryItem,
   ThresholdType,
 } from '../../../../services/threshold-history.service';
+import { THRESHOLD_SPECS, ThresholdSpec } from '../../onboarding/onboarding.model';
 import { formatPace } from '../../../shared/format/format.utils';
 
 /** Thresholds shown per sport, heart-rate references for all. */
@@ -17,7 +18,15 @@ const PACE_TYPES: ReadonlySet<ThresholdType> = new Set(['THRESHOLD_PACE', 'CSS']
 export interface HistoryChange {
   date: string;
   label: string;
+  /** How the value got there, when it says something the athlete did not type here. */
+  sourceKey: string | null;
 }
+
+/** An edit on this page (ATHLETE) needs no comment; the first value known (BASELINE) has no date. */
+const SOURCE_KEYS: Partial<Record<ThresholdHistoryItem['source'], string>> = {
+  ONBOARDING: 'THRESHOLDS.SOURCE_ONBOARDING',
+  TEST: 'THRESHOLDS.SOURCE_TEST',
+};
 
 export interface ThresholdTrack {
   type: ThresholdType;
@@ -91,8 +100,39 @@ export function buildTracks(
         changes: entries
           .slice(-4)
           .reverse()
-          .map((e) => ({ date: e.effectiveFrom, label: formatThreshold(type, e.value) })),
+          .map((e) => ({
+            date: e.effectiveFrom,
+            label: formatThreshold(type, e.value),
+            sourceKey: SOURCE_KEYS[e.source] ?? null,
+          })),
       };
     })
     .filter((t): t is ThresholdTrack => t !== null);
+}
+
+/** The thresholds asked at sign-up, with the typical values offered to someone who never tested. */
+const SIGN_UP_THRESHOLDS: Partial<Record<ThresholdType, ThresholdSpec['key']>> = {
+  FTP: 'ftp',
+  THRESHOLD_PACE: 'functionalThresholdPace',
+  CSS: 'criticalSwimSpeed',
+};
+
+/**
+ * Translation key saying that `value` is still the typical one picked at sign-up, so not a measure
+ * of this athlete. Null when it was typed, tested or changed since.
+ */
+export function signUpNote(
+  items: ThresholdHistoryItem[],
+  type: ThresholdType,
+  value: number | null,
+): string | null {
+  const latest = items
+    .filter((i) => i.type === type)
+    .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))
+    .at(-1);
+  const key = SIGN_UP_THRESHOLDS[type];
+  if (!key || latest?.source !== 'ONBOARDING' || latest.value !== value) return null;
+  const presets = THRESHOLD_SPECS[key].presets;
+  if (value === presets.BEGINNER) return 'THRESHOLDS.NOTE_BEGINNER';
+  return Object.values(presets).includes(value!) ? 'THRESHOLDS.NOTE_TYPICAL' : null;
 }

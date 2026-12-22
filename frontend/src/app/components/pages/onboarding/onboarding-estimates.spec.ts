@@ -35,6 +35,7 @@ describe('onboarding estimates', () => {
     expect(parseDuration('45:00')).toBe(2700);
     expect(parseDuration('1:35:20')).toBe(5720);
     expect(parseDuration("6'05")).toBe(365);
+    expect(parseDuration('45,30')).toBe(2730);
     expect(parseDuration('6:75')).toBeNull();
     expect(parseDuration('abc')).toBeNull();
     expect(parseDuration('')).toBeNull();

@@ -36,9 +36,33 @@
       {{ 'TRAINING_ACTION.BTN_CHANGE_WORKOUT' | translate }}
     </button>
   </div>
+} @else if (library === 'loading') {
+  <div class="training-list" role="status" [attr.aria-label]="'COMMON.LOADING' | translate">
+    @for (row of [0, 1, 2]; track row) {
+      <span class="skeleton skeleton-block--md training-skeleton"></span>
+    }
+  </div>
+} @else if (library === 'failed') {
+  <app-load-error
+    [bare]="true"
+    [title]="'TRAINING_ACTION.LIBRARY_FAILED' | translate"
+    (retry)="retry.emit()"
+  />
+} @else if (trainings.length === 0) {
+  <app-empty-state
+    glyph="list"
+    [bare]="true"
+    [title]="'TRAINING_ACTION.EMPTY_NO_TRAININGS' | translate"
+    [caption]="'TRAINING_ACTION.EMPTY_NO_TRAININGS_HINT' | translate"
+  >
+    <a class="btn-ghost-neutral" routerLink="/trainings/new">
+      {{ 'DASHBOARD.BTN_NEW_WORKOUT' | translate }}
+    </a>
+  </app-empty-state>
 } @else {
   <div class="modal-field">
     <input
+      id="ta-search"
       type="search"
       class="search-input"
       inputmode="search"
@@ -107,21 +131,12 @@
     </div>
   }
 
-  @if (filteredTrainings.length === 0 && trainings.length > 0) {
+  @if (filteredTrainings.length === 0) {
     <p class="list-empty">{{ 'TRAINING_ACTION.EMPTY_NO_MATCH' | translate }}</p>
   }
-  @if (trainings.length === 0) {
-    <app-empty-state
-      glyph="list"
-      [bare]="true"
-      [title]="'TRAINING_ACTION.EMPTY_NO_TRAININGS' | translate"
-      [caption]="'TRAINING_ACTION.EMPTY_NO_TRAININGS_HINT' | translate"
-    >
-      <a class="btn-ghost-neutral" routerLink="/trainings/new">
-        {{ 'DASHBOARD.BTN_NEW_WORKOUT' | translate }}
-      </a>
-    </app-empty-state>
-  }
+}
+@if (missing) {
+  <p class="modal-error" role="alert">{{ 'TRAINING_ACTION.NEED_WORKOUT' | translate }}</p>
 }
 
 <ng-template #summary let-t>
