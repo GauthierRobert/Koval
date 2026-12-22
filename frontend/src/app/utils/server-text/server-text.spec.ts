@@ -30,10 +30,10 @@ describe('texts of the backend, in French', () => {
       ),
     ).toMatchObject({
       title: 'Séance annulée',
-      body: 'Lille Tri — « Track (easy) » (jeu. 24 déc. · 18:00) est annulée : Snow',
+      body: 'Lille Tri — « Track (easy) » (jeu. 24 déc. · 18:00) est annulée\u00a0: Snow',
     });
     expect(notify('New Training Assigned', 'Zoé assigned you a workout for 2026-12-24').body).toBe(
-      'Zoé vous a planifié une séance : jeu. 24 déc.',
+      'Zoé vous a planifié une séance\u00a0: jeu. 24 déc.',
     );
     expect(notify('Lille Tri — New Session', '"Track" — Thu 24 Dec, 18:00')).toMatchObject({
       title: 'Lille Tri — nouvelle séance',
@@ -53,7 +53,7 @@ describe('texts of the backend, in French', () => {
         "Expected a unit after 10 (min, s, h, km, m) (found '-' at position 4)",
         french,
       ),
-    ).toBe('Écrivez une unité après 10 : min, s, h, km ou m (« - », caractère 4)');
+    ).toBe('Écrivez une unité après 10\u00a0: min, s, h, km ou m (« - », caractère 4)');
     expect(
       notationErrorText(
         "Expected ')' to close the repeat (found end of text at position 9)",
