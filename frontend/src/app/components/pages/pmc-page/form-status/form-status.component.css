@@ -163,7 +163,7 @@
 }
 
 .note.up {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .key {

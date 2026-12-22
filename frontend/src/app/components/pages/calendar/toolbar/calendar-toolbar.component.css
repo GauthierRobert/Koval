@@ -72,7 +72,13 @@
 
 @media (max-width: 768px) {
   .controls {
+    gap: var(--space-xs);
     width: 100%;
+  }
+
+  .ctrl:not(.ctrl--icon),
+  .segmented .seg {
+    padding-inline: var(--space-sm);
   }
 
   .segmented {

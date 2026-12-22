@@ -88,11 +88,11 @@
 }
 
 .gain-delta.positive {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .gain-delta.negative {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .eff-ranking {
@@ -187,7 +187,7 @@
 }
 
 .eff-strong {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 .eff-positive {
   color: color-mix(in oklch, var(--success-color) 70%, var(--text-color));
@@ -196,7 +196,7 @@
   color: var(--text-muted);
 }
 .eff-negative {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 .eff-na {
   color: var(--text-dim);

@@ -173,7 +173,7 @@
 }
 
 .rc-delta.is-good {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 @media (max-width: 480px) {

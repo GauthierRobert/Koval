@@ -70,7 +70,7 @@
 }
 
 .btn-remove:hover:not(:disabled) {
-  color: var(--danger-color);
+  color: var(--danger-text);
   background: var(--danger-subtle);
 }
 

@@ -311,7 +311,7 @@
   padding: 0 var(--space-xs);
   border-radius: var(--radius-pill);
   background: var(--danger-color);
-  color: white; /* fixed: always on the red badge */
+  color: var(--on-accent-color);
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
   line-height: 16px;
@@ -320,8 +320,9 @@
 }
 
 .badge--dot {
-  top: 6px;
-  right: 6px;
+  /* On the bell's shoulder, whatever the button around it measures. */
+  top: calc(50% - 11px);
+  right: calc(50% - 11px);
   min-width: 8px;
   width: 8px;
   height: 8px;
@@ -417,7 +418,7 @@
   z-index: 61;
   bottom: calc(100% + 6px);
   left: 0;
-  width: 236px;
+  width: calc(var(--sidebar-width) - 24px);
   padding: var(--space-xs);
   background: var(--surface-color);
   border: var(--border-width) solid var(--border-color-strong);
@@ -453,7 +454,7 @@
 
 .menu-item--danger,
 .menu-item--danger app-nav-icon {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .menu-item--danger:hover {

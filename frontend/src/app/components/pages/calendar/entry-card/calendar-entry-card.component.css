@@ -160,7 +160,7 @@
 }
 
 .card[data-state='going'] .status-badge {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 /* Round green check at the end of the head row (hidden behind the hover actions). */
@@ -186,7 +186,7 @@
 
 .status-badge--missed,
 .card[data-state='cancelled'] .status-badge {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .card-title {
@@ -220,7 +220,7 @@
 
 .card-meta abbr {
   text-decoration: none;
-  color: var(--text-dim);
+  color: var(--text-muted);
 }
 
 .card[data-state='done'] .card-num,
@@ -367,7 +367,7 @@
 }
 
 .icon-btn--done:hover:not(:disabled) {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .icon-btn:disabled {
@@ -421,7 +421,7 @@
 }
 
 .card-menu-item.is-danger {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 /* ── Compact chip (month grid) ─────────────────────────────────── */
@@ -468,7 +468,7 @@
 }
 
 .mini-check {
-  color: var(--success-color);
+  color: var(--success-text);
   flex-shrink: 0;
 }
 

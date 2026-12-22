@@ -334,12 +334,12 @@
 
   &--success {
     background: var(--success-subtle);
-    color: var(--success-color);
+    color: var(--success-text);
   }
 
   &--danger {
     background: var(--danger-subtle);
-    color: var(--danger-color);
+    color: var(--danger-text);
   }
 
   &--info {
@@ -486,7 +486,7 @@
 // Destructive entry (delete): red label and icon.
 .ui-menu__item--danger,
 .ui-menu__item--danger > svg {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .ui-menu__sep {

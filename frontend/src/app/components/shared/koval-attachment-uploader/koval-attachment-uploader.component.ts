@@ -190,10 +190,10 @@ const DEFAULT_ACCEPT =
         color: var(--text-muted);
       }
       .kau-status.done {
-        color: var(--success-color);
+        color: var(--success-text);
       }
       .kau-status.failed {
-        color: var(--danger-color);
+        color: var(--danger-text);
       }
       .kau-remove {
         background: none;
@@ -206,7 +206,7 @@ const DEFAULT_ACCEPT =
         flex-shrink: 0;
       }
       .kau-remove:hover {
-        color: var(--danger-color);
+        color: var(--danger-text);
       }
     `,
   ],

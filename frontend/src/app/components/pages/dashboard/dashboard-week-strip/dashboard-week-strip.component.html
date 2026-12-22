@@ -40,6 +40,7 @@
           class="ws-summit"
           [style.left.%]="(peak.x / profile.width) * 100"
           [style.top.%]="(peak.y / profile.height) * 100"
+          ><span class="ws-summit-day">{{ view.days[$index].date | date: 'EEEEE' }}</span
           >{{ duration(peak.seconds) }}</span
         >
       }

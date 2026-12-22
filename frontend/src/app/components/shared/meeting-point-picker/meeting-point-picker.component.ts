@@ -89,7 +89,7 @@ export interface MeetingPoint {
         transition: all 0.2s;
       }
       .clear-btn:hover {
-        color: var(--danger-color);
+        color: var(--danger-text);
         border-color: var(--danger-color);
       }
     `,

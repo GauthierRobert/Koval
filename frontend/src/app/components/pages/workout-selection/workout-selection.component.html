@@ -56,7 +56,12 @@
             </a>
           </div>
         </header>
-        <app-workout-gallery />
+        <!-- Phones hide this column: the profiles are only fetched once it is on screen. -->
+        @defer (on viewport) {
+          <app-workout-gallery />
+        } @placeholder {
+          <div class="gallery-placeholder" aria-hidden="true"></div>
+        }
         <a class="secondary-link" routerLink="/oauth-clients">
           {{ 'WORKOUT_SELECTION.LINK_CONNECT_AI' | translate }} →
         </a>

@@ -98,22 +98,14 @@
           <span class="training-title">{{ t.title }}</span>
           <div class="training-badges">
             @if (t.sportType) {
-              <span
-                class="badge sport-badge"
-                [style.background]="sportColor(t.sportType).bg"
-                [style.color]="sportColor(t.sportType).text"
-                [style.border-color]="sportColor(t.sportType).border + '55'"
-                >{{ 'SPORT.' + t.sportType | translate }}</span
-              >
+              <span class="badge sport-badge" [style.--badge]="sportColor(t.sportType)">{{
+                'SPORT.' + t.sportType | translate
+              }}</span>
             }
             @if (t.trainingType) {
-              <span
-                class="badge type-badge"
-                [style.background]="getTypeColor(t.trainingType) + '22'"
-                [style.color]="getTypeColor(t.trainingType)"
-                [style.border-color]="getTypeColor(t.trainingType) + '55'"
-                >{{ 'TRAINING_TYPE.' + t.trainingType | translate }}</span
-              >
+              <span class="badge type-badge" [style.--badge]="getTypeColor(t.trainingType)">{{
+                'TRAINING_TYPE.' + t.trainingType | translate
+              }}</span>
             }
           </div>
         </div>

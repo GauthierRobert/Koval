@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
  * Standardised empty / null-state surface.
  *
  * Wraps an icon (projected via `<svg>` content), a title, an optional caption,
- * and an optional CTA slot in a glass panel that respects the design tokens.
+ * and an optional CTA slot in a flat panel that respects the design tokens.
  * Use anywhere a list, table, or chart can render zero items.
  */
 @Component({
@@ -36,14 +36,20 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
         gap: var(--space-sm);
         text-align: center;
         padding: var(--space-2xl) var(--space-lg);
-        background: var(--surface-elevated);
+        background: var(--glass-bg);
         border: 1px solid var(--glass-border);
-        border-radius: var(--radius-lg);
+        border-radius: var(--card-radius);
         color: var(--text-muted);
       }
       .empty__icon {
-        color: var(--text-dim);
+        display: grid;
+        place-items: center;
+        width: 56px;
+        height: 56px;
         margin-bottom: var(--space-xs);
+        border-radius: var(--radius-circle);
+        background: var(--accent-subtle);
+        color: var(--accent-text);
       }
       .empty__title {
         margin: 0;

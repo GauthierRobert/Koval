@@ -53,7 +53,7 @@
 }
 
 .item .delete:hover {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .hint {

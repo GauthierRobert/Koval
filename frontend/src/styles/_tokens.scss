@@ -29,7 +29,7 @@
 
   --accent-color: var(--primary-color);
   /* Accent used as text colour; light themes darken it below so it stays readable (AA). */
-  --accent-text: var(--accent-color);
+  --accent-text: color-mix(in srgb, var(--accent-color) 82%, white);
   /* Coloured text (sport, metric, tag tints) is mixed toward black by this much less in light themes. */
   --text-tint-mix: 80%;
   --text-tint-target: white;
@@ -347,7 +347,7 @@
 // their pack file using `&[data-theme='light']`.
 // ═══════════════════════════════════════════════════════════════
 [data-theme='light'] {
-  --accent-text: #b83a08;
+  --accent-text: color-mix(in srgb, var(--accent-color) 62%, black);
   --text-tint-mix: 62%;
   --text-tint-target: black;
   --ai-color-strong: #4f46e5;
@@ -367,7 +367,7 @@
   --text-color: #10262d;
   /* Muted/dim meet WCAG AA (4.5:1) on every light surface while staying below --text-color. */
   --text-muted: #445c64;
-  --text-dim: #5b727a;
+  --text-dim: #4f666e;
 
   --border-color: rgba(16, 48, 56, 0.13);
   --border-color-strong: rgba(16, 48, 56, 0.26);
@@ -398,13 +398,15 @@
 
   /* Mid-tone hues: readable as fills and strokes on white. */
   --primary-color: #f2571a;
-  --success-color: #0f9d63;
-  --danger-color: #d93848;
-  --info-color: #1c7fbd;
+  --success-color: #0a7a4b;
+  --danger-color: #c42c3d;
+  --info-color: #17699e;
   --info-text: #14659a;
-  --secondary-color: #1c7fbd;
+  --secondary-color: #17699e;
   --on-secondary-color: #fff;
-  --sport-running: #d08a00;
+  --sport-cycling: #129062;
+  --sport-swimming: #1f7fbd;
+  --sport-running: #c27a00;
   --sport-triathlon: #7a4fd0;
   --metric-fitness: #1c7fbd;
   --metric-fatigue: #cc5478;
@@ -416,6 +418,11 @@
   --block-free: #7f959b;
 }
 
+// The signal orange of the default look needs its own darker text shade.
+:root[data-theme='light']:not([data-theme-pack]) {
+  --accent-text: #a53306;
+}
+
 // Petrol surfaces: the navigation and the hero panel stay dark on both schemes of the default
 // look, so they carry the light-on-dark tokens whatever the page around them uses. Theme packs
 // colour both through --sidebar-color / --hero-bg and their normal text tokens.
@@ -424,6 +431,11 @@
 
   --text-color: #edf3f2;
   --label-color: #edf3f2;
+  --text-tint-mix: 80%;
+  --text-tint-target: white;
+  --success-text: #65d9a5;
+  --danger-text: #ff7d89;
+  --info-text: #8fccef;
   --text-muted: #b5c8cc;
   --text-dim: #93abb1;
   --accent-color: #ff6b2c;
@@ -446,8 +458,11 @@
   --overlay-5: rgba(214, 236, 240, 0.08);
   --overlay-8: rgba(214, 236, 240, 0.12);
   --overlay-10: rgba(214, 236, 240, 0.14);
+  --overlay-12: rgba(214, 236, 240, 0.16);
   --overlay-15: rgba(214, 236, 240, 0.18);
   --overlay-20: rgba(214, 236, 240, 0.24);
+  --overlay-25: rgba(214, 236, 240, 0.29);
+  --overlay-30: rgba(214, 236, 240, 0.34);
   --surface-hover: rgba(214, 236, 240, 0.12);
   --surface-elevated: rgba(214, 236, 240, 0.07);
   --border-color: rgba(214, 236, 240, 0.16);
@@ -457,4 +472,7 @@
 
 [data-theme-pack] {
   --hero-bg: var(--glass-bg);
+  // Packs with see-through panels blur what shines through them.
+  --glass-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  --card-backdrop-filter: var(--glass-filter);
 }

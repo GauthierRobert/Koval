@@ -67,7 +67,7 @@
   height: 28px;
   border-radius: 50%;
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-size: var(--text-xs);
   font-weight: var(--weight-extrabold);
 }
@@ -171,7 +171,7 @@
 }
 
 .prompt-icon--done {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 @media (max-width: 768px) {

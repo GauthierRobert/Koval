@@ -42,7 +42,7 @@ dd {
 }
 
 .fact[data-sign='up'] {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .level {
@@ -52,11 +52,11 @@ dd {
 }
 
 .level[data-level='good'] {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .level[data-level='high'] {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .hint {

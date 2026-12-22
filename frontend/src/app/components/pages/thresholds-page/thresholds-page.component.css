@@ -21,7 +21,7 @@
 .saved-note {
   margin: 0;
   font-size: var(--text-sm);
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .thresholds-grid {

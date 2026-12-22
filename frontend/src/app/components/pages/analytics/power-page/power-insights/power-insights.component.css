@@ -65,7 +65,7 @@ dd {
 
 .level[data-level='excellent'],
 .level[data-level='good'] {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .hint {

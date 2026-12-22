@@ -139,7 +139,6 @@ app-race-map {
 .race-map__sport-count {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  opacity: 0.7;
 }
 
 .race-map__reset {

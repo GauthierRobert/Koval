@@ -134,7 +134,7 @@
 }
 
 .f-hint.error {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .cgu {

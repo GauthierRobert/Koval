@@ -52,6 +52,11 @@
 }
 
 /* ── Stage profile ── */
+/* The days sit under their climb on wide screens; stacked, each climb names its day. */
+.ws-summit-day {
+  display: none;
+}
+
 .ws-profile {
   position: relative;
   height: 116px;
@@ -188,11 +193,11 @@
 
 .ws-item[data-kind='done'] .ws-status,
 .ws-item[data-kind='unplanned'] .ws-status {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .ws-item[data-kind='missed'] .ws-status {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .ws-item[data-kind='missed'] .ws-name,
@@ -214,9 +219,9 @@
   }
 
   .ws-day {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-items: start;
     padding: var(--space-xs) 0;
   }
 
@@ -227,6 +232,13 @@
 
   .ws-profile {
     height: 84px;
+    margin-top: var(--space-lg);
+  }
+
+  .ws-summit-day {
+    display: block;
+    color: var(--text-dim);
+    text-align: center;
   }
 
   .ws-day-head {
@@ -235,8 +247,10 @@
     align-items: flex-start;
   }
 
-  .ws-item {
-    flex: 1 1 200px;
-    width: auto;
+  /* The date keeps its own column; a day's sessions stack beside it. */
+  .ws-item,
+  .ws-rest {
+    grid-column: 2;
+    width: 100%;
   }
 }

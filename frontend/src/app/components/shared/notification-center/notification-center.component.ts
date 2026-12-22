@@ -257,7 +257,7 @@ import { IconComponent } from '../icon/icon.component';
         line-height: 1;
       }
       .notif-delete:hover {
-        color: var(--danger-color);
+        color: var(--danger-text);
         background: var(--danger-subtle);
       }
     `,

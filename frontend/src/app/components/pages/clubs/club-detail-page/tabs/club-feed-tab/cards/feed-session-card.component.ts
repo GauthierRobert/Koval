@@ -194,7 +194,7 @@ import { IconComponent } from '../../../../../../shared/icon/icon.component';
       gap: var(--space-xs);
       font-size: var(--text-sm);
       font-weight: var(--weight-semibold);
-      color: var(--success-color);
+      color: var(--success-text);
       white-space: nowrap;
     }
     .details {

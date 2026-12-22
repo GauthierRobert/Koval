@@ -65,7 +65,7 @@
 
 .drop {
   margin-left: var(--space-xs);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .none {

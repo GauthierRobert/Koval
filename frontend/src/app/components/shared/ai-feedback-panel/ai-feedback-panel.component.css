@@ -9,7 +9,7 @@
 }
 
 .feedback-empty.error {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .feedback-list {

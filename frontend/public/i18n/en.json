@@ -517,6 +517,8 @@
     "WEEK_NUMBER": "Week {{week}}",
     "HEADER_FORM": "Form: {{form}}",
     "HEADER_DAYS_TO_GOAL": "{{days}} days to {{goal}}",
+    "HEADER_GOAL_TODAY": "{{goal}} is today",
+    "HEADER_GOAL_TOMORROW": "{{goal}} is tomorrow",
     "BTN_NEW_WORKOUT": "New workout",
     "READINESS_TITLE": "Readiness",
     "READINESS_LINK": "Fitness chart",
@@ -670,7 +672,6 @@
     "EXPORT_EMPTY": "No planned workout to export in this period",
     "EXPORT_CAL_NAME": "Koval workouts",
     "SUMMARY_DISTANCE": "Distance",
-    "SPORT_TOTALS_TITLE": "By sport",
     "SPORT_TOTALS_LABEL": "Done versus planned per sport"
   },
   "CALENDAR_WEEK": {
@@ -2278,6 +2279,7 @@
     "BACK_TO_PLANS": "Back to plans",
     "WEEKS": "weeks",
     "WEEK": "Week",
+    "ONE_WEEK": "1 week",
     "STARTS": "Starts",
     "PROGRESS": "Progress",
     "COMPLETED": "completed",
@@ -2325,7 +2327,6 @@
     "ACTIVATE_DIALOG_BTN": "Activate",
     "ACTIVATE_DIALOG_ATHLETES": "Assign to athletes",
     "ACTIVATE_DIALOG_NO_ATHLETES": "No athletes in your roster yet",
-    "EYEBROW": "Training · Plans",
     "SAVE_FAILED_REVERTED": "Your plan changes couldn't be saved and have been reverted.",
     "UNKNOWN_TRAINING": "Unknown workout",
     "CREATE_HINT_TITLE": "Add a title to create the plan",

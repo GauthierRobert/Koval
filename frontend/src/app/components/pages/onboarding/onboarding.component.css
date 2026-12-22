@@ -95,7 +95,7 @@
   margin: 0;
   text-align: center;
   font-size: var(--text-sm);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 /* Footer */

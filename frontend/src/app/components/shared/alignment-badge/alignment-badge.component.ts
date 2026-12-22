@@ -40,12 +40,12 @@ import { alignmentZone } from '../../../models/alignment.model';
         border: 1px solid transparent;
       }
       .zone-green {
-        color: var(--success-color);
+        color: var(--success-text);
         background: color-mix(in srgb, var(--success-color) 14%, transparent);
         border-color: color-mix(in srgb, var(--success-color) 30%, transparent);
       }
       .zone-red {
-        color: var(--danger-color);
+        color: var(--danger-text);
         background: color-mix(in srgb, var(--danger-color) 14%, transparent);
         border-color: color-mix(in srgb, var(--danger-color) 30%, transparent);
       }

@@ -156,7 +156,7 @@
 }
 
 .chat-header__menu-item--danger {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .chat-header__menu-item--danger:hover {
@@ -338,7 +338,7 @@
 }
 
 .chat-message-delete:hover {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 @media (hover: hover) {

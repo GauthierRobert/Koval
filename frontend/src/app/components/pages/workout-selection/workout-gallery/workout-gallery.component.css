@@ -67,6 +67,7 @@
 }
 
 .shot-sport {
+  color: color-mix(in srgb, var(--sport) 40%, var(--text-color));
   display: inline-flex;
   align-items: center;
   gap: 5px;

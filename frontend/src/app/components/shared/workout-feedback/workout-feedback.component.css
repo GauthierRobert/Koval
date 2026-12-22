@@ -123,13 +123,13 @@
 .wf-tag[data-feeling='1'],
 .wf-tag[data-feeling='2'] {
   background: var(--danger-subtle);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .wf-tag[data-feeling='4'],
 .wf-tag[data-feeling='5'] {
   background: var(--success-subtle);
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .wf-comment {

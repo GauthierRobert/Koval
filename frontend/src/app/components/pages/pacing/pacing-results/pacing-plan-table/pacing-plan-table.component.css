@@ -143,9 +143,9 @@ tbody tr.highlighted {
 }
 
 .wind-head {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .wind-tail {
-  color: var(--success-color);
+  color: var(--success-text);
 }

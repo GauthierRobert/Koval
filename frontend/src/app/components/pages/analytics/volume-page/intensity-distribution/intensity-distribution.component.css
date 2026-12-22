@@ -35,15 +35,15 @@
 
 /* Zone colours: easy (info), between thresholds (accent), above threshold (danger). */
 .z1 {
-  background: color-mix(in oklch, var(--info-color) 70%, transparent);
+  background: color-mix(in srgb, var(--info-color) 75%, white);
 }
 
 .z2 {
-  background: color-mix(in oklch, var(--accent-color) 75%, transparent);
+  background: color-mix(in srgb, var(--accent-color) 75%, white);
 }
 
 .z3 {
-  background: color-mix(in oklch, var(--danger-color) 75%, transparent);
+  background: color-mix(in srgb, var(--danger-color) 75%, white);
 }
 
 .stack {
@@ -62,7 +62,7 @@
   overflow: hidden;
   font-size: var(--text-xs);
   font-weight: 700;
-  color: var(--bg-color);
+  color: var(--on-accent-color);
   white-space: nowrap;
 }
 
@@ -159,7 +159,7 @@
 }
 
 .warn {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 @media (max-width: 768px) {

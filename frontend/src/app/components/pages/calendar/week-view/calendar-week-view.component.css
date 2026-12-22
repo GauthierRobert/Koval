@@ -95,7 +95,7 @@
 .day-load abbr {
   text-decoration: none;
   font-weight: var(--weight-medium);
-  color: var(--text-dim);
+  color: var(--text-muted);
 }
 
 .day-add-inline {
@@ -136,7 +136,6 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   cursor: pointer;
-  opacity: 0.55;
   transition:
     opacity var(--transition-fast),
     background var(--transition-fast),

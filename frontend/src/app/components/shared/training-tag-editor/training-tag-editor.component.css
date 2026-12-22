@@ -41,7 +41,7 @@
 }
 
 .chip-hash {
-  color: var(--text-dim);
+  color: var(--text-muted);
 }
 
 .chip-remove {
@@ -65,7 +65,7 @@
 .chip-remove:hover,
 .chip-remove:focus-visible {
   background: var(--danger-subtle);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 /* ── Add button: quiet outline until hovered ── */

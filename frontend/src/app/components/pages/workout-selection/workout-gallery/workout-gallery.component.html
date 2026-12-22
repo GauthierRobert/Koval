@@ -22,7 +22,7 @@
             </span>
             <span class="shot-title">{{ w.title }}</span>
             <span class="shot-meta">
-              <span class="shot-sport" [style.color]="sportColor(w)">
+              <span class="shot-sport" [style.--sport]="sportColor(w)">
                 <app-sport-icon [sport]="w.sportType" [size]="14" />
                 {{ sportLabelKey(w) | translate }}
               </span>

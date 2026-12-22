@@ -28,7 +28,7 @@ import {
 } from '../../../../../../services/club.service';
 import { ClubSessionService } from '../../../../../../services/club-session.service';
 import { AuthService } from '../../../../../../services/auth.service';
-import { SPORT_BANNER_COLORS } from '../../../../../../models/plan.model';
+import { sportMeta } from '../../../../../../models/sport.registry';
 import { SessionCardComponent } from '../../../../../shared/session-card/session-card.component';
 import {
   SessionFormModalComponent,
@@ -245,7 +245,7 @@ export class ClubSessionsTabComponent implements OnInit {
   }
 
   dotColor(session: ClubTrainingSession): string {
-    return SPORT_BANNER_COLORS[session.sport ?? '']?.border ?? 'var(--accent-color)';
+    return session.sport ? sportMeta(session.sport).color : 'var(--accent-color)';
   }
 
   // --- Calendar navigation ---

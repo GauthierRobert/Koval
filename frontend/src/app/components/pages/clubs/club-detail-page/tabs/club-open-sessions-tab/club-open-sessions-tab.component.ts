@@ -28,7 +28,7 @@ import {
 import { ClubSessionService } from '../../../../../../services/club-session.service';
 import { AuthService } from '../../../../../../services/auth.service';
 import { TrainingService } from '../../../../../../services/training.service';
-import { SPORT_BANNER_COLORS } from '../../../../../../models/plan.model';
+import { sportMeta } from '../../../../../../models/sport.registry';
 import { SessionCardComponent } from '../../../../../shared/session-card/session-card.component';
 import { uiLocale } from '../../../../../../utils/locale.util';
 import { ModalShellComponent } from '../../../../../shared/modal-shell/modal-shell.component';
@@ -178,7 +178,7 @@ export class ClubOpenSessionsTabComponent implements OnInit {
   }
 
   dotColor(session: ClubTrainingSession): string {
-    return SPORT_BANNER_COLORS[session.sport ?? '']?.border ?? '#ff9d00';
+    return session.sport ? sportMeta(session.sport).color : 'var(--accent-color)';
   }
 
   isToday(date: Date): boolean {

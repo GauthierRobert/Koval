@@ -140,7 +140,7 @@
 }
 
 .menu button.danger {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .meta-edit {
@@ -274,7 +274,7 @@
 }
 
 .workout-remove:hover {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 @media (hover: hover) {
@@ -319,7 +319,6 @@
 
 .day-slot.has-workout .day-add {
   min-height: 22px;
-  opacity: 0.6;
 }
 
 .day-slot.has-workout .day-add:hover {

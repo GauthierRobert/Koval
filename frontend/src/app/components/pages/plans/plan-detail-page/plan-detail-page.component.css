@@ -81,7 +81,7 @@
 /* ── Status tags (.ui-tag + a tone per status) ───────────── */
 .status-active {
   background: var(--success-subtle);
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .status-paused {
@@ -96,7 +96,7 @@
 
 .status-cancelled {
   background: var(--danger-subtle);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .description {
@@ -204,7 +204,7 @@
 }
 
 .stat.completed {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 .stat.pending {
   color: var(--text-muted);

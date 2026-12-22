@@ -56,7 +56,7 @@
 
 .reminder-icon {
   flex: none;
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .reminder-info {

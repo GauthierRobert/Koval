@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Training, TRAINING_TYPE_COLORS, TrainingType } from '../../../../models/training.model';
-import { SPORT_BANNER_COLORS } from '../../../../models/plan.model';
+import { sportMeta } from '../../../../models/sport.registry';
 import { ClubGroup } from '../../../../services/club.service';
 
 @Component({
@@ -71,14 +71,8 @@ export class TrainingSearchListComponent {
     this.groupChange.emit(value);
   }
 
-  sportColor(sport: string): { bg: string; border: string; text: string } {
-    return (
-      SPORT_BANNER_COLORS[sport] ?? {
-        bg: 'rgba(255,157,0,0.15)',
-        border: '#ff9d00',
-        text: '#ff9d00',
-      }
-    );
+  sportColor(sport: string): string {
+    return sportMeta(sport).color;
   }
 
   getTypeColor(type: string): string {

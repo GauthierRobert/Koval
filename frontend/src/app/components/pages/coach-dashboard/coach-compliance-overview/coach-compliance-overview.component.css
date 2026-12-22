@@ -94,7 +94,7 @@
 }
 
 .tile-value[data-tone='good'] {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .tile-value[data-tone='warn'] {
@@ -103,7 +103,7 @@
 
 .tile-value[data-tone='bad'],
 .tile-value.is-bad {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .tile-of {
@@ -134,7 +134,7 @@
 }
 
 .section-title[data-group='attention'] {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .section-count {
@@ -234,7 +234,7 @@
 }
 
 .row-missed {
-  color: var(--danger-color);
+  color: var(--danger-text);
   font-weight: var(--weight-semibold);
 }
 
@@ -251,7 +251,7 @@
 
 .pill[data-tone='good'] {
   background: var(--success-subtle);
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .pill[data-tone='warn'] {
@@ -261,7 +261,7 @@
 
 .pill[data-tone='bad'] {
   background: var(--danger-subtle);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .row-chevron {

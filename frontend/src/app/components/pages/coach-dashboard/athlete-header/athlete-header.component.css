@@ -103,7 +103,7 @@
 
 .group-remove:hover {
   background: var(--danger-subtle);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 @media (hover: hover) {
@@ -271,11 +271,11 @@
 }
 
 .kpi-trend.up {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .kpi-trend.down {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .form-tag {
@@ -289,12 +289,12 @@
 
 .form-tag[data-state='fresh'] {
   background: var(--success-subtle);
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .form-tag[data-state='tired'] {
   background: var(--danger-subtle);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 /* ── Tablet ─────────────────────────────────────────── */

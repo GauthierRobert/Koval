@@ -16,7 +16,14 @@
         }
         @if (goal && goalDays !== null) {
           <li>
-            {{ 'DASHBOARD.HEADER_DAYS_TO_GOAL' | translate: { days: goalDays, goal: goal.title } }}
+            {{
+              (goalDays === 0
+                ? 'DASHBOARD.HEADER_GOAL_TODAY'
+                : goalDays === 1
+                  ? 'DASHBOARD.HEADER_GOAL_TOMORROW'
+                  : 'DASHBOARD.HEADER_DAYS_TO_GOAL'
+              ) | translate: { days: goalDays, goal: goal.title }
+            }}
           </li>
         }
       </ul>

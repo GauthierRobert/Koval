@@ -74,7 +74,7 @@ $btn-inner-light: var(--shadow-inner-light);
 // ── Semantic mixin (filled tint bg + colored text) ─────────────
 @mixin btn-tint($color-prefix) {
   background: var(--#{$color-prefix}-subtle);
-  color: var(--#{$color-prefix}-color);
+  color: var(--#{$color-prefix}-text);
   border: 1px solid transparent;
 
   &:hover:not(:disabled) {
@@ -137,7 +137,7 @@ $btn-inner-light: var(--shadow-inner-light);
 
   &:hover:not(:disabled) {
     background: var(--danger-hover);
-    color: var(--danger-color);
+    color: var(--danger-text);
     border-color: var(--danger-hover);
   }
 }
@@ -218,7 +218,7 @@ $btn-inner-light: var(--shadow-inner-light);
 
   &--danger:hover {
     background: var(--danger-subtle);
-    color: var(--danger-color);
+    color: var(--danger-text);
   }
 
   &--sm {
@@ -300,7 +300,7 @@ $btn-inner-light: var(--shadow-inner-light);
   }
 
   &.copied {
-    color: var(--success-color);
+    color: var(--success-text);
     background: var(--success-subtle);
   }
 }

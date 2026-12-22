@@ -92,13 +92,13 @@ interface UploadingFile {
         color: var(--dev-accent-color);
       }
       .status.done {
-        color: var(--success-color);
+        color: var(--success-text);
       }
       .status.failed {
-        color: var(--danger-color);
+        color: var(--danger-text);
       }
       .error {
-        color: var(--danger-color);
+        color: var(--danger-text);
       }
     `,
   ],

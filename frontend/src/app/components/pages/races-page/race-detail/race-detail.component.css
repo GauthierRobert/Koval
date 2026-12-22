@@ -71,6 +71,11 @@
   border-left: 1px solid var(--overlay-10);
 }
 
+/* French dates start with a lowercase weekday. */
+.detail__when span:first-child::first-letter {
+  text-transform: uppercase;
+}
+
 .stat:first-child {
   padding-left: 0;
   border-left: 0;
@@ -108,7 +113,7 @@
 }
 
 .stat dd.is-complete {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 /* ── Actions ────────────────────────────────────────────── */
@@ -180,7 +185,7 @@
 }
 
 .leg__ok {
-  color: var(--success-color);
+  color: var(--success-text);
   font-weight: var(--weight-semibold);
 }
 

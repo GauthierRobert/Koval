@@ -51,7 +51,7 @@
 
 .error {
   font-size: var(--text-xs);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .quick {

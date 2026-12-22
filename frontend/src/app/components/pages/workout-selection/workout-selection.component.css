@@ -77,6 +77,10 @@
 }
 
 /* ── Phones: one view at a time ─────────────────────────── */
+.gallery-placeholder {
+  min-height: 320px;
+}
+
 @media (max-width: 768px) {
   /* Phones: the list or the detail fills the screen, with the page gutters inside. */
   .selection-layout {

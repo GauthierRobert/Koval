@@ -181,7 +181,7 @@
 }
 
 .invite-code.copied {
-  color: var(--success-color);
+  color: var(--success-text);
   border-color: var(--success-border);
   background: var(--success-subtle);
 }
@@ -255,7 +255,7 @@
 }
 
 .remove-btn:hover {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 /* ── Responsive ────────────────────────────────────────── */

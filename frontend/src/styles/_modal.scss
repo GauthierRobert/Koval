@@ -129,12 +129,12 @@ html.modal-open body {
   }
 
   &--danger {
-    color: var(--danger-color);
+    color: var(--danger-text);
     background: var(--danger-subtle);
   }
 
   &--success {
-    color: var(--success-color);
+    color: var(--success-text);
     background: var(--success-subtle);
   }
 
