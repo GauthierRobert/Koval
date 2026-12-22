@@ -1,6 +1,7 @@
 import { ScheduledWorkout } from '../../../../services/coach.service';
 import { SessionData } from '../../../../models/session-types.model';
 import { toDateKey } from '../../../../utils/date.utils';
+import { formatDuration } from '../../../shared/format/format.utils';
 
 export interface BoardDay {
   /** YYYY-MM-DD. */
@@ -14,6 +15,8 @@ export interface BoardDay {
 export interface WeekTotals {
   planned: number;
   completed: number;
+  /** Those with an outcome, or whose day has passed: what `completed` is out of so far. */
+  due: number;
   /** Seconds, all workouts of the week. */
   plannedSeconds: number;
   plannedTss: number;
@@ -46,23 +49,23 @@ export function buildWeekBoard(
 }
 
 /** Coach-assigned workouts only: club sessions are not the athlete's plan. */
-export function weekTotals(workouts: readonly ScheduledWorkout[]): WeekTotals {
+export function weekTotals(
+  workouts: readonly ScheduledWorkout[],
+  todayKey = toDateKey(new Date()),
+): WeekTotals {
   const own = workouts.filter((w) => !w.isClubSession);
   return {
     planned: own.length,
     completed: own.filter((w) => w.status === 'COMPLETED').length,
+    due: own.filter((w) => w.status !== 'PENDING' || w.scheduledDate < todayKey).length,
     plannedSeconds: own.reduce((sum, w) => sum + (w.totalDurationSeconds ?? 0), 0),
     plannedTss: Math.round(own.reduce((sum, w) => sum + (w.tss ?? 0), 0)),
   };
 }
 
-/** "1h30", "45min"; empty for nothing. */
-export function compactDuration(seconds: number | null | undefined): string {
-  if (!seconds || seconds <= 0) return '';
-  const h = Math.floor(seconds / 3600);
-  const m = Math.round((seconds % 3600) / 60);
-  if (h === 0) return `${m}min`;
-  return m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, '0')}`;
+/** "1h 30m", "45 min"; empty for nothing. */
+export function plannedDuration(seconds: number | null | undefined): string {
+  return seconds && seconds > 0 ? formatDuration(seconds) : '';
 }
 
 export function workoutTitle(w: ScheduledWorkout): string {

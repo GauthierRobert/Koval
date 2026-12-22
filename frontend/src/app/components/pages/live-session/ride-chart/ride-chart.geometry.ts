@@ -1,7 +1,7 @@
 import { WorkoutBlock } from '../../../../models/training.model';
 import { LiveMetrics } from '../../../../services/sensor-fusion.util';
 import { ExtendedBlock, targetPercentAt } from '../../../../services/workout-session.util';
-import { intensityToColor } from '../../../../services/zone-classification.service';
+import { zoneColorAt } from '../../../../services/zone-classification.service';
 
 /** SVG user space: the chart is stretched to its host (preserveAspectRatio="none"). */
 export const VIEW_W = 1000;
@@ -191,7 +191,7 @@ export function blockPolygon(
   const meanPct = samples.reduce((a, s) => a + s.pct, 0) / samples.length;
   return {
     points: pts([x0, VIEW_H], ...tops, [x1, VIEW_H]),
-    color: intensityToColor(meanPct, 'CYCLING'),
+    color: zoneColorAt(meanPct, 'CYCLING'),
     maxValue: Math.max(...values),
   };
 }

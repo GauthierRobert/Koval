@@ -39,7 +39,8 @@ public final class RateLimitRules {
                 RateLimitRule.of("media-upload", "POST", 120, ONE_HOUR, Key.USER,
                         "/api/media/upload-url"),
                 RateLimitRule.of("gpx-upload", "POST", 60, ONE_HOUR, Key.USER,
-                        "/api/races/*/gpx/*", "/api/clubs/*/sessions/*/gpx", "/api/pacing/generate"),
+                        "/api/races/*/gpx/*", "/api/clubs/*/sessions/*/gpx", "/api/pacing/generate",
+                        "/api/pacing/generate-from-race"),
                 RateLimitRule.of("athlete-import", "POST", 20, ONE_HOUR, Key.USER,
                         "/api/coach/athletes/import"),
 
@@ -57,6 +58,11 @@ public final class RateLimitRules {
 
                 // Manual send of a workout (planned, or to an app's library): each call hits the provider's API.
                 RateLimitRule.of("workout-sync-send", "POST", 60, ONE_HOUR, Key.USER,
-                        "/api/schedule/*/sync/*", "/api/trainings/*/send/*"));
+                        "/api/schedule/*/sync/*", "/api/trainings/*/send/*"),
+
+                // History import pages through the provider's API, whose quota (Strava's above all) is
+                // shared by every user of the app: one bucket for all providers.
+                RateLimitRule.of("integration-import-history", "POST", 20, ONE_HOUR, Key.USER,
+                        "/api/integration/*/import-history"));
     }
 }

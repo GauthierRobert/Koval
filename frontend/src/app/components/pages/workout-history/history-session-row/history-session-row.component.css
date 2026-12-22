@@ -101,14 +101,21 @@
   line-height: 1.4;
 }
 
+/* One line of text, so a narrow row ends on an ellipsis and not halfway through a figure. */
 .row__meta {
-  flex-wrap: nowrap;
+  display: block;
   overflow: hidden;
   font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .row__meta > * {
-  white-space: nowrap;
+  display: inline;
+}
+
+.row__meta > *:not(:last-child)::after {
+  margin: 0 6px;
 }
 
 .row__side {
@@ -166,7 +173,7 @@
 }
 
 .row__more:hover,
-.row__more.is-open {
+.row__more[aria-expanded='true'] {
   background: var(--overlay-10);
   color: var(--text-color);
 }
@@ -174,20 +181,27 @@
 /* Pointer devices: the "more" button appears with the row; touch keeps it visible. */
 @media (hover: hover) {
   .row__more {
+    position: absolute;
+    right: 0;
     opacity: 0;
+  }
+
+  /* It takes the load's place rather than a column of its own: the distance keeps its room. */
+  .row:hover .row__side,
+  .row:focus-within .row__side,
+  .row:has(.row__more[aria-expanded='true']) .row__side {
+    visibility: hidden;
+  }
+
+  .row__main {
+    padding-right: var(--space-sm);
   }
 
   .row:hover .row__more,
   .row:focus-within .row__more,
-  .row__more.is-open {
+  .row__more[aria-expanded='true'] {
     opacity: 1;
   }
-}
-
-/* ── Icon rail ── */
-.row.is-compact .row__main {
-  justify-content: center;
-  padding: var(--space-sm) 0;
 }
 
 @media (max-width: 768px) {
@@ -204,14 +218,15 @@
   }
 
   .row__more {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
+    margin-right: 0;
   }
 }
 
 /* ── Group rows (brick / race) share this stylesheet ── */
 .row__icon--group {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .row__chain {
@@ -222,6 +237,13 @@
   padding-right: 40px;
 }
 
-.row.is-compact:has(.row__icon--group) .row__main {
-  padding-right: 0;
+/* No room for a third value on the smallest phones; the analysis has the distance. */
+@media (max-width: 360px) {
+  .row__meta > .row__distance {
+    display: none;
+  }
+
+  .row__meta > :has(+ .row__distance)::after {
+    content: none;
+  }
 }

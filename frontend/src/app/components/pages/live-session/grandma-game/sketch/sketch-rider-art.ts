@@ -10,6 +10,7 @@
  * positions are baked one by one and must read as the same drawing.
  */
 import { Ctx, GRAPHITE, INK, PAPER, Pen, StrokeStyle, smoothPath } from './sketch-ink';
+import type { Light } from './sketch-looks';
 
 const SKIN = '#edc3a4';
 const SKIN_SHADE = '#c98f6e';
@@ -56,6 +57,55 @@ interface Kit {
   part: number;
 }
 
+/** Seated, standing on the pedals (a steep climb), or tucked low (a fast descent). */
+export type RiderPose = 'seated' | 'standing' | 'tuck';
+
+/**
+ * The shadow a rider casts on the road, in centimetres around the rear wheel's contact
+ * point: where its middle lies (x right, y toward the camera), how long and wide it is,
+ * and how it is turned. `hard`: the sun is out (a hatched shadow); else a soft pale pool.
+ */
+export interface CastShadow {
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+  turn: number;
+  hard: boolean;
+}
+
+/** By day, the sun high to the right of the road: what the riders were always drawn with. */
+const NOON_SHADOW: CastShadow = { x: 14, y: 2, rx: 38, ry: 6.5, turn: 0, hard: true };
+
+/**
+ * The shadow in `light`. The sun is ahead of the riders, over the road: the shadow falls
+ * back toward the camera, to the side away from the sun, longer the lower the sun stands.
+ * Without a sun (overcast) only a soft pool lies under the wheels.
+ */
+export function shadowFor(light: Light | null): CastShadow {
+  if (!light) return NOON_SHADOW;
+  if (!light.sun) return { x: 0, y: 1.5, rx: 26, ry: 5, turn: 0, hard: false };
+  // From the middle of the screen to the sun, -0.5 (far left) to 0.5 (far right).
+  const side = Math.max(-0.5, Math.min(0.5, light.sun.x - 0.5));
+  // 0 high (noon) to 1 low (dusk).
+  const low = Math.max(0, Math.min(1, (light.sun.y - 0.18) / 0.2));
+  const away = -Math.sign(side) * Math.min(1, Math.abs(side) * 4);
+  // It must stay inside the baked rider (sketch-riders' BOX, a size that leaves the sprite
+  // sheet its room): a low sun lengthens it sideways more than toward the camera.
+  return {
+    x: away * (5 + low * 6),
+    y: 2 + low * 1.5,
+    rx: 30 + low * 6,
+    ry: 6.5 + low,
+    turn: away * (0.03 + low * 0.05),
+    hard: true,
+  };
+}
+
+/** How far the hips rise off the saddle standing, and drop tucked, cm. */
+const STAND_LIFT = 13;
+const TUCK_DROP = 9;
+
 /** One rider, in a context already scaled to centimetres; `k` is screen px per cm. */
 export function paintRider(
   ctx: Ctx,
@@ -64,6 +114,8 @@ export function paintRider(
   crank: number,
   boil: number,
   outfits: number,
+  pose: RiderPose = 'seated',
+  cast: CastShadow = NOON_SHADOW,
 ): void {
   const lw = Math.max(1, Math.min(2.6, 2.4 * k)) / k;
   const pen = new Pen(ctx, (grandma ? 7 : 3) * 9973 + boil * 31);
@@ -76,9 +128,9 @@ export function paintRider(
     part: 0,
   };
   next(kit);
-  castShadow(kit, k);
+  castShadow(kit, k, cast);
   if (grandma) paintGrandma(kit, crank, outfits);
-  else paintRacer(kit, crank);
+  else paintRacer(kit, crank, pose);
 }
 
 function next(kit: Kit): Pen {
@@ -163,23 +215,25 @@ function shade(
   ctx.restore();
 }
 
-function castShadow(kit: Kit, k: number): void {
+function castShadow(kit: Kit, k: number, c: CastShadow): void {
   const ctx = kit.ctx;
-  // A pale wash on the road, and a few strokes of hatching over it to the right.
+  // A pale wash on the road, and a few strokes of hatching over it, away from the sun.
   ctx.save();
-  ctx.globalAlpha *= 0.16;
+  ctx.globalAlpha *= c.hard ? 0.16 : 0.12;
   ctx.fillStyle = INK;
   ctx.beginPath();
-  ctx.ellipse(14, 2, 38, 6.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(c.x, c.y, c.rx, c.ry, c.turn, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+  if (!c.hard) return;
   const clip = new Path2D();
-  clip.ellipse(18, 2, 32, 5.5, 0, 0, Math.PI * 2);
+  const inset = Math.sign(c.x || 1) * 4;
+  clip.ellipse(c.x + inset, c.y, c.rx * 0.84, c.ry * 0.85, c.turn, 0, Math.PI * 2);
   next(kit).hatch(
-    -16,
-    -4,
-    68,
-    12,
+    c.x - c.rx - 2,
+    c.y - c.ry - 4,
+    c.rx * 2 + 4,
+    c.ry * 2 + 8,
     3.4 / k,
     -0.3,
     { width: (kit.s.width ?? 1) * 0.45, color: GRAPHITE },
@@ -370,14 +424,18 @@ function leg(
 // ---------------------------------------------------------------------------------------
 // The racer
 
-function paintRacer(kit: Kit, crank: number): void {
+function paintRacer(kit: Kit, crank: number, pose: RiderPose = 'seated'): void {
   const { ctx, thin } = kit;
   roadBike(kit);
   const colors = { skin: SKIN, shade: SKIN_SHADE, shoe: SHOE, sole: INK };
+  // Standing, the hips ride over the saddle and swing over the pedal going down; tucked,
+  // they slide back and down.
+  const standing = pose === 'standing';
+  const hipY = RACER_HIP - (standing ? STAND_LIFT : 0);
   // The leg nearer the top of its stroke is drawn first: the other one is in front of it.
   const sides = Math.sin(crank) > 0 ? [-1, 1] : [1, -1];
   for (const side of sides) {
-    const p = legPose(side, crank, RACER_HIP, 8.5);
+    const p = legPose(side, crank, hipY, 8.5);
     leg(kit, side, p, colors, ([outer, inner, cuffOut, cuffIn]) => {
       // Black shorts down the thigh, a gripper band at the hem.
       soft(
@@ -410,10 +468,21 @@ function paintRacer(kit: Kit, crank: number): void {
       { wash: false, style: thin },
     );
   }
-  // The body rocks a little with each pedal stroke, around the saddle.
+  // The body rocks a little with each pedal stroke, around the saddle: much more standing.
   ctx.save();
-  ctx.translate(Math.sin(crank) * 1.4, 0);
-  ctx.rotate(Math.sin(crank) * 0.012);
+  if (standing) {
+    ctx.translate(Math.sin(crank) * 4.5, -STAND_LIFT);
+    ctx.rotate(Math.sin(crank) * 0.05);
+  } else {
+    ctx.translate(Math.sin(crank) * 1.4, 0);
+    ctx.rotate(Math.sin(crank) * 0.012);
+  }
+  if (pose === 'tuck') {
+    // Low and flat over the top tube: from behind, wider and shorter, the head sunk in.
+    ctx.translate(0, RACER_HIP + TUCK_DROP);
+    ctx.scale(1.06, 0.8);
+    ctx.translate(0, -RACER_HIP);
+  }
   // Bib shorts over the saddle, a sheen on the left.
   soft(kit, [-17, -107, 17, -107, 16, -95, 7, -91, -7, -91, -16, -95], INK, { wash: false });
   next(kit).curve([-12, -104, -13, -98, -9, -94], false, { ...kit.hair, color: '#6b655e' });

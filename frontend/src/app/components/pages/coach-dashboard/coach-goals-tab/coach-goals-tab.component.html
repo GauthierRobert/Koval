@@ -1,5 +1,6 @@
-<div role="tabpanel" aria-labelledby="coach-tab-goals">
-  @if (athleteGoals$ | async; as goals) {
+<div>
+  @let goals = (athleteGoals$ | async) ?? [];
+  @if (phase === 'ready') {
     @if (goals.length > 0) {
       <ul class="goals">
         @for (goal of goals; track goal.id) {
@@ -32,10 +33,10 @@
                 </span>
                 <span class="goal-sport">{{ 'SPORT.' + goal.sport | translate }}</span>
               </div>
-              <h3 class="goal-title">{{ goal.title }}</h3>
+              <h2 class="goal-title">{{ goal.title }}</h2>
               <ul class="ui-meta goal-meta">
                 @if (date) {
-                  <li>{{ date | date: 'EEE d MMM y' }}</li>
+                  <li>{{ date | day: 'year' }}</li>
                 }
                 @if (goal.location) {
                   <li>{{ goal.location }}</li>
@@ -46,7 +47,7 @@
                 @if (goal.targetTime) {
                   <li>
                     {{ 'COACH_DASHBOARD.GOALS_COL_TARGET_TIME' | translate }}
-                    <strong>{{ goal.targetTime }}</strong>
+                    <strong>{{ goal.targetTime | targetTime }}</strong>
                   </li>
                 }
               </ul>
@@ -58,11 +59,14 @@
         }
       </ul>
     } @else {
-      <div class="empty-state">
-        <span aria-hidden="true">🏁</span>
-        <span>{{ 'COACH_DASHBOARD.EMPTY_RACE_GOALS' | translate }}</span>
-      </div>
+      <app-empty-state
+        glyph="flag"
+        [title]="'COACH_DASHBOARD.EMPTY_RACE_GOALS' | translate"
+        [caption]="'COACH_DASHBOARD.EMPTY_RACE_GOALS_CAPTION' | translate"
+      />
     }
+  } @else if (phase === 'failed') {
+    <app-load-error [title]="'COACH_PAGE.GOALS_ERROR' | translate" (retry)="retry.emit()" />
   } @else {
     <div class="skeleton-stack skeleton-stack--tight" aria-busy="true" aria-hidden="true">
       @for (r of [0, 1, 2]; track r) {

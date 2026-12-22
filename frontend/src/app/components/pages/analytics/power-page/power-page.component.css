@@ -1,16 +1,17 @@
-.ui-seg__btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .headline {
   margin: 0;
   max-width: 44em;
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   font-weight: var(--weight-medium);
-  line-height: var(--leading-snug);
-  letter-spacing: var(--tracking-snug);
+  line-height: var(--leading-normal);
+  color: var(--text-color);
+}
+
+.curve-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
 }
 
 .main-grid {
@@ -21,43 +22,32 @@
   gap: var(--panel-gap);
 }
 
-.curve-card > :only-child {
+.curve {
   flex: 1;
   min-height: 0;
 }
 
-.empty-state {
-  align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-2xl) var(--space-lg);
-}
-
-.empty-state h2 {
-  margin: 0;
-  font-size: var(--text-lg);
-  color: var(--text-color);
-}
-
-.empty-state p {
-  margin: 0 0 var(--space-sm);
-}
-
-.empty-icon {
-  color: var(--text-dim);
-}
-
 @media (max-width: 960px) {
   .main-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-@media (max-width: 768px) {
-  .main-grid {
-    gap: var(--panel-gap);
+/* The page title says enough on a phone: the curve needs the room. */
+@media (max-width: 640px) {
+  .page-subtitle {
+    display: none;
   }
+}
 
-  .headline {
-    font-size: var(--text-lg);
+/* Comparison and unit on one row: the select takes what the switch leaves. */
+@media (max-width: 480px) {
+  .curve-options app-compare-select {
+    flex: 1 1 0;
   }
+}
+
+.headline-skeleton {
+  height: calc(var(--text-lg) * var(--leading-normal));
+  border-radius: var(--radius-sm);
 }

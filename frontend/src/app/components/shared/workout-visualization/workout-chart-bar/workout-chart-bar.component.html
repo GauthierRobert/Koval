@@ -4,13 +4,7 @@
       <span class="y-tick" [style.bottom.%]="getYPosition(label)">{{ label }}%</span>
     }
   </div>
-  <div
-    #chartArea
-    class="chart-area"
-    (touchstart)="onTouchStart($event)"
-    (touchend)="onTouchEnd()"
-    (touchcancel)="onTouchEnd()"
-  >
+  <div class="chart-area" appBarScrub=".block-bar-wrapper" (barScrub)="activeIndex.set($event)">
     <div class="grid-lines" aria-hidden="true">
       @for (label of getYAxisLabels(); track label) {
         <span
@@ -75,9 +69,17 @@
           </div>
 
           @if (getBlockWidth(block) > 2) {
-            <div class="block-label" [class.vertical]="isNarrowBlock(block)">
+            <div
+              class="block-label"
+              [class.vertical]="isNarrowBlock(block)"
+              [class.off-bar]="
+                block.type === 'PAUSE' || block.type === 'FREE' || getBlockHeight(block, i) < 24
+              "
+            >
               <span class="label-intensity">{{ getDisplayIntensity(block) }}</span>
-              <span class="label-duration">{{ formatBlockDurationOrDistance(block) }}</span>
+              @if (block.type !== 'RAMP' || !isNarrowBlock(block)) {
+                <span class="label-duration">{{ formatBlockDurationOrDistance(block) }}</span>
+              }
             </div>
           }
         </div>

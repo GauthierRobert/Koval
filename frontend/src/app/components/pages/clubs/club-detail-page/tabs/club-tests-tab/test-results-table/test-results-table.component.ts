@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { MENU_BELOW_END } from '../../../../../../../utils/menu-positions.util';
+import { IconComponent } from '../../../../../../shared/icon/icon.component';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
   ClubTestIteration,
@@ -12,13 +15,15 @@ import { targetLabelKey } from '../test-display.utils';
 @Component({
   selector: 'app-test-results-table',
   standalone: true,
-  imports: [DecimalPipe, TranslatePipe],
+  imports: [CdkMenu, CdkMenuItem, CdkMenuTrigger, IconComponent, DecimalPipe, TranslatePipe],
   templateUrl: './test-results-table.component.html',
   styleUrl: './test-results-table.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TestResultsTableComponent {
   readonly competitionMode = input(false);
+  readonly menuPositions = MENU_BELOW_END;
+
   readonly iteration = input.required<ClubTestIteration>();
   readonly results = input.required<ClubTestResult[]>();
   readonly currentUserId = input<string | null>(null);

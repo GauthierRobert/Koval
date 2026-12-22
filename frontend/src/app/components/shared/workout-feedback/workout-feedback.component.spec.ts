@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { hasFeedbackContent, WorkoutFeedbackComponent } from './workout-feedback.component';
 import { CalendarService } from '../../../services/calendar.service';
@@ -53,7 +53,7 @@ describe('WorkoutFeedbackComponent', () => {
     const saved: ScheduledWorkout[] = [];
     component.saved.subscribe((w) => saved.push(w));
     component.setFeeling(2);
-    component.setRpe('8');
+    component.setRpe(8);
     component.setComment('  heavy legs ');
     component.save();
 
@@ -71,6 +71,50 @@ describe('WorkoutFeedbackComponent', () => {
     component.setFeeling(3);
     component.setFeeling(3);
     expect(component.feeling()).toBeNull();
+  });
+
+  it('toggles the effort off when clicked twice', () => {
+    component.setRpe(6);
+    expect(component.rpe()).toBe(6);
+    component.setRpe(6);
+    expect(component.rpe()).toBeNull();
+  });
+
+  it('says what is missing instead of saving nothing', () => {
+    component.save();
+    expect(component.nothingToSave()).toBe(true);
+    expect(saveFeedback).not.toHaveBeenCalled();
+    component.setFeeling(4);
+    component.save();
+    expect(component.nothingToSave()).toBe(false);
+    expect(saveFeedback).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a comment being typed when the workout is marked as done meanwhile', () => {
+    component.workout = workout({ status: 'MISSED' });
+    component.setComment('ran late');
+    component.workout = workout({ status: 'COMPLETED' });
+    expect(component.comment()).toBe('ran late');
+    expect(component.dirty()).toBe(true);
+    component.workout = workout({ id: 'sw-2' });
+    expect(component.comment()).toBe('');
+  });
+
+  it('keeps what was entered, and the reason, when saving fails', () => {
+    const failure = { status: 503 };
+    saveFeedback.mockReturnValueOnce(throwError(() => failure));
+    component.setComment('heavy legs');
+    component.save();
+    expect(component.saveError()).toBe(failure);
+    expect(component.saving()).toBe(false);
+    expect(component.comment()).toBe('heavy legs');
+  });
+
+  it('asks what happened, without an effort scale, when the workout was not done', () => {
+    expect(component.done()).toBe(true);
+    component.workout = workout({ status: 'SKIPPED' });
+    expect(component.done()).toBe(false);
+    expect(component.titleKey()).toBe('WORKOUT_FEEDBACK.TITLE_NOT_DONE');
   });
 
   it('prefills the form from existing feedback when editing', () => {

@@ -1,13 +1,14 @@
 @if (open) {
   <app-modal-shell
     #modal
+    unsaved="typed"
     [title]="'WORKOUT_HISTORY.MANUAL_TITLE' | translate"
     size="md"
     mobile="fullscreen"
     [dismissible]="!submitting()"
     (closed)="closed.emit()"
   >
-    <form id="manual-session-form" class="modal-form" novalidate (ngSubmit)="onSubmit()">
+    <form #form id="manual-session-form" class="modal-form" novalidate (ngSubmit)="onSubmit(form)">
       <fieldset class="modal-field modal-field--full">
         <legend>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_SPORT' | translate }}</legend>
         <div class="ui-seg sport-seg">
@@ -40,7 +41,18 @@
 
       <label class="modal-field">
         <span>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_DATE' | translate }}</span>
-        <input type="datetime-local" [(ngModel)]="completedAt" name="completedAt" required />
+        <input
+          type="datetime-local"
+          [(ngModel)]="completedAt"
+          name="completedAt"
+          data-field="date"
+          required
+          [attr.aria-invalid]="shownError('date') ? 'true' : null"
+          (blur)="check('date')"
+        />
+        @if (shownError('date'); as error) {
+          <span class="modal-error" role="alert">{{ error | translate }}</span>
+        }
       </label>
 
       <label class="modal-field">
@@ -58,7 +70,7 @@
 
       <fieldset class="modal-field modal-field--full">
         <legend>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_DURATION' | translate }}</legend>
-        <div class="trio">
+        <div class="trio" (focusout)="onDurationLeft($event)">
           <label class="unit-field">
             <input
               type="number"
@@ -67,6 +79,8 @@
               inputmode="numeric"
               [(ngModel)]="hours"
               name="hours"
+              data-field="duration"
+              [attr.aria-invalid]="shownError('duration') ? 'true' : null"
             />
             <span>h</span>
           </label>
@@ -78,6 +92,7 @@
               inputmode="numeric"
               [(ngModel)]="minutes"
               name="minutes"
+              [attr.aria-invalid]="shownError('duration') ? 'true' : null"
             />
             <span>min</span>
           </label>
@@ -89,66 +104,63 @@
               inputmode="numeric"
               [(ngModel)]="seconds"
               name="seconds"
+              [attr.aria-invalid]="shownError('duration') ? 'true' : null"
             />
             <span>s</span>
           </label>
         </div>
+        @if (shownError('duration'); as error) {
+          <p class="modal-error duration-error" role="alert">{{ error | translate }}</p>
+        }
       </fieldset>
 
+      <app-rpe-scale
+        class="modal-field--full"
+        [value]="rpe"
+        (valueChange)="rpe = rpe === $event ? null : $event"
+      />
+
       <div class="trio modal-field--full">
-        <label class="modal-field">
-          <span>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_AVG_POWER' | translate }}</span>
-          <input
-            type="number"
-            min="0"
-            inputmode="numeric"
-            [(ngModel)]="avgPower"
-            name="avgPower"
-            placeholder="W"
-          />
-        </label>
+        @if (sportType === 'CYCLING') {
+          <label class="modal-field">
+            <span>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_AVG_POWER' | translate }}</span>
+            <span class="unit-field">
+              <input
+                type="number"
+                min="0"
+                inputmode="numeric"
+                [(ngModel)]="avgPower"
+                name="avgPower"
+              />
+              <span>W</span>
+            </span>
+          </label>
+        }
         <label class="modal-field">
           <span>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_AVG_HR' | translate }}</span>
-          <input
-            type="number"
-            min="0"
-            inputmode="numeric"
-            [(ngModel)]="avgHR"
-            name="avgHR"
-            placeholder="bpm"
-          />
+          <span class="unit-field">
+            <input type="number" min="0" inputmode="numeric" [(ngModel)]="avgHR" name="avgHR" />
+            <span>bpm</span>
+          </span>
         </label>
-        <label class="modal-field">
-          <span>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_AVG_CADENCE' | translate }}</span>
-          <input
-            type="number"
-            min="0"
-            inputmode="numeric"
-            [(ngModel)]="avgCadence"
-            name="avgCadence"
-            placeholder="rpm"
-          />
-        </label>
+        @if (sportType !== 'SWIMMING') {
+          <label class="modal-field">
+            <span>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_AVG_CADENCE' | translate }}</span>
+            <span class="unit-field">
+              <input
+                type="number"
+                min="0"
+                inputmode="numeric"
+                [(ngModel)]="avgCadence"
+                name="avgCadence"
+              />
+              <span>{{ sportType === 'RUNNING' ? 'spm' : 'rpm' }}</span>
+            </span>
+          </label>
+        }
       </div>
 
-      <label class="modal-field">
-        <span>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_RPE' | translate }}</span>
-        <input
-          type="number"
-          min="1"
-          max="10"
-          inputmode="numeric"
-          [(ngModel)]="rpe"
-          name="rpe"
-          placeholder="1–10"
-        />
-      </label>
-
-      @if (formError()) {
-        <p class="modal-notice modal-notice--danger modal-field--full" role="alert">
-          {{ formError() | translate }}
-        </p>
-      }
+      <app-save-error class="modal-field--full" [error]="saveError()" />
     </form>
 
     <div modal-footer>
@@ -160,7 +172,12 @@
       >
         {{ 'COMMON.CANCEL' | translate }}
       </button>
-      <button type="submit" form="manual-session-form" class="btn-primary" [disabled]="!canSubmit">
+      <button
+        type="submit"
+        form="manual-session-form"
+        class="btn-primary"
+        [disabled]="submitting()"
+      >
         @if (submitting()) {
           <span class="btn-spinner" aria-hidden="true"></span>
           {{ 'COMMON.SAVING' | translate }}

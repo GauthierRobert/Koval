@@ -43,12 +43,13 @@ interface GpsPoint {
   standalone: true,
   imports: [CommonModule, TranslatePipe],
   template: `
-    <div
-      class="route-card glass"
-      role="region"
-      [attr.aria-label]="'SESSION_ANALYSIS.CHART_ROUTE_MAP' | translate"
-    >
-      <div #mapContainer class="map-container"></div>
+    <div class="route-card glass">
+      <div
+        #mapContainer
+        class="map-container"
+        role="application"
+        [attr.aria-label]="'SESSION_ANALYSIS.CHART_ROUTE_MAP' | translate"
+      ></div>
     </div>
   `,
   styles: [

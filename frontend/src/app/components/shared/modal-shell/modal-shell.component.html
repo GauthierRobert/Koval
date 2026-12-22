@@ -20,6 +20,8 @@
     [attr.aria-busy]="dismissible() ? null : 'true'"
     tabindex="-1"
     cdkTrapFocus
+    (focusin)="onFieldReached($event)"
+    (pointerdown)="onFieldReached($event)"
     (focusout)="onFocusOut($event)"
   >
     <header

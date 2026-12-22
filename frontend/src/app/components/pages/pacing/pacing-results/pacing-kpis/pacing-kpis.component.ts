@@ -1,12 +1,17 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PacingPlanResponse, PacingSegment } from '../../../../../services/pacing.service';
-import { formatPacingClock } from '../pacing-results.format';
+import { basisText, formatPacingClock, fuelText, TranslatedText } from '../pacing-results.format';
+import { uiLocale } from '../../../../../utils/locale.util';
 import { windEffect } from '../../../../../utils/wind.util';
+import { formatFixed, formatSigned } from '../../../../shared/format/format.utils';
 
 interface Kpi {
   labelKey: string;
   value: string;
+  /** Translated value, shown instead of `value`. */
+  valueKey?: string;
+  valueParams?: Record<string, string | number>;
   subKey?: string;
   subParams?: Record<string, string | number>;
   sub?: string;
@@ -51,7 +56,7 @@ export class PacingKpisComponent {
         {
           labelKey: 'PACING.RESULTS.KPI_PACE',
           value: s.averagePace ?? '–',
-          sub: s.targetBasis ?? '',
+          ...translated(basisText(s.targetBasis), s.targetBasis),
         },
         { labelKey: 'PACING.STAT_DISTANCE', value: `${Math.round(s.totalDistance)} m` },
       ];
@@ -72,7 +77,7 @@ export class PacingKpisComponent {
       kpis.push({
         labelKey: 'PACING.RESULTS.KPI_AVG_PACE',
         value: summary.averagePace ?? '–',
-        sub: summary.targetBasis ?? '',
+        ...translated(basisText(summary.targetBasis), summary.targetBasis),
       });
     } else {
       kpis.push(this.effortKpi(summary.normalizedPower, summary.averagePower));
@@ -84,7 +89,7 @@ export class PacingKpisComponent {
         : 0;
     kpis.push({
       labelKey: 'PACING.RESULTS.KPI_AVG_SPEED',
-      value: `${avgSpeed.toFixed(1)} km/h`,
+      value: `${formatFixed(avgSpeed, 1)} km/h`,
       ...(speeds.length
         ? {
             subKey: 'PACING.RESULTS.KPI_SPEED_RANGE',
@@ -98,13 +103,17 @@ export class PacingKpisComponent {
     kpis.push({
       labelKey: 'PACING.RESULTS.KPI_FUEL',
       value: '',
-      subKey: 'PACING.RESULTS.KPI_FEEDS',
-      subParams: { count: feedCount(segments) },
-      sub: summary.nutritionPlan,
+      valueKey: 'PACING.RESULTS.KPI_FEEDS',
+      valueParams: { count: feedCount(segments) },
+      ...translated(fuelText(summary.nutritionPlan), summary.nutritionPlan),
     });
-    kpis.push({ labelKey: 'PACING.RESULTS.KPI_ENERGY', value: `${summary.totalCalories} kcal` });
-    if (tab !== 'RUN' && summary.averageHeadwindKmh != null)
-      kpis.push(windKpi(summary.averageHeadwindKmh));
+    kpis.push({
+      labelKey: 'PACING.RESULTS.KPI_ENERGY',
+      value: `${summary.totalCalories.toLocaleString(uiLocale())} kcal`,
+    });
+    // Head and tail wind that balance out change nothing: no tile for that.
+    const wind = summary.averageHeadwindKmh;
+    if (tab !== 'RUN' && wind != null && windEffect(wind) !== 'cross') kpis.push(windKpi(wind));
     return kpis;
   });
 
@@ -113,8 +122,8 @@ export class PacingKpisComponent {
     const weight = this.weightKg();
     const effort = np ?? avg ?? 0;
     const params: Record<string, string | number> = { avg: avg ?? '–' };
-    params['intensity'] = ftp ? (effort / ftp).toFixed(2) : '–';
-    params['wkg'] = weight ? (effort / weight).toFixed(1) : '–';
+    params['intensity'] = ftp ? formatFixed(effort / ftp, 2) : '–';
+    params['wkg'] = weight ? formatFixed(effort / weight, 1) : '–';
     return {
       labelKey: np != null ? 'PACING.RESULTS.KPI_NP' : 'PACING.STAT_AVG_POWER',
       value: `${effort} W`,
@@ -129,11 +138,19 @@ function windKpi(headwindKmh: number): Kpi {
   const effect = windEffect(headwindKmh);
   return {
     labelKey: 'PACING.RESULTS.KPI_WIND',
-    value: `${headwindKmh > 0 ? '+' : ''}${headwindKmh.toFixed(1)} km/h`,
+    value: `${formatSigned(headwindKmh, 1)} km/h`,
     subKey: `PACING.RESULTS.KPI_WIND_${effect.toUpperCase()}`,
   };
 }
 
 function feedCount(segments: PacingSegment[]): number {
   return segments.filter((s) => s.nutritionSuggestion).length;
+}
+
+/** The note under a number: translated when the backend's sentence is known, else as sent. */
+function translated(
+  text: TranslatedText | null,
+  raw: string | undefined | null,
+): Pick<Kpi, 'subKey' | 'subParams' | 'sub'> {
+  return text ? { subKey: text.key, subParams: text.params } : { sub: raw ?? '' };
 }

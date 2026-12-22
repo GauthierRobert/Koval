@@ -4,157 +4,205 @@
     [subtitle]="'INVITE_CODE.SHARE_CODE_LABEL' | translate"
     size="md"
     [dismissible]="!generating()"
-    (closed)="close()"
+    [unsaved]="unsaved()"
+    (closed)="closed.emit()"
   >
-    <div class="modal-stack">
-      <!-- New code: group + usage limit -->
-      <section class="modal-section">
-        <h3 class="modal-section-title">{{ 'INVITE_CODE.SECTION_GENERATE' | translate }}</h3>
+    @let phase = codesPhase$ | async;
+    @let view = codesView$ | async;
 
+    @if (generated(); as code) {
+      <!-- Just made: the link to share -->
+      <div class="code-display" role="status">
+        <div class="code-info">
+          <span class="code-value">{{ code.code }}</span>
+          <span class="code-uses">
+            {{ 'INVITE_CODE.READY' | translate: { group: groupName(code.groupIds[0]) } }}
+          </span>
+        </div>
+        <div class="copy-actions">
+          <button type="button" class="btn-primary" (click)="copyLink(code.code)">
+            {{
+              (copied() === code.code + ':link'
+                ? 'INVITE_CODE.BTN_COPIED'
+                : 'INVITE_CODE.BTN_COPY_LINK'
+              ) | translate
+            }}
+          </button>
+          <button type="button" class="btn-ghost-neutral" (click)="copyCode(code.code)">
+            {{
+              (copied() === code.code + ':code' ? 'INVITE_CODE.BTN_COPIED' : 'INVITE_CODE.BTN_COPY')
+                | translate
+            }}
+          </button>
+        </div>
+      </div>
+    } @else {
+      <form class="modal-stack" id="invite-form" (ngSubmit)="generate()">
         <div class="modal-field">
           <span class="modal-label" id="invite-group-label">
             {{ 'INVITE_CODE.LABEL_TAGS' | translate }}
           </span>
-          <div class="chip-list" role="group" aria-labelledby="invite-group-label">
-            @for (tag of unassignedTags(); track tag.id) {
-              <button
-                type="button"
-                class="chip"
-                [attr.aria-pressed]="selectedTagId() === tag.id"
-                (click)="selectTag(tag)"
-              >
-                {{ tag.name }}
-              </button>
-            }
-          </div>
-          <form class="new-group" (ngSubmit)="addNewTag()">
-            <input
-              name="newGroup"
-              type="text"
-              autocomplete="off"
-              enterkeyhint="done"
-              maxlength="60"
-              cdkFocusInitial
-              [attr.aria-label]="'INVITE_CODE.PLACEHOLDER_TAG_NAME' | translate"
-              [placeholder]="'INVITE_CODE.PLACEHOLDER_TAG_NAME' | translate"
-              [ngModel]="newTagInput()"
-              (ngModelChange)="newTagInput.set($event)"
-            />
-            @if (newTagInput().trim()) {
-              <button type="submit" class="btn-accent-subtle" [disabled]="generating()">
-                {{ 'COMMON.CREATE' | translate }}
-              </button>
-            }
-          </form>
-          @if (!selectedTagId()) {
-            <p id="invite-group-hint" class="modal-hint">
+          @if (view && phase === 'ready') {
+            <div class="chip-list" role="group" aria-labelledby="invite-group-label">
+              @for (group of groupsWithoutCode(view.groupIds); track group.id) {
+                <button
+                  type="button"
+                  class="chip"
+                  [attr.aria-pressed]="selectedGroupId() === group.id"
+                  (click)="selectGroup(group)"
+                >
+                  {{ group.name }}
+                </button>
+              }
+            </div>
+          }
+          <label class="new-group" for="invite-new-group">
+            {{ 'INVITE_CODE.LABEL_NEW_GROUP' | translate }}
+          </label>
+          <input
+            #groupName
+            id="invite-new-group"
+            name="newGroup"
+            type="text"
+            autocomplete="off"
+            enterkeyhint="done"
+            maxlength="60"
+            [placeholder]="'INVITE_CODE.NEW_GROUP_EXAMPLE' | translate"
+            [attr.aria-invalid]="groupMissing() ? 'true' : null"
+            [attr.aria-describedby]="groupMissing() ? 'invite-group-error' : null"
+            [ngModel]="newGroupName()"
+            (ngModelChange)="nameNewGroup($event)"
+          />
+          @if (groupMissing()) {
+            <p id="invite-group-error" class="modal-error" role="alert">
               {{ 'INVITE_CODE.HINT_PICK_GROUP' | translate }}
             </p>
           }
         </div>
 
-        <label class="modal-field max-uses">
-          <span class="modal-label">{{ 'INVITE_CODE.LABEL_MAX_USES' | translate }}</span>
+        <div class="modal-field max-uses">
+          <label for="invite-max-uses">{{ 'INVITE_CODE.LABEL_MAX_USES' | translate }}</label>
           <input
+            id="invite-max-uses"
             name="maxUses"
             type="number"
             inputmode="numeric"
-            min="0"
+            min="1"
             step="1"
-            [(ngModel)]="maxUses"
+            [placeholder]="'INVITE_CODE.NO_LIMIT' | translate"
+            [ngModel]="maxUses()"
+            (ngModelChange)="maxUses.set($event)"
           />
-        </label>
-      </section>
-
-      <!-- Just generated: the code to share -->
-      @if (generatedCode(); as newCode) {
-        <div class="code-display" role="status">
-          <span class="code-value">{{ newCode }}</span>
-          <div class="copy-actions">
-            <button type="button" class="btn-primary" (click)="copyLink()">
-              {{
-                (copied() === 'link' ? 'INVITE_CODE.BTN_COPIED' : 'INVITE_CODE.BTN_COPY_LINK')
-                  | translate
-              }}
-            </button>
-            <button type="button" class="btn-ghost-neutral" (click)="copyCode()">
-              {{
-                (copied() === 'code' ? 'INVITE_CODE.BTN_COPIED' : 'INVITE_CODE.BTN_COPY')
-                  | translate
-              }}
-            </button>
-          </div>
         </div>
-      }
+        <app-save-error [error]="saveError()" />
+      </form>
+    }
+    @if (copied() === 'failed') {
+      <p class="modal-notice modal-notice--danger copy-failed" role="alert">
+        {{ 'INVITE_CODE.COPY_FAILED' | translate }}
+      </p>
+    }
 
-      <!-- Existing codes -->
-      @if ((inviteCodes$ | async)?.length) {
-        <section class="modal-section">
-          <div class="codes-header">
-            <h3 class="modal-section-title">
-              {{ 'INVITE_CODE.SECTION_EXISTING_CODES' | translate }}
-            </h3>
-            @if (hasInactiveCodes$ | async) {
-              <button type="button" class="btn-ghost link-btn" (click)="toggleShowInactive()">
-                {{
-                  (showInactive ? 'INVITE_CODE.BTN_HIDE_INACTIVE' : 'INVITE_CODE.BTN_SHOW_INACTIVE')
-                    | translate
-                }}
-              </button>
-            }
-          </div>
-          <ul class="ui-list">
-            @for (code of displayedCodes$ | async; track code.code) {
-              <li class="code-row" [class.inactive]="!code.active">
-                <div class="code-info">
-                  <span class="code-mono">{{ code.code }}</span>
-                  <span class="code-meta">
-                    @for (groupId of code.groupIds; track groupId) {
-                      <span class="ui-tag ui-tag--accent">{{ resolveTagName(groupId) }}</span>
-                    } @empty {
-                      <span class="ui-tag">{{ 'INVITE_CODE.NO_GROUPS' | translate }}</span>
-                    }
-                    <span class="code-uses">{{
-                      'INVITE_CODE.USES_DISPLAY'
-                        | translate
-                          : {
-                              current: code.currentUses,
-                              max: code.maxUses > 0 ? code.maxUses : '∞',
-                            }
-                    }}</span>
-                  </span>
-                </div>
-                @if (code.active) {
+    <!-- Codes that already exist: sharing one again is the common case. -->
+    @if (phase === 'failed') {
+      <app-load-error
+        class="codes"
+        [bare]="true"
+        [title]="'INVITE_CODE.LOAD_FAILED' | translate"
+        (retry)="loadCodes()"
+      />
+    } @else if (phase === 'loading') {
+      <div class="skeleton skeleton-block--md codes codes-skeleton" aria-hidden="true"></div>
+    } @else if (view && (view.active.length || view.inactive.length)) {
+      <section class="modal-section codes">
+        <div class="codes-header">
+          <h3 class="modal-section-title">
+            {{ 'INVITE_CODE.SECTION_EXISTING_CODES' | translate }}
+          </h3>
+          @if (view.inactive.length) {
+            <button
+              type="button"
+              class="btn-ghost link-btn"
+              [attr.aria-expanded]="showInactive()"
+              (click)="showInactive.set(!showInactive())"
+            >
+              {{
+                (showInactive() ? 'INVITE_CODE.BTN_HIDE_INACTIVE' : 'INVITE_CODE.BTN_SHOW_INACTIVE')
+                  | translate
+              }}
+            </button>
+          }
+        </div>
+        <ul class="ui-list">
+          @for (
+            code of showInactive() ? view.active.concat(view.inactive) : view.active;
+            track code.id
+          ) {
+            <li class="code-row" [class.inactive]="!code.active">
+              <div class="code-info">
+                <span class="code-mono">{{ code.code }}</span>
+                <span class="code-meta">
+                  @for (groupId of code.groupIds; track groupId) {
+                    <span class="ui-tag">{{ groupName(groupId) }}</span>
+                  } @empty {
+                    <span class="ui-tag">{{ 'INVITE_CODE.NO_GROUPS' | translate }}</span>
+                  }
+                  <span class="code-uses">{{
+                    (code.maxUses > 0 ? 'INVITE_CODE.USES_DISPLAY' : 'INVITE_CODE.USES_NO_LIMIT')
+                      | translate: { current: code.currentUses, max: code.maxUses }
+                  }}</span>
+                </span>
+              </div>
+              @if (code.active) {
+                <div class="code-actions">
                   <button
                     type="button"
-                    class="btn-ghost-danger code-action"
+                    class="btn-accent-subtle"
+                    [attr.aria-label]="('INVITE_CODE.BTN_COPY_LINK' | translate) + ' ' + code.code"
+                    (click)="copyLink(code.code)"
+                  >
+                    {{
+                      (copied() === code.code + ':link'
+                        ? 'INVITE_CODE.BTN_COPIED'
+                        : 'INVITE_CODE.BTN_COPY_LINK_SHORT'
+                      ) | translate
+                    }}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-ghost-danger"
+                    [attr.aria-label]="
+                      ('INVITE_CODE.BTN_DEACTIVATE_TITLE' | translate) + ' ' + code.code
+                    "
                     (click)="deactivate(code)"
                   >
                     {{ 'INVITE_CODE.BTN_DEACTIVATE_TITLE' | translate }}
                   </button>
-                } @else {
-                  <span class="ui-tag">{{ 'INVITE_CODE.BADGE_INACTIVE' | translate }}</span>
-                }
-              </li>
-            }
-          </ul>
-        </section>
-      }
-    </div>
+                </div>
+              } @else {
+                <span class="ui-tag">{{ 'INVITE_CODE.BADGE_INACTIVE' | translate }}</span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
 
     <div modal-footer>
-      <button
-        type="button"
-        class="btn-primary"
-        [disabled]="generating() || !selectedTagId()"
-        [attr.aria-describedby]="selectedTagId() ? null : 'invite-group-hint'"
-        (click)="generate()"
-      >
-        @if (generating()) {
-          <span class="btn-spinner" aria-hidden="true"></span>
-        }
-        {{ (generating() ? 'INVITE_CODE.BTN_GENERATING' : 'INVITE_CODE.BTN_GENERATE') | translate }}
-      </button>
+      @if (generated()) {
+        <button type="button" class="btn-ghost-neutral" (click)="startNew()">
+          {{ 'INVITE_CODE.BTN_ANOTHER' | translate }}
+        </button>
+      } @else {
+        <button type="submit" form="invite-form" class="btn-primary" [disabled]="generating()">
+          @if (generating()) {
+            <span class="btn-spinner" aria-hidden="true"></span>
+          }
+          {{
+            (generating() ? 'INVITE_CODE.BTN_GENERATING' : 'INVITE_CODE.BTN_GENERATE') | translate
+          }}
+        </button>
+      }
     </div>
   </app-modal-shell>
 }

@@ -14,7 +14,7 @@ export interface WeekColumn {
   weekStart: string;
   label: string;
   shares: ZoneShares;
-  hours: number;
+  seconds: number;
   model: IntensityModel | null;
   title: string;
 }
@@ -43,22 +43,20 @@ export function zoneShares(z: IntensityZones): ZoneShares {
 export function weekColumns(
   weeks: IntensityZones[],
   formatWeek: (isoDate: string) => string,
-  modelLabel: (m: IntensityModel | null) => string,
+  title: (week: Omit<WeekColumn, 'title'>) => string,
 ): WeekColumn[] {
   return weeks
     .filter((w) => w.weekStart && totalSeconds(w) > 0)
     .map((w) => {
       const shares = zoneShares(w);
-      const hours = Math.round((totalSeconds(w) / 3600) * 10) / 10;
-      const label = formatWeek(w.weekStart!);
-      return {
+      const week = {
         weekStart: w.weekStart!,
-        label,
+        label: formatWeek(w.weekStart!),
         shares,
-        hours,
+        seconds: totalSeconds(w),
         model: w.model,
-        title: `${label} · ${hours} h · Z1 ${shares.z1} % · Z2 ${shares.z2} % · Z3 ${shares.z3} % · ${modelLabel(w.model)}`,
       };
+      return { ...week, title: title(week) };
     });
 }
 

@@ -1,8 +1,6 @@
 import { PmcDataPoint } from '../../../services/metrics.service';
 import { toDateKey } from '../../../utils/date.utils';
-
-/** Training-stress-balance bands used across the dashboard. */
-export type FormState = 'fresh' | 'neutral' | 'productive' | 'stressed';
+import { FormZone, formZone } from '../../../utils/form-zone.util';
 
 export interface FormSnapshot {
   ctl: number | null;
@@ -13,33 +11,49 @@ export interface FormSnapshot {
   atlDelta: number | null;
   /** Week-over-week fitness change, in % of the current fitness. */
   rampPct: number | null;
-  state: FormState | null;
+  state: FormZone | null;
+  /** Form of the last four weeks, for its curve; null without a week of it. */
+  trend: FormTrend | null;
 }
 
-export const FORM_LABEL_KEYS: Record<FormState, string> = {
-  fresh: 'DASHBOARD.KPI_FORM_FRESH',
-  neutral: 'DASHBOARD.KPI_FORM_NEUTRAL',
-  productive: 'DASHBOARD.KPI_FORM_PRODUCTIVE',
-  stressed: 'DASHBOARD.KPI_FORM_STRESSED',
-};
-
-export const FORM_ADVICE_KEYS: Record<FormState, string> = {
-  fresh: 'DASHBOARD.READINESS_ADVICE_FRESH',
-  neutral: 'DASHBOARD.READINESS_ADVICE_NEUTRAL',
-  productive: 'DASHBOARD.READINESS_ADVICE_PRODUCTIVE',
-  stressed: 'DASHBOARD.READINESS_ADVICE_STRESSED',
-};
-
-export function formState(tsb: number | null | undefined): FormState | null {
-  if (tsb == null) return null;
-  if (tsb > 5) return 'fresh';
-  if (tsb < -10) return 'stressed';
-  if (tsb < 0) return 'productive';
-  return 'neutral';
+export interface FormTrend {
+  /** SVG points in a 100 × 100 box, top = highest. */
+  points: string;
+  /** The last point: today. */
+  last: { x: number; y: number };
+  /** Height of the zero line (fatigue equals fitness), in the same box. */
+  zeroY: number;
+  low: number;
+  high: number;
 }
 
 function measured(pmc: PmcDataPoint[]): PmcDataPoint[] {
   return (pmc ?? []).filter((p) => !p.predicted);
+}
+
+const TREND_DAYS = 28;
+
+/** The curve of the form up to `untilKey`. Zero is always in view: it is what the form is read against. */
+export function formTrend(real: PmcDataPoint[], untilKey: string): FormTrend | null {
+  const values = real
+    .filter((p) => p.date <= untilKey)
+    .slice(-TREND_DAYS)
+    .map((p) => p.tsb ?? 0);
+  if (values.length < 7) return null;
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const top = Math.max(high, 0);
+  const span = top - Math.min(low, 0) || 1;
+  const x = (i: number): number => +((i / (values.length - 1)) * 100).toFixed(1);
+  const y = (v: number): number => +(((top - v) / span) * 100).toFixed(1);
+  const end = values.length - 1;
+  return {
+    points: values.map((v, i) => `${x(i)},${y(v)}`).join(' '),
+    last: { x: x(end), y: y(values[end]) },
+    zeroY: y(0),
+    low,
+    high,
+  };
 }
 
 function delta(real: PmcDataPoint[], key: 'ctl' | 'atl'): number | null {
@@ -65,6 +79,7 @@ export function formSnapshot(pmc: PmcDataPoint[], todayKey: string): FormSnapsho
     ctlDelta,
     atlDelta: delta(real, 'atl'),
     rampPct: ctlDelta != null && base && base > 0 ? (ctlDelta / base) * 100 : null,
-    state: formState(point?.tsb),
+    state: point?.tsb == null ? null : formZone(point.tsb),
+    trend: formTrend(real, todayKey),
   };
 }

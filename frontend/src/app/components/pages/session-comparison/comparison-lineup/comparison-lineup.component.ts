@@ -2,16 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ComparisonSessionEntry } from '../../../../services/session-comparison.service';
-import { formatTimeText } from '../../../shared/format/format.utils';
-import { uiLocale } from '../../../../utils/locale.util';
-import {
-  MAX_COMPARED_SESSIONS,
-  formatPaceSeconds,
-  paceFromSpeed,
-  sessionIdentity,
-} from '../comparison.utils';
+import { formatDuration } from '../../../shared/format/format.utils';
+import { formatPaceSeconds, paceFromSpeed, sessionIdentity } from '../comparison.utils';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { formatDayHeader } from '../../../../utils/date.utils';
 
 interface LineupCard {
   id: string;
@@ -25,7 +20,7 @@ interface LineupCard {
 
 /**
  * The compared sessions as identity cards: the letter and colour every chart and table reuses,
- * the reference marker, and the actions that reshape the comparison (make reference, remove, add).
+ * the reference marker, and the actions that reshape the comparison (make reference, remove).
  */
 @Component({
   selector: 'app-comparison-lineup',
@@ -41,21 +36,14 @@ export class ComparisonLineupComponent {
 
   readonly makeReference = output<string>();
   readonly remove = output<string>();
-  readonly add = output<void>();
 
   readonly canRemove = computed(() => this.sessions().length > 2);
-  readonly canAdd = computed(() => this.sessions().length < MAX_COMPARED_SESSIONS);
 
   readonly cards = computed<LineupCard[]>(() =>
     this.sessions().map((s, i) => ({
       id: s.id,
       title: s.title,
-      date: new Date(s.completedAt).toLocaleDateString(uiLocale(), {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      }),
+      date: formatDayHeader(s.completedAt, 'year'),
       ...sessionIdentity(i),
       isReference: i === 0,
       stats: this.statsFor(s),
@@ -64,7 +52,7 @@ export class ComparisonLineupComponent {
 
   private statsFor(s: ComparisonSessionEntry): string[] {
     const sport = this.sportType();
-    const out = [formatTimeText(s.totalDurationSeconds)];
+    const out = [formatDuration(s.totalDurationSeconds)];
     if (s.tss) out.push(`${Math.round(s.tss)} TSS`);
     if (sport === 'CYCLING') {
       const power = s.normalizedPower || s.avgPower;

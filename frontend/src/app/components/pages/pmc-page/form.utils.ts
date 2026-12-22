@@ -20,32 +20,6 @@ export function splitForecast(points: PmcDataPoint[]): {
   };
 }
 
-/** Plain-language reading of form (TSB = fitness − fatigue). */
-export type FormZone = 'overreaching' | 'productive' | 'neutral' | 'fresh' | 'detraining';
-
-/** Bands of the form scale, left to right. `min`/`max` bound the visible gauge. */
-export const FORM_BANDS: readonly { zone: FormZone; min: number; max: number }[] = [
-  { zone: 'overreaching', min: -45, max: -30 },
-  { zone: 'productive', min: -30, max: -10 },
-  { zone: 'neutral', min: -10, max: 5 },
-  { zone: 'fresh', min: 5, max: 25 },
-  { zone: 'detraining', min: 25, max: 40 },
-];
-
-const GAUGE_MIN = FORM_BANDS[0].min;
-const GAUGE_MAX = FORM_BANDS[FORM_BANDS.length - 1].max;
-
-export function formZone(tsb: number): FormZone {
-  for (const band of FORM_BANDS.slice(0, -1)) if (tsb < band.max) return band.zone;
-  return 'detraining';
-}
-
-/** Position of a form value on the gauge, in percent, kept inside the track. */
-export function gaugePercent(tsb: number): number {
-  const pct = ((tsb - GAUGE_MIN) / (GAUGE_MAX - GAUGE_MIN)) * 100;
-  return Math.min(98, Math.max(2, pct));
-}
-
 /** Weekly change in fitness above which injury risk climbs. */
 export const RAMP_RATE_LIMIT = 8;
 
@@ -78,6 +52,36 @@ export function weeklyLoad(real: PmcDataPoint[], predicted: PmcDataPoint[], week
   return out;
 }
 
+/** How the last 7 days compare with the 4 weeks before them, in training load. */
+export type WeekVerdict = 'LIGHT' | 'USUAL' | 'HARD' | 'VERY_HARD';
+
+export interface WeekVsUsual {
+  verdict: WeekVerdict;
+  /** Average weekly load of the 4 weeks before. */
+  usual: number;
+  /** Difference with it, in percent, without sign. */
+  pct: number;
+}
+
+/**
+ * Was this week too hard? Load of the last 7 days against the average of the 4 weeks before:
+ * within -20 % / +30 % is usual, above +50 % is a jump that calls for easy days. `null` without
+ * earlier training to compare with.
+ */
+export function weekVsUsual(weeks: WeekLoad[]): WeekVsUsual | null {
+  const done = weeks.filter((w) => !w.planned);
+  const current = done.at(-1);
+  const before = done.slice(-5, -1);
+  const usual = before.reduce((s, w) => s + w.tss, 0) / Math.max(1, before.length);
+  if (!current || usual < 1) return null;
+  const ratio = current.tss / usual;
+  return {
+    verdict: ratio > 1.5 ? 'VERY_HARD' : ratio > 1.3 ? 'HARD' : ratio < 0.8 ? 'LIGHT' : 'USUAL',
+    usual,
+    pct: Math.round(Math.abs(ratio - 1) * 100),
+  };
+}
+
 export interface GoalProjection {
   goal: RaceGoal;
   date: string;
@@ -104,6 +108,28 @@ export function projectGoal(
   const before = predicted.filter((p) => p.date <= next.date);
   const best = before.reduce((a, b) => (b.tsb > a.tsb ? b : a), point);
   return { goal: next.goal, date: next.date, point, peak: best.date !== point.date ? best : null };
+}
+
+/** What the fitness line did over the visible past, and where planned workouts take it. */
+export interface FitnessStory {
+  trend: 'UP' | 'DOWN' | 'FLAT';
+  /** Fitness points gained or lost, without sign. */
+  points: number;
+  /** End of the projection, when workouts are planned in it. */
+  planned: { ctl: number; date: string } | null;
+}
+
+export function fitnessStory(visible: PmcDataPoint[]): FitnessStory | null {
+  const { real, predicted } = splitForecast(visible);
+  if (real.length < 2) return null;
+  const change = Math.round(real[real.length - 1].ctl) - Math.round(real[0].ctl);
+  const last = predicted.at(-1);
+  return {
+    trend: change > 1 ? 'UP' : change < -1 ? 'DOWN' : 'FLAT',
+    points: Math.abs(change),
+    planned:
+      last && predicted.some((p) => p.dailyTss > 0) ? { ctl: last.ctl, date: last.date } : null,
+  };
 }
 
 /** Whole days from `from` to `to`, both `YYYY-MM-DD`. */

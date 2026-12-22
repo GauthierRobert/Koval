@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ScheduledWorkout } from '../../../../services/coach.service';
 import { SavedSession } from '../../../../services/history.service';
-import { buildWeekView } from './week-strip.utils';
+import { buildWeekProfile, buildWeekView } from './week-strip.utils';
 
 // Thursday 4 December 2026 → week of Monday 30 November.
 const TODAY = new Date(2026, 11, 4, 10);
@@ -91,5 +91,43 @@ describe('buildWeekView', () => {
     ]);
     expect(view.progress.doneSeconds).toBe(3600);
     expect(view.progress.bySport).toEqual([{ sport: 'RUNNING', seconds: 3600, pct: 100 }]);
+  });
+
+  it('counts the plan of a workout marked as done without a recorded activity', () => {
+    const view = buildWeekView([workout('w1', '2026-12-04', 'COMPLETED', 2700)], [], TODAY);
+    expect(view.progress).toMatchObject({ doneSeconds: 2700, plannedSeconds: 2700 });
+  });
+});
+
+describe('buildWeekProfile', () => {
+  it('gives the longest day the highest summit and leaves rest days flat', () => {
+    const { days } = buildWeekView(
+      [workout('a', '2026-12-01', 'PENDING', 3600), workout('b', '2026-12-05', 'PENDING', 7200)],
+      [],
+      TODAY,
+    );
+    const { peaks, height, width } = buildWeekProfile(days);
+    expect(width).toBe(700);
+    expect(peaks[5].y).toBeLessThan(peaks[1].y);
+    expect(peaks[1].y).toBeLessThan(height);
+    expect(peaks[0].y).toBe(height);
+    expect(peaks[5].seconds).toBe(7200);
+  });
+
+  it('draws only recorded work as done and ignores skipped workouts', () => {
+    const { days } = buildWeekView(
+      [workout('a', '2026-12-01', 'SKIPPED'), workout('b', '2026-12-05', 'PENDING')],
+      [],
+      TODAY,
+    );
+    const profile = buildWeekProfile(days);
+    expect(profile.peaks[1].seconds).toBe(0);
+    const heights = [...profile.done.matchAll(/ ([\d.]+)(?= [CZ])/g)].map((m) => Number(m[1]));
+    expect(heights.every((h) => h === profile.height)).toBe(true);
+  });
+
+  it('stays flat for an empty week', () => {
+    const { peaks, height } = buildWeekProfile(buildWeekView([], [], TODAY).days);
+    expect(peaks.every((p) => p.y === height)).toBe(true);
   });
 });

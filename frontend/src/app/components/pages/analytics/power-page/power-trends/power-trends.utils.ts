@@ -3,6 +3,7 @@ import {
   DurabilityLevel,
   DurabilityMonth,
 } from '../../../../../services/performance-analytics.service';
+import { formatFixed } from '../../../../shared/format/format.utils';
 import { uiLocale } from '../../../../../utils/locale.util';
 
 export const CP_CHART_H = 240;
@@ -15,6 +16,19 @@ export const monthLabel = (month: string) =>
     month: 'short',
     year: '2-digit',
   });
+
+/** Axis label: the year only where it changes, so "Feb 26" never reads as a day. */
+const tickLabel = (month: string, first: boolean) => {
+  const date = new Date(month + '-15T12:00:00');
+  const name = date.toLocaleDateString(uiLocale(), { month: 'short' });
+  return first ? `${name} ${date.getFullYear()}` : name;
+};
+
+/** Months from the first one with a critical power: an empty start only squeezes the line. */
+export function fromFirstCp(points: CriticalPowerPoint[]): CriticalPowerPoint[] {
+  const first = points.findIndex((p) => p.cp !== null);
+  return first > 0 ? points.slice(first) : points;
+}
 
 export interface CpGeometry {
   cpPath: string;
@@ -60,7 +74,7 @@ export function cpGeometry(points: CriticalPowerPoint[]): CpGeometry | null {
   for (let v = lo; v <= hi; v += gridStep) {
     grid.push({ y: y(v), top: (y(v) / CP_CHART_H) * 100, label: String(v) });
   }
-  const every = Math.max(1, Math.ceil(n / 6));
+  const every = Math.max(1, Math.ceil(n / 4));
   return {
     cpPath: line('cp', false),
     ftpPath: line('ftp', true),
@@ -75,10 +89,13 @@ export function cpGeometry(points: CriticalPowerPoint[]): CpGeometry | null {
         title: `${monthLabel(p.month)} · CP ${p.cp} W · W′ ${p.wPrimeKj ?? '—'} kJ`,
       })),
     ticks: points
-      .map((p, i) => ({ pct: x(i) / 10, label: monthLabel(p.month), i }))
+      .map((p, i) => ({ pct: x(i) / 10, month: p.month, i }))
       // Counted from the latest month so it always has a label and labels never crowd.
       .filter((t) => (n - 1 - t.i) % every === 0)
-      .map(({ pct, label }) => ({ pct, label })),
+      .map(({ pct, month }, k, all) => ({
+        pct,
+        label: tickLabel(month, k === 0 || all[k - 1].month.slice(0, 4) !== month.slice(0, 4)),
+      })),
   };
 }
 
@@ -119,6 +136,21 @@ export function durabilityBars(levels: DurabilityLevel[]): DurabilityBar[] {
     width20: pct(l.best20min, ref20),
     rides: l.rides,
   }));
+}
+
+/** Loss of 5 and 20 min power at the highest work level where both are known. */
+export function durabilityDrop(
+  levels: DurabilityLevel[],
+): { kj: number; five: string; twenty: string } | null {
+  const worn = levels.filter((l) => l.afterKj > 0 && l.drop5Pct !== null && l.drop20Pct !== null);
+  const last = worn.at(-1);
+  return last
+    ? {
+        kj: last.afterKj,
+        five: formatFixed(last.drop5Pct!, 1),
+        twenty: formatFixed(last.drop20Pct!, 1),
+      }
+    : null;
 }
 
 /** Per month: best 5 min fresh and after each work level, with the drop in %. */

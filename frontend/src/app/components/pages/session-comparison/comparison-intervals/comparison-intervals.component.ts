@@ -7,6 +7,7 @@ import {
 import { sessionIdentity } from '../comparison.utils';
 import { averageIntervalDelta, buildIntervalRows } from '../comparison-blocks.utils';
 import { ComparisonBarsComponent } from '../comparison-bars/comparison-bars.component';
+import { formatPercent } from '../../../../utils/percent.util';
 
 type IntervalFilter = 'work' | 'all';
 
@@ -67,6 +68,6 @@ export class ComparisonIntervalsComponent {
 
   formatPct(pct: number): string {
     const sign = pct > 0 ? '+' : pct < 0 ? '−' : '±';
-    return `${sign}${Math.abs(pct).toFixed(1)}%`;
+    return `${sign}${formatPercent(Math.abs(pct), 1)}`;
   }
 }

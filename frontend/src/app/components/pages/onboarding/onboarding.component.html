@@ -1,12 +1,12 @@
 <div class="onboarding">
-  <form class="ob-card" novalidate (submit)="$event.preventDefault(); next()">
+  <form #form class="ob-card" novalidate (submit)="$event.preventDefault(); next()">
     <header class="ob-header">
       <div class="ob-brand">
         <img src="/assets/logo.svg" alt="" width="28" height="28" />
         <span>Koval Training</span>
       </div>
       <span class="ob-count">
-        {{ 'ONBOARDING.STEP_OF' | translate: { current: stepIndex() + 1, total: steps.length } }}
+        {{ 'ONBOARDING.STEP_OF' | translate: { current: stepIndex() + 1, total: steps().length } }}
       </span>
     </header>
 
@@ -15,10 +15,10 @@
       role="progressbar"
       [attr.aria-valuenow]="stepIndex() + 1"
       aria-valuemin="1"
-      [attr.aria-valuemax]="steps.length"
+      [attr.aria-valuemax]="steps().length"
       [attr.aria-label]="'ONBOARDING.PROGRESS_ARIA' | translate"
     >
-      @for (s of steps; track s; let i = $index) {
+      @for (s of steps(); track s; let i = $index) {
         <span
           class="ob-seg"
           [class.done]="i < stepIndex()"
@@ -38,7 +38,13 @@
               </h1>
               <p class="page-subtitle">{{ 'ONBOARDING.ROLE_STEP_SUBTITLE' | translate }}</p>
             </div>
-            <app-role-step [role]="role()" (roleChange)="setRole($event)" />
+            <app-role-step
+              [role]="role()"
+              [sports]="sports()"
+              [showErrors]="attempted()"
+              (roleChange)="setRole($event)"
+              (toggleSport)="toggleSport($event)"
+            />
           </div>
         }
         @case ('finish') {
@@ -47,10 +53,15 @@
               <h1 #stepTitle class="page-title ob-title" tabindex="-1">
                 {{ 'ONBOARDING.FINISH_TITLE' | translate }}
               </h1>
-              <p class="page-subtitle">{{ 'ONBOARDING.FINISH_SUBTITLE' | translate }}</p>
+              @if (sports().size > 0) {
+                <p class="page-subtitle">{{ 'ONBOARDING.FINISH_SUBTITLE' | translate }}</p>
+              }
             </div>
             <app-finish-step
               [values]="values()"
+              [sports]="sports()"
+              [coach]="isCoach()"
+              [estimated]="estimated()"
               [weightKg]="weightKg()"
               [cguAccepted]="cguAccepted()"
               [showErrors]="attempted()"
@@ -64,25 +75,18 @@
           @if (spec(); as s) {
             <div class="ob-step">
               <div class="page-header__text">
-                <span class="section-label">
-                  {{ 'ONBOARDING.THRESHOLDS_EYEBROW' | translate }}
-                  @if (!isCoach()) {
-                    · <span class="ob-required">{{ 'ONBOARDING.REQUIRED' | translate }}</span>
-                  }
-                </span>
                 <h1 #stepTitle class="page-title ob-title" tabindex="-1">
                   {{ s.i18n + '.TITLE' | translate }}
                 </h1>
-                @if (isCoach()) {
-                  <p class="page-subtitle">{{ 'ONBOARDING.COACH_THRESHOLD_NOTE' | translate }}</p>
-                }
               </div>
               <app-threshold-step
                 [spec]="s"
                 [value]="currentValue()"
                 [optional]="isCoach()"
+                [estimated]="estimated().has(s.key)"
                 [showErrors]="attempted()"
                 (valueChange)="setValue($event)"
+                (estimate)="setValue($event, true)"
               />
             </div>
           }
@@ -94,9 +98,14 @@
       <p class="ob-error" role="alert">{{ error() }}</p>
     }
 
-    <footer class="ob-footer">
+    <footer class="ob-footer" appKeepFocus>
       @if (stepIndex() > 0) {
-        <button type="button" class="btn-ghost ob-back" [disabled]="saving()" (click)="back()">
+        <button
+          type="button"
+          class="btn-ghost-neutral ob-back"
+          [disabled]="saving()"
+          (click)="back()"
+        >
           <svg
             appIcon="arrow-left"
             width="16"
@@ -107,13 +116,7 @@
           {{ 'ONBOARDING.BTN_BACK' | translate }}
         </button>
       }
-      <button
-        type="submit"
-        class="btn-primary ob-next"
-        [class.blocked]="!canContinue()"
-        [disabled]="saving()"
-        [attr.aria-disabled]="!canContinue()"
-      >
+      <button type="submit" class="btn-primary ob-next" [disabled]="saving()">
         @if (saving()) {
           <span class="btn-spinner" aria-hidden="true"></span>
           {{ 'ONBOARDING.BTN_SAVING' | translate }}

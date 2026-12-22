@@ -7,7 +7,7 @@ import { AuthService, User } from '../../../services/auth.service';
 import { DurationEstimationService } from '../../../services/duration-estimation.service';
 import {
   blockColor,
-  intensityToColor,
+  zoneColorAt,
   ZoneClassificationService,
 } from '../../../services/zone-classification.service';
 import { legSportAt } from '../../shared/workout-sheet/brick-legs.utils';
@@ -18,7 +18,8 @@ import { BuilderSport } from './model/builder-presets';
 
 export interface ZoneOption {
   label: string;
-  description: string;
+  /** Translation key of the zone's name ('Threshold'). */
+  nameKey: string;
   low: number;
   high: number;
   color: string;
@@ -73,7 +74,7 @@ export class BuilderUnitsService {
           key,
           defs.map((z, i) => ({
             label: z.label,
-            description: z.description ?? '',
+            nameKey: `THRESHOLDS.ZONE_${key}_${i + 1}`,
             low: z.low,
             high: z.high,
             color: this.zones.getZoneColor(i, defs, key),
@@ -101,7 +102,7 @@ export class BuilderUnitsService {
         return list[this.zones.classifyZone(pct, defs)] ?? null;
       },
       color: (block, leg) => blockColor(block, leg ?? 'CYCLING'),
-      colorOf: (pct, leg) => intensityToColor(pct, leg ?? 'CYCLING'),
+      colorOf: (pct, leg) => zoneColorAt(pct, leg ?? 'CYCLING'),
       secondsOf: (leaf) => this.duration.estimateDuration(leaf, training, null),
       hasThreshold: (leg) => !!threshold(leg),
     };

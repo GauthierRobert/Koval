@@ -1,37 +1,36 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
-  effect,
+  ElementRef,
   inject,
+  Injector,
   OnInit,
-  Signal,
   signal,
+  Signal,
+  viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { map } from 'rxjs/operators';
-import { DistanceCategory, Race, RaceMapPin } from '../../../services/race.service';
+import { Race } from '../../../services/race.service';
 import { RaceGoalService } from '../../../services/race-goal.service';
 import { AuthService } from '../../../services/auth.service';
+import { formatDayHeader } from '../../../utils/date.utils';
 import { ModalShellComponent } from '../../shared/modal-shell/modal-shell.component';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
-import {
-  activeFilterCount,
-  applyRaceFilters,
-  byDateThenTitle,
-  keepsSelection,
-  pinsForMap,
-  DatePreset,
-  DISTANCE_PRESETS_BY_SPORT,
-  VerifiedFilter,
-} from './races-page.utils';
+import { SegmentedComponent, SegmentedOption } from '../../shared/segmented/segmented.component';
+import { raceDate } from './races-page.utils';
 import { RaceCatalogStore } from './race-catalog.store';
+import { RaceFiltersStore } from './race-filters.store';
 import { RaceCatalogToolbarComponent } from './race-catalog-toolbar/race-catalog-toolbar.component';
 import { RaceFiltersComponent } from './race-filters/race-filters.component';
+import { RaceCountComponent } from './race-count/race-count.component';
 import { RaceMapComponent } from './race-map/race-map.component';
 import { RaceResultsComponent } from './race-results/race-results.component';
 import { GpxEvent, RaceDetailComponent } from './race-detail/race-detail.component';
@@ -42,8 +41,11 @@ import {
 } from './race-create-modal/race-create-modal.component';
 
 import { IconComponent } from '../../shared/icon/icon.component';
+import { returnFocus } from '../../../utils/return-focus.util';
 
-/** Below this width the detail panel no longer fits next to the list: it opens as a sheet. */
+type RacesView = 'list' | 'map';
+
+/** Below this width the list and the map are two views, and a race opens as a sheet. */
 const COMPACT_QUERY = '(max-width: 1023px)';
 
 @Component({
@@ -55,15 +57,18 @@ const COMPACT_QUERY = '(max-width: 1023px)';
     TranslatePipe,
     ModalShellComponent,
     EmptyStateComponent,
+    LoadErrorComponent,
+    SegmentedComponent,
     RaceCatalogToolbarComponent,
     RaceFiltersComponent,
+    RaceCountComponent,
     RaceResultsComponent,
     RaceMapComponent,
     RaceDetailComponent,
     RaceEditModalComponent,
     RaceCreateModalComponent,
   ],
-  providers: [RaceCatalogStore],
+  providers: [RaceCatalogStore, RaceFiltersStore],
   templateUrl: './races-page.component.html',
   styleUrl: './races-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -73,22 +78,23 @@ export class RacesPageComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly translate = inject(TranslateService);
   readonly catalog = inject(RaceCatalogStore);
+  readonly filters = inject(RaceFiltersStore);
 
   readonly compact = toSignal(
     inject(BreakpointObserver)
       .observe(COMPACT_QUERY)
-      .pipe(map((s) => s.matches)),
+      .pipe(map((state) => state.matches)),
     { initialValue: false },
   );
 
-  // ── Filters ──
-  readonly searchQuery = signal('');
-  readonly distanceFilters = signal<ReadonlySet<DistanceCategory>>(new Set());
-  readonly datePreset = signal<DatePreset>('12m');
-  readonly verifiedFilter = signal<VerifiedFilter>('all');
-
   // ── UI state ──
+  readonly views: SegmentedOption<RacesView>[] = [
+    { value: 'list', label: 'RACES.VIEW_LIST', icon: 'list' },
+    { value: 'map', label: 'RACES.VIEW_MAP', icon: 'route' },
+  ];
+  readonly view = signal<RacesView>('list');
   readonly selectedRaceId = signal<string | null>(null);
   readonly sheetOpen = signal(false);
   readonly filtersOpen = signal(false);
@@ -96,65 +102,30 @@ export class RacesPageComponent implements OnInit {
   readonly createPrefill = signal<string | null>(null);
   readonly editing = signal<{ race: Race; needsDetails: boolean } | null>(null);
 
-  readonly goalRaceIds: Signal<ReadonlySet<string>> = toSignal(
+  /** Goal id by race id. */
+  readonly goalByRace: Signal<ReadonlyMap<string, string>> = toSignal(
     this.raceGoalService.goals$.pipe(
-      map((goals) => new Set(goals.flatMap((g) => (g.raceId ? [g.raceId] : [])))),
+      map((goals) => new Map(goals.flatMap((g) => (g.raceId ? [[g.raceId, g.id] as const] : [])))),
     ),
-    { initialValue: new Set<string>() },
+    { initialValue: new Map<string, string>() },
   );
-
-  readonly distancePresets = computed(
-    () => DISTANCE_PRESETS_BY_SPORT[this.catalog.selectedSport() ?? ''] ?? [],
-  );
-
-  readonly filterCount = computed(() =>
-    activeFilterCount({
-      distances: this.distanceFilters(),
-      datePreset: this.datePreset(),
-      verified: this.verifiedFilter(),
-    }),
-  );
-
-  private readonly criteria = computed(() => ({
-    query: this.searchQuery().trim().toLowerCase(),
-    distances: this.distanceFilters(),
-    verified: this.verifiedFilter(),
-    datePreset: this.datePreset(),
-  }));
-
-  /** Chronological: the next race first, so the list reads like a season calendar. */
-  readonly filteredRaces = computed<Race[]>(() =>
-    applyRaceFilters(this.catalog.races(), this.criteria()).sort(byDateThenTitle),
-  );
-
-  /** Every sport in every country, with the list's filters (no request per change). */
-  readonly mapPins = computed<RaceMapPin[]>(() =>
-    pinsForMap(this.catalog.mapPins(), this.catalog.selectedSport(), this.criteria()),
-  );
-
-  /** Sports the map's chips offer: the only sport picker of the page. */
-  readonly mapSports = computed(() => this.catalog.sportFacets().map((f) => f.sport));
+  readonly goalRaceIds = computed<ReadonlySet<string>>(() => new Set(this.goalByRace().keys()));
 
   readonly selectedRace = computed<Race | null>(() => {
     const id = this.selectedRaceId();
     return id ? this.catalog.find(id) : null;
   });
 
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
+  private readonly injector = inject(Injector);
+  private panelOpener: HTMLElement | null = null;
+
   constructor() {
-    // Desktop keeps a race open in the side panel; phones wait for a tap.
-    effect(() => {
-      const list = this.filteredRaces();
-      const current = this.selectedRaceId();
-      const kept = current ? this.catalog.find(current) : null;
-      if (!this.compact() && !keepsSelection(list, kept, this.catalog.selectedSport())) {
-        this.selectedRaceId.set(list[0].id);
-      }
-    });
+    this.catalog.searchAsTyped(toObservable(this.filters.searchQuery));
   }
 
   ngOnInit(): void {
-    this.catalog.loadSportFacets();
-    this.catalog.loadMapPins();
+    this.catalog.load();
     // `/races?create=Name` (from the goal search) opens the create dialog pre-filled.
     const prefill = this.route.snapshot.queryParamMap.get('create');
     if (prefill) {
@@ -163,52 +134,41 @@ export class RacesPageComponent implements OnInit {
     }
   }
 
-  selectSport(sport: string): void {
-    this.distanceFilters.set(new Set());
-    this.catalog.selectSport(sport);
+  /** "Sunday, March 28, 2027 · Brussels", under the name of the race open in the sheet. */
+  whenAndWhere(race: Race): string {
+    const date = raceDate(race.scheduledDate);
+    const when = date ? formatDayHeader(date, 'full') : this.translate.instant('RACES.NO_DATE');
+    return [when, race.location].filter(Boolean).join(' · ');
   }
 
-  toggleDistance(category: DistanceCategory): void {
-    this.distanceFilters.update((s) => {
-      const next = new Set(s);
-      if (!next.delete(category)) next.add(category);
-      return next;
-    });
-  }
-
-  resetFilters(): void {
-    this.distanceFilters.set(new Set());
-    this.datePreset.set('12m');
-    this.verifiedFilter.set('all');
-  }
-
-  /** A sport chip on the map: the list browses that sport, which the map highlights. */
-  selectMapSport(sport: string): void {
-    const facet = this.facetFor(sport);
-    if (facet) this.selectSport(facet.sport);
-  }
-
-  /** A pin was clicked: open that race, and browse its sport and country so the list shows it. */
-  selectPin(pin: RaceMapPin): void {
-    const facet = this.facetFor(pin.sport);
-    if (facet && facet.sport !== this.catalog.selectedSport()) {
-      this.distanceFilters.set(new Set());
-      this.catalog.selectSport(facet.sport, pin.country);
-    } else if (pin.country && pin.country !== this.catalog.selectedCountry()) {
-      this.catalog.selectCountry(pin.country);
-    }
-    this.catalog.fetch(pin.id);
-    this.selectedRaceId.set(pin.id);
-    if (this.compact()) this.sheetOpen.set(true);
-  }
-
-  private facetFor(sport?: string) {
-    return this.catalog.sportFacets().find((f) => f.sport.toUpperCase() === sport?.toUpperCase());
-  }
-
-  selectRace(race: Race): void {
+  /** Opens a race, from the list or from its pin. */
+  selectRace(race: Pick<Race, 'id'>): void {
+    this.catalog.fetch(race.id);
     this.selectedRaceId.set(race.id);
     if (this.compact()) this.sheetOpen.set(true);
+    else this.followToPanel();
+  }
+
+  /**
+   * The details open beside the list, behind every race of it for the Tab key: a keyboard user is
+   * taken there, and back to the race on closing. A click leaves the focus where it is.
+   */
+  private followToPanel(): void {
+    const opener = document.activeElement as HTMLElement | null;
+    this.panelOpener = opener;
+    if (!opener?.matches(':focus-visible')) return;
+    afterNextRender(() => this.panel()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  closePanel(): void {
+    this.selectedRaceId.set(null);
+    returnFocus(this.panelOpener, document);
+  }
+
+  /** From the list, the race is done with; on the map it stays marked where it is. */
+  closeSheet(): void {
+    this.sheetOpen.set(false);
+    if (this.view() === 'list') this.selectedRaceId.set(null);
   }
 
   isOwnRace(race: Race): boolean {
@@ -222,35 +182,32 @@ export class RacesPageComponent implements OnInit {
 
   onCreated({ race, needsDetails }: RaceCreated): void {
     this.createPrefill.set(null);
-    this.catalog.loadMapPins();
     this.catalog.store(race);
     this.selectRace(race);
     // A race the AI could not complete has no sport or date: open its form to finish it.
     if (needsDetails) this.editing.set({ race, needsDetails: true });
-    this.catalog.loadSportFacets();
+    this.catalog.load();
   }
 
   onSaved(race: Race): void {
     this.editing.set(null);
-    this.catalog.loadMapPins();
     this.catalog.store(race);
-    this.catalog.loadSportFacets();
+    this.catalog.load();
   }
 
   /** AI completion saved new details while the edit form is still open. */
   onCompleted(race: Race): void {
     this.catalog.store(race);
-    this.catalog.loadSportFacets();
   }
 
   onGpxSelected({ race, discipline, event }: GpxEvent): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
-    if (file?.name.toLowerCase().endsWith('.gpx')) this.catalog.uploadGpx(race, discipline, file);
+    if (file) void this.catalog.uploadGpx(race, discipline, file);
   }
 
   onLoopsChange({ race, discipline, event }: GpxEvent): void {
-    this.catalog.setLoops(race, discipline, +(event.target as HTMLInputElement).value);
+    this.catalog.setLoops(race, discipline, event.target as HTMLInputElement);
   }
 }

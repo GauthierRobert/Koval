@@ -1,46 +1,99 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  signal,
+} from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { IconComponent } from '../../icon/icon.component';
 import { toDateKey } from '../../../../utils/date.utils';
+import { DayPipe } from '../../format/when.pipes';
 
 /** Date input with one-tap shortcuts (today, tomorrow, next Monday). */
 @Component({
   selector: 'app-schedule-date-field',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [DayPipe, IconComponent, TranslatePipe],
   template: `
-    <div class="modal-field">
-      <label for="ta-date">{{ 'TRAINING_ACTION.LABEL_DATE' | translate }}</label>
-      <div
-        class="date-shortcuts"
-        role="group"
-        [attr.aria-label]="'TRAINING_ACTION.LABEL_DATE' | translate"
-      >
-        @for (d of shortcuts; track d.key) {
-          <button
-            type="button"
-            class="date-chip"
-            [attr.aria-pressed]="date === d.date"
-            [disabled]="disabled"
-            (click)="dateChange.emit(d.date)"
-          >
-            {{ d.key | translate }}
-          </button>
+    @if (known && !editing()) {
+      <div class="date-known">
+        <svg appIcon="calendar" width="16" height="16" aria-hidden="true"></svg>
+        <span class="date-text">{{ date | day: 'long' }}</span>
+        <button
+          type="button"
+          class="btn-ghost-neutral small"
+          data-testid="change-day"
+          [disabled]="disabled"
+          (click)="editing.set(true)"
+        >
+          {{ 'TRAINING_ACTION.BTN_CHANGE_DAY' | translate }}
+        </button>
+      </div>
+    } @else {
+      <div class="modal-field">
+        <label for="ta-date">{{ 'TRAINING_ACTION.LABEL_DATE' | translate }}</label>
+        <div
+          class="date-shortcuts"
+          role="group"
+          [attr.aria-label]="'TRAINING_ACTION.LABEL_DATE' | translate"
+        >
+          @for (d of shortcuts; track d.key) {
+            <button
+              type="button"
+              class="date-chip"
+              [attr.aria-pressed]="date === d.date"
+              [disabled]="disabled"
+              (click)="dateChange.emit(d.date)"
+            >
+              {{ d.key | translate }}
+            </button>
+          }
+        </div>
+        <input
+          id="ta-date"
+          type="date"
+          required
+          [value]="date"
+          [disabled]="disabled"
+          data-testid="form-date-picker"
+          [attr.aria-invalid]="missing ? 'true' : null"
+          (input)="dateChange.emit($any($event.target).value)"
+        />
+        @if (missing) {
+          <p class="modal-error" role="alert">{{ 'TRAINING_ACTION.NEED_DATE' | translate }}</p>
         }
       </div>
-      <input
-        id="ta-date"
-        type="date"
-        required
-        [value]="date"
-        [disabled]="disabled"
-        data-testid="form-date-picker"
-        (input)="dateChange.emit($any($event.target).value)"
-      />
-    </div>
+    }
   `,
   styles: `
     :host {
       display: contents;
+    }
+
+    .date-known {
+      display: flex;
+      align-items: center;
+      gap: var(--space-sm);
+      font-size: var(--text-lg);
+      font-weight: var(--weight-semibold);
+    }
+
+    .date-known svg {
+      flex: none;
+      color: var(--text-muted);
+    }
+
+    .date-text {
+      display: block;
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* Capital on the weekday, which French writes in lower case. */
+    .date-text::first-letter {
+      text-transform: uppercase;
     }
 
     .date-shortcuts {
@@ -87,7 +140,13 @@ import { toDateKey } from '../../../../utils/date.utils';
 export class ScheduleDateFieldComponent {
   @Input() date = '';
   @Input() disabled = false;
+  /** The day was chosen before the dialog opened: shown as text, with a way to change it. */
+  @Input() known = false;
+  /** Confirming was tried without a day. */
+  @Input() missing = false;
   @Output() dateChange = new EventEmitter<string>();
+
+  readonly editing = signal(false);
 
   /** Computed once per open: the modal is short-lived, so "today" cannot go stale. */
   readonly shortcuts = buildShortcuts(new Date());

@@ -2,12 +2,20 @@
   #modal
   size="md"
   mobile="fullscreen"
+  unsaved="typed"
   [title]="'RACES.SECTION_EDIT' | translate"
   [subtitle]="race().title"
   [dismissible]="!saving() && !completing()"
   (closed)="closed.emit()"
 >
-  <form id="race-edit-form" class="modal-stack" novalidate (ngSubmit)="save()">
+  <form
+    #formElement
+    id="race-edit-form"
+    class="modal-stack"
+    novalidate
+    (input)="recheck()"
+    (ngSubmit)="save()"
+  >
     @if (needsDetails()) {
       <p class="modal-notice modal-notice--accent" role="status">
         {{ 'RACES.AI_COMPLETE_FAILED' | translate }}
@@ -30,6 +38,8 @@
       </button>
       @if (completeFailed()) {
         <p class="modal-hint" role="status">{{ 'RACES.AI_COMPLETE_NOTHING_FOUND' | translate }}</p>
+      } @else if (!needsDetails()) {
+        <p class="modal-hint">{{ 'RACES.AI_COMPLETE_HINT' | translate }}</p>
       }
     </div>
 
@@ -43,13 +53,25 @@
           autocomplete="off"
           required
           cdkFocusInitial
+          [attr.aria-invalid]="problems().has('title') ? 'true' : null"
+          [attr.aria-describedby]="problems().has('title') ? 'race-edit-title-error' : null"
           [(ngModel)]="form.title"
         />
+        @if (problems().has('title')) {
+          <p id="race-edit-title-error" class="modal-error" role="alert">
+            {{ 'GOALS.NAME_REQUIRED' | translate }}
+          </p>
+        }
       </div>
 
       <div class="modal-field">
         <label for="race-edit-sport">{{ 'RACES.EDIT_FIELD_SPORT' | translate }}</label>
-        <select id="race-edit-sport" name="sport" [(ngModel)]="form.sport">
+        <select
+          id="race-edit-sport"
+          name="sport"
+          [(ngModel)]="form.sport"
+          (ngModelChange)="onSportChange()"
+        >
           @for (s of sports; track s) {
             <option [value]="s">{{ 'RACES.SPORT_' + s | translate }}</option>
           }
@@ -112,36 +134,22 @@
       <fieldset class="modal-field modal-field--full">
         <legend>{{ 'RACES.EDIT_SPLITS' | translate }}</legend>
         <div class="split__row">
-          <label>
-            <span>{{ 'RACES.EDIT_FIELD_SWIM' | translate }}</span>
-            <input
-              name="swimDistanceM"
-              type="number"
-              min="0"
-              inputmode="numeric"
-              [(ngModel)]="form.swimDistanceM"
-            />
-          </label>
-          <label>
-            <span>{{ 'RACES.EDIT_FIELD_BIKE' | translate }}</span>
-            <input
-              name="bikeDistanceM"
-              type="number"
-              min="0"
-              inputmode="numeric"
-              [(ngModel)]="form.bikeDistanceM"
-            />
-          </label>
-          <label>
-            <span>{{ 'RACES.EDIT_FIELD_RUN' | translate }}</span>
-            <input
-              name="runDistanceM"
-              type="number"
-              min="0"
-              inputmode="numeric"
-              [(ngModel)]="form.runDistanceM"
-            />
-          </label>
+          @for (leg of legs(); track leg.field) {
+            <label>
+              <span>{{ leg.label | translate }}</span>
+              <input
+                [name]="leg.field"
+                type="number"
+                min="0"
+                inputmode="numeric"
+                [attr.aria-invalid]="problems().has(leg.field) ? 'true' : null"
+                [attr.aria-describedby]="
+                  problems().has(leg.field) ? 'race-edit-numbers-error' : null
+                "
+                [(ngModel)]="form[leg.field]"
+              />
+            </label>
+          }
           <label>
             <span>{{ 'RACES.EDIT_FIELD_ELEVATION' | translate }}</span>
             <input
@@ -149,10 +157,24 @@
               type="number"
               min="0"
               inputmode="numeric"
+              [attr.aria-invalid]="problems().has('elevationGainM') ? 'true' : null"
+              [attr.aria-describedby]="
+                problems().has('elevationGainM') ? 'race-edit-numbers-error' : null
+              "
               [(ngModel)]="form.elevationGainM"
             />
           </label>
         </div>
+        @if (
+          problems().has('swimDistanceM') ||
+          problems().has('bikeDistanceM') ||
+          problems().has('runDistanceM') ||
+          problems().has('elevationGainM')
+        ) {
+          <p id="race-edit-numbers-error" class="modal-error" role="alert">
+            {{ 'RACES.EDIT_NUMBER_INVALID' | translate }}
+          </p>
+        }
       </fieldset>
 
       <div class="modal-field modal-field--full">
@@ -164,8 +186,15 @@
           inputmode="url"
           autocomplete="url"
           placeholder="https://…"
+          [attr.aria-invalid]="problems().has('website') ? 'true' : null"
+          [attr.aria-describedby]="problems().has('website') ? 'race-edit-website-error' : null"
           [(ngModel)]="form.website"
         />
+        @if (problems().has('website')) {
+          <p id="race-edit-website-error" class="modal-error" role="alert">
+            {{ 'RACES.EDIT_WEBSITE_INVALID' | translate }}
+          </p>
+        }
       </div>
       <div class="modal-field modal-field--full">
         <label for="race-edit-description">{{ 'RACES.EDIT_FIELD_DESCRIPTION' | translate }}</label>
@@ -177,6 +206,7 @@
         ></textarea>
       </div>
     </div>
+    <app-save-error [error]="saveError()" />
   </form>
 
   <div modal-footer>
@@ -187,7 +217,7 @@
       type="submit"
       form="race-edit-form"
       class="btn-primary"
-      [disabled]="saving() || completing() || !form.title?.trim()"
+      [disabled]="saving() || completing()"
     >
       @if (saving()) {
         <span class="btn-spinner" aria-hidden="true"></span>

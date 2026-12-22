@@ -20,6 +20,17 @@
   background: color-mix(in srgb, var(--accent-color) 55%, transparent);
 }
 
+.ai-restored {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-sm);
+  margin: 0 0 var(--space-sm);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
 .ai-step-title {
   margin: 0 0 var(--space-md);
   font-size: var(--text-lg);
@@ -27,8 +38,22 @@
   color: var(--text-color);
 }
 
-.btn-primary.blocked {
-  opacity: 0.55;
+.ai-failure {
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: var(--space-md);
+}
+
+.ai-failure-text {
+  flex: 1 1 220px;
+}
+
+.ai-failure p {
+  margin: 0;
+}
+
+.ai-failure-title {
+  font-weight: var(--weight-semibold);
 }
 
 /* Generating: the call can take a minute, show that work is going on. */

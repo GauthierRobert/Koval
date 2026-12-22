@@ -2,7 +2,9 @@ openapi: 3.1.0
 info:
   title: Training Planner - Notifications API
   version: 1.0.0
-  description: Push notification token management (FCM).
+  description: >
+    Push notification token management (FCM), notification preferences, and the in-app notification
+    center (persisted history of every notification sent to the caller, after preference filtering).
 
 servers:
   - url: http://localhost:8080
@@ -28,7 +30,15 @@ paths:
                   description: Firebase Cloud Messaging device token
       responses:
         "200":
-          description: Registered
+          description: Registered (the token is detached from any other account that held it)
+        "400":
+          description: Blank token (code VALIDATION_ERROR)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
   /api/notifications/unregister-token:
     delete:
@@ -46,7 +56,51 @@ paths:
                   type: string
       responses:
         "200":
-          description: Unregistered
+          description: Unregistered (unknown tokens are ignored)
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/notifications/preferences:
+    get:
+      operationId: getNotificationPreferences
+      summary: Get the caller's notification preferences
+      description: Callers who never saved preferences get the defaults (every type on except workoutCompletedCoach).
+      responses:
+        "200":
+          description: Current preferences
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationPreferences"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    put:
+      operationId: updateNotificationPreferences
+      summary: Replace the caller's notification preferences
+      description: >
+        Replaces the whole preference set. A field that is omitted or null falls back to its default
+        (true, except workoutCompletedCoach which defaults to false), not to its previous value.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationPreferencesUpdate"
+      responses:
+        "200":
+          description: The stored preferences, defaults applied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationPreferences"
+        "400":
+          description: Malformed body (code MALFORMED_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
   /api/notifications/time-zone:
     put:
@@ -70,7 +124,13 @@ paths:
         "204":
           description: Stored (or unchanged)
         "400":
-          description: Unknown time zone id
+          description: Unknown time zone id (code INVALID_TIME_ZONE)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
 
   /api/notifications/read-all:
     post:
@@ -83,9 +143,119 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [marked]
                 properties:
                   marked:
                     type: integer
+                    minimum: 0
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/notifications:
+    get:
+      operationId: listNotifications
+      summary: List the caller's in-app notifications, newest first
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: 0-based page index; negative values are treated as 0
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          required: false
+          description: Page size; clamped to 1..100
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: One page of notifications
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationListResponse"
+        "400":
+          description: page or size is not an integer (code MALFORMED_REQUEST)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/notifications/unread-count:
+    get:
+      operationId: countUnreadNotifications
+      summary: Count the caller's unread in-app notifications
+      responses:
+        "200":
+          description: Unread count
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [count]
+                properties:
+                  count:
+                    type: integer
+                    format: int64
+                    minimum: 0
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/notifications/{id}/read:
+    post:
+      operationId: markNotificationRead
+      summary: Mark one of the caller's notifications as read
+      description: Idempotent. An unknown id is ignored (still 200).
+      parameters:
+        - $ref: "#/components/parameters/NotificationId"
+      responses:
+        "200":
+          description: Marked (or already read, or unknown id)
+        "403":
+          description: The notification belongs to another user (code FORBIDDEN)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/notifications/{id}:
+    delete:
+      operationId: deleteNotification
+      summary: Delete one of the caller's notifications
+      description: An unknown id is ignored (still 200).
+      parameters:
+        - $ref: "#/components/parameters/NotificationId"
+      responses:
+        "200":
+          description: Deleted (or unknown id)
+        "403":
+          description: The notification belongs to another user (code FORBIDDEN)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/notifications/test:
+    post:
+      operationId: sendTestNotification
+      summary: Send a test push notification to the caller (non-prod only)
+      description: Development aid. Answers 404 under the prod profile.
+      responses:
+        "200":
+          description: Sent
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: Disabled in production (no body)
 
 components:
   securitySchemes:
@@ -93,3 +263,181 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+
+  parameters:
+    NotificationId:
+      name: id
+      in: path
+      required: true
+      description: Notification id
+      schema:
+        type: string
+
+  responses:
+    Unauthorized:
+      description: Missing, invalid or revoked bearer token (Spring Boot default error body, not ErrorResponse)
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [status, error, code, message, path, timestamp]
+      properties:
+        status:
+          type: integer
+          description: HTTP status code
+        error:
+          type: string
+          description: HTTP reason phrase
+        code:
+          type: string
+          description: Machine-readable error code (e.g. VALIDATION_ERROR, INVALID_STATE)
+        message:
+          type: string
+        path:
+          type: string
+          description: Request URI
+        timestamp:
+          type: string
+          format: date-time
+          description: UTC
+        fieldErrors:
+          type: object
+          description: Field name to message, only for bean-validation failures
+          additionalProperties:
+            type: string
+
+    Notification:
+      type: object
+      required: [id, userId, type, title, body, data, read, readAt, createdAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+          description: The recipient (always the caller)
+        type:
+          type: [string, "null"]
+          description: >
+            Kind of notification: the push data's "type" (e.g. PLAN_ACTIVATED), else the preference
+            name it was filtered by (e.g. workoutReminder); free text, null when neither exists
+        title:
+          type: [string, "null"]
+        body:
+          type: [string, "null"]
+        data:
+          type: [object, "null"]
+          description: The push data payload (string values), e.g. ids to deep-link to
+          additionalProperties:
+            type: string
+        read:
+          type: boolean
+        readAt:
+          type: [string, "null"]
+          format: date-time
+          description: UTC; null while unread
+        createdAt:
+          type: string
+          format: date-time
+          description: UTC
+
+    NotificationListResponse:
+      type: object
+      required: [notifications, total, page, size]
+      properties:
+        notifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/Notification"
+        total:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Total number of the caller's notifications
+        page:
+          type: integer
+          minimum: 0
+          description: Effective 0-based page index (after clamping)
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: Effective page size (after clamping)
+      example:
+        notifications:
+          - id: 6650f1c2a1b2c3d4e5f60789
+            userId: 6650a0b1c2d3e4f5a6b7c8d9
+            type: PLAN_ACTIVATED
+            title: New Training Plan
+            body: "You've been assigned: Spring base"
+            data:
+              type: PLAN_ACTIVATED
+              planId: 6650e0a1b2c3d4e5f6a7b8c9
+            read: false
+            readAt: null
+            createdAt: "2026-03-02T07:00:00Z"
+        total: 1
+        page: 0
+        size: 20
+
+    NotificationPreferences:
+      type: object
+      description: One switch per notification type; true = push and store it.
+      required:
+        - workoutAssigned
+        - workoutReminder
+        - workoutCompletedCoach
+        - clubSessionCreated
+        - clubSessionCancelled
+        - waitingListPromoted
+        - planActivated
+        - clubAnnouncement
+        - openSessionCreated
+        - sessionImported
+      properties:
+        workoutAssigned:
+          type: boolean
+        workoutReminder:
+          type: boolean
+          description: Daily 07:00 reminder (caller's time zone)
+        workoutCompletedCoach:
+          type: boolean
+          description: Coach is told when an athlete completes a workout (default false)
+        clubSessionCreated:
+          type: boolean
+        clubSessionCancelled:
+          type: boolean
+        waitingListPromoted:
+          type: boolean
+        planActivated:
+          type: boolean
+        clubAnnouncement:
+          type: boolean
+        openSessionCreated:
+          type: boolean
+        sessionImported:
+          type: boolean
+
+    NotificationPreferencesUpdate:
+      type: object
+      description: Same fields as NotificationPreferences; omitted or null fields take their default.
+      properties:
+        workoutAssigned:
+          type: [boolean, "null"]
+        workoutReminder:
+          type: [boolean, "null"]
+        workoutCompletedCoach:
+          type: [boolean, "null"]
+        clubSessionCreated:
+          type: [boolean, "null"]
+        clubSessionCancelled:
+          type: [boolean, "null"]
+        waitingListPromoted:
+          type: [boolean, "null"]
+        planActivated:
+          type: [boolean, "null"]
+        clubAnnouncement:
+          type: [boolean, "null"]
+        openSessionCreated:
+          type: [boolean, "null"]
+        sessionImported:
+          type: [boolean, "null"]

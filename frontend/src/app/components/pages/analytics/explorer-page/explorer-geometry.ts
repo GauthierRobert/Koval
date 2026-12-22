@@ -1,5 +1,7 @@
 import { uiLocale } from '../../../../utils/locale.util';
 import { ChartPoint, HistogramBin, linearFit, LinearFit, rollingAverage } from './explorer-stats';
+import { formatFixed } from '../../../shared/format/format.utils';
+import { formatDayHeader } from '../../../../utils/date.utils';
 
 /** Height of the SVG viewBox; its width is 1000. */
 export const PLOT_H = 320;
@@ -25,6 +27,8 @@ export interface Dot {
 }
 
 export interface Bar {
+  /** Sessions in this range. */
+  count: number;
   x: number;
   y: number;
   width: number;
@@ -80,7 +84,7 @@ function gridLines(lo: number, hi: number, step: number, decimals: number): Grid
   const y = yScale(lo, hi);
   const out: GridLine[] = [];
   for (let v = lo; v <= hi + step / 1000; v += step) {
-    out.push({ y: y(v), top: (y(v) / PLOT_H) * 100, label: v.toFixed(decimals) });
+    out.push({ y: y(v), top: (y(v) / PLOT_H) * 100, label: formatFixed(v, decimals) });
   }
   return out;
 }
@@ -88,8 +92,13 @@ function gridLines(lo: number, hi: number, step: number, decimals: number): Grid
 const pathOf = (pts: { x: number; y: number }[]) =>
   pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('');
 
-const dayLabel = (t: number) =>
-  new Date(t).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' });
+const dayLabel = (t: number) => formatDayHeader(new Date(t), 'date');
+
+/** Axis date: with the year once the axis covers most of one, so "Dec" is never ambiguous. */
+const tickLabel = (t: number, span: number) =>
+  span > 300 * 86_400_000
+    ? new Date(t).toLocaleDateString(uiLocale(), { month: 'short', year: 'numeric' })
+    : dayLabel(t);
 
 const fitPathOf = (
   fit: LinearFit | null,
@@ -107,7 +116,8 @@ const fitPathOf = (
 
 /**
  * Metric over time: one dot per session, the rolling average as a line and the fitted trend.
- * {@code from}/{@code to} are the range bounds in epoch ms.
+ * {@code from}/{@code to} are the range bounds in epoch ms; the axis starts at the first session
+ * when it is later than {@code from}, so a short history is not squeezed to the right.
  */
 export function trendGeometry(
   points: ChartPoint[],
@@ -115,14 +125,19 @@ export function trendGeometry(
   to: number,
   format: (v: number) => string,
 ): PlotGeometry {
-  const span = Math.max(to - from, 86_400_000);
-  const sx = (t: number) => ((t - from) / span) * 1000;
+  const first = points[0]?.x ?? from;
+  const start = Math.max(from, first - (to - first) * 0.03);
+  const span = Math.max(to - start, 86_400_000);
+  const sx = (t: number) => ((t - start) / span) * 1000;
   const axis = valueAxis(points.map((p) => p.y));
   const sy = yScale(axis.lo, axis.hi);
   const rolling = rollingAverage(points);
   return {
     grid: gridLines(axis.lo, axis.hi, axis.step, axis.decimals),
-    ticks: [0, 0.25, 0.5, 0.75, 1].map((f) => ({ pct: f * 100, label: dayLabel(from + f * span) })),
+    ticks: [0, 1 / 3, 2 / 3, 1].map((f) => ({
+      pct: f * 100,
+      label: tickLabel(start + f * span, span),
+    })),
     dots: points.map((p) => ({
       id: p.sessionId,
       left: sx(p.x) / 10,
@@ -150,7 +165,7 @@ export function scatterGeometry(
   const sy = yScale(ya.lo, ya.hi);
   const ticks: Tick[] = [];
   for (let v = xa.lo; v <= xa.hi + xa.step / 1000; v += xa.step) {
-    ticks.push({ pct: sx(v) / 10, label: v.toFixed(xa.decimals) });
+    ticks.push({ pct: sx(v) / 10, label: formatFixed(v, xa.decimals) });
   }
   return {
     grid: gridLines(ya.lo, ya.hi, ya.step, ya.decimals),
@@ -171,6 +186,7 @@ export function scatterGeometry(
 export function distributionGeometry(
   bins: HistogramBin[],
   format: (v: number) => string,
+  unit = '',
 ): PlotGeometry {
   if (!bins.length) return { grid: [], ticks: [], dots: [], bars: [], linePath: '', fitPath: '' };
   const counts = valueAxis(
@@ -193,7 +209,8 @@ export function distributionGeometry(
       width: width - gap,
       y: sy(b.count),
       height: sy(0) - sy(b.count),
-      title: `${format(b.from)} – ${format(b.to)}: ${b.count}`,
+      title: `${format(b.from)} – ${format(b.to)}${unit ? ` ${unit}` : ''}`,
+      count: b.count,
     })),
     linePath: '',
     fitPath: '',

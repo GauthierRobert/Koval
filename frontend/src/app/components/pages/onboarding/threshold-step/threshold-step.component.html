@@ -11,7 +11,7 @@
     [value]="value()"
     [invalid]="outOfRange() || missing()"
     describedBy="threshold-feedback"
-    (valueChange)="onValue($event)"
+    (valueChange)="valueChange.emit($event)"
   />
 
   <div id="threshold-feedback" class="t-feedback" aria-live="polite">
@@ -47,22 +47,24 @@
     }
   </div>
 
-  <button
-    type="button"
-    class="t-help-toggle"
-    [attr.aria-expanded]="helpOpen()"
-    aria-controls="threshold-help"
-    (click)="helpOpen.set(!helpOpen())"
-  >
-    <svg
-      [appIcon]="helpOpen() ? 'chevron-up' : 'chevron-down'"
-      width="16"
-      height="16"
-      stroke-width="2"
-      aria-hidden="true"
-    ></svg>
-    {{ spec().i18n + '.DONT_KNOW' | translate }}
-  </button>
+  <div class="t-help">
+    <button
+      type="button"
+      class="btn-ghost-neutral"
+      [attr.aria-expanded]="helpOpen()"
+      aria-controls="threshold-help"
+      (click)="helpOpen.set(!helpOpen())"
+    >
+      {{ spec().i18n + '.DONT_KNOW' | translate }}
+      <svg
+        [appIcon]="helpOpen() ? 'chevron-up' : 'chevron-down'"
+        width="16"
+        height="16"
+        stroke-width="2"
+        aria-hidden="true"
+      ></svg>
+    </button>
+  </div>
 
   @if (helpOpen()) {
     <app-threshold-estimator id="threshold-help" [spec]="spec()" (estimate)="onEstimate($event)" />

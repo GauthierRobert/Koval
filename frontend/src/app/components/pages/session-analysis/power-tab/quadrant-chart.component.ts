@@ -12,6 +12,7 @@ import { AnalysisPanelComponent } from '../analysis-panel/analysis-panel.compone
 import { QUADRANT_REF_RPM, QuadrantAnalysis } from '../analysis/power';
 import { niceTicks } from '../analysis/series';
 import { elementWidth } from '../analysis/use-width';
+import { PercentTextPipe } from '../../../../utils/percent.pipe';
 
 const M = { top: 10, right: 10, bottom: 24, left: 44 };
 /** m/s of pedal speed per rpm (172.5 mm cranks) — the x axis is shown as cadence. */
@@ -33,7 +34,7 @@ interface Quadrant {
 @Component({
   selector: 'app-quadrant-chart',
   standalone: true,
-  imports: [TranslatePipe, AnalysisPanelComponent],
+  imports: [PercentTextPipe, TranslatePipe, AnalysisPanelComponent],
   template: `
     <app-analysis-panel
       [heading]="'ANALYSIS.POWER.QUAD_TITLE' | translate"
@@ -53,7 +54,7 @@ interface Quadrant {
             [style.top.px]="q.top ? m.top + 6 : null"
             [style.bottom.px]="q.top ? null : m.bottom + 6"
           >
-            <strong>{{ q.pct }}%</strong>
+            <strong>{{ q.pct | pct }}</strong>
             <span>{{ q.labelKey | translate }}</span>
           </span>
         }

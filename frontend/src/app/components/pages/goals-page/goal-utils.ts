@@ -1,3 +1,4 @@
+import { TrainingPlan } from '../../../models/plan.model';
 import { goalDate, RaceGoal, RaceGoalSport } from '../../../services/race-goal.service';
 
 export type GoalPriority = RaceGoal['priority'];
@@ -86,6 +87,21 @@ export function buildGoalViews(goals: RaceGoal[], today = new Date()): GoalView[
   return [...upcoming, ...past];
 }
 
+/**
+ * The plan that prepares a goal: a running one first, never a cancelled or finished one. Null when
+ * there is none, undefined when the plans are not known.
+ */
+export function planForGoal(
+  goal: RaceGoal,
+  plans: Pick<TrainingPlan, 'id' | 'status' | 'goalRaceId'>[] | null,
+): string | null | undefined {
+  if (!plans) return undefined;
+  const linked = plans.filter(
+    (p) => p.goalRaceId === goal.id && p.status !== 'CANCELLED' && p.status !== 'COMPLETED',
+  );
+  return (linked.find((p) => p.status === 'ACTIVE') ?? linked[0])?.id ?? null;
+}
+
 /** Groups upcoming goals by calendar month; undated goals go to a trailing `tbd` group. */
 export function groupByMonth(views: GoalView[]): GoalMonthGroup[] {
   const groups: GoalMonthGroup[] = [];
@@ -105,19 +121,6 @@ export function groupByMonth(views: GoalView[]): GoalMonthGroup[] {
   }
   // Views arrive date-sorted with undated last, so only `tbd` may need moving.
   return [...groups.filter((g) => g.key !== 'tbd'), ...groups.filter((g) => g.key === 'tbd')];
-}
-
-/**
- * Share of the preparation already behind the athlete, from the day the goal was set to race
- * day (0–100). Null when either date is unknown or the window is empty.
- */
-export function preparationProgress(view: GoalView, today = new Date()): number | null {
-  const created = parseGoalDate(view.goal.createdAt);
-  if (!created || !view.date) return null;
-  const total = daysBetween(created, view.date);
-  if (total <= 0) return null;
-  const elapsed = daysBetween(created, today);
-  return Math.max(0, Math.min(100, Math.round((elapsed / total) * 100)));
 }
 
 export interface SeasonMonth {

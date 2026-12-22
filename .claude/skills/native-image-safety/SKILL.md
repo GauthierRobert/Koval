@@ -1,102 +1,67 @@
 ---
 name: native-image-safety
-description: Use when moving, renaming, or deleting Java classes in the backend, or when editing files under `backend/src/main/resources/META-INF/native-image/`. GraalVM native image builds break silently when `reflect-config.json` has stale fully-qualified class names; this skill enforces the audit step that catches it before the Cloud Run deploy fails.
+description: Use when moving, renaming, deleting or adding Java classes in the backend that are reached by reflection (@Tool adapters, Jackson polymorphic types, records returned from MCP tools or read by Jackson/Mongo projections), or when editing config/NativeImageHints.java or files under META-INF/native-image/. The GraalVM native image (prod on Cloud Run) breaks at runtime when reflection metadata is stale; this skill is the audit that catches it first.
+paths:
+  - "backend/src/main/resources/META-INF/native-image/**"
+  - "backend/src/main/java/com/koval/trainingplannerbackend/config/NativeImageHints.java"
+  - "backend/Dockerfile"
 ---
 
-# Native Image Safety
+# Native image safety
 
-## Why this skill exists
+Prod runs a GraalVM native image (`backend/Dockerfile`, `mvn -Pnative native:compile`). Spring AOT
+registers beans, `@Document` entities, repositories and controller DTOs by itself. What it cannot see
+must be registered by hand, and a missing registration shows up only at runtime on Cloud Run
+(`ClassNotFoundException`, empty JSON, an MCP tool missing its schema).
 
-The backend is deployed as a **GraalVM native image** (`mvn -Pnative native:compile`, see `backend/Dockerfile`). Native builds need a hand-maintained `reflect-config.json` so Spring AI tool adapters, MongoDB documents, and Jackson-deserialized polymorphic types survive AOT compilation.
+## Where reflection metadata lives
 
-When you **move a class between packages or rename it**, the reflection config still references the old fully-qualified name. The JVM build passes. The native build also "succeeds" — but the class is missing at runtime, and the failure mode is a `ClassNotFoundException` deep inside Spring AI tool resolution that only surfaces on Cloud Run.
+| File | Use it for |
+|---|---|
+| `config/NativeImageHints.java` (`RuntimeHintsRegistrar`) | **Preferred.** Type-safe `Foo.class` references, so a rename or move is a compile error. Tool services (`registerToolServiceHints`), records returned by MCP tools or Pub/Sub payloads (`registerSerializationHints`), package-private records by `TypeReference.of("…$Inner")`, resources. |
+| `META-INF/native-image/com.example/training-planner-backend/reflect-config.json` | Legacy string list (~150 entries) plus third-party classes (jjwt, caffeine…). String FQNs go stale silently: never add app classes here; migrate them to `NativeImageHints` when you touch them. |
+| `…/resource-config.json` | Resource globs (prompts, catalog JSON, i18n…) not covered by `registerResourceHints`. |
 
-The settings file in this repo records past evidence of this exact problem (a long `sed` invocation rewriting FQNs in `reflect-config.json` after the `ai/tools/` refactor).
+## What needs registration
 
-## File location
+- `@Tool` adapter classes (`mcp/Mcp*Tools`, and the disabled `ai/tools/*ToolService`) → tool-service list.
+- Records **in another class** returned from tools or REST/MCP responses built by hand, Pub/Sub broker
+  payloads, records read with Jackson from files or external APIs → serialization list.
+  (Inner records of a registered tool class are covered by the tool-service loop.)
+- `@JsonTypeInfo` / `@JsonSubTypes` bases and every subtype (`Training` → `CyclingTraining`…).
+- Records used as `MongoTemplate` aggregation projection targets.
+- Anything loaded by name (`Class.forName`) and resources read from the classpath.
 
-```
-backend/src/main/resources/META-INF/native-image/com.example/training-planner-backend/reflect-config.json
-```
+Not needed: `@Service`/`@Component` beans, `@Document` entities, controller request/response records,
+plain DTOs only used in compiled code paths.
 
-(Path may vary slightly per GraalVM plugin version — check `pom.xml` for the active group/artifact pair.)
+## Workflow
 
-## Required workflow
+**Moving / renaming / deleting a class**
+1. `grep -rn "OldName" backend/src/main/resources/META-INF/native-image/ backend/src/main/java/com/koval/trainingplannerbackend/config/NativeImageHints.java`
+2. In `NativeImageHints` the compiler catches it; in `reflect-config.json` update the `"name"` (or
+   move the entry to `NativeImageHints`) or delete the object.
+3. `python3 -m json.tool <reflect-config.json> > /dev/null` (the post-edit hook also checks it).
 
-### Before moving/renaming/deleting a Java class
+**Adding a class from the list above**: add it to the matching array in `NativeImageHints`, next to
+entries of the same domain, with the same `MemberCategory` set as its neighbours.
 
-1. Note the **old FQN** (`com.koval.trainingplannerbackend.foo.OldName`).
+**Wide refactor**: run the `reflect-config-auditor` agent for a stale/missing report.
 
-### After moving/renaming/deleting
+## Verify
 
-2. Grep `reflect-config.json` for the old FQN:
-   ```bash
-   grep -n "com\.koval\.trainingplannerbackend\.foo\.OldName" backend/src/main/resources/META-INF/native-image/**/reflect-config.json
-   ```
-3. If matches exist:
-   - **Renamed/moved**: update the `"name"` field to the new FQN
-   - **Deleted**: remove the entire JSON object
-4. Verify the JSON still parses:
-   ```bash
-   python3 -m json.tool backend/src/main/resources/META-INF/native-image/com.example/training-planner-backend/reflect-config.json > /dev/null
-   ```
-
-### When adding a class that needs reflection
-
-Add an entry when the class is any of:
-
-- A Spring AI `@Tool` adapter (under `ai/tools/**` or `mcp/`)
-- A Mongo `@Document`
-- A Jackson `@JsonTypeInfo`-discriminated subtype (e.g. a new `Training` subclass, a new `BlockType`-bound element)
-- A record/class used as a Spring AI tool's request/response DTO
-- A class instantiated by name (e.g. via `Class.forName(...)`)
-
-Entry shape:
-
-```json
-{
-  "name": "com.koval.trainingplannerbackend.foo.NewClass",
-  "allDeclaredFields": true,
-  "allDeclaredMethods": true,
-  "allDeclaredConstructors": true
-}
-```
-
-Match the granularity of nearby entries for the same domain — don't invent a new shape.
-
-### When unsure whether a class needs reflection
-
-Check whether **the JVM build calls it via reflection** at any point. Quick heuristics:
-
-- `@Tool` / `@McpTool` adapters → **yes**
-- `@Document` Mongo entities → **yes** (Spring Data uses reflection)
-- Plain DTOs only used in compiled call paths (no Jackson polymorphism) → **no**
-- Internal services wired by Spring (`@Service`, `@Component`) → **no**, AOT handles them
-
-When in doubt, add the entry — false positives are cheap, false negatives cause production crashes.
-
-## Verification before merge
-
-If the change touches any class under `ai/tools/`, `mcp/`, `training/` (polymorphic `Training`), or adds a new `@Document`, run:
-
-```bash
-cd backend && mvn -Pnative native:compile
-```
-
-This is slow (5–10 min). If the change is small/contained, at minimum run:
-
-```bash
-cd backend && mvn -q -DskipTests compile
-```
-
-…and confirm `reflect-config.json` has no FQNs that no longer exist by spot-checking 3–5 entries.
+- Always: `cd backend && mvn -q -DskipTests compile` (catches `NativeImageHints` references).
+- Real check: the **Native image check** workflow (`native-check.yml`) builds the Dockerfile builder
+  stage on every PR to `main` touching `backend/**` (~20 min), or run it on demand
+  (`gh workflow run native-check.yml --ref <branch>`). Locally: `docker build -f backend/Dockerfile --target builder .`
+  (needs ~12 GB of memory incl. swap).
+- `LAZY_INITIALIZATION` and other lazy flags are fixed at AOT build time; runtime env vars can't change them.
 
 ## Anti-patterns
 
-| Don't | Do Instead |
+| Don't | Do instead |
 |---|---|
-| Move a Java class and assume Spring will find it | Audit `reflect-config.json` for the old FQN |
-| Bulk `sed` rewrite without parsing | Edit JSON object-by-object, then `python3 -m json.tool` to validate |
-| Add reflection entries "just in case" for every class | Add only for the categories listed above |
-| Skip the native build "because the JVM build works" | Native is what runs in prod — verify before deploy |
-| Trust IDE refactor tools to update `reflect-config.json` | They don't — string-match-only file, audit manually |
+| Add an app class to `reflect-config.json` | Add `Foo.class` to `NativeImageHints` |
+| Bulk `sed` FQN rewrite | Edit entry by entry, then validate the JSON |
+| Register every DTO "just in case" | Only the categories above |
+| Trust the JVM test run | Native check workflow before merging to `main` |

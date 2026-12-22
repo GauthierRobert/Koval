@@ -1,21 +1,7 @@
 @if (vm$ | async; as vm) {
-  <div class="list glass" #zone>
-    @if (!vm.rows.length && !vm.placing) {
-      <div class="empty">
-        <strong>{{ 'WORKOUT_BUILDER.EMPTY_TITLE' | translate }}</strong>
-        <div class="templates">
-          @for (t of templates; track t.key) {
-            <button
-              type="button"
-              class="chip"
-              (click)="useTemplate(t)"
-              [attr.data-testid]="'builder-template-' + t.key"
-            >
-              {{ 'WORKOUT_BUILDER.TEMPLATE.' + t.key | translate }}
-            </button>
-          }
-        </div>
-      </div>
+  <div class="list glass" #zone appKeepFocus>
+    @if (!vm.rows.length) {
+      <app-builder-templates (writeText)="writeText.emit()" />
     }
 
     <div
@@ -29,16 +15,11 @@
         @if (vm.dropAt === i) {
           <div class="drop-line" data-testid="builder-drop-line"></div>
         }
-        @if (vm.placing) {
-          <button type="button" class="slot" (click)="place(i)" data-testid="builder-slot">
-            {{ 'WORKOUT_BUILDER.PLACE_HERE' | translate }}
-          </button>
-        }
         <div class="item" cdkDrag cdkDragLockAxis="y" data-testid="builder-item">
           <span
             class="grip"
             cdkDragHandle
-            [attr.aria-label]="'WORKOUT_BUILDER.DRAG' | translate"
+            aria-hidden="true"
             [title]="'WORKOUT_BUILDER.DRAG' | translate"
             data-testid="builder-grip"
           >
@@ -57,6 +38,7 @@
                 <app-builder-inspector class="editor" />
               }
             } @else {
+              @let repeatName = r.repeat.customName || ('WORKOUT_BUILDER.REPEAT' | translate);
               <div class="repeat" [class.selected]="r.repeat.selected" data-testid="builder-repeat">
                 <div class="repeat-head">
                   <button
@@ -72,17 +54,17 @@
                       stroke-width="2"
                       aria-hidden="true"
                     ></svg>
-                    <strong>{{
-                      r.repeat.customName || ('WORKOUT_BUILDER.REPEAT' | translate)
-                    }}</strong>
+                    <strong class="repeat-name">{{ repeatName }}</strong>
                     <span class="muted">
-                      {{ r.repeat.reps }} × {{ r.repeat.round }} = {{ r.repeat.total }}
-                      @if (r.repeat.rest) {
-                        ·
+                      {{ r.repeat.reps }} × {{ r.repeat.round }}
+                      @if (r.repeat.rest && r.repeat.reps > 1) {
+                        +
                         {{
-                          'WORKOUT_BUILDER.REST_BETWEEN_SHORT' | translate: { time: r.repeat.rest }
+                          'WORKOUT_BUILDER.RESTS_BETWEEN'
+                            | translate: { count: r.repeat.reps - 1, time: r.repeat.rest }
                         }}
                       }
+                      = {{ r.repeat.total }}
                     </span>
                   </button>
                   <div
@@ -93,7 +75,9 @@
                     <button
                       type="button"
                       class="btn-icon"
-                      [attr.aria-label]="'WORKOUT_BUILDER.FEWER_ROUNDS' | translate"
+                      [attr.aria-label]="
+                        ('WORKOUT_BUILDER.FEWER_ROUNDS' | translate) + ' · ' + repeatName
+                      "
                       (click)="reps(i, -1)"
                     >
                       −
@@ -104,7 +88,9 @@
                     <button
                       type="button"
                       class="btn-icon"
-                      [attr.aria-label]="'WORKOUT_BUILDER.MORE_ROUNDS' | translate"
+                      [attr.aria-label]="
+                        ('WORKOUT_BUILDER.MORE_ROUNDS' | translate) + ' · ' + repeatName
+                      "
                       (click)="reps(i, 1)"
                     >
                       +
@@ -114,7 +100,7 @@
                     type="button"
                     class="btn-icon"
                     [title]="'WORKOUT_BUILDER.UNGROUP' | translate"
-                    [attr.aria-label]="'WORKOUT_BUILDER.UNGROUP' | translate"
+                    [attr.aria-label]="('WORKOUT_BUILDER.UNGROUP' | translate) + ' · ' + repeatName"
                     (click)="ungroup(i)"
                   >
                     <svg
@@ -129,7 +115,9 @@
                     type="button"
                     class="btn-icon btn-icon--danger"
                     [title]="'WORKOUT_BUILDER.DELETE_REPEAT' | translate"
-                    [attr.aria-label]="'WORKOUT_BUILDER.DELETE_REPEAT' | translate"
+                    [attr.aria-label]="
+                      ('WORKOUT_BUILDER.DELETE_REPEAT' | translate) + ' · ' + repeatName
+                    "
                     (click)="remove(top(i))"
                   >
                     <svg
@@ -168,16 +156,6 @@
       }
       @if (vm.dropAt === vm.rows.length) {
         <div class="drop-line" data-testid="builder-drop-line"></div>
-      }
-      @if (vm.placing) {
-        <button
-          type="button"
-          class="slot"
-          (click)="place(vm.rows.length)"
-          data-testid="builder-slot"
-        >
-          {{ 'WORKOUT_BUILDER.PLACE_HERE' | translate }}
-        </button>
       }
     </div>
   </div>

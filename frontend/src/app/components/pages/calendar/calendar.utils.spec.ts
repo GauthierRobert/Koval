@@ -8,8 +8,8 @@ import {
   buildRange,
   EMPTY_PREFS,
   filterClubSessions,
-  formatDurationShort,
   isoWeek,
+  periodTitle,
   planWeekAt,
   shiftAnchor,
   summarize,
@@ -166,7 +166,7 @@ describe('buildCardView', () => {
     const view = buildCardView({ kind: 'scheduled', scheduled: workout() }, true);
     expect(view.state).toBe('missed');
     expect(view.draggable).toBe(true);
-    expect(view.menu.map((m) => m.id)).toEqual(['skip', 'reschedule', 'copy', 'delete']);
+    expect(view.menu.map((m) => m.id)).toEqual(['reschedule', 'skip', 'copy', 'delete']);
   });
 
   it('lets a completed workout be copied but not moved', () => {
@@ -184,7 +184,7 @@ describe('buildCardView', () => {
     );
     expect(view.state).toBe('done');
     expect(view.tss).toBe(50);
-    expect(view.planned).toEqual({ duration: '1h 00m', tss: 60 });
+    expect(view.planned).toEqual({ duration: '1h', tss: 60 });
     expect(view.draggable).toBe(false);
   });
 
@@ -197,14 +197,23 @@ describe('buildCardView', () => {
       false,
     );
     expect(waiting.state).toBe('waitlist');
-    expect(waiting.time).toBe('18:00');
+    expect(waiting.time).toMatch(/^6:00\sPM$/);
   });
 });
 
-describe('formatDurationShort', () => {
-  it('never shows 60 minutes', () => {
-    expect(formatDurationShort(3599)).toBe('59m');
-    expect(formatDurationShort(3900)).toBe('1h 05m');
-    expect(formatDurationShort(0)).toBe('');
+describe('periodTitle', () => {
+  const format = (): string => 'décembre';
+  const range = (mode: 'week' | 'month') => ({
+    mode,
+    periodStart: new Date(2026, 11, 21),
+    periodEnd: new Date(2026, 11, 27),
+  });
+
+  it('shows the days of a week', () => {
+    expect(periodTitle(range('week'), format)).toBe('Dec 21 – 27');
+  });
+
+  it('starts the month with a capital', () => {
+    expect(periodTitle(range('month'), format)).toBe('Décembre');
   });
 });

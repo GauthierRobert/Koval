@@ -18,7 +18,7 @@ const ctx: SheetContext = {
     const meters = b.distanceMeters ?? (sport === 'CYCLING' ? 0 : Math.round(seconds / secPerM));
     return { seconds, meters };
   },
-  zoneOf: (pct) => (pct > 0 ? { label: pct > 90 ? 'Z4' : 'Z1', color: '#000' } : null),
+  zoneOf: (pct) => (pct > 0 ? (pct > 90 ? 'Z4' : 'Z1') : null),
 };
 
 const training = (sportType: Training['sportType'], blocks: WorkoutBlock[]): Training =>
@@ -116,6 +116,22 @@ describe('buildWorkoutSheet — bike', () => {
     const ramp = sheet.sections[0].lines[1];
     expect(ramp.target).toBe('125 → 188 W');
     expect(ramp.targetPct).toBe('50 → 75%');
+  });
+
+  it('draws a warm-up rising and a cool-down falling', () => {
+    const ramp = (intensityStart: number, intensityEnd: number): WorkoutBlock => ({
+      type: 'RAMP',
+      durationSeconds: 600,
+      intensityStart,
+      intensityEnd,
+      label: '',
+    });
+    const chart = buildWorkoutSheet(training('CYCLING', [ramp(50, 100), ramp(100, 50)]), ctx).chart;
+    const paths = chart.flatMap((group) => group.bars.map((bar) => bar.clipPath));
+    expect(paths).toEqual([
+      'polygon(0 50%, 100% 0%, 100% 100%, 0 100%)',
+      'polygon(0 0%, 100% 50%, 100% 100%, 0 100%)',
+    ]);
   });
 });
 

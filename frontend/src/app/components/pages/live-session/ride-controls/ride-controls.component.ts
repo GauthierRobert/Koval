@@ -11,6 +11,7 @@ import { MAX_GRADE, MIN_GRADE } from '../../../../services/erg-driver';
 import { MAX_INTENSITY, MIN_INTENSITY } from '../../../../services/workout-recording';
 import { ModalStackService } from '../../../shared/modal-shell/modal-stack.service';
 import { rideShortcutFor } from './ride-shortcuts';
+import { PercentTextPipe } from '../../../../utils/percent.pipe';
 
 /** Slope step of the SIM buttons and shortcuts, in %. */
 const GRADE_STEP = 0.5;
@@ -23,7 +24,7 @@ const GRADE_STEP = 0.5;
 @Component({
   selector: 'app-ride-controls',
   standalone: true,
-  imports: [AsyncPipe, DecimalPipe, TranslatePipe],
+  imports: [PercentTextPipe, AsyncPipe, DecimalPipe, TranslatePipe],
   templateUrl: './ride-controls.component.html',
   styleUrl: './ride-controls.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

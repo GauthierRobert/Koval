@@ -19,7 +19,7 @@
 }
 
 <section class="facts ui-panel">
-  <h2 class="section-label">{{ 'POWER.CURVE_SAYS' | translate }}</h2>
+  <h2 class="ui-head__title">{{ 'POWER.CURVE_SAYS' | translate }}</h2>
   <dl>
     <div>
       <dt>{{ 'POWER.CP' | translate }}</dt>
@@ -28,7 +28,9 @@
     </div>
     <div>
       <dt>{{ 'POWER.WPRIME' | translate }}</dt>
-      <dd class="fact mono">{{ criticalPower() ? criticalPower()!.wPrimeKj + ' kJ' : '—' }}</dd>
+      <dd class="fact mono">
+        {{ criticalPower() ? (criticalPower()!.wPrimeKj | number: '1.1-1') + ' kJ' : '—' }}
+      </dd>
       <dd class="hint">{{ 'POWER.WPRIME_HINT' | translate }}</dd>
     </div>
     <div>

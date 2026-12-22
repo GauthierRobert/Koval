@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { WorkoutProfileComponent } from './workout-profile/workout-profile.component';
 import { ClaudeSectionComponent } from './claude-section/claude-section.component';
 import { PlatformIndexComponent } from './platform-index/platform-index.component';
 
+import { AuthService } from '../../../services/auth.service';
+import { cguUrl, privacyUrl } from '../../../utils/locale.util';
 import { IconComponent } from '../../shared/icon/icon.component';
 
 /** Public landing page (`/` when signed out, and `/discover`). All copy lives under SHOWCASE.* */
@@ -24,12 +26,21 @@ import { IconComponent } from '../../shared/icon/icon.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShowcaseComponent {
+  /** `/discover` is also open to someone already signed in: they go back to the app. */
+  readonly signedIn = inject(AuthService).isAuthenticated();
+  readonly start = this.signedIn
+    ? { link: '/dashboard', label: 'SHOWCASE.CTA_OPEN_APP' }
+    : { link: '/login', label: 'SHOWCASE.CTA_GET_STARTED' };
+
   /** Current year for the footer copyright. */
   readonly year = new Date().getFullYear();
 
+  readonly termsUrl = cguUrl();
+  readonly privacyUrl = privacyUrl();
+
   readonly navLinks = [
-    { href: '#claude', label: 'SHOWCASE.NAV_CLAUDE' },
     { href: '#platform', label: 'SHOWCASE.NAV_PLATFORM' },
+    { href: '#claude', label: 'SHOWCASE.NAV_CLAUDE' },
     { href: '#workflow', label: 'SHOWCASE.NAV_WORKFLOW' },
     { href: '#fit', label: 'SHOWCASE.NAV_FIT' },
   ];
@@ -37,7 +48,7 @@ export class ShowcaseComponent {
   /** Spec-sheet rows beside the hero lead. `literal` values are brand names and stay untranslated. */
   readonly spec = [
     { label: 'SHOWCASE.SPEC_SPORTS', value: 'SHOWCASE.SPORTS_LIST', literal: false },
-    { label: 'SHOWCASE.SPEC_SIGNIN', value: 'Strava · Google · Polar · Suunto', literal: true },
+    { label: 'SHOWCASE.SPEC_SIGNIN', value: 'Strava · Google · Polar · Garmin', literal: true },
     { label: 'SHOWCASE.SPEC_CLAUDE', value: 'SHOWCASE.SPEC_CLAUDE_VALUE', literal: false },
     { label: 'SHOWCASE.SPEC_APP', value: 'SHOWCASE.SPEC_APP_VALUE', literal: false },
   ];

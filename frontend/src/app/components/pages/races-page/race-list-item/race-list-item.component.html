@@ -33,44 +33,40 @@
     <span class="ui-meta item__meta">
       <span>
         <app-sport-icon [sport]="icon()" [size]="13" />
-        {{ r.location || r.country || ('RACES.COUNTRY_UNKNOWN' | translate) }}
+        @if (r.distanceCategory; as category) {
+          {{ 'RACES.DISTANCE_' + category | translate }}
+        } @else if (r.distance) {
+          {{ r.distance }}
+        } @else {
+          {{ 'RACES.SPORT_' + (r.sport || 'OTHER').toUpperCase() | translate }}
+        }
       </span>
-      @if (r.distance) {
-        <span>{{ r.distance }}</span>
-      } @else if (r.bikeDistanceM || r.runDistanceM || r.swimDistanceM) {
-        <span
-          >{{
-            formatKm((r.swimDistanceM ?? 0) + (r.bikeDistanceM ?? 0) + (r.runDistanceM ?? 0))
-          }}
-          km</span
-        >
-      }
-      @if (r.elevationGainM) {
-        <span class="desktop-only">↑ {{ r.elevationGainM }} m</span>
-      }
+      <span class="item__place">
+        <span>{{ place() }}</span>
+      </span>
     </span>
+    @if (inGoals()) {
+      <!-- Phones: under the place, so the race name keeps the full width. -->
+      <span class="item__goal-line mobile-only">
+        <svg appIcon="flag" width="12" height="12" aria-hidden="true"></svg>
+        {{ 'RACES.TAG_IN_GOALS' | translate }}
+      </span>
+    }
   </span>
 
   <span class="item__side">
     @let d = days();
-    @if (d !== null && d >= 0) {
-      <span class="item__when mono" [class.is-soon]="d <= 14">
-        {{ d === 0 ? ('RACES.TODAY' | translate) : ('RACES.IN_DAYS' | translate: { days: d }) }}
+    <!-- Further away, the date says enough. -->
+    @if (d !== null && d >= 0 && d <= 30) {
+      <span class="item__when" [class.is-soon]="d <= 14">
+        {{ countdownKey(d) | translate: { days: d } }}
       </span>
     }
-    <span class="item__tags">
-      @if (inGoals()) {
-        <span class="ui-tag ui-tag--accent">{{ 'RACES.TAG_IN_GOALS' | translate }}</span>
-      }
-      <span
-        class="ui-tag"
-        [class.ui-tag--success]="gpx().count === gpx().total"
-        [attr.title]="
-          'RACES.GPX_TRACES_TITLE' | translate: { count: gpx().count, total: gpx().total }
-        "
-      >
-        GPX {{ gpx().count }}/{{ gpx().total }}
+    @if (inGoals()) {
+      <span class="ui-tag ui-tag--accent desktop-only">
+        <svg appIcon="flag" width="12" height="12" aria-hidden="true"></svg>
+        {{ 'RACES.TAG_IN_GOALS' | translate }}
       </span>
-    </span>
+    }
   </span>
 </button>

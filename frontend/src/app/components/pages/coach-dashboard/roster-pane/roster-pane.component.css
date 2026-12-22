@@ -26,10 +26,13 @@
   align-items: baseline;
   gap: var(--space-sm);
   margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
 }
 
 .roster-count {
-  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -91,6 +94,7 @@
   gap: var(--space-xs);
   padding: 2px var(--space-md) var(--space-sm);
   overflow-x: auto;
+  scroll-padding: 0 var(--space-md);
   scrollbar-width: none;
   flex-shrink: 0;
 }
@@ -135,7 +139,6 @@
 .filter-count {
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
-  opacity: 0.7;
   font-variant-numeric: tabular-nums;
 }
 
@@ -221,9 +224,7 @@
 
 .row-name,
 .row-meta {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .row-name {
@@ -236,6 +237,11 @@
 .row-meta {
   font-size: var(--text-sm);
   color: var(--text-dim);
+}
+
+.row-meta--missed {
+  font-weight: var(--weight-medium);
+  color: var(--danger-text);
 }
 
 .row-week {
@@ -296,7 +302,6 @@
   width: 40%;
 }
 
-.roster-empty,
 .roster-no-match {
   display: flex;
   flex-direction: column;
@@ -308,30 +313,8 @@
   font-size: var(--text-base);
 }
 
-.roster-empty p,
 .roster-no-match p {
   margin: 0;
-}
-
-.roster-empty-icon {
-  width: 44px;
-  height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-circle);
-  background: var(--overlay-5);
-  color: var(--text-dim);
-}
-
-.roster-empty-title {
-  font-weight: var(--weight-semibold);
-  color: var(--text-color);
-}
-
-.roster-empty-hint {
-  font-size: var(--text-sm);
-  max-width: 260px;
 }
 
 /* ── Bulk bar ───────────────────────────────────────── */
@@ -399,4 +382,15 @@
     padding-bottom: calc(var(--space-sm) + env(safe-area-inset-bottom, 0px));
     box-shadow: var(--shadow-lg);
   }
+}
+
+.roster-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0 var(--space-md) var(--space-sm);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }

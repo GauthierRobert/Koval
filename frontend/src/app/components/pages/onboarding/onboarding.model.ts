@@ -5,13 +5,17 @@ export type ThresholdKey = 'ftp' | 'functionalThresholdPace' | 'criticalSwimSpee
 export type FitnessLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 export type OnboardingStep = 'role' | ThresholdKey | 'finish';
 
-export const STEPS: readonly OnboardingStep[] = [
-  'role',
+/** The three sports, in the order their threshold is asked. */
+export const THRESHOLD_KEYS: readonly ThresholdKey[] = [
   'ftp',
   'functionalThresholdPace',
   'criticalSwimSpeed',
-  'finish',
 ];
+
+/** Only the sports the person trains are asked about. */
+export function stepsFor(sports: ReadonlySet<ThresholdKey>): OnboardingStep[] {
+  return ['role', ...THRESHOLD_KEYS.filter((k) => sports.has(k)), 'finish'];
+}
 
 export const FITNESS_LEVELS: readonly FitnessLevel[] = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'];
 

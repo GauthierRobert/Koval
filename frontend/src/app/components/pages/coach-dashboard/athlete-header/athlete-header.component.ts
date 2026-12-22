@@ -1,29 +1,16 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  EventEmitter,
-  HostListener,
-  inject,
-  Input,
-  Output,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { User } from '../../../../services/auth.service';
 import { AthleteCompliance } from '../../../../services/coach-planning.service';
+import { SignedPipe } from '../../../shared/format/signed.pipe';
 import { IconComponent } from '../../../shared/icon/icon.component';
-import { CloseOnEscapeDirective } from '../../../shared/close-on-escape/close-on-escape.directive';
+import { formZone } from '../../../../utils/form-zone.util';
+import { MENU_BELOW_END } from '../../../../utils/menu-positions.util';
 import { CoachAvatarComponent } from '../coach-avatar/coach-avatar.component';
 import { ComplianceRingComponent } from '../compliance-ring/compliance-ring.component';
-import { AthleteMetrics, FormState, formState } from '../coach-dashboard.utils';
-
-const FORM_LABEL_KEY: Record<FormState, string> = {
-  fresh: 'COACH_DASHBOARD.CONDITION_FRESH',
-  neutral: 'COACH_DASHBOARD.CONDITION_NEUTRAL',
-  tired: 'COACH_DASHBOARD.CONDITION_TIRED',
-};
+import { AthleteMetrics } from '../coach-dashboard.utils';
 
 /**
  * Top of an open athlete: back to the roster (phones), identity and groups, the
@@ -34,10 +21,13 @@ const FORM_LABEL_KEY: Record<FormState, string> = {
   selector: 'app-athlete-header',
   standalone: true,
   imports: [
+    CdkMenu,
+    CdkMenuItem,
+    CdkMenuTrigger,
     DecimalPipe,
+    SignedPipe,
     TranslatePipe,
     IconComponent,
-    CloseOnEscapeDirective,
     CoachAvatarComponent,
     ComplianceRingComponent,
   ],
@@ -46,11 +36,13 @@ const FORM_LABEL_KEY: Record<FormState, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AthleteHeaderComponent {
-  private readonly host = inject(ElementRef<HTMLElement>);
-
   @Input({ required: true }) athlete!: User;
   @Input() metrics: AthleteMetrics | null = null;
+  /** Without figures yet: a dash would say that there are none. */
+  @Input() metricsLoading = false;
   @Input() compliance: AthleteCompliance | undefined;
+  /** Phones: leave the figures out, so the open tab starts near the top. */
+  @Input() compact = false;
 
   @Output() back = new EventEmitter<void>();
   @Output() assign = new EventEmitter<void>();
@@ -59,9 +51,8 @@ export class AthleteHeaderComponent {
   @Output() copyWeek = new EventEmitter<void>();
   @Output() removeGroup = new EventEmitter<string>();
 
-  readonly menuOpen = signal(false);
-  readonly formState = formState;
-  readonly formLabelKey = FORM_LABEL_KEY;
+  readonly menuPositions = MENU_BELOW_END;
+  readonly formZone = formZone;
 
   get name(): string {
     return this.athlete.displayName || this.athlete.alias || '';
@@ -70,21 +61,5 @@ export class AthleteHeaderComponent {
   get wattsPerKg(): number | null {
     const { ftp, weightKg } = this.athlete;
     return ftp && weightKg ? ftp / weightKg : null;
-  }
-
-  toggleMenu(): void {
-    this.menuOpen.update((open) => !open);
-  }
-
-  pick(action: 'share' | 'copyWeek'): void {
-    this.menuOpen.set(false);
-    this[action].emit();
-  }
-
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent): void {
-    if (!this.menuOpen()) return;
-    const menu = (this.host.nativeElement as HTMLElement).querySelector('.more');
-    if (menu && !menu.contains(event.target as Node)) this.menuOpen.set(false);
   }
 }

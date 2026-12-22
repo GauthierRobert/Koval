@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { TranslatePipe } from '@ngx-translate/core';
 import { alignmentZone } from '../../../models/alignment.model';
+import { PercentTextPipe } from '../../../utils/percent.pipe';
 
 /**
  * Small colored pill showing a session's plan-alignment percentage. Green inside the 90–110%
@@ -10,7 +11,7 @@ import { alignmentZone } from '../../../models/alignment.model';
 @Component({
   selector: 'app-alignment-badge',
   standalone: true,
-  imports: [CommonModule],
+  imports: [PercentTextPipe, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <span
@@ -18,10 +19,9 @@ import { alignmentZone } from '../../../models/alignment.model';
       [class.zone-green]="score !== null && zone === 'green'"
       [class.zone-red]="score !== null && zone === 'red'"
       [class.zone-none]="score === null"
-      [attr.title]="title"
-      [attr.aria-label]="title"
+      [attr.title]="titleKey | translate: { score }"
     >
-      {{ score !== null ? score + '%' : '—' }}
+      {{ score | pct }}
     </span>
   `,
   styles: [
@@ -40,12 +40,12 @@ import { alignmentZone } from '../../../models/alignment.model';
         border: 1px solid transparent;
       }
       .zone-green {
-        color: var(--success-color);
+        color: var(--success-text);
         background: color-mix(in srgb, var(--success-color) 14%, transparent);
         border-color: color-mix(in srgb, var(--success-color) 30%, transparent);
       }
       .zone-red {
-        color: var(--danger-color);
+        color: color-mix(in srgb, var(--danger-text) 85%, var(--text-color));
         background: color-mix(in srgb, var(--danger-color) 14%, transparent);
         border-color: color-mix(in srgb, var(--danger-color) 30%, transparent);
       }
@@ -64,7 +64,7 @@ export class AlignmentBadgeComponent {
     return alignmentZone(this.score ?? 100);
   }
 
-  get title(): string {
-    return this.score != null ? `Plan alignment: ${this.score}%` : 'Plan alignment: not rated';
+  get titleKey(): string {
+    return this.score != null ? 'WORKOUT_HISTORY.ALIGNMENT_BADGE_LABEL' : 'ALIGNMENT.UNRATED';
   }
 }

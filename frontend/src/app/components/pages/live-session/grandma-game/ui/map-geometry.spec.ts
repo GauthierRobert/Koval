@@ -3,6 +3,8 @@ import { GameSession } from '../engine/game-session';
 import { designOf } from '../maps/world/road-design';
 import { WORLD, WORLD_INDEX } from '../maps/world/world-map';
 import {
+  gradeOf,
+  keepBends,
   labelStart,
   miniMapGeometry,
   labelBox,
@@ -121,5 +123,84 @@ describe('map geometry', () => {
     expect(Math.max(...all)).toBeLessThan(13);
     expect(Math.min(...all)).toBeGreaterThan(-3);
     expect(smoothPath([{ x: 1, y: 1 }])).toBe('');
+  });
+});
+
+describe('the mini-map follows the road exactly', () => {
+  const session = new GameSession({ node: 'L1' }, 75, undefined, 1);
+  const track = session.track;
+  const leg = track.heldLegs[0];
+  const here = track.sample(0);
+  const geo = miniMapGeometry(track, { x: here.x, y: here.y });
+  const scale = 200 / (2 * 2600);
+
+  /** The points of an SVG path of M/L commands. */
+  const pointsOf = (d: string) =>
+    [...d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => ({ x: +m[1], y: +m[2] }));
+  const toSegment = (
+    p: { x: number; y: number },
+    a: { x: number; y: number },
+    b: { x: number; y: number },
+  ) => {
+    const len2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+    const t = len2
+      ? Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / len2))
+      : 0;
+    return Math.hypot(p.x - (a.x + t * (b.x - a.x)), p.y - (a.y + t * (b.y - a.y)));
+  };
+
+  it('keeps every bend the map can show: no point of the 5 m track strays from the line', () => {
+    const line = pointsOf(geo.path || geo.next);
+    expect(line.length).toBeGreaterThan(2);
+    const drawn = geo.path ? track.heldLegs.slice(0, -1) : [track.heldLegs.at(-1)!];
+    let worst = 0;
+    for (const l of drawn)
+      for (let i = 0; i < l.xs.length; i += 3) {
+        const p = geo.project(l.xs[i], l.ys[i]);
+        if (p.x < 0 || p.x > 200 || p.y < 0 || p.y > 200) continue;
+        let best = Infinity;
+        for (let k = 1; k < line.length; k++)
+          best = Math.min(best, toSegment(p, line[k - 1], line[k]));
+        worst = Math.max(worst, best);
+      }
+    // A third of a map unit (8 m) and the rounding of the coordinates.
+    expect(worst).toBeLessThan(0.45);
+  });
+
+  it('marks every kilometre of the ride where the road really is after that distance', () => {
+    expect(geo.kms.length).toBeGreaterThan(0);
+    for (const mark of geo.kms) {
+      const s = track.sample(mark.km * 1000);
+      const p = geo.project(s.x, s.y);
+      expect(Math.hypot(p.x - mark.at.x, p.y - mark.at.y)).toBeLessThan(0.5);
+    }
+    // One mark a kilometre apart along the road is never farther than a kilometre on the map.
+    const byKm = [...geo.kms].sort((a, b) => a.km - b.km);
+    for (let i = 1; i < byKm.length; i++)
+      if (byKm[i].km === byKm[i - 1].km + 1)
+        expect(
+          Math.hypot(byKm[i].at.x - byKm[i - 1].at.x, byKm[i].at.y - byKm[i - 1].at.y),
+        ).toBeLessThanOrEqual(1000 * scale + 0.5);
+  });
+
+  it('colours the road by its gradient', () => {
+    expect(gradeOf(-0.05)).toBe('down');
+    expect(gradeOf(0)).toBe('flat');
+    expect(gradeOf(0.04)).toBe('up');
+    expect(gradeOf(0.09)).toBe('steep');
+    for (const stretch of geo.grades) expect(stretch.d.startsWith('M')).toBe(true);
+    expect(geo.ground).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(leg.zs.length).toBe(leg.xs.length);
+  });
+
+  it('drops only the points a pen could not tell apart', () => {
+    const pts = Array.from({ length: 200 }, (_, i) => ({ x: i, y: Math.sin(i / 10) * 20 }));
+    const kept = keepBends(pts, 0.3);
+    expect(kept[0]).toBe(0);
+    expect(kept.at(-1)).toBe(199);
+    expect(kept.length).toBeLessThan(pts.length);
+    for (let k = 1; k < kept.length; k++)
+      for (let i = kept[k - 1]; i <= kept[k]; i++)
+        expect(toSegment(pts[i], pts[kept[k - 1]], pts[kept[k]])).toBeLessThanOrEqual(0.3 + 1e-9);
   });
 });

@@ -19,6 +19,7 @@ import {
   zoneBarWeight,
   zoneRange,
 } from './zone-range.utils';
+import { formatPercent } from '../../../utils/percent.util';
 
 export const ZONE_SPORTS: readonly SportType[] = ['CYCLING', 'RUNNING', 'SWIMMING'];
 
@@ -73,7 +74,7 @@ export class ZonesPanelComponent {
         name: selected ? (z.description ?? '') : `THRESHOLDS.ZONE_${sport}_${i + 1}`,
         translateName: !selected,
         feelKey: selected ? null : `THRESHOLDS.FEEL_${sport}_${i + 1}`,
-        pct: isOpenTop(z) ? `> ${z.low}%` : `${z.low}–${z.high}%`,
+        pct: isOpenTop(z) ? `> ${formatPercent(z.low)}` : `${z.low}–${formatPercent(z.high)}`,
         range: range?.main ?? '—',
         split: range?.split ?? null,
         color: this.zoneCls.getZoneColor(i, zones, sport),

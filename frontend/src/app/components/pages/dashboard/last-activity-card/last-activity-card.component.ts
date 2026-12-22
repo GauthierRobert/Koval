@@ -24,8 +24,9 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 import { SessionMiniChartComponent } from '../../session-analysis/session-chart/session-mini-chart.component';
 import { buildSessionSeries, SessionSeries } from '../../session-analysis/analysis/series';
 import { zonePaint, ZonePaint } from '../../session-analysis/analysis/zone-paint';
-import { formatPaceWithUnit, formatTrainingDuration } from '../../../shared/format/format.utils';
-import { sportMeta } from '../../../../models/sport.registry';
+import { formatFixed, formatPaceWithUnit } from '../../../shared/format/format.utils';
+import { formatDuration } from '../../../shared/format/format.utils';
+import { sportColor } from '../../../../utils/sport-color.util';
 import { uiLocale } from '../../../../utils/locale.util';
 
 interface ChartData {
@@ -67,13 +68,24 @@ export class LastActivityCardComponent {
     return this.sessionSubject.value;
   }
 
+  private readonly showChartSubject = new BehaviorSubject(true);
+
+  /** Without its chart the card downloads no recording. */
+  @Input() set showChart(value: boolean) {
+    this.showChartSubject.next(value);
+  }
+
   session$: Observable<SavedSession | null> = this.sessionSubject.asObservable();
 
   /** FIT records of the session; null while they load. */
-  private records$: Observable<FitRecord[] | null> = this.sessionSubject.pipe(
-    distinctUntilChanged((a, b) => a?.fitFileId === b?.fitFileId && a?.id === b?.id),
-    switchMap((s) => {
-      if (!s?.fitFileId) return of([] as FitRecord[]);
+  private records$: Observable<FitRecord[] | null> = combineLatest([
+    this.sessionSubject.pipe(
+      distinctUntilChanged((a, b) => a?.fitFileId === b?.fitFileId && a?.id === b?.id),
+    ),
+    this.showChartSubject.pipe(distinctUntilChanged()),
+  ]).pipe(
+    switchMap(([s, wanted]) => {
+      if (!wanted || !s?.fitFileId) return of([] as FitRecord[]);
       return this.metricsService.getCachedFitRecords(s.id).pipe(
         catchError(() => of([] as FitRecord[])),
         startWith(null),
@@ -113,9 +125,7 @@ export class LastActivityCardComponent {
     return new Date(date).toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
   }
 
-  sportColor(sport: string): string {
-    return sportMeta(sport).color;
-  }
+  readonly sportColor = sportColor;
 
   openAnalysis(session: SavedSession): void {
     this.router.navigate(['/history', session.id]);
@@ -131,13 +141,17 @@ export function buildActivityStats(s: SavedSession): ActivityStat[] {
   const seconds = sessionMovingSeconds(s);
   const meters = sessionDistanceMeters(s);
   const stats: ActivityStat[] = [
-    { labelKey: 'DASHBOARD.STATS_DURATION', value: formatTrainingDuration(seconds) },
+    { labelKey: 'DASHBOARD.STATS_DURATION', value: seconds ? formatDuration(seconds) : '—' },
   ];
   if (meters > 0) {
     stats.push(
       s.sportType === 'SWIMMING'
         ? { labelKey: 'DASHBOARD.STATS_DISTANCE', value: `${Math.round(meters)}`, unit: 'm' }
-        : { labelKey: 'DASHBOARD.STATS_DISTANCE', value: (meters / 1000).toFixed(1), unit: 'km' },
+        : {
+            labelKey: 'DASHBOARD.STATS_DISTANCE',
+            value: formatFixed(meters / 1000, 1),
+            unit: 'km',
+          },
     );
   }
   if (s.sportType === 'RUNNING' || s.sportType === 'SWIMMING') {
@@ -156,7 +170,7 @@ export function buildActivityStats(s: SavedSession): ActivityStat[] {
   } else if (meters > 0 && seconds > 0) {
     stats.push({
       labelKey: 'DASHBOARD.STATS_AVG_SPEED',
-      value: ((meters / seconds) * 3.6).toFixed(1),
+      value: formatFixed((meters / seconds) * 3.6, 1),
       unit: 'km/h',
     });
   }

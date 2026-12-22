@@ -1,21 +1,48 @@
-<div class="summary" role="group" [attr.aria-label]="'CALENDAR.SUMMARY_LABEL' | translate">
-  @for (m of metrics(); track m.labelKey) {
-    <div class="metric">
-      <span class="metric-label">{{ m.labelKey | translate }}</span>
-      @if (loading()) {
-        <span class="skeleton metric-skeleton" aria-hidden="true"></span>
-      } @else {
-        <span class="metric-value">
-          {{ m.done }}
-          @if (m.planned) {
-            <span class="metric-of">/ {{ m.planned }}</span>
-          }
-        </span>
+<section class="summary" [attr.aria-label]="'CALENDAR.SUMMARY_LABEL' | translate">
+  <dl class="metrics">
+    @for (m of metrics(); track m.labelKey) {
+      <div class="metric">
+        <dt class="metric-label">{{ m.labelKey | translate }}</dt>
+        @if (loading()) {
+          <dd class="skeleton metric-skeleton" aria-hidden="true"></dd>
+        } @else {
+          <dd class="metric-value">
+            {{ m.done }}
+            @if (m.planned) {
+              <span class="metric-of">{{
+                (m.over ? 'CALENDAR.SUMMARY_PLANNED' : 'CALENDAR.SUMMARY_OF')
+                  | translate: { value: m.planned }
+              }}</span>
+            }
+          </dd>
+        }
+        <dd class="metric-bar" [class.is-empty]="loading() || m.ratio === null" aria-hidden="true">
+          <span class="metric-fill" [style.width.%]="(m.ratio ?? 0) * 100"></span>
+        </dd>
+      </div>
+    }
+  </dl>
+
+  @if (!loading() && rows().length) {
+    <ul class="sports" [attr.aria-label]="'CALENDAR.SPORT_TOTALS_LABEL' | translate">
+      @for (r of rows(); track r.sport) {
+        <li class="sport sport-card" [style.--sport]="r.color">
+          <app-sport-icon [sport]="$any(r.sport)" [size]="16" color="currentColor" />
+          <span class="sport-text">
+            <span class="sport-line">
+              <span class="sport-name">{{ 'SPORT.' + r.sport | translate }}</span>
+              <span class="sport-time"
+                >{{ r.time.done }}
+                @if (r.time.planned) {
+                  <span class="metric-of">/ {{ r.time.planned }}</span>
+                }
+              </span>
+            </span>
+            <span class="sport-detail">{{ r.detail }}</span>
+          </span>
+        </li>
       }
-      <span class="metric-bar" [class.is-empty]="loading() || m.ratio === null" aria-hidden="true">
-        <span class="metric-fill" [style.width.%]="(m.ratio ?? 0) * 100"></span>
-      </span>
-    </div>
+    </ul>
   }
 
   @if (plan(); as p) {
@@ -29,4 +56,4 @@
       </span>
     </a>
   }
-</div>
+</section>

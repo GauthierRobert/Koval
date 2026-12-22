@@ -21,7 +21,8 @@ import {
   XMode,
 } from './timeline-display-menu.component';
 
-import { IconComponent } from '../../../shared/icon/icon.component';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 
 export interface TimelineFit {
   loading: boolean;
@@ -41,7 +42,8 @@ const SMOOTHING_STEPS = [0, 5, 30] as const;
   selector: 'app-session-timeline-card',
   standalone: true,
   imports: [
-    IconComponent,
+    EmptyStateComponent,
+    LoadErrorComponent,
     TranslatePipe,
     SessionChartComponent,
     ChartPanelSkeletonComponent,
@@ -65,6 +67,8 @@ export class SessionTimelineCardComponent {
   readonly highlight = input<IndexRange | null>(null);
   readonly hoverIdx = input<number | null>(null);
 
+  /** The recording could not be loaded: ask again. */
+  readonly retry = output<void>();
   readonly hoverIdxChange = output<number | null>();
   readonly selectionChange = output<IndexRange | null>();
 

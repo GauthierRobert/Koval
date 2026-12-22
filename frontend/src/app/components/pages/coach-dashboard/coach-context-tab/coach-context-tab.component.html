@@ -1,27 +1,36 @@
-<div role="tabpanel" aria-labelledby="coach-tab-context" class="coach-context-tab">
-  @if (context$ | async; as ctx) {
+<div class="coach-context-tab">
+  @let phase = context.phase$ | async;
+  @let ctx = context.value$ | async;
+  @if (phase === 'ready' && ctx) {
     <section class="ui-panel context-block">
-      <h2 class="section-label">{{ 'CONTEXT.ATHLETE_SELF_TITLE' | translate }}</h2>
-      <app-context-editor
-        [sections]="ctx.athleteSelf?.sections ?? null"
-        [sectionTitles]="athleteSections"
-        [updatedAt]="ctx.athleteSelf?.updatedAt ?? null"
-        [readonly]="true"
-      />
+      <h2 class="ui-head__title">{{ 'CONTEXT.ATHLETE_SELF_TITLE' | translate }}</h2>
+      @if (hasContent(ctx.athleteSelf?.sections)) {
+        <app-context-editor
+          [sections]="ctx.athleteSelf?.sections ?? null"
+          [sectionTitles]="athleteSections"
+          [updatedAt]="ctx.athleteSelf?.updatedAt ?? null"
+          [readonly]="true"
+        />
+      } @else {
+        <p class="context-hint">{{ 'CONTEXT.ATHLETE_EMPTY' | translate }}</p>
+      }
     </section>
 
     <section class="ui-panel context-block">
-      <h2 class="section-label">{{ 'CONTEXT.COACH_PRIVATE_TITLE' | translate }}</h2>
+      <h2 class="ui-head__title">{{ 'CONTEXT.COACH_PRIVATE_TITLE' | translate }}</h2>
       <p class="context-hint">{{ 'CONTEXT.COACH_PRIVATE_HINT' | translate }}</p>
       <app-context-editor
         [sections]="ctx.coachContext?.sections ?? null"
         [sectionTitles]="coachAthleteSections"
         [sectionGuidance]="coachAthleteGuidance"
         [updatedAt]="ctx.coachContext?.updatedAt ?? null"
-        [saving]="(saving$ | async) ?? false"
+        [saving]="saving()"
         (save)="onSaveCoachContext($event)"
       />
+      <app-save-error [error]="saveError()" />
     </section>
+  } @else if (phase === 'failed') {
+    <app-load-error [title]="'CONTEXT.LOAD_ERROR' | translate" (retry)="load()" />
   } @else {
     <div class="context-loading" aria-busy="true">
       @for (i of [0, 1]; track i) {

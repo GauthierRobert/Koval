@@ -12,6 +12,8 @@
   <div
     class="modal-field"
     role="radiogroup"
+    tabindex="-1"
+    [attr.aria-invalid]="mode === 'weekly' && problems.day ? 'true' : null"
     [attr.aria-label]="dayLabel"
     [attr.data-testid]="mode === 'weekly' ? 'form-day-of-week' : 'form-single-day'"
   >
@@ -39,6 +41,9 @@
         </button>
       }
     </div>
+    @if (mode === 'weekly' && problems.day; as key) {
+      <span class="modal-error" role="alert">{{ key | translate }}</span>
+    }
   </div>
 
   <div class="modal-form">
@@ -49,8 +54,13 @@
           type="date"
           [ngModel]="date"
           (ngModelChange)="setDate($event)"
+          data-field="day"
+          [attr.aria-invalid]="problems.day ? 'true' : null"
           data-testid="form-single-date"
         />
+        @if (problems.day; as key) {
+          <span class="modal-error" role="alert">{{ key | translate }}</span>
+        }
       </label>
     }
     <label class="modal-field">
@@ -60,8 +70,13 @@
         step="300"
         [ngModel]="mode === 'weekly' ? form['timeOfDay'] : time"
         (ngModelChange)="setTime($event)"
+        data-field="time"
+        [attr.aria-invalid]="problems.time ? 'true' : null"
         [attr.data-testid]="mode === 'weekly' ? 'form-time-of-day' : 'form-single-time'"
       />
+      @if (problems.time; as key) {
+        <span class="modal-error" role="alert">{{ key | translate }}</span>
+      }
     </label>
     @if (mode === 'weekly') {
       <label class="modal-field">
@@ -69,7 +84,16 @@
           {{ 'CLUB_SESSIONS.FORM_FIELD_END_DATE' | translate }}
           <span class="sf-optional">{{ 'CLUB_SESSIONS.FORM_OPTIONAL' | translate }}</span>
         </span>
-        <input type="date" [(ngModel)]="form['endDate']" data-testid="form-end-date" />
+        <input
+          type="date"
+          [(ngModel)]="form['endDate']"
+          data-field="endDate"
+          [attr.aria-invalid]="problems.endDate ? 'true' : null"
+          data-testid="form-end-date"
+        />
+        @if (problems.endDate; as key) {
+          <span class="modal-error" role="alert">{{ key | translate }}</span>
+        }
         <span class="modal-hint">{{ 'CLUB_SESSIONS.FORM_HINT_END_DATE' | translate }}</span>
       </label>
     }
@@ -89,7 +113,7 @@
           [attr.aria-pressed]="isDuration(m)"
           (click)="pickDuration(m)"
         >
-          {{ formatDuration(m) }}
+          {{ minutesLabel(m) }}
         </button>
       }
       <span class="sf-minutes">
@@ -101,10 +125,15 @@
           [(ngModel)]="form['durationMinutes']"
           [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_DURATION' | translate"
           [attr.aria-label]="'CLUB_SESSIONS.FORM_DURATION_CUSTOM_ARIA' | translate"
+          data-field="duration"
+          [attr.aria-invalid]="problems.duration ? 'true' : null"
           data-testid="form-duration-minutes"
         />
         <span class="sf-minutes__unit" aria-hidden="true">min</span>
       </span>
     </div>
+    @if (problems.duration; as key) {
+      <span class="modal-error" role="alert">{{ key | translate }}</span>
+    }
   </div>
 </fieldset>

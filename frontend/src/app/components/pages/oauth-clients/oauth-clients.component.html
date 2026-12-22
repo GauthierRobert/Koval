@@ -5,31 +5,49 @@
       <h1 class="page-title">{{ 'OAUTH_CLIENTS.TITLE' | translate }}</h1>
       <p class="page-subtitle">{{ 'OAUTH_CLIENTS.DESCRIPTION' | translate }}</p>
     </div>
-    @if (clients !== null) {
-      <div class="page-header__actions">
-        <span class="status-pill" [class.status-pill--on]="clients.length > 0" role="status">
-          <span class="status-dot" aria-hidden="true"></span>
-          {{
-            clients.length > 0
-              ? ('OAUTH_CLIENTS.STATUS_CONNECTED' | translate: { count: clients.length })
-              : ('OAUTH_CLIENTS.STATUS_NOT_CONNECTED' | translate)
-          }}
-        </span>
-      </div>
-    }
   </header>
 
-  <app-connect-guide [mcpUrl]="mcpUrl" />
+  @if (clientsFailed$ | async) {
+    <app-load-error
+      [level]="2"
+      [title]="'OAUTH_CLIENTS.LOAD_FAILED' | translate"
+      (retry)="loadClients()"
+    />
+  } @else if (clients === null || clients.length > 0) {
+    <app-connected-apps
+      [clients]="clients"
+      [revokingId]="revokingId$ | async"
+      (revoke)="revokeClient($event)"
+    />
+  }
 
-  <app-connected-apps
-    [clients]="clients"
-    [revokingId]="revokingId$ | async"
-    (revoke)="revokeClient($event)"
-  />
+  @if (clients && clients.length > 0) {
+    <section class="ui-panel" aria-labelledby="ask-title">
+      <h2 id="ask-title" class="section-label ask-title">
+        {{ 'OAUTH_CLIENTS.ASK_TITLE' | translate }}
+      </h2>
+      <p class="ask-text">{{ 'OAUTH_CLIENTS.STEP_ASK_TEXT' | translate }}</p>
+      <app-prompt-list />
+    </section>
+    <details class="ui-fold">
+      <summary>{{ 'OAUTH_CLIENTS.CONNECT_ANOTHER' | translate }}</summary>
+      <app-connect-guide [mcpUrl]="mcpUrl" [withPrompts]="false" />
+    </details>
+  } @else if (clients) {
+    <section class="ui-panel" aria-labelledby="connect-title">
+      <h2 id="connect-title" class="section-label">
+        {{ 'OAUTH_CLIENTS.CONNECT_TITLE' | translate }}
+      </h2>
+      <app-connect-guide [mcpUrl]="mcpUrl" />
+    </section>
+  }
 
+  @let skills = skills$ | async;
   <app-skills-library
-    [skills]="skills$ | async"
+    [skills]="skills?.data ?? null"
+    [failed]="skills?.status === 'failed'"
     [zipUrl]="skillsZipUrl"
     [downloadUrl]="skillDownloadUrl"
+    (retry)="retrySkills$.next()"
   />
 </div>

@@ -26,7 +26,7 @@ import { TranslatePipe } from '@ngx-translate/core';
       <input
         type="checkbox"
         role="switch"
-        class="app-switch"
+        class="ui-switch"
         [checked]="checked()"
         [disabled]="busy()"
         [attr.aria-busy]="busy()"

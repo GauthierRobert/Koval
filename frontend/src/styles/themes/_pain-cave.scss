@@ -13,8 +13,12 @@
   --info-color: oklch(0.7 0.1 230);
   --info-text: oklch(0.76 0.1 230);
 
+  --form-productive: var(--secondary-color);
+  --form-productive-text: var(--secondary-color);
+
   --accent-color: var(--primary-color);
-  --accent-color-2: oklch(0.5 0.2 20);
+  --accent-text: color-mix(in srgb, var(--accent-color) 72%, white);
+  --accent-color-2: oklch(0.6 0.21 20);
   --accent-glow: oklch(0.63 0.22 27 / 0.45);
   --accent-glow-soft: oklch(0.63 0.22 27 / 0.12);
 
@@ -32,8 +36,8 @@
   --surface-raised: rgba(255, 120, 110, 0.03);
 
   --text-color: #f3e6e4;
-  --text-muted: #c09a96;
-  --text-dim: #a27f7b;
+  --text-muted: #c9a5a1;
+  --text-dim: #a98986;
 
   --border-width: 1px;
   --border-width-strong: 2px;

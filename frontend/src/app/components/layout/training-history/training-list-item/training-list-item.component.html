@@ -4,6 +4,15 @@
   [attr.aria-current]="selected ? 'page' : null"
   (click)="opened.emit()"
 >
+  @if (detailed) {
+    <span class="item-shot">
+      @defer (on viewport) {
+        <app-workout-shot [training]="training" />
+      } @placeholder {
+        <span class="item-shot__wait"></span>
+      }
+    </span>
+  }
   <span class="item-icon-wrap">
     <app-sport-icon [sport]="training.sportType" [size]="18" />
   </span>
@@ -14,6 +23,9 @@
         <span class="item-duration" [class.estimated]="durationEstimated()">
           {{ duration }}
         </span>
+      }
+      @if (detailed && training.estimatedTss) {
+        <span class="item-tss">{{ training.estimatedTss }} TSS</span>
       }
       @if (training.trainingType) {
         <span class="type-tag" [style.--type-color]="typeColor()">
@@ -27,6 +39,9 @@
         <span class="extra-tags">+{{ extra }}</span>
       }
     </span>
+    @if (detailed && training.description) {
+      <span class="item-desc">{{ training.description }}</span>
+    }
     @if (training._receivedMeta) {
       <span class="received-meta">
         {{ 'TRAINING_HISTORY.META_RECEIVED_FROM' | translate }}
@@ -74,10 +89,8 @@
       size="sm"
       [active]="!!training.favorite"
       [label]="
-        (training.favorite
-          ? 'TRAINING_HISTORY.BTN_UNFAVORITE_TITLE'
-          : 'TRAINING_HISTORY.BTN_FAVORITE_TITLE'
-        ) | translate
+        (training.favorite ? 'TRAINING_TAGS.STAR_REMOVE_ON' : 'TRAINING_TAGS.STAR_ADD_ON')
+          | translate: { title: training.title }
       "
       (toggled)="onToggleFavorite($event)"
     />

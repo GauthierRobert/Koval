@@ -3,7 +3,6 @@ import { FitRecord } from '../../../../services/metrics.service';
 import {
   bucketColumns,
   buildSessionSeries,
-  formatAxisTime,
   formatElapsed,
   formatPaceValue,
   nearestIndex,
@@ -91,8 +90,6 @@ describe('series', () => {
   });
 
   it('formats axis and readout values', () => {
-    expect(formatAxisTime(5400)).toBe('1h30');
-    expect(formatAxisTime(2700)).toBe('45m');
     expect(formatElapsed(3729)).toBe('1:02:09');
     expect(formatPaceValue(299.6)).toBe('5:00');
   });

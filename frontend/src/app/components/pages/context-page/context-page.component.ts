@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject } from 'rxjs';
 import { ContextService } from '../../../services/context.service';
 import {
@@ -8,6 +8,9 @@ import {
   ATHLETE_CONTEXT_SECTION_GUIDANCE,
   ContextSections,
 } from '../../../models/context.model';
+import { ConfirmLeave } from '../../../guards/confirm-leave.guard';
+import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { ContextEditorComponent } from '../../shared/context-editor/context-editor.component';
 
 /**
@@ -19,13 +22,16 @@ import { ContextEditorComponent } from '../../shared/context-editor/context-edit
 @Component({
   selector: 'app-context-page',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, ContextEditorComponent],
+  imports: [CommonModule, TranslatePipe, ContextEditorComponent, LoadErrorComponent],
   templateUrl: './context-page.component.html',
   styleUrl: './context-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ContextPageComponent implements OnInit {
+export class ContextPageComponent implements OnInit, ConfirmLeave {
   private contextService = inject(ContextService);
+  private readonly translate = inject(TranslateService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly editor = viewChild(ContextEditorComponent);
 
   readonly athleteSections = ATHLETE_CONTEXT_SECTIONS;
   readonly athleteGuidance = ATHLETE_CONTEXT_SECTION_GUIDANCE;
@@ -37,7 +43,21 @@ export class ContextPageComponent implements OnInit {
   saving$ = this.savingSubject.asObservable();
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
     this.contextService.loadMyContext();
+  }
+
+  /** Asked by the route before leaving: typed text is only stored with "Save". */
+  confirmLeave(): boolean | Promise<boolean> {
+    if (!this.editor()?.dirty) return true;
+    return this.confirmDialog.ask({
+      message: this.translate.instant('BUILDER.LEAVE_CONFIRM') as string,
+      confirmLabel: this.translate.instant('COMMON.LEAVE') as string,
+      danger: true,
+    });
   }
 
   onSaveContext(sections: ContextSections): void {

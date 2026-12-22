@@ -44,7 +44,7 @@
   flex-shrink: 0;
   width: 14px;
   height: 14px;
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .count {
@@ -124,12 +124,12 @@
 }
 
 .hash {
-  opacity: 0.55;
+  color: var(--text-muted);
 }
 
 .tag-count {
   font-size: var(--text-xs);
-  opacity: 0.7;
+  color: var(--text-muted);
 }
 
 @media (pointer: coarse) {

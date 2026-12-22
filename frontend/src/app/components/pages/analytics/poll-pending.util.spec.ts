@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { pollWhileRidesPending } from './poll-pending.util';
 
 describe('pollWhileRidesPending', () => {
@@ -25,5 +25,23 @@ describe('pollWhileRidesPending', () => {
     vi.advanceTimersByTime(10_000);
 
     expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps the answer already shown when a re-fetch fails', () => {
+    const fetch = vi
+      .fn()
+      .mockReturnValueOnce(of({ pendingRides: 2 }))
+      .mockReturnValue(throwError(() => new Error('down')));
+    const seen: number[] = [];
+    const failed = vi.fn();
+
+    pollWhileRidesPending(fetch, 1000).subscribe({
+      next: (r: { pendingRides: number }) => seen.push(r.pendingRides),
+      error: failed,
+    });
+    vi.advanceTimersByTime(5000);
+
+    expect(seen).toEqual([2]);
+    expect(failed).not.toHaveBeenCalled();
   });
 });

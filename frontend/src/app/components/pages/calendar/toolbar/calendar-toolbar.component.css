@@ -25,12 +25,12 @@
 
 /* Buttons are the global .btn-ghost-neutral / .btn-icon; only their size is set here. */
 .ctrl {
-  height: 34px;
+  height: 36px;
   padding: 0 var(--space-md);
 }
 
 .ctrl--icon {
-  width: 34px;
+  width: 36px;
   padding: 0;
 }
 
@@ -59,33 +59,64 @@
   text-align: center;
 }
 
-/* Week / month: the global .ui-seg; the active segment is marked by .active (aria-checked). */
-.seg.active {
-  background: var(--surface-color);
-  color: var(--text-color);
-  box-shadow: var(--shadow-sm);
-}
-
 .filter-wrap {
   position: relative;
 }
 
 @media (max-width: 768px) {
+  /* Title and week number share one line: the days start higher. */
+  .period {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-sm);
+  }
+
+  .page-header__text > .period-sub {
+    width: auto;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
   .controls {
+    gap: var(--space-xs);
     width: 100%;
   }
 
+  /* The sticky day strip has its own week arrows. */
+  .toolbar--week .ctrl--step {
+    display: none;
+  }
+
+  /* The month arrows sit beside the month's name: the other controls then fit on one row. */
+  .toolbar--month .controls {
+    display: contents;
+  }
+
+  .toolbar--month .segmented {
+    order: 1;
+  }
+
+  .toolbar--month .ctrl--export,
+  .toolbar--month .filter-wrap {
+    order: 2;
+  }
+
+  .ctrl {
+    height: 40px;
+  }
+
   .segmented {
-    margin-left: auto;
+    margin-right: auto;
   }
 
   .ctrl-label {
     display: none;
   }
 
+  .ctrl--icon,
   .filter-wrap .ctrl,
   .ctrl--export {
-    width: 34px;
+    width: 40px;
     padding: 0;
     position: relative;
   }
@@ -101,5 +132,10 @@
 @media (max-width: 380px) {
   .ctrl--export {
     display: none;
+  }
+
+  /* "Aujourd'hui", the view switch and the filter fit on one row. */
+  .stepper .ctrl:not(.ctrl--icon) {
+    padding: 0 var(--space-sm);
   }
 }

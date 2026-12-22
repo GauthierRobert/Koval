@@ -1,7 +1,7 @@
-/* Tags share one shape (the .ui-tag look): 22px high, small radius, neutral fill. The add
+/* Tags share one shape (the .ui-tag look): 32px high, small radius, neutral fill. The add
    button, the input and the suggestions use the same box so the row stays even. */
 .tag-editor {
-  --tag-h: 22px;
+  --tag-h: 32px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -41,16 +41,16 @@
 }
 
 .chip-hash {
-  color: var(--text-dim);
+  color: var(--text-muted);
 }
 
 .chip-remove {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
-  margin-right: -4px;
+  width: 32px;
+  height: 32px;
+  margin-right: calc(-1 * var(--space-sm));
   padding: 0;
   border: none;
   border-radius: var(--radius-sm);
@@ -65,7 +65,7 @@
 .chip-remove:hover,
 .chip-remove:focus-visible {
   background: var(--danger-subtle);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 /* ── Add button: quiet outline until hovered ── */
@@ -89,7 +89,7 @@
 
 /* ── Input: same box as a tag, focus ring from the theme ── */
 .chip-input-wrap {
-  padding-right: 3px;
+  padding-right: 0;
   background: var(--overlay-5);
   box-shadow: inset 0 0 0 1px var(--overlay-10);
   transition: box-shadow var(--transition-fast);
@@ -101,7 +101,7 @@
 }
 
 .chip-input-wrap:focus-within {
-  box-shadow: inset 0 0 0 1px var(--accent-border);
+  box-shadow: inset 0 0 0 2px var(--accent-color);
 }
 
 .chip-input {
@@ -123,8 +123,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: none;
   border-radius: var(--radius-sm);
@@ -169,10 +169,11 @@
   cursor: default;
 }
 
-/* Touch screens: taller tags and a larger hit area on the small buttons. */
+/* Touch screens: a 44px hit area on the small buttons, and rows far enough apart for it. */
 @media (pointer: coarse) {
-  .tag-editor {
-    --tag-h: 28px;
+  .chips,
+  .suggestions {
+    gap: 12px var(--space-sm);
   }
 
   .chip-remove,
@@ -184,6 +185,6 @@
   .chip-confirm::after {
     content: '';
     position: absolute;
-    inset: -8px;
+    inset: -6px;
   }
 }

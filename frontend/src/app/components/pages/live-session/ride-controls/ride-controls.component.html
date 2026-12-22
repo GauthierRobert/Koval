@@ -40,7 +40,7 @@
       "
       (click)="resetIntensity()"
     >
-      <span aria-live="polite">{{ state.intensityPercent }}%</span>
+      <span aria-live="polite">{{ state.intensityPercent | pct }}</span>
     </button>
     <button
       type="button"

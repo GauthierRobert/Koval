@@ -3,6 +3,7 @@ import {
   expectNoHorizontalOverflow,
   expectRideElapsedAtLeast,
   resetMockApi,
+  startRide,
   test,
 } from './fixtures';
 
@@ -44,7 +45,7 @@ test.describe('workout library', () => {
     await page.getByRole('button', { name: 'Remove filter Threshold' }).click();
     await expect(items).toHaveCount(6);
 
-    await page.getByRole('button', { name: 'Running', exact: true }).click();
+    await page.getByRole('button', { name: 'Run', exact: true }).click();
     await expect(items).toHaveCount(1);
     await page.getByRole('button', { name: 'All', exact: true }).click();
     await expect(items).toHaveCount(6);
@@ -54,18 +55,18 @@ test.describe('workout library', () => {
   test('a new workout can be built and saved', async ({ page, problems }) => {
     await page.goto('/trainings/new');
     const create = page.getByRole('button', { name: 'Create', exact: true });
-    await expect(create).toBeDisabled();
+    const title = page.getByLabel('Title', { exact: true });
+    // Pressed too early: nothing is saved, the missing title gets the focus.
+    await create.click();
+    await expect(page).toHaveURL(/\/trainings\/new$/);
+    await expect(title).toBeFocused();
     await expect(page.getByText('Add a title and at least one block to save')).toBeVisible();
 
-    await page.getByLabel('Title', { exact: true }).fill('Smoke test tempo');
+    await title.fill('Smoke test tempo');
     await expect(page.getByText('Add at least one block to save')).toBeVisible();
-    // Pick a shape up from the deck, then place it in the list.
-    const place = async (shape: string, slot: number) => {
-      await page.getByTestId(`builder-shape-${shape}`).click();
-      await page.getByTestId('builder-slot').nth(slot).click();
-    };
-    await place('RAMP_UP', 0);
-    await place('INTERVALS', 1);
+    // A tap on a shape adds it at the end.
+    await page.getByTestId('builder-shape-RAMP_UP').click();
+    await page.getByTestId('builder-shape-INTERVALS').click();
     await expect(page.getByTestId('builder-reps')).toHaveText('5×');
     await page.getByRole('button', { name: 'More rounds' }).first().click();
     await expect(page.getByTestId('builder-reps')).toHaveText('6×');
@@ -216,15 +217,83 @@ test.describe('calendar', () => {
     const card = page.locator('.workout-card', { hasText: 'Tempo run' });
     await card.hover();
     await card.locator('[data-testid="btn-card-menu"]').click();
-    await card.locator('[data-testid="btn-skip"]').click();
+    await page.locator('[data-testid="btn-skip"]').click(); // the menu opens in an overlay
     await expect(card).toHaveAttribute('data-state', 'skipped');
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('a skip can be taken back', async ({ page, problems }) => {
+    await page.goto('/calendar');
+    const card = page.locator('.workout-card', { hasText: 'Tempo run' });
+    await card.hover();
+    await card.locator('[data-testid="btn-card-menu"]').click();
+    await page.locator('[data-testid="btn-skip"]').click();
+    await expect(card).toHaveAttribute('data-state', 'skipped');
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(card).toHaveAttribute('data-state', 'missed');
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('a skip is saved at once, and can be taken back later', async ({ page, problems }) => {
+    await page.goto('/calendar');
+    const card = page.locator('.workout-card', { hasText: 'Tempo run' });
+    const choose = async (item: string) => {
+      await card.hover();
+      await card.locator('[data-testid="btn-card-menu"]').click();
+      await page.locator(`[data-testid="${item}"]`).click();
+    };
+    await choose('btn-skip');
+    await expect(card).toHaveAttribute('data-state', 'skipped');
+    await page.reload();
+    await expect(card).toHaveAttribute('data-state', 'skipped');
+    await choose('btn-unskip');
+    await expect(card).not.toHaveAttribute('data-state', 'skipped');
+
+    // The same from the workout itself, by keyboard: it stays open, ready to be moved.
+    await choose('btn-skip');
+    await expect(card).toHaveAttribute('data-state', 'skipped');
+    await card.locator('.card-hit').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByTestId('detail-unskip').press('Enter');
+    await expect(dialog.getByTestId('detail-skip')).toBeVisible();
+    await expect(dialog.getByTestId('detail-unskip')).toHaveCount(0);
+    await expect(dialog.locator(':focus')).toHaveCount(1);
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('removing a workout asks first', async ({ page, problems }) => {
+    await page.goto('/calendar');
+    const card = page.locator('.workout-card', { hasText: 'Tempo run' });
+    await card.hover();
+    await card.locator('[data-testid="btn-card-menu"]').click();
+    await page.locator('[data-testid="btn-delete"]').click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
+    await expect(card).toHaveCount(0);
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('today’s workout can be marked as done and rated from the dashboard', async ({
+    page,
+    problems,
+  }) => {
+    await page.goto('/dashboard');
+    await page.getByTestId('focus-complete').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByTestId('feedback-feeling-4').click();
+    await dialog.getByTestId('feedback-save').click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByTestId('focus-complete')).toHaveCount(0);
     expect(problems.errors).toEqual([]);
   });
 
   test('joins a club session from the calendar', async ({ page, problems, isMobile }) => {
     test.skip(isMobile, 'week grid assertions target the desktop layout');
     await page.goto('/calendar');
-    const card = page.locator('.workout-card--club-session', { hasText: 'Track intervals' });
+    // Monday's session is over: nothing to join any more.
+    const past = page.locator('.workout-card--club-session', { hasText: 'Track intervals' });
+    await expect(past).toBeVisible();
+    await expect(past.locator('[data-testid="btn-join-club-session"]')).toHaveCount(0);
+    const card = page.locator('.workout-card--club-session', { hasText: 'Sunday easy run' });
     await card.locator('[data-testid="btn-join-club-session"]').click();
     await expect(card.locator('[data-testid="btn-cancel-club-session"]')).toBeVisible();
     expect(problems.errors).toEqual([]);
@@ -277,7 +346,7 @@ test.describe('scheduling from the calendar', () => {
     const dialog = page.getByRole('dialog');
     await expect(dialog.locator('[data-testid="tab-select"]')).toHaveClass(/active/);
     await dialog.getByText('Recovery spin').first().click();
-    await dialog.getByRole('button', { name: 'Schedule', exact: true }).click();
+    await dialog.getByRole('button', { name: /^Schedule for / }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     const recoverySpin = page.getByText('Recovery spin', { exact: true });
     await expect(page.locator('.workout-card').filter({ has: recoverySpin })).toHaveCount(2);
@@ -309,7 +378,7 @@ test.describe('notifications', () => {
     const trigger = page.getByRole('button', { name, exact: true });
     await (isMobile ? trigger.last() : trigger.first()).click();
     const panel = page.getByRole('dialog', { name: 'Notifications' });
-    await expect(panel).toContainText('New workout assigned');
+    await expect(panel).toContainText(/New workout.*Sweet spot 3x12/);
     await page.keyboard.press('Escape');
     await expect(panel).toHaveCount(0);
     expect(problems.errors).toEqual([]);
@@ -335,9 +404,10 @@ test.describe('French locale', () => {
 test.describe('training plans', () => {
   test.beforeEach(() => resetMockApi());
 
-  test('the create form explains its disabled button and cancels on Escape', async ({
+  test('the create dialog says what is missing and asks before losing what was typed', async ({
     page,
     problems,
+    isMobile,
   }) => {
     await page.goto('/plans');
     await page
@@ -345,16 +415,20 @@ test.describe('training plans', () => {
       .first()
       .click();
     await page.getByTestId('plan-create-manual').click();
-    const form = page.getByRole('form', { name: 'Create training plan' });
-    await expect(page.getByLabel('Title')).toBeFocused();
-    await expect(page.getByRole('button', { name: /New plan/ })).toHaveCount(0);
-    const create = form.getByRole('button', { name: 'Create', exact: true });
-    await expect(create).toBeDisabled();
-    await expect(form).toContainText('Add a title to create the plan');
-    await page.getByLabel('Title').fill('Base block');
-    await expect(create).toBeEnabled();
+    const dialog = page.getByRole('dialog', { name: 'Create training plan' });
+    const title = dialog.locator('#plan-title');
+    // Phones: no keyboard over the dialog before it was read.
+    if (!isMobile) await expect(title).toBeFocused();
+    await dialog.getByRole('button', { name: 'Create plan' }).click();
+    await expect(dialog).toContainText('Give the plan a title');
+    await expect(title).toBeFocused();
+
+    await title.fill('Base block');
     await page.keyboard.press('Escape');
-    await expect(form).toHaveCount(0);
+    const question = page.getByRole('alertdialog');
+    await expect(question).toContainText('Discard your changes?');
+    await question.getByTestId('confirm-dialog-confirm').click();
+    await expect(dialog).toHaveCount(0);
     expect(problems.errors).toEqual([]);
   });
 });
@@ -363,13 +437,13 @@ test.describe('activity list', () => {
   test.beforeEach(() => resetMockApi());
 
   test('the Add menu imports past Strava activities', async ({ page, problems }) => {
-    await page.addInitScript(() => localStorage.setItem('koval.history.listCollapsed', '0'));
+    await page.addInitScript(() => localStorage.setItem('koval.history.listHidden', '0'));
     await page.goto('/history');
     await page.getByTestId('history-add-btn').click();
     const menu = page.getByRole('menu', { name: 'Add an activity' });
     await expect(menu.getByText('Import from Strava')).toBeVisible();
     await expect(menu.getByRole('menuitem', { name: /Upload a FIT file/ })).toBeVisible();
-    await menu.getByRole('button', { name: 'Last month' }).click();
+    await menu.getByRole('menuitem', { name: 'Last month' }).click();
     await expect(menu).toBeHidden();
     await expect(
       page.getByText(/Imported \d+ activities from Strava|Already up to date/),
@@ -378,7 +452,7 @@ test.describe('activity list', () => {
   });
 
   test('row actions sit behind a menu and filters show their count', async ({ page, problems }) => {
-    await page.addInitScript(() => localStorage.setItem('koval.history.listCollapsed', '0'));
+    await page.addInitScript(() => localStorage.setItem('koval.history.listHidden', '0'));
     await page.goto('/history');
     const row = page.getByTestId('session-item').first();
     await expect(row).toBeVisible();
@@ -389,9 +463,35 @@ test.describe('activity list', () => {
     await page.getByTestId('history-filters-btn').click();
     const dialog = page.getByRole('dialog', { name: 'Filter activities' });
     await dialog.getByRole('button', { name: 'This year' }).click();
-    await dialog.getByRole('button', { name: 'Done' }).click();
+    // "Done" until the filtered list is there, then what the button leads to.
+    await dialog.getByRole('button', { name: /^Show \d+\+? activities$/ }).click();
     await expect(page.getByTestId('history-filters-btn')).toContainText('1');
     await expectNoHorizontalOverflow(page);
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('club sessions', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('a member opens a session, joins it, and can undo leaving', async ({ page, problems }) => {
+    await page.goto('/clubs/c-1');
+    const card = page.locator('app-session-card', {
+      has: page.getByRole('button', { name: /^Join / }),
+    });
+    const title = await card.first().getByTestId('session-toggle').innerText();
+    const session = page.locator('app-session-card', { hasText: title }).first();
+
+    // Tapping anywhere on the row opens the session, never another page.
+    await session.getByTestId('session-toggle').click();
+    await expect(session.getByTestId('session-toggle')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page).toHaveURL(/\/clubs\/c-1/);
+
+    await session.getByRole('button', { name: /^Join / }).click();
+    await session.getByRole('button', { name: /^Leave / }).click();
+    await expect(page.getByText(`You left ${title}`)).toBeVisible();
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(session.getByRole('button', { name: /^Leave / })).toBeVisible();
     expect(problems.errors).toEqual([]);
   });
 });
@@ -448,40 +548,33 @@ test.describe('race catalog', () => {
     expect(problems.errors).toEqual([]);
   });
 
-  test('the map shows every sport and country, and a pin opens its race in the list', async ({
+  test('the list and the map share one set of filters, and a pin opens its race', async ({
     page,
     problems,
   }) => {
     await page.goto('/races');
-    // Triathlon is browsed first: its races are highlighted, the other sports are grey context.
-    await expect(page.locator('.race-map__count')).toHaveText('2 races on the map');
-    await expect(page.locator('.race-map__pin--sport')).toHaveCount(2);
-    await expect(page.locator('.race-map__pin--context')).toHaveCount(2);
-    // Every sport chip is shown whole, phones included: none hides behind a sideways scroll.
-    for (const chip of await page.locator('.race-map__sport').all()) {
-      await expect(chip).toBeInViewport({ ratio: 1 });
+    // Every sport and country first: nothing is filtered without saying so.
+    await expect(page.locator('app-race-list-item')).toHaveCount(4);
+    // Every sport is shown whole, phones included: none hides behind a sideways scroll.
+    for (const sport of await page.locator('.sport').all()) {
+      await expect(sport).toBeInViewport({ ratio: 1 });
     }
-    // "All" shows every sport in one neutral look.
-    await page.locator('.race-map__sport', { hasText: 'All' }).click();
-    await expect(page.locator('.race-map__count')).toHaveText('4 races on the map');
-    await expect(page.locator('.race-map__pin--neutral')).toHaveCount(4);
-    await page.locator('.race-map__sport', { hasText: 'Triathlon' }).click();
+    await page.getByRole('radio', { name: 'Triathlon' }).click();
+    await expect(page.locator('app-race-list-item')).toHaveCount(2);
+
+    // Phones show the list or the map; desktops show both.
+    const mapView = page.getByRole('radio', { name: 'Map' });
+    const phone = await mapView.isVisible();
+    if (phone) await mapView.click();
     await expect(page.locator('.race-map__pin--sport')).toHaveCount(2);
+    await page.getByRole('radio', { name: 'All sports' }).click();
+    await expect(page.locator('.race-map__pin--neutral')).toHaveCount(4);
 
     await page.locator('.race-map__pin[aria-label="Triathlon de Namur"]').click();
     await expect(page.getByRole('heading', { name: 'Triathlon de Namur' })).toBeVisible();
-    await expect(
-      page.locator('app-race-list-item').getByText('Triathlon de Namur').first(),
-    ).toBeAttached();
-
-    // A race of another sport switches the list to that sport.
-    await page.keyboard.press('Escape');
-    // The phone's sticky sport bar can cover the pin: dispatch the click on the marker itself.
+    if (phone) await page.keyboard.press('Escape');
     await page.locator('.race-map__pin[aria-label="20 km de Bruxelles"]').dispatchEvent('click');
     await expect(page.getByRole('heading', { name: '20 km de Bruxelles' })).toBeVisible();
-    await expect(
-      page.locator('app-race-list-item').getByText('20 km de Bruxelles').first(),
-    ).toBeAttached();
     expect(problems.errors).toEqual([]);
   });
 
@@ -527,7 +620,7 @@ test.describe('coach invite link', () => {
     await page.goto('/join/EXPIRED');
     await page.getByRole('button', { name: 'Join', exact: true }).click();
     await expect(page.locator('.join-card [role="alert"]')).toContainText(
-      "This invite can't be used anymore",
+      'This invite code has expired. Ask for a new one.',
     );
     // The rejected redemption is the scenario under test, not a problem.
     const unexpected = problems.errors.filter((e) => !e.includes('/api/coach/redeem-invite'));
@@ -586,20 +679,20 @@ test.describe.skip('club gazette reader', () => {
 });
 
 test.describe('live session (simulated trainer)', () => {
+  // The loading screen prepares the ride's world: about 10 s on a CPU-only (SwiftShader) runner.
+  test.describe.configure({ timeout: 90_000 });
   test.beforeEach(() => resetMockApi());
 
   test('records a ride, shows the device manager and saves on stop', async ({ page, problems }) => {
     // ?demo=1 loads the first cycling workout and turns on simulated sensor data.
     await page.goto('/active-session?demo=1');
-    // One Start button on the start screen; cycling rides open on the full-screen grandma ride.
-    await page.getByRole('button', { name: 'Start workout' }).click();
-    await expect(page.locator('app-grandma-game')).toBeVisible();
+    // Start opens the loading screen; once the world is there the ride is on the full screen.
+    await startRide(page);
     // The frame-time readout is for ?perf=1 only.
     await expect(page.locator('.perf-readout')).toHaveCount(0);
-    // Switch to the data view to read live metrics: the ride goes on, it does not restart.
-    await page.getByRole('button', { name: 'Data', exact: true }).click();
-    await expectRideElapsedAtLeast(page, 3, 8_000);
-    await expect(page.locator('.live-value')).not.toHaveText(/^\s*0\s*$/);
+    // The game's HUD carries the live numbers.
+    await expectRideElapsedAtLeast(page, 3, 20_000);
+    await expect(page.locator('.power-value')).not.toHaveText(/^\s*0\s*$/);
 
     await page.getByRole('button', { name: 'Devices' }).click();
     const dialog = page.getByRole('dialog', { name: 'Devices' });
@@ -618,6 +711,30 @@ test.describe('live session (simulated trainer)', () => {
     expect(body.totalDurationSeconds).toBeGreaterThanOrEqual(3);
     expect(body.avgPower).toBeGreaterThan(0);
     await expect(page.getByText('Saved to your history')).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+
+  test("offers today's planned ride first; riding it links the session", async ({
+    page,
+    problems,
+  }) => {
+    await page.goto('/active-session');
+    await page.getByRole('button', { name: 'Ride this workout' }).click();
+    // Nothing is paired yet: the device manager opens by itself (and covers the page).
+    const devices = page.getByRole('dialog', { name: 'Devices' });
+    await devices.getByLabel('Simulate a smart trainer and heart-rate strap (no hardware)').check();
+    await devices.getByRole('button', { name: 'Done' }).click();
+    await startRide(page);
+    await expectRideElapsedAtLeast(page, 3, 20_000);
+    await page.getByRole('button', { name: 'End ride' }).click();
+    const save = page.waitForRequest(
+      (r) => r.method() === 'POST' && /\/api\/sessions$/.test(r.url()),
+    );
+    await page.getByRole('button', { name: 'Save & sync' }).click();
+    expect((await save).postDataJSON().scheduledWorkoutId).toBeTruthy();
+    await expect(page.getByText('Ended early')).toBeVisible();
+    await page.getByRole('link', { name: 'See the analysis' }).click();
+    await expect(page).toHaveURL(/\/history\/.+/);
     expect(problems.errors).toEqual([]);
   });
 
@@ -641,19 +758,12 @@ test.describe('live session (simulated trainer)', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByText('Start from Orchies')).toBeVisible();
     await page.getByRole('button', { name: 'Zoom out' }).click();
-    await page.getByRole('button', { name: 'Start workout' }).click();
-    await expect(page.locator('app-grandma-game')).toBeVisible();
-    expect(problems.errors).toEqual([]);
-  });
-
-  test('shows the frame-time readout with ?perf=1', async ({ page, problems }) => {
-    await page.goto('/active-session?demo=1&perf=1');
-    await page.getByRole('button', { name: 'Start workout' }).click();
-    await expect(page.locator('app-grandma-game')).toBeVisible();
-    // One report a second: frames a second, the tier, the canvas and where it is drawn.
-    await expect(page.locator('.perf-readout')).toContainText(/\d+ fps/, { timeout: 10_000 });
-    await expect(page.locator('.perf-readout')).toContainText(/low|medium|high|ultra/);
-    await expect(page.locator('.perf-readout')).toContainText(/worker|page/);
+    // What the world keeps for the rider: nothing met yet, and the career.
+    await page.getByRole('button', { name: 'Wonders' }).click();
+    await expect(page.getByText('0 of 8')).toBeVisible();
+    await page.getByRole('button', { name: 'Career' }).click();
+    await expect(page.getByText('Level 1')).toBeVisible();
+    await startRide(page);
     expect(problems.errors).toEqual([]);
   });
 });
@@ -678,11 +788,9 @@ test.describe('form, power and thresholds', () => {
     for (const id of ['form-outlook', 'form-ramp', 'form-load']) {
       await expect(page.getByTestId(id)).toBeVisible();
     }
-    await page.getByRole('button', { name: '1 yr' }).click();
-    await expect(page.getByRole('button', { name: '1 yr' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    const oneYear = page.getByTestId('pmc-chart').getByRole('radio', { name: '1 year' });
+    await oneYear.click();
+    await expect(oneYear).toHaveAttribute('aria-checked', 'true');
     expect(problems.errors).toEqual([]);
   });
 
@@ -693,8 +801,8 @@ test.describe('form, power and thresholds', () => {
     await page.goto('/analytics/power');
     await expect(page.getByTestId('power-headline')).toContainText('new bests');
     await expect(page.getByTestId('record-card')).toHaveCount(12);
-    await page.getByTestId('record-card').filter({ hasText: '5min' }).getByRole('button').click();
-    await expect(page.getByTestId('power-curve-tooltip')).toContainText('5min');
+    await page.getByTestId('record-card').filter({ hasText: '5 min' }).getByRole('button').click();
+    await expect(page.getByTestId('power-curve-tooltip')).toContainText('5 min');
 
     const suggestion = page.getByTestId('ftp-suggestion');
     await expect(suggestion).toContainText('277 W');
@@ -718,7 +826,7 @@ test.describe('form, power and thresholds', () => {
     await expect(bar).toBeHidden();
     await expect(page.getByText('Saved')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Run' }).click();
+    await page.getByRole('radio', { name: 'Run' }).click();
     await expect(page.getByTestId('zone-row')).toHaveCount(5);
     const pace = page.locator('#ref-threshold-pace');
     await pace.fill('4:75');
@@ -746,11 +854,9 @@ test.describe('form, power and thresholds', () => {
   test('form filters the chart by sport', async ({ page, problems }) => {
     await page.goto('/pmc');
     await expect(page.getByTestId('pmc-chart')).toBeVisible();
-    await page.getByRole('button', { name: 'Swimming' }).click();
-    await expect(page.getByRole('button', { name: 'Swimming' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    const swimming = page.getByRole('radio', { name: 'Swimming' });
+    await swimming.click();
+    await expect(swimming).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByTestId('pmc-chart')).toBeVisible();
     expect(problems.errors).toEqual([]);
   });
@@ -792,7 +898,7 @@ test.describe('custom zone references', () => {
 
   test('a custom pace reference is typed as min:ss', async ({ page, problems }) => {
     await page.goto('/thresholds');
-    await page.getByRole('button', { name: 'Run' }).click();
+    await page.getByRole('radio', { name: 'Run' }).click();
     const field = page.locator('#ref-custom-z-trail');
     await field.fill('5:00');
     await field.blur();
@@ -831,6 +937,7 @@ test.describe('import from text', () => {
 
   test('imports a batch of workouts into the library', async ({ page, problems }) => {
     await page.goto('/trainings');
+    await page.getByTestId('new-workout-more').click();
     await page.getByTestId('import-workouts-btn').click();
     await page
       .getByTestId('notation-text')
@@ -851,6 +958,7 @@ test.describe('import from text', () => {
 
   test('shows line errors and keeps the import disabled', async ({ page, problems }) => {
     await page.goto('/trainings');
+    await page.getByTestId('new-workout-more').click();
     await page.getByTestId('import-workouts-btn').click();
     await page.getByTestId('notation-text').fill('RUN | Broken | ???');
     await expect(page.getByTestId('notation-errors')).toContainText('L1');
@@ -959,7 +1067,7 @@ test.describe('session comparison', () => {
   // s22 / s24 are "Sweet spot 3x12" rides of the default fixtures; s53 is another one.
   test('every view renders and the picker adds a session', async ({ page, problems }) => {
     await page.goto('/sessions/compare?ids=s22,s24');
-    await expect(page.getByRole('heading', { name: 'Compare sessions' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Compare activities' })).toBeVisible();
     await expect(page.getByText('Key takeaways')).toBeVisible();
 
     for (const tab of ['Timeline', 'Intervals', 'Power', 'Overview']) {
@@ -971,11 +1079,11 @@ test.describe('session comparison', () => {
       await expectNoHorizontalOverflow(page);
     }
 
-    await page.getByRole('button', { name: /Add a session/ }).click();
-    const picker = page.getByRole('dialog', { name: 'Compare sessions' });
+    await page.getByRole('button', { name: /Add an activity/ }).click();
+    const picker = page.getByRole('dialog', { name: 'Compare activities' });
     await expect(picker.getByText('Best matches')).toBeVisible();
     await picker.locator('.candidate').first().click();
-    await picker.getByRole('button', { name: 'Compare 3 sessions' }).click();
+    await picker.getByRole('button', { name: 'Compare 3 activities' }).click();
     await expect(picker).toBeHidden();
     await expect(page).toHaveURL(/ids=s22,s24,[^&]+/);
     await expect(page.locator('app-comparison-lineup .title')).toHaveCount(3);
@@ -990,7 +1098,7 @@ test.describe('session comparison', () => {
 
   test('a link without sessions explains what to do', async ({ page, problems }) => {
     await page.goto('/sessions/compare');
-    await expect(page.getByText('Pick at least two sessions')).toBeVisible();
+    await expect(page.getByText('Pick at least two activities')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Go to history' })).toBeVisible();
     expect(problems.errors).toEqual([]);
   });

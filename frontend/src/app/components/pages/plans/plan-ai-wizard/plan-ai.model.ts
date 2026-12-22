@@ -5,6 +5,7 @@ import {
   PlanAiSport,
   PlanGenerationRequest,
 } from '../../../../models/plan-generation.model';
+import { goalDate, RaceGoal } from '../../../../services/race-goal.service';
 import { toDateKey } from '../../../../utils/date.utils';
 
 export type PlanAiStep = 'goal' | 'race' | 'schedule' | 'athlete' | 'review';
@@ -21,13 +22,13 @@ export interface PlanAiAnswers {
   raceDistance: string;
   targetTime: string;
   startDate: string;
-  durationWeeks: number;
+  durationWeeks: number | null;
   level: PlanAiLevel | null;
   yearsTraining: number | null;
   currentWeeklyHours: number | null;
   availableWeeklyHours: number | null;
   trainingDays: DayCode[];
-  sessionsPerWeek: number;
+  sessionsPerWeek: number | null;
   longSessionDay: DayCode | null;
   maxWeekdayMinutes: number | null;
   indoorTrainer: boolean | null;
@@ -90,6 +91,18 @@ export function defaultAnswers(today: Date): PlanAiAnswers {
   };
 }
 
+/** What picking a goal fills in: the plan is linked to it. A date in the past is left to ask. */
+export function goalAnswers(goal: RaceGoal, today: string): Partial<PlanAiAnswers> {
+  const date = goalDate(goal) ?? '';
+  return {
+    goalId: goal.id,
+    raceName: goal.title,
+    raceDate: date >= today ? date : '',
+    raceDistance: goal.distance ?? goal.race?.distance ?? '',
+    targetTime: goal.targetTime ?? '',
+  };
+}
+
 /** The race step is asked only when the goal is a race. */
 export function stepsFor(a: PlanAiAnswers): PlanAiStep[] {
   return a.goalType === 'RACE'
@@ -108,6 +121,24 @@ export function weeksUntilRace(startDate: string, raceDate: string): number {
   return Math.max(1, Math.floor(days / 7) + 1);
 }
 
+/** What the backend accepts; an optional field may stay empty. */
+export const LIMITS = {
+  durationWeeks: [1, 52],
+  sessionsPerWeek: [1, 14],
+  availableWeeklyHours: [1, 40],
+  maxWeekdayMinutes: [20, 600],
+  yearsTraining: [0, 60],
+  currentWeeklyHours: [0, 40],
+} as const;
+
+function outside(value: number | null, [min, max]: readonly [number, number]): boolean {
+  return value !== null && !(value >= min && value <= max);
+}
+
+function wholeWithin(value: number | null, limits: readonly [number, number]): boolean {
+  return Number.isInteger(value) && !outside(value, limits);
+}
+
 /** Translation keys of what blocks leaving `step` (empty when it is complete). */
 export function stepErrors(step: PlanAiStep, a: PlanAiAnswers): string[] {
   const errors: string[] = [];
@@ -122,10 +153,21 @@ export function stepErrors(step: PlanAiStep, a: PlanAiAnswers): string[] {
       break;
     case 'schedule':
       if (!a.startDate) errors.push('PLAN_AI.ERR_START');
-      if (!(a.durationWeeks >= 1 && a.durationWeeks <= 52)) errors.push('PLAN_AI.ERR_WEEKS');
+      if (!wholeWithin(a.durationWeeks, LIMITS.durationWeeks)) errors.push('PLAN_AI.ERR_WEEKS');
       if (a.trainingDays.length === 0) errors.push('PLAN_AI.ERR_DAYS');
-      if (!(a.sessionsPerWeek >= 1 && a.sessionsPerWeek <= 14)) errors.push('PLAN_AI.ERR_SESSIONS');
-      if (a.goalType === 'RACE' && a.raceDate && a.startDate) {
+      if (!wholeWithin(a.sessionsPerWeek, LIMITS.sessionsPerWeek)) {
+        errors.push('PLAN_AI.ERR_SESSIONS');
+      }
+      if (outside(a.availableWeeklyHours, LIMITS.availableWeeklyHours)) {
+        errors.push('PLAN_AI.ERR_HOURS');
+      }
+      if (
+        a.maxWeekdayMinutes !== null &&
+        !wholeWithin(a.maxWeekdayMinutes, LIMITS.maxWeekdayMinutes)
+      ) {
+        errors.push('PLAN_AI.ERR_WEEKDAY');
+      }
+      if (a.goalType === 'RACE' && a.raceDate && a.startDate && a.durationWeeks) {
         const weeks = Math.floor((parseDay(a.raceDate) - parseDay(a.startDate)) / 86_400_000 / 7);
         if (a.raceDate < a.startDate || weeks >= a.durationWeeks) {
           errors.push('PLAN_AI.ERR_RACE_OUTSIDE');
@@ -134,6 +176,12 @@ export function stepErrors(step: PlanAiStep, a: PlanAiAnswers): string[] {
       break;
     case 'athlete':
       if (!a.level) errors.push('PLAN_AI.ERR_LEVEL');
+      if (a.yearsTraining !== null && !wholeWithin(a.yearsTraining, LIMITS.yearsTraining)) {
+        errors.push('PLAN_AI.ERR_YEARS');
+      }
+      if (outside(a.currentWeeklyHours, LIMITS.currentWeeklyHours)) {
+        errors.push('PLAN_AI.ERR_CURRENT_HOURS');
+      }
       break;
   }
   return errors;
@@ -156,13 +204,13 @@ export function toRequest(a: PlanAiAnswers, language: string): PlanGenerationReq
     raceDistance: race ? text(a.raceDistance) : null,
     targetTime: race ? text(a.targetTime) : null,
     startDate: a.startDate,
-    durationWeeks: a.durationWeeks,
+    durationWeeks: a.durationWeeks!,
     level: a.level!,
     yearsTraining: a.yearsTraining,
     currentWeeklyHours: a.currentWeeklyHours,
     availableWeeklyHours: a.availableWeeklyHours,
     trainingDays: DAYS.filter((d) => a.trainingDays.includes(d)),
-    sessionsPerWeek: a.sessionsPerWeek,
+    sessionsPerWeek: a.sessionsPerWeek!,
     longSessionDay:
       a.longSessionDay && a.trainingDays.includes(a.longSessionDay) ? a.longSessionDay : null,
     maxWeekdayMinutes: a.maxWeekdayMinutes,

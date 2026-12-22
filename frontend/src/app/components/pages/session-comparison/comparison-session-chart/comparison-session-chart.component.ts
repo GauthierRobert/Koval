@@ -8,16 +8,9 @@ import {
 } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
-import { BehaviorSubject, Observable, combineLatest, from, of } from 'rxjs';
-import {
-  catchError,
-  distinctUntilChanged,
-  map,
-  shareReplay,
-  startWith,
-  switchMap,
-} from 'rxjs/operators';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { BehaviorSubject, Observable, Subject, combineLatest, from, of, throwError } from 'rxjs';
+import { catchError, distinctUntilChanged, map, shareReplay, switchMap } from 'rxjs/operators';
 import { FitRecord, MetricsService } from '../../../../services/metrics.service';
 import { SportType, ZoneBlock } from '../../../../services/zone';
 import { ZoneClassificationService } from '../../../../services/zone-classification.service';
@@ -26,16 +19,16 @@ import { BlockSummary } from '../../../../services/workout-execution.service';
 import { ComparisonSessionEntry } from '../../../../services/session-comparison.service';
 import { FitTimeseriesChartComponent } from '../../session-analysis/fit-timeseries-chart/fit-timeseries-chart.component';
 import { stripPauses } from '../../session-analysis/session-analysis.utils';
-import { formatTimeText } from '../../../shared/format/format.utils';
-import { uiLocale } from '../../../../utils/locale.util';
+import { ErrorToastService } from '../../../../services/error-toast.service';
+import { failureMessage } from '../../../../utils/failure-message.util';
+import { loadState } from '../../../../utils/load-state.util';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
+import { formatDuration } from '../../../shared/format/format.utils';
 import { formatPaceSeconds, paceFromSpeed } from '../comparison.utils';
 import { ChartDisplay, ResolvedZones } from '../comparison-timeline/chart-display';
 import { computeScopedMetrics, ScopedMetrics } from './scoped-metrics';
-
-interface FitState {
-  loading: boolean;
-  records: FitRecord[];
-}
+import { formatDayHeader } from '../../../../utils/date.utils';
 
 const SCOPE_KEYS: Record<string, string> = {
   selection: 'SESSION_COMPARE.SCOPE_SELECTION',
@@ -56,7 +49,14 @@ interface Stat {
 @Component({
   selector: 'app-comparison-session-chart',
   standalone: true,
-  imports: [AsyncPipe, RouterLink, TranslatePipe, FitTimeseriesChartComponent],
+  imports: [
+    AsyncPipe,
+    RouterLink,
+    TranslatePipe,
+    FitTimeseriesChartComponent,
+    EmptyStateComponent,
+    LoadErrorComponent,
+  ],
   templateUrl: './comparison-session-chart.component.html',
   styleUrl: './comparison-session-chart.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -77,6 +77,8 @@ export class ComparisonSessionChartComponent implements OnChanges {
   private metricsService = inject(MetricsService);
   private zoneCls = inject(ZoneClassificationService);
   private zoneInterp = inject(ZoneInterpolationService);
+  private toasts = inject(ErrorToastService);
+  private translate = inject(TranslateService);
 
   readonly display$ = new BehaviorSubject<ChartDisplay | null>(null);
   private zones$ = new BehaviorSubject<ResolvedZones | null>(null);
@@ -86,16 +88,12 @@ export class ComparisonSessionChartComponent implements OnChanges {
   blocks: BlockSummary[] = [];
   date = '';
 
-  readonly fit$: Observable<FitState> = this.sessionId$.pipe(
+  readonly retry$ = new Subject<void>();
+  /** The recording; empty for a session without one. */
+  readonly fit$ = this.sessionId$.pipe(
     distinctUntilChanged(),
-    switchMap((id) =>
-      this.metricsService.downloadStoredFit(id).pipe(
-        switchMap((buffer) => from(this.metricsService.parseFitFile(buffer))),
-        map((r) => ({ loading: false, records: stripPauses(r.records, r.timerEvents).records })),
-        catchError(() => of<FitState>({ loading: false, records: [] })),
-        startWith<FitState>({ loading: true, records: [] }),
-      ),
-    ),
+    switchMap((id) => loadState(() => this.loadRecords(id), this.retry$)),
+    map(({ status, data }) => ({ status, records: data ?? [] })),
     shareReplay(1),
   );
 
@@ -132,27 +130,38 @@ export class ComparisonSessionChartComponent implements OnChanges {
     }),
   );
 
-  readonly summary$: Observable<{ scopeKey: string | null; stats: Stat[] }> = this.scoped$.pipe(
-    map((m) => ({
-      scopeKey: m.scope === 'full' ? null : SCOPE_KEYS[m.scope],
-      stats: this.toStats(m),
-    })),
-  );
+  readonly summary$: Observable<{ scopeKey: string | null; stats: Stat[]; spoken: string }> =
+    this.scoped$.pipe(
+      map((m) => {
+        const scopeKey = m.scope === 'full' ? null : SCOPE_KEYS[m.scope];
+        const stats = this.toStats(m);
+        const said = stats.map((s) => `${this.translate.instant(s.labelKey)} ${s.value} ${s.unit}`);
+        if (scopeKey) said.unshift(this.translate.instant(scopeKey));
+        return { scopeKey, stats, spoken: said.join(', ') };
+      }),
+    );
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['session']) {
       this.selection$.next(null);
       this.sessionId$.next(this.session.id);
-      this.date = new Date(this.session.completedAt).toLocaleDateString(uiLocale(), {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      });
+      this.date = formatDayHeader(this.session.completedAt, 'dateYear');
       this.blocks = (this.session.blockSummaries ?? []).map((b) => ({
         ...b,
         distanceMeters: b.distanceMeters ?? undefined,
       }));
     }
+  }
+
+  private loadRecords(id: string): Observable<FitRecord[]> {
+    return this.metricsService.downloadStoredFit(id).pipe(
+      switchMap((buffer) => from(this.metricsService.parseFitFile(buffer))),
+      map((r) => stripPauses(r.records, r.timerEvents).records),
+      catchError((err) => {
+        this.toasts.dismissMessage(failureMessage(err, this.translate)); // said in the chart
+        return err?.status === 404 ? of([]) : throwError(() => err);
+      }),
+    );
   }
 
   onSelectionChange(sel: { startIdx: number; endIdx: number } | null): void {
@@ -171,7 +180,7 @@ export class ComparisonSessionChartComponent implements OnChanges {
     const out: Stat[] = [
       {
         labelKey: 'SESSION_COMPARE.METRIC_DURATION',
-        value: formatTimeText(m.durationSec),
+        value: formatDuration(m.durationSec),
         unit: '',
       },
     ];

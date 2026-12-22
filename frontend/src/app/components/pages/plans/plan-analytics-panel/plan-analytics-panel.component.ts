@@ -1,40 +1,53 @@
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PlanAnalytics, PlanWeekAnalytics } from '../../../../models/plan.model';
 
-/** Planned vs. actual load of an active/completed plan, week by week. */
+/**
+ * Load done against the load planned, week by week. The headline only counts finished weeks:
+ * against the whole plan, an athlete on track in week 2 would read as failing.
+ */
 @Component({
   selector: 'app-plan-analytics-panel',
   standalone: true,
-  imports: [CommonModule, TranslatePipe],
+  imports: [TranslatePipe],
   templateUrl: './plan-analytics-panel.component.html',
   styleUrl: './plan-analytics-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlanAnalyticsPanelComponent {
-  @Input({ required: true }) analytics!: PlanAnalytics;
+  readonly analytics = input.required<PlanAnalytics>();
+  /** Week still in progress; null when every week shown is over. */
+  readonly runningWeek = input<number | null>(null);
 
-  adherenceColor(percent: number): string {
-    if (percent > 80) return 'var(--success-color)';
-    if (percent >= 50) return 'var(--warning-color, var(--accent-color))';
-    return 'var(--danger-color)';
-  }
+  readonly view = computed(() => {
+    const a = this.analytics();
+    const running = this.runningWeek();
+    const shown = a.weeklyBreakdown.filter((w) => running === null || w.weekNumber <= running);
+    const finished = shown.filter((w) => w.weekNumber !== running);
+    const sum = (weeks: PlanWeekAnalytics[], of: (w: PlanWeekAnalytics) => number): number =>
+      weeks.reduce((total, w) => total + of(w), 0);
+    const target = sum(finished, (w) => w.targetTss ?? 0);
+    // Only the weeks with a target can be compared with it.
+    const actual = sum(finished, (w) => (w.targetTss ? w.actualTss : 0));
+    const max = Math.max(1, ...shown.map((w) => Math.max(w.targetTss ?? 0, w.actualTss)));
+    return {
+      summary: target ? { actual, target, percent: Math.round((actual / target) * 100) } : null,
+      weeks: shown.map((w) => ({
+        ...w,
+        running: w.weekNumber === running,
+        track: ((w.targetTss ?? w.actualTss) / max) * 100,
+        fill: w.targetTss
+          ? Math.min(100, (w.actualTss / w.targetTss) * 100)
+          : w.actualTss > 0
+            ? 100
+            : 0,
+        level: w.weekNumber === running ? 'running' : level(w),
+      })),
+    };
+  });
+}
 
-  tssBarWidth(week: PlanWeekAnalytics, maxTss: number): number {
-    const value = week.targetTss ?? week.actualTss;
-    return maxTss > 0 ? (value / maxTss) * 100 : 0;
-  }
-
-  tssFilledWidth(week: PlanWeekAnalytics): number {
-    if (!week.targetTss) return week.actualTss > 0 ? 100 : 0;
-    return Math.min((week.actualTss / week.targetTss) * 100, 100);
-  }
-
-  maxTss(analytics: PlanAnalytics): number {
-    return Math.max(
-      ...analytics.weeklyBreakdown.map((w) => Math.max(w.targetTss ?? 0, w.actualTss)),
-      1,
-    );
-  }
+function level(week: PlanWeekAnalytics): 'good' | 'fair' | 'low' {
+  if (!week.targetTss || week.adherencePercent > 80) return 'good';
+  return week.adherencePercent >= 50 ? 'fair' : 'low';
 }

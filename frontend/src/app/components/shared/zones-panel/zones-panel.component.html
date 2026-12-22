@@ -4,7 +4,9 @@
   [attr.aria-label]="'THRESHOLDS.ZONES_TITLE_' + v.sport | translate"
 >
   <div class="ui-panel__head zones-head">
-    <h2 class="section-label zones-title">{{ 'THRESHOLDS.ZONES_TITLE_' + v.sport | translate }}</h2>
+    <h2 class="ui-head__title zones-title">
+      {{ 'THRESHOLDS.ZONES_TITLE_' + v.sport | translate }}
+    </h2>
     <div class="zones-controls">
       @if (sportSelectable()) {
         <div class="ui-seg" role="group" [attr.aria-label]="'THRESHOLDS.SPORT_LABEL' | translate">
@@ -44,9 +46,7 @@
 
   <div class="zone-bar" aria-hidden="true">
     @for (z of v.rows; track z.label) {
-      <span class="zone-seg" [style.flex]="z.weight" [style.background]="z.color">{{
-        z.label
-      }}</span>
+      <span class="zone-seg" [style.flex]="z.weight" [style.--zone]="z.color">{{ z.label }}</span>
     }
   </div>
   <div class="zone-bar-legend" aria-hidden="true">
@@ -62,7 +62,7 @@
   <ol class="zone-list" data-testid="zone-list">
     @for (z of v.rows; track z.label) {
       <li class="zone-row" data-testid="zone-row">
-        <span class="zone-chip" [style.background]="z.color">{{ z.label }}</span>
+        <span class="zone-chip" [style.--zone]="z.color">{{ z.label }}</span>
         <span class="zone-text">
           <span class="zone-name">{{ z.translateName ? (z.name | translate) : z.name }}</span>
           @if (z.feelKey) {

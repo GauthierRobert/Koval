@@ -1,5 +1,5 @@
 @if (vm$ | async; as vm) {
-  <div class="members-tab" [class.members-tab--with-aside]="canManageGroups">
+  <div class="members-tab" appKeepFocus [class.members-tab--with-aside]="canManageGroups">
     <div class="members-main">
       <!-- ═══ Join requests (admins) ═══ -->
       @if (isAdmin) {
@@ -35,11 +35,9 @@
           }
         </div>
 
-        @if (vm.rows.length > 0) {
+        @if (vm.members.length > 0) {
           <ul class="ui-list" role="list">
-            @for (row of vm.rows; track row.member.userId) {
-              @let m = row.member;
-              @let manageable = canManageMember(m.role);
+            @for (m of vm.members; track m.userId) {
               <li class="row member" data-testid="member-row">
                 @if (m.profilePicture) {
                   <img class="avatar" [src]="m.profilePicture" alt="" />
@@ -50,91 +48,42 @@
                 }
 
                 <div class="row__who">
-                  <span class="row__name">{{ m.displayName || m.userId }}</span>
-                  <span class="row__sub">{{
-                    'CLUB_MEMBERS.MEMBER_JOINED' | translate: { date: formatDate(m.joinedAt) }
-                  }}</span>
+                  <span class="row__line">
+                    <span class="row__name">{{ m.displayName || m.userId }}</span>
+                    @if (m.role !== 'MEMBER') {
+                      <span class="ui-tag role-badge">{{
+                        'MEMBERSHIPS.ROLE_' + m.role | translate
+                      }}</span>
+                    }
+                  </span>
+                  <span class="row__sub">
+                    @for (g of m.tags ?? []; track g) {
+                      <span class="club-tag">{{ g }}</span>
+                      @if (!$last || m.joinedAt) {
+                        ·
+                      }
+                    }
+                    @if (m.joinedAt) {
+                      {{
+                        'CLUB_MEMBERS.MEMBER_JOINED'
+                          | translate: { date: (m.joinedAt | day: 'dateYear') || '—' }
+                      }}
+                    }
+                  </span>
                 </div>
 
-                <div class="member__groups">
-                  @for (g of row.groups; track g.name) {
-                    <span class="club-tag">
-                      {{ g.name }}
-                      @if (isAdmin && g.id) {
-                        <button
-                          type="button"
-                          class="club-tag__remove"
-                          (click)="removeFromGroup(g.id, m.userId)"
-                          [attr.aria-label]="
-                            'CLUB_MEMBERS.REMOVE_FROM_GROUP_ARIA'
-                              | translate: { group: g.name, name: m.displayName }
-                          "
-                        >
-                          <svg
-                            appIcon="close"
-                            width="10"
-                            height="10"
-                            stroke-width="3"
-                            aria-hidden="true"
-                          ></svg>
-                        </button>
-                      }
-                    </span>
-                  }
-                  @if (isAdmin && row.availableGroups.length > 0) {
-                    <select
-                      #groupSelect
-                      class="tag-select"
-                      (change)="addToGroup(groupSelect, m.userId)"
-                      [attr.aria-label]="
-                        'CLUB_MEMBERS.ADD_TO_GROUP_ARIA' | translate: { name: m.displayName }
-                      "
-                    >
-                      <option value="">{{ 'CLUB_MEMBERS.TAG_ADD_PLACEHOLDER' | translate }}</option>
-                      @for (g of row.availableGroups; track g.id) {
-                        <option [value]="g.id">{{ g.name }}</option>
-                      }
-                    </select>
-                  }
-                </div>
-
-                <div class="member__role">
-                  @if (manageable) {
-                    <select
-                      class="role-select"
-                      [ngModel]="m.role"
-                      (ngModelChange)="changeRole(m.membershipId, $event)"
-                      [disabled]="roleChangeInProgress.has(m.membershipId ?? '')"
-                      [attr.aria-label]="
-                        'CLUB_MEMBERS.ROLE_ARIA' | translate: { name: m.displayName }
-                      "
-                    >
-                      @for (r of availableRoles; track r) {
-                        <option [value]="r">{{ 'MEMBERSHIPS.ROLE_' + r | translate }}</option>
-                      }
-                    </select>
-                  } @else {
-                    <span class="role-badge" [class.role-badge--lead]="m.role !== 'MEMBER'">{{
-                      'MEMBERSHIPS.ROLE_' + m.role | translate
-                    }}</span>
-                  }
-                </div>
-
-                <div class="member__remove">
-                  @if (manageable) {
-                    <button
-                      type="button"
-                      class="btn-ghost-danger small btn-remove-member"
-                      data-testid="btn-remove-member"
-                      (click)="requestRemove(m)"
-                      [attr.aria-label]="
-                        'CLUB_MEMBERS.REMOVE_MEMBER_ARIA' | translate: { name: m.displayName }
-                      "
-                    >
-                      {{ 'CLUB_MEMBERS.BTN_REMOVE_MEMBER' | translate }}
-                    </button>
-                  }
-                </div>
+                @if (isAdmin) {
+                  <app-member-menu
+                    [member]="m"
+                    [groups]="vm.groups"
+                    [roles]="canManageMember(m.role) ? availableRoles : []"
+                    [canRemove]="canManageMember(m.role)"
+                    (roleChange)="changeRole(m, $event)"
+                    (groupAdd)="addToGroup($event, m.userId)"
+                    (groupRemove)="removeFromGroup($event, m.userId)"
+                    (remove)="requestRemove(m)"
+                  />
+                }
               </li>
             }
           </ul>
@@ -142,7 +91,7 @@
           <p class="quiet-empty">
             {{ 'CLUB_MEMBERS.SEARCH_NO_RESULTS' | translate: { query: query$ | async } }}
           </p>
-        } @else if (membersLoading$ | async) {
+        } @else if ((membersPhase$ | async) === 'loading') {
           <ul class="ui-list" aria-busy="true">
             @for (i of [0, 1, 2, 3]; track i) {
               <li class="row member-skeleton" aria-hidden="true">
@@ -154,6 +103,12 @@
               </li>
             }
           </ul>
+        } @else if ((membersPhase$ | async) === 'failed') {
+          <app-load-error
+            bare
+            [title]="'CLUB_MEMBERS.LOAD_FAILED' | translate"
+            (retry)="loadMembers()"
+          />
         } @else {
           <p class="quiet-empty">{{ 'CLUB_MEMBERS.EMPTY_NO_MEMBERS' | translate }}</p>
         }
@@ -182,38 +137,47 @@
 }
 
 <!-- Remove member confirmation -->
-@if (memberToRemove) {
+@if (memberToRemove(); as member) {
   <app-modal-shell
     #removeModal
-    [title]="'CLUB_MEMBERS.REMOVE_CONFIRM_TITLE' | translate"
+    data-testid="remove-member-modal"
+    [title]="
+      'CLUB_MEMBERS.REMOVE_CONFIRM_TITLE' | translate: { name: member.displayName || member.userId }
+    "
     size="sm"
-    role="alertdialog"
-    [dismissible]="!removeInProgress"
-    (closed)="cancelRemove()"
+    [role]="'alertdialog'"
+    [dismissible]="!removing()"
+    (closed)="memberToRemove.set(null)"
   >
-    <p class="remove-confirm-text">
-      {{
-        'CLUB_MEMBERS.REMOVE_CONFIRM_BODY'
-          | translate: { name: memberToRemove.displayName || memberToRemove.userId }
-      }}
-    </p>
+    <div class="modal-stack">
+      <p class="remove-confirm-text">
+        {{
+          (club.visibility === 'PRIVATE'
+            ? 'CLUB_MEMBERS.REMOVE_CONFIRM_BODY_PRIVATE'
+            : 'CLUB_MEMBERS.REMOVE_CONFIRM_BODY'
+          ) | translate
+        }}
+      </p>
+      <app-save-error [error]="removeError()" />
+    </div>
     <div modal-footer>
       <button
         type="button"
         class="btn-ghost-neutral"
+        cdkFocusInitial
         (click)="removeModal.dismiss()"
-        [disabled]="removeInProgress"
+        [disabled]="removing()"
       >
         {{ 'COMMON.CANCEL' | translate }}
       </button>
       <button
         type="button"
-        class="btn-danger"
+        class="btn-danger btn-danger--solid"
         data-testid="btn-confirm-remove-member"
         (click)="confirmRemove()"
-        [disabled]="removeInProgress"
+        [disabled]="removing()"
       >
-        @if (removeInProgress) {
+        @if (removing()) {
           <span class="btn-spinner"></span>
         }
         {{ 'CLUB_MEMBERS.BTN_REMOVE_MEMBER' | translate }}

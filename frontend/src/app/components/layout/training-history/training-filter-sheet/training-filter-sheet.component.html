@@ -102,7 +102,11 @@
       </button>
       <span class="modal-footer-spacer"></span>
       <button type="button" class="btn-primary" (click)="modal.dismiss()">
-        {{ 'WORKOUT_SELECTION.SHOW_RESULTS' | translate: { count: resultCount } }}
+        {{
+          'WORKOUT_SELECTION.SHOW_RESULTS'
+            | countKey: resultCount
+            | translate: { count: resultCount }
+        }}
       </button>
     </div>
   </app-modal-shell>

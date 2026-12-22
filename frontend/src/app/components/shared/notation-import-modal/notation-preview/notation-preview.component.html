@@ -4,8 +4,15 @@
 @let workouts = b?.workouts ?? p?.workouts ?? [];
 
 @if (errors.length) {
-  <section class="modal-notice modal-notice--danger" role="alert" data-testid="notation-errors">
-    <strong>{{ 'NOTATION_IMPORT.ERRORS_TITLE' | translate: { count: errors.length } }}</strong>
+  <section
+    class="modal-notice modal-notice--danger errors"
+    role="alert"
+    data-testid="notation-errors"
+  >
+    <strong>{{
+      (errors.length === 1 ? 'NOTATION_IMPORT.ERRORS_TITLE_ONE' : 'NOTATION_IMPORT.ERRORS_TITLE')
+        | translate: { count: errors.length }
+    }}</strong>
     <ul class="error-list">
       @for (e of errors; track $index) {
         <li>
@@ -18,11 +25,11 @@
               (click)="lineSelected.emit(e.line)"
             >
               <span class="line-tag">{{ errorLabel(e) }}</span>
-              <span>{{ e.message }}</span>
+              <span>{{ e.message | notationError }}</span>
             </button>
           } @else {
             <span class="line-tag">{{ errorLabel(e) }}</span>
-            <span>{{ e.message }}</span>
+            <span>{{ e.message | notationError }}</span>
           }
         </li>
       }
@@ -34,11 +41,38 @@
   <p class="plan-summary" data-testid="notation-plan-summary">
     <app-sport-icon [sport]="$any(p.sport)" [size]="16" />
     <strong>{{ p.title }}</strong>
-    <span>{{
-      'NOTATION_IMPORT.PLAN_SUMMARY'
-        | translate: { weeks: p.durationWeeks, workouts: workouts.length }
-    }}</span>
+    <span>
+      {{
+        (p.durationWeeks === 1 ? 'PLANS.WEEK_COUNT_ONE' : 'PLANS.WEEK_COUNT')
+          | translate: { count: p.durationWeeks }
+      }}
+      ·
+      {{ 'PLANS.WORKOUT_COUNT' | countKey: planned(p) | translate: { count: planned(p) } }}
+    </span>
   </p>
+}
+
+@if (p && p.weeks.length) {
+  <h3 class="modal-section-title">{{ 'NOTATION_IMPORT.WEEKS_TITLE' | translate }}</h3>
+  <ol class="week-list">
+    @for (week of p.weeks; track week.weekNumber) {
+      <li class="week-row">
+        <div class="week-head">
+          <span class="week-number">{{ 'PLANS.WEEK' | translate }} {{ week.weekNumber }}</span>
+          <span class="week-label">{{ week.label ?? '' }}</span>
+          <span class="workout-meta">{{ week.estimatedTss }} TSS</span>
+        </div>
+        <ul class="day-list">
+          @for (d of week.days; track d.dayOfWeek) {
+            <li>
+              <span class="day">{{ 'NOTATION_IMPORT.DAYS.' + d.dayOfWeek | translate }}</span>
+              <span class="day-workouts">{{ d.workouts.join(' + ') }}</span>
+            </li>
+          }
+        </ul>
+      </li>
+    }
+  </ol>
 }
 
 @if (workouts.length) {
@@ -62,27 +96,4 @@
       </li>
     }
   </ul>
-}
-
-@if (p && p.weeks.length) {
-  <h3 class="modal-section-title">{{ 'NOTATION_IMPORT.WEEKS_TITLE' | translate }}</h3>
-  <ol class="week-list">
-    @for (week of p.weeks; track week.weekNumber) {
-      <li class="week-row">
-        <div class="week-head">
-          <span class="week-number">W{{ week.weekNumber }}</span>
-          <span class="week-label">{{ week.label ?? '' }}</span>
-          <span class="workout-meta">{{ week.estimatedTss }} TSS</span>
-        </div>
-        <ul class="day-list">
-          @for (d of week.days; track d.dayOfWeek) {
-            <li>
-              <span class="day">{{ 'NOTATION_IMPORT.DAYS.' + d.dayOfWeek | translate }}</span>
-              <span class="day-workouts">{{ d.workouts.join(' + ') }}</span>
-            </li>
-          }
-        </ul>
-      </li>
-    }
-  </ol>
 }

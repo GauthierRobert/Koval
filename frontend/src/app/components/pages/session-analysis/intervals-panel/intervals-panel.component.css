@@ -140,7 +140,6 @@ button.row:hover {
   padding: 3px var(--space-sm);
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--zone) 16%, transparent);
-  box-shadow: inset 2px 0 0 var(--zone);
 }
 
 .main .unit {
@@ -175,11 +174,22 @@ button.row:hover {
   color: var(--text-muted);
 }
 
+.show-all {
+  width: 100%;
+  justify-content: center;
+  margin-top: var(--space-sm);
+}
+
 .sm-extra {
   display: none;
 }
 
 @media (max-width: 600px) {
+  /* Too thin to tap: a picture here, the rows are the controls. */
+  .profile-bar {
+    pointer-events: none;
+  }
+
   .row,
   .list.with-distance .row {
     grid-template-columns: 20px minmax(0, 1fr) auto;

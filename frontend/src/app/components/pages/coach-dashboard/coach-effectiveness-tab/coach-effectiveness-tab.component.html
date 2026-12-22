@@ -1,120 +1,132 @@
-@if (report$ | async; as state) {
-  @if (isError(state)) {
-    <div class="empty-state" role="alert">{{ 'EFFECTIVENESS.LOAD_ERROR' | translate }}</div>
-  } @else if (asReport(state); as report) {
-    <div class="eff">
-      <div class="eff-controls">
-        <span class="section-label" id="eff-window-label">{{
-          'EFFECTIVENESS.WINDOW_LABEL' | translate
-        }}</span>
-        <div class="ui-seg" role="group" aria-labelledby="eff-window-label">
-          @for (d of windowOptions; track d) {
-            <button
-              class="ui-seg__btn window-btn mono"
-              [class.active]="windowDays === d"
-              [attr.aria-pressed]="windowDays === d"
-              (click)="setWindow(d)"
-              type="button"
-            >
-              {{ d }}d
-            </button>
-          }
-        </div>
-      </div>
+@let phase = loaded.phase$ | async;
+@let report = loaded.value$ | async;
+<div class="eff">
+  <div class="eff-controls">
+    <span class="section-label">{{ 'EFFECTIVENESS.WINDOW_LABEL' | translate }}</span>
+    <app-segmented
+      label="EFFECTIVENESS.WINDOW_LABEL"
+      [options]="windowOptions"
+      [value]="windowDays"
+      (valueChange)="setWindow($event)"
+    />
+  </div>
 
-      @if (report.sessionCount === 0) {
-        <div class="empty-state">{{ 'EFFECTIVENESS.NO_SESSIONS' | translate }}</div>
-      } @else {
-        <section class="ui-panel eff-summary">
-          <h2 class="section-label">{{ 'EFFECTIVENESS.SUMMARY_TITLE' | translate }}</h2>
-          <p class="summary-text">{{ report.summary }}</p>
-          <div class="summary-meta">
-            <span
-              >{{ 'EFFECTIVENESS.SESSIONS' | translate }}:
-              <strong>{{ report.sessionCount }}</strong></span
-            >
-            <span
-              >{{ 'EFFECTIVENESS.TOTAL_TSS' | translate }}:
-              <strong>{{ report.totalTss | number: '1.0-0' }}</strong></span
-            >
-            <span
-              >{{ 'EFFECTIVENESS.SPLIT_AT' | translate }}:
-              <strong>{{ report.splitDate | date: 'MMM d' }}</strong></span
-            >
-          </div>
-        </section>
-
-        <section class="ui-panel eff-gains">
-          <h2 class="section-label">{{ 'EFFECTIVENESS.GAINS_TITLE' | translate }}</h2>
-          <div class="gains-grid">
-            @for (d of reportedDurations; track trackDuration($index, d)) {
-              <div class="gain-cell">
-                <div class="gain-label">{{ durationLabels[d] }}</div>
-                <div class="gain-row">
-                  <span class="gain-before"
-                    >{{ report.firstHalfCurve[d] | number: '1.0-0' }} W</span
-                  >
-                  <span class="arrow">→</span>
-                  <span class="gain-after"
-                    >{{ report.secondHalfCurve[d] | number: '1.0-0' }} W</span
-                  >
-                </div>
-                <div
-                  class="gain-delta"
-                  [class.positive]="report.curveGains[d] > 0"
-                  [class.negative]="report.curveGains[d] < 0"
-                >
-                  {{ report.curveGains[d] > 0 ? '+' : ''
-                  }}{{ report.curveGains[d] | number: '1.0-0' }} W
-                </div>
-              </div>
+  @if (phase === 'failed') {
+    <app-load-error [title]="'EFFECTIVENESS.LOAD_ERROR' | translate" (retry)="load()" />
+  } @else if (phase === 'ready' && report) {
+    @if (report.sessionCount === 0) {
+      <app-empty-state
+        glyph="bar-chart"
+        [title]="'EFFECTIVENESS.NO_SESSIONS' | translate"
+        [caption]="'EFFECTIVENESS.NO_SESSIONS_CAPTION' | translate"
+      />
+    } @else {
+      <section class="ui-panel eff-summary">
+        <h2 class="ui-head__title">{{ 'EFFECTIVENESS.SUMMARY_TITLE' | translate }}</h2>
+        @let sum = summary(report);
+        <p class="summary-text">
+          @if (report.families.length === 0) {
+            {{ 'EFFECTIVENESS.SUMMARY_NO_TSS' | translate }}
+          } @else {
+            {{ 'EFFECTIVENESS.SUMMARY_POWER_' + sum.power | translate: { watts: sum.watts } }}
+            @if (sum.best; as best) {
+              {{
+                'EFFECTIVENESS.SUMMARY_BEST'
+                  | translate
+                    : {
+                        family: ('EFFECTIVENESS.FAMILY_' + best.family | translate),
+                        watts: (best.watts | number: '1.1-1'),
+                      }
+              }}
+            } @else {
+              {{ 'EFFECTIVENESS.SUMMARY_NO_BEST' | translate }}
             }
-          </div>
-        </section>
+          }
+        </p>
+        <div class="summary-meta">
+          <span
+            >{{ 'EFFECTIVENESS.SESSIONS' | translate }}
+            <strong>{{ report.sessionCount }}</strong></span
+          >
+          <span
+            >{{ 'EFFECTIVENESS.TOTAL_TSS' | translate }}
+            <strong>{{ report.totalTss | number: '1.0-0' }}</strong></span
+          >
+          <span
+            >{{ 'EFFECTIVENESS.SPLIT_AT' | translate }}
+            <strong>{{ report.splitDate | day: 'date' }}</strong></span
+          >
+        </div>
+      </section>
 
-        <section class="ui-panel eff-ranking">
-          <h2 class="section-label">{{ 'EFFECTIVENESS.RANKING_TITLE' | translate }}</h2>
-          <div class="ranking-head">
-            <span>#</span>
-            <span>{{ 'EFFECTIVENESS.COL_FAMILY' | translate }}</span>
-            <span>{{ 'EFFECTIVENESS.COL_SESSIONS' | translate }}</span>
-            <span>{{ 'EFFECTIVENESS.COL_TSS' | translate }}</span>
-            <span>{{ 'EFFECTIVENESS.COL_IF' | translate }}</span>
-            <span>{{ 'EFFECTIVENESS.COL_ALIGN' | translate }}</span>
-            <span>{{ 'EFFECTIVENESS.COL_RPE' | translate }}</span>
-            <span class="col-eff">{{ 'EFFECTIVENESS.COL_RETURN' | translate }}</span>
-          </div>
-          @for (f of report.families; track trackFamily($index, f)) {
-            <div class="ranking-row">
-              <span class="rank-num">{{ f.rank }}</span>
-              <span class="family-cell">
-                <span class="family-tag tag-{{ f.family | lowercase }}">{{
-                  'EFFECTIVENESS.FAMILY_' + f.family | translate
-                }}</span>
-                <span class="share">{{ f.tssShare * 100 | number: '1.0-0' }}%</span>
-              </span>
-              <span>{{ f.sessionCount }}</span>
-              <span>{{ f.totalTss | number: '1.0-0' }}</span>
-              <span>{{
-                f.avgIntensityFactor !== null ? (f.avgIntensityFactor | number: '1.2-2') : '—'
-              }}</span>
-              <span>{{
-                f.avgAlignment !== null ? (f.avgAlignment | number: '1.0-0') + '%' : '—'
-              }}</span>
-              <span>{{ f.avgRpe !== null ? (f.avgRpe | number: '1.1-1') : '—' }}</span>
-              <span class="col-eff {{ effectivenessClass(f.estimatedWattsPer1000Tss) }}">
-                {{
-                  f.estimatedWattsPer1000Tss !== null
-                    ? (f.estimatedWattsPer1000Tss | number: '1.1-1') + ' W'
-                    : '—'
-                }}
-              </span>
+      <section class="ui-panel eff-gains">
+        <h2 class="ui-head__title">{{ 'EFFECTIVENESS.GAINS_TITLE' | translate }}</h2>
+        <div class="gains-grid">
+          @for (d of reportedDurations; track trackDuration($index, d)) {
+            <div class="gain-cell">
+              <div class="gain-label">{{ d | duration }}</div>
+              <div class="gain-row">
+                <span class="gain-before">{{ report.firstHalfCurve[d] | number: '1.0-0' }} W</span>
+                <span class="arrow">→</span>
+                <span class="gain-after">{{ report.secondHalfCurve[d] | number: '1.0-0' }} W</span>
+              </div>
+              <div
+                class="gain-delta"
+                [class.positive]="report.curveGains[d] > 0"
+                [class.negative]="report.curveGains[d] < 0"
+              >
+                {{ report.curveGains[d] | signed }} W
+              </div>
             </div>
           }
-          <p class="caveat">{{ 'EFFECTIVENESS.CAVEAT' | translate }}</p>
-        </section>
-      }
-    </div>
+        </div>
+      </section>
+
+      <section class="ui-panel eff-ranking">
+        <h2 class="ui-head__title">{{ 'EFFECTIVENESS.RANKING_TITLE' | translate }}</h2>
+        <div class="ranking-head">
+          <span>#</span>
+          <span>{{ 'EFFECTIVENESS.COL_FAMILY' | translate }}</span>
+          <span>{{ 'EFFECTIVENESS.COL_SESSIONS' | translate }}</span>
+          <span>{{ 'EFFECTIVENESS.COL_TSS' | translate }}</span>
+          <span>{{ 'EFFECTIVENESS.COL_IF' | translate }}</span>
+          <span>{{ 'EFFECTIVENESS.COL_ALIGN' | translate }}</span>
+          <span>{{ 'EFFECTIVENESS.COL_RPE' | translate }}</span>
+          <span class="col-eff">{{ 'EFFECTIVENESS.COL_RETURN' | translate }}</span>
+        </div>
+        @for (f of report.families; track trackFamily($index, f)) {
+          <div class="ranking-row">
+            <span class="rank-num">{{ f.rank }}</span>
+            <span class="family-cell">
+              <span class="family-tag tag-{{ f.family | lowercase }}">{{
+                'EFFECTIVENESS.FAMILY_' + f.family | translate
+              }}</span>
+              <span class="share">{{
+                'EFFECTIVENESS.SHARE_OF_TSS'
+                  | translate: { percent: (f.tssShare | percent: '1.0-0') }
+              }}</span>
+            </span>
+            <span>{{ f.sessionCount }}</span>
+            <span>{{ f.totalTss | number: '1.0-0' }}</span>
+            <span>{{
+              f.avgIntensityFactor !== null ? (f.avgIntensityFactor | number: '1.2-2') : '—'
+            }}</span>
+            <span>{{
+              f.avgAlignment !== null ? (f.avgAlignment / 100 | percent: '1.0-0') : '—'
+            }}</span>
+            <span>{{ f.avgRpe !== null ? (f.avgRpe | number: '1.1-1') : '—' }}</span>
+            <span class="col-eff {{ effectivenessClass(f.estimatedWattsPer1000Tss) }}">
+              {{
+                f.estimatedWattsPer1000Tss !== null
+                  ? (f.estimatedWattsPer1000Tss | number: '1.1-1') + ' W'
+                  : '—'
+              }}
+            </span>
+          </div>
+        }
+        <p class="caveat">{{ 'EFFECTIVENESS.CAVEAT' | translate }}</p>
+      </section>
+    }
   } @else {
     <div
       class="skeleton skeleton-block skeleton-block--xl"
@@ -122,4 +134,4 @@
       aria-hidden="true"
     ></div>
   }
-}
+</div>

@@ -12,6 +12,16 @@
   gap: var(--space-sm);
 }
 
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.done {
+  margin-left: auto;
+}
+
 .extras {
   margin-top: var(--space-xs);
   display: grid;
@@ -157,4 +167,16 @@
 .summary {
   font-size: var(--text-sm);
   color: var(--text-muted);
+}
+
+@media (pointer: coarse) {
+  .chip {
+    min-height: 40px;
+    padding: 0 var(--space-md);
+  }
+
+  .chip.big {
+    width: 40px;
+    min-height: 40px;
+  }
 }

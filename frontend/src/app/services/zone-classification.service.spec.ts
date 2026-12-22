@@ -6,13 +6,17 @@ import {
   blockColorIntensity,
   intensityToColor,
   ZoneClassificationService,
+  zoneColorAt,
 } from './zone-classification.service';
 import { WorkoutBlock } from '../models/training.model';
+import { DEFAULT_ZONES_BY_SPORT, zoneTargetPercent } from './default-zones';
 import { Zone, ZoneSystem } from './zone';
 import { User } from '../models/user.model';
 
 const block = (extra: Partial<WorkoutBlock>): WorkoutBlock =>
   ({ type: 'STEADY', label: 'b', ...extra }) as WorkoutBlock;
+
+const PALETTE = ['#b2bec3', '#3498db', '#2ecc71', '#f1c40f', '#e67e22', '#e74c3c', '#c0392b'];
 
 describe('intensityToColor', () => {
   it('clamps below the first and above the last stop', () => {
@@ -21,14 +25,31 @@ describe('intensityToColor', () => {
     expect(intensityToColor(50, 'SWIMMING')).toBe('#b2bec3');
   });
 
-  it('returns the exact stop color on a stop', () => {
-    expect(intensityToColor(67)).toBe('#3498db');
-    expect(intensityToColor(78, 'RUNNING')).toBe('#3498db');
+  it('gives each zone target its own color', () => {
+    expect(intensityToColor(65)).toBe('#3498db');
+    expect(intensityToColor(80, 'RUNNING')).toBe('#3498db');
+    for (const sport of ['CYCLING', 'RUNNING', 'SWIMMING'] as const) {
+      const colors = DEFAULT_ZONES_BY_SPORT[sport].map((z) =>
+        intensityToColor(zoneTargetPercent(z), sport),
+      );
+      expect(colors).toEqual(PALETTE.slice(0, colors.length));
+    }
   });
 
   it('interpolates linearly between stops', () => {
-    // Halfway between #3498db (67) and #2ecc71 (80) for cycling.
-    expect(intensityToColor(73.5)).toBe('#31b2a6');
+    // Halfway between #3498db (Z2, 65) and #2ecc71 (Z3, 83) for cycling.
+    expect(intensityToColor(74)).toBe('#31b2a6');
+  });
+});
+
+describe('zoneColorAt', () => {
+  it('colors a block like its zone in the legend, from the first to the last percent of it', () => {
+    // 90 % of FTP is still Z3, 91 % is Z4.
+    expect([76, 83, 90].map((p) => zoneColorAt(p))).toEqual(Array(3).fill('#2ecc71'));
+    expect(zoneColorAt(91)).toBe('#f1c40f');
+    expect(zoneColorAt(55)).toBe('#b2bec3');
+    expect(zoneColorAt(56)).toBe('#3498db');
+    expect(zoneColorAt(130, 'RUNNING')).toBe('#e67e22');
   });
 });
 
@@ -43,10 +64,11 @@ describe('blockColor', () => {
     expect(blockColorIntensity(block({}))).toBeNull();
   });
 
-  it('colors transitions pink, intensity-less blocks neutral, others on the spectrum', () => {
+  it('colors transitions pink, intensity-less blocks neutral, others like their zone', () => {
     expect(blockColor(block({ type: 'TRANSITION' }))).toBe('#fd79a8');
     expect(blockColor(block({ type: 'PAUSE' }))).toBe('#636e72');
     expect(blockColor(block({ intensityTarget: 67 }))).toBe('#3498db');
+    expect(blockColor(block({ intensityTarget: 90 }))).toBe('#2ecc71');
   });
 });
 

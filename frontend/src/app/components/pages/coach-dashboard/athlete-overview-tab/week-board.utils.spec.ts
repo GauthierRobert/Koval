@@ -3,7 +3,7 @@ import { ScheduledWorkout } from '../../../../services/coach.service';
 import { SessionData } from '../../../../models/session-types.model';
 import {
   buildWeekBoard,
-  compactDuration,
+  plannedDuration,
   sportShares,
   weekTotals,
   workoutTitle,
@@ -48,19 +48,41 @@ describe('week board utils', () => {
   });
 
   it('totals only coach-assigned workouts', () => {
-    const totals = weekTotals([
-      w({ status: 'COMPLETED', totalDurationSeconds: 3600, tss: 60.4 }),
-      w({ totalDurationSeconds: 1800, tss: 30 }),
-      w({ isClubSession: true, totalDurationSeconds: 7200, tss: 100 }),
-    ]);
-    expect(totals).toEqual({ planned: 2, completed: 1, plannedSeconds: 5400, plannedTss: 90 });
+    const totals = weekTotals(
+      [
+        w({ status: 'COMPLETED', totalDurationSeconds: 3600, tss: 60.4 }),
+        w({ totalDurationSeconds: 1800, tss: 30 }),
+        w({ isClubSession: true, totalDurationSeconds: 7200, tss: 100 }),
+      ],
+      '2026-12-07',
+    );
+    expect(totals).toEqual({
+      planned: 2,
+      completed: 1,
+      due: 1,
+      plannedSeconds: 5400,
+      plannedTss: 90,
+    });
+  });
+
+  it('counts as due what has an outcome or whose day has passed, like the server', () => {
+    const totals = weekTotals(
+      [
+        w({ status: 'COMPLETED', scheduledDate: '2026-12-12' }),
+        w({ status: 'SKIPPED' }),
+        w({ scheduledDate: '2026-12-08' }),
+        w({ scheduledDate: '2026-12-09' }),
+      ],
+      '2026-12-09',
+    );
+    expect(totals).toMatchObject({ planned: 4, completed: 1, due: 3 });
   });
 
   it('formats compact durations', () => {
-    expect(compactDuration(0)).toBe('');
-    expect(compactDuration(2700)).toBe('45min');
-    expect(compactDuration(3600)).toBe('1h');
-    expect(compactDuration(5400)).toBe('1h30');
+    expect(plannedDuration(0)).toBe('');
+    expect(plannedDuration(2700)).toBe('45 min');
+    expect(plannedDuration(3600)).toBe('1h');
+    expect(plannedDuration(5400)).toBe('1h 30m');
   });
 
   it('falls back to a short id when a workout has no title', () => {

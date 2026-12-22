@@ -1,5 +1,7 @@
-import { SavedSession } from '../../../services/history.service';
-import { CalendarEntry, formatDurationShort } from './calendar.utils';
+import { SavedSession, sessionMovingSeconds } from '../../../services/history.service';
+import { sportColor } from '../../../utils/sport-color.util';
+import { formatDuration, formatFixed } from '../../shared/format/format.utils';
+import { CalendarEntry } from './calendar.utils';
 
 /** Planned versus done volume of one sport over a set of calendar entries. */
 export interface SportTotals {
@@ -30,7 +32,7 @@ function emptyTotals(sport: string): SportTotals {
 }
 
 function addDone(t: SportTotals, s: SavedSession): void {
-  t.doneSec += s.totalDuration ?? 0;
+  t.doneSec += sessionMovingSeconds(s) ?? 0;
   t.doneTss += s.tss ?? 0;
   t.doneDistance += s.totalDistance ?? 0;
 }
@@ -85,7 +87,7 @@ export function formatDistance(meters: number | undefined | null, sport?: string
   if (!meters || meters <= 0) return '';
   if (sport === 'SWIMMING' && meters < 10_000) return `${Math.round(meters)} m`;
   const km = meters / 1000;
-  return `${km >= 100 ? Math.round(km) : km.toFixed(1)} km`;
+  return `${km >= 100 ? Math.round(km) : formatFixed(km, 1)} km`;
 }
 
 /** One "done / planned" pair, already formatted; `planned` is null when nothing was planned. */
@@ -104,13 +106,6 @@ export interface SportTotalsRow {
   /** TSS and distance on one line, for the compact row's tooltip. */
   detail: string;
 }
-
-const SPORT_VARS: Record<string, string> = {
-  CYCLING: 'var(--sport-cycling)',
-  RUNNING: 'var(--sport-running)',
-  SWIMMING: 'var(--sport-swimming)',
-  BRICK: 'var(--sport-triathlon)',
-};
 
 function pair(done: string, planned: string, plannedRaw: number): TotalPair {
   return { done, planned: plannedRaw > 0 ? planned : null };
@@ -134,12 +129,8 @@ export function toTotalsRows(list: SportTotals[]): SportTotalsRow[] {
         : null;
     return {
       sport: t.sport,
-      color: SPORT_VARS[t.sport] ?? 'var(--text-muted)',
-      time: pair(
-        formatDurationShort(t.doneSec) || '0m',
-        formatDurationShort(t.plannedSec),
-        t.plannedSec,
-      ),
+      color: sportColor(t.sport),
+      time: pair(formatDuration(t.doneSec), formatDuration(t.plannedSec), t.plannedSec),
       tss,
       distance,
       detail: [`${pairText(tss)} TSS`, ...(distance ? [pairText(distance)] : [])].join(' · '),

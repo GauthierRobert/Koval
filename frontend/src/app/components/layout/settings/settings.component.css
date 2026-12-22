@@ -1,12 +1,6 @@
-/* Full-width segmented controls (theme mode, language): big, thumb-friendly segments. */
-.settings-seg {
-  display: flex;
-  width: 100%;
-}
-
-.settings-seg .ui-seg__btn {
-  flex: 1 1 0;
-  min-height: 40px;
+.ui-row > svg {
+  flex: none;
+  color: var(--text-muted);
 }
 
 .settings-label {
@@ -95,8 +89,9 @@
   color: var(--text-color);
 }
 
+/* Three per row on phones: nine themes in a glance, without pushing the rest below the fold. */
 @media (max-width: 480px) {
   .theme-pack-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

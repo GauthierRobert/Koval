@@ -99,6 +99,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BackfillResult"
+        "429":
+          description: Too many history imports (20 per hour, shared by every provider)
 
   /api/integration/garmin/auto-push:
     put:

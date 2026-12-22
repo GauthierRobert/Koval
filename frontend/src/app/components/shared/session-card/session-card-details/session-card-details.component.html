@@ -2,67 +2,22 @@
   <p class="d-cancel" role="note">{{ session.cancellationReason }}</p>
 }
 
+@if (session.location || hasMeetingPoint) {
+  <div class="d-where">
+    <p class="d-place">
+      {{ session.location || ('CLUB_SESSIONS.SECTION_MEETING_POINT' | translate) }}
+    </p>
+    <a class="btn-ghost-neutral small" [href]="mapUrl" target="_blank" rel="noopener">
+      {{ 'CLUB_SESSIONS.DIRECTIONS' | translate }}
+    </a>
+  </div>
+}
+
 @if (session.description) {
   <p class="d-desc">{{ session.description }}</p>
 }
 
 <div class="d-grid">
-  <!-- Workout -->
-  @if (linked.length > 0 || (isCoach && canLinkMore && !cancelled)) {
-    <section class="d-block">
-      <div class="d-block__head">
-        <h4 class="d-label">{{ 'CLUB_SESSIONS.SECTION_LINKED_TRAININGS' | translate }}</h4>
-        @if (isCoach && canLinkMore && !cancelled) {
-          <button type="button" class="d-link-btn" (click)="linkTraining.emit($event)">
-            <svg appIcon="plus" width="13" height="13" stroke-width="2" aria-hidden="true"></svg>
-            {{ 'CLUB_SESSIONS.BTN_LINK_TRAINING' | translate }}
-          </button>
-        }
-      </div>
-      @if (linked.length > 0) {
-        <ul class="d-linked">
-          @for (glt of linked; track glt.trainingId) {
-            <li class="d-linked-item" [class.is-dimmed]="!isInUserGroup(glt)">
-              <button
-                type="button"
-                class="d-linked-item__btn"
-                (click)="navigateToTraining.emit({ trainingId: glt.trainingId, event: $event })"
-              >
-                <span class="d-linked-item__title">
-                  {{ glt.trainingTitle || ('CLUB_SESSIONS.LINKED_TRAINING_FALLBACK' | translate) }}
-                  @if (glt.clubGroupName && !session.clubGroupId) {
-                    <span class="ui-tag">{{ glt.clubGroupName }}</span>
-                  }
-                </span>
-                @if (glt.trainingDescription) {
-                  <span class="d-linked-item__desc">{{ glt.trainingDescription }}</span>
-                }
-              </button>
-              @if (isCoach && !cancelled) {
-                <button
-                  type="button"
-                  class="btn-icon btn-icon--sm btn-icon--danger"
-                  (click)="unlinkTraining.emit({ glt, event: $event })"
-                  [attr.aria-label]="'CLUB_SESSIONS.UNLINK_TRAINING_ARIA' | translate"
-                >
-                  <svg
-                    appIcon="close"
-                    width="14"
-                    height="14"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  ></svg>
-                </button>
-              }
-            </li>
-          }
-        </ul>
-      } @else {
-        <p class="d-muted">{{ 'CLUB_SESSIONS.NO_LINKED_TRAINING' | translate }}</p>
-      }
-    </section>
-  }
-
   <!-- Who's going -->
   <section class="d-block">
     <h4 class="d-label">
@@ -94,62 +49,94 @@
     }
   </section>
 
-  <!-- Route -->
-  @if (hasRoute || hasMeetingPoint) {
-    <section class="d-block" [class.d-block--route]="hasRoute">
+  <!-- Workout -->
+  @if (linked.length > 0 || (isCoach && canLinkMore && !cancelled)) {
+    <section class="d-block">
       <div class="d-block__head">
-        <h4 class="d-label">
-          {{
-            (hasRoute ? 'CLUB_SESSIONS.SECTION_GPX_ROUTE' : 'CLUB_SESSIONS.SECTION_MEETING_POINT')
-              | translate
-          }}
-        </h4>
-        @if (hasMeetingPoint) {
-          <a
-            class="d-link-btn"
-            [href]="meetingPointMapUrl"
-            target="_blank"
-            rel="noopener"
-            (click)="$event.stopPropagation()"
-          >
-            {{ 'CLUB_SESSIONS.VIEW_ON_MAP' | translate }}
-          </a>
+        <h4 class="d-label">{{ 'CLUB_SESSIONS.SECTION_LINKED_TRAININGS' | translate }}</h4>
+        @if (isCoach && canLinkMore && !cancelled) {
+          <button type="button" class="d-link-btn" (click)="linkTraining.emit()">
+            <svg appIcon="plus" width="13" height="13" stroke-width="2" aria-hidden="true"></svg>
+            {{ 'CLUB_SESSIONS.BTN_LINK_TRAINING' | translate }}
+          </button>
         }
       </div>
-      @if (!hasRoute && session.location) {
-        <p class="d-place">{{ session.location }}</p>
+      @if (linked.length > 0) {
+        <ul class="d-linked">
+          @for (glt of linked; track glt.clubGroupId ?? '') {
+            <li class="d-linked-item" [class.is-dimmed]="!isInUserGroup(glt)">
+              <button
+                type="button"
+                class="d-linked-item__btn"
+                (click)="navigateToTraining.emit(glt.trainingId)"
+              >
+                <span class="d-linked-item__title">
+                  {{ glt.trainingTitle || ('CLUB_SESSIONS.LINKED_TRAINING_FALLBACK' | translate) }}
+                  @if (glt.clubGroupName && !session.clubGroupId) {
+                    <span class="ui-tag">{{ glt.clubGroupName }}</span>
+                  }
+                </span>
+                @if (glt.trainingDescription) {
+                  <span class="d-linked-item__desc">{{ glt.trainingDescription }}</span>
+                }
+              </button>
+              @if (isCoach && !cancelled) {
+                <button
+                  type="button"
+                  class="btn-icon btn-icon--sm btn-icon--danger"
+                  (click)="unlinkTraining.emit(glt)"
+                  [attr.aria-label]="
+                    (glt.clubGroupName
+                      ? 'CLUB_SESSIONS.UNLINK_GROUP_ARIA'
+                      : 'CLUB_SESSIONS.UNLINK_ARIA'
+                    ) | translate: { training: glt.trainingTitle ?? '', group: glt.clubGroupName }
+                  "
+                >
+                  <svg
+                    appIcon="close"
+                    width="14"
+                    height="14"
+                    stroke-width="2"
+                    aria-hidden="true"
+                  ></svg>
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="d-muted">{{ 'CLUB_SESSIONS.NO_LINKED_TRAINING' | translate }}</p>
       }
-      @if (hasRoute) {
-        @let route = route$ | async;
-        @if (route) {
-          <div class="d-map">
-            <app-route-map [routeCoordinates]="route.coordinates" />
-          </div>
-        }
-        <div class="d-route-meta">
-          <ul class="ui-meta">
-            @if (route) {
-              <li>{{ route.distanceKm }} km</li>
-              <li>
-                {{ 'CLUB_SESSIONS.ELEVATION_GAIN' | translate: { value: route.elevationGain } }}
-              </li>
-            }
-            @if (session.gpxFileName) {
-              <li class="d-file">{{ session.gpxFileName }}</li>
-            }
-          </ul>
-          <button type="button" class="btn-ghost-neutral small" (click)="downloadGpx.emit($event)">
-            <svg
-              appIcon="download"
-              width="14"
-              height="14"
-              stroke-width="2"
-              aria-hidden="true"
-            ></svg>
-            {{ 'CLUB_SESSIONS.BTN_DOWNLOAD_GPX' | translate }}
-          </button>
+    </section>
+  }
+
+  <!-- Route -->
+  @if (hasRoute) {
+    <section class="d-block d-block--route">
+      <h4 class="d-label">{{ 'CLUB_SESSIONS.SECTION_GPX_ROUTE' | translate }}</h4>
+      @let route = route$ | async;
+      @if (route) {
+        <div class="d-map">
+          <app-route-map [routeCoordinates]="route.coordinates" />
         </div>
       }
+      <div class="d-route-meta">
+        <ul class="ui-meta">
+          @if (route) {
+            <li>{{ route.distanceKm }} km</li>
+            <li>
+              {{ 'CLUB_SESSIONS.ELEVATION_GAIN' | translate: { value: route.elevationGain } }}
+            </li>
+          }
+          @if (session.gpxFileName) {
+            <li class="d-file">{{ session.gpxFileName }}</li>
+          }
+        </ul>
+        <button type="button" class="btn-ghost-neutral small" (click)="downloadGpx.emit()">
+          <svg appIcon="download" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>
+          {{ 'CLUB_SESSIONS.BTN_DOWNLOAD_GPX' | translate }}
+        </button>
+      </div>
     </section>
   }
 </div>

@@ -13,7 +13,7 @@
         [attr.data-sign]="v.fit ? (v.fit.changePct >= 0 ? 'up' : 'down') : null"
       >
         @if (v.fit) {
-          {{ v.fit.changePct > 0 ? '+' : '' }}{{ v.fit.changePct | number: '1.1-1' }} %
+          {{ v.fit.changePct | signed: 1 }}{{ percent }}
         } @else {
           —
         }
@@ -23,7 +23,7 @@
       <dt>{{ 'RUNNING.AEROBIC_DECOUPLING' | translate }}</dt>
       <dd class="fact">
         @if (v.decoupling !== null) {
-          <span class="mono">{{ v.decoupling | number: '1.1-1' }} %</span>
+          <span class="mono">{{ v.decoupling | pct: 1 }}</span>
           <span class="level" [attr.data-level]="v.decouplingLevel">{{
             'RUNNING.DECOUPLING_' + v.decouplingLevel!.toUpperCase() | translate
           }}</span>

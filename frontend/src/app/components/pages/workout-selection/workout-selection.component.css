@@ -1,6 +1,6 @@
 .selection-layout {
   display: flex;
-  gap: var(--panel-gap);
+  gap: var(--space-xl);
   height: 100%;
   min-height: 0;
   box-sizing: border-box;
@@ -54,74 +54,12 @@
   max-height: 420px;
 }
 
-/* ── Nothing selected (desktop) ─────────────────────────── */
-.empty-state-centered {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-lg);
+.not-found {
+  margin: auto;
 }
 
-.hero-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-sm);
-  max-width: 480px;
-  padding: var(--space-xl) var(--card-padding);
-  text-align: center;
-  border-radius: var(--card-radius);
-}
-
-.hero-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  margin-bottom: var(--space-sm);
-  border-radius: var(--radius-lg);
-  background: var(--accent-subtle);
-  color: var(--accent-text);
-}
-
-.hero-content h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-tight);
-  color: var(--text-color);
-}
-
-.hero-content p {
-  margin: 0 0 var(--space-md);
-  font-size: var(--text-base);
-  line-height: var(--leading-normal);
-  color: var(--text-muted);
-}
-
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-sm);
-}
-
-.hero-actions a {
+.not-found a {
   text-decoration: none;
-}
-
-.secondary-link {
-  margin-top: var(--space-md);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  text-decoration: none;
-}
-
-.secondary-link:hover {
-  color: var(--accent-text);
 }
 
 /* ── Phones: one view at a time ─────────────────────────── */
@@ -132,11 +70,6 @@
     gap: 0;
     padding: 0;
     overflow: hidden;
-  }
-
-  /* List (/trainings): only the panel. */
-  .selection-layout:not(.has-detail) .selection-main {
-    display: none;
   }
 
   /* Detail (/trainings/:id): only the workout, with a way back. */
@@ -161,7 +94,7 @@
     top: 0;
     z-index: 5;
     margin: 0 calc(-1 * var(--page-padding)) var(--space-sm);
-    padding: var(--space-sm) var(--page-padding);
+    padding: 0 var(--page-padding);
     background: color-mix(in srgb, var(--bg-color) 88%, transparent);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -171,7 +104,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-xs);
-    min-height: 36px;
+    min-height: 44px;
     padding: 0 var(--space-sm) 0 var(--space-xs);
     border-radius: var(--radius-md);
     color: var(--text-muted);

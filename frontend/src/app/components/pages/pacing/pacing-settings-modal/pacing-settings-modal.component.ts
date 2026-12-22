@@ -37,6 +37,8 @@ export class PacingSettingsModalComponent {
   @Input() targetPowerPct: number | null = null;
   @Input() targetPacePct: number | null = null;
   @Input() loading = false;
+  /** Something was changed: closing asks first. */
+  @Input() unsaved = false;
   @Input() blockedReason: string | null = null;
   @Input() error: string | null = null;
   @Input() context: PacingContext | null = null;

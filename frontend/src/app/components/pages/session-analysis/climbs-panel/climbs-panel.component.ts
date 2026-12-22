@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,6 +15,8 @@ import { AnalysisPanelComponent } from '../analysis-panel/analysis-panel.compone
 import { Climb } from '../analysis/climbs';
 import { formatElapsed, niceTicks } from '../analysis/series';
 import { elementWidth } from '../analysis/use-width';
+import { formatFixed } from '../../../shared/format/format.utils';
+import { PercentTextPipe } from '../../../../utils/percent.pipe';
 
 const M = { top: 22, right: 8, bottom: 24, left: 40 };
 
@@ -34,7 +37,7 @@ interface ProfileGeo {
 @Component({
   selector: 'app-climbs-panel',
   standalone: true,
-  imports: [TranslatePipe, AnalysisPanelComponent],
+  imports: [DecimalPipe, PercentTextPipe, TranslatePipe, AnalysisPanelComponent],
   templateUrl: './climbs-panel.component.html',
   styleUrl: './climbs-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,7 +60,7 @@ export class ClimbsPanelComponent {
     const list = this.climbs();
     return {
       gain: Math.round(list.reduce((s, c) => s + c.gainM, 0)),
-      km: (list.reduce((s, c) => s + c.distanceM, 0) / 1000).toFixed(1),
+      km: formatFixed(list.reduce((s, c) => s + c.distanceM, 0) / 1000, 1),
     };
   });
 

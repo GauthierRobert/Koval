@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
   ExplorerChartType,
@@ -6,6 +6,11 @@ import {
   ExplorerSport,
   RaceFilter,
 } from '../../../../../services/performance-analytics.service';
+import { IconComponent } from '../../../../shared/icon/icon.component';
+import {
+  SegmentedComponent,
+  SegmentedOption,
+} from '../../../../shared/segmented/segmented.component';
 import { isMetricKey, METRIC_GROUPS } from '../explorer-metrics';
 import { ExplorerConfig } from '../explorer-view';
 
@@ -13,22 +18,32 @@ import { ExplorerConfig } from '../explorer-view';
 @Component({
   selector: 'app-explorer-controls',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, IconComponent, SegmentedComponent],
   templateUrl: './explorer-controls.component.html',
   styleUrl: './explorer-controls.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ExplorerControlsComponent {
   readonly config = input.required<ExplorerConfig>();
-  /** Sessions carrying each metric, shown next to its name. */
+  /** Sessions carrying each metric: the ones without any are marked in the menus. */
   readonly counts = input<Partial<Record<ExplorerMetricKey, number>>>({});
   readonly configChange = output<ExplorerConfig>();
 
+  /** Phones only: the sport and race filters are folded behind one button that names them. */
+  readonly filtersOpen = signal(false);
+  readonly activeFilters = computed(() => {
+    const { sports, raceFilter } = this.config();
+    return [
+      ...this.sports.filter((s) => sports.includes(s.id)).map((s) => s.key),
+      ...this.raceFilters.filter((r) => r.id !== 'ALL' && r.id === raceFilter).map((r) => r.key),
+    ];
+  });
+
   readonly groups = METRIC_GROUPS;
-  readonly chartTypes: { id: ExplorerChartType; key: string }[] = [
-    { id: 'TREND', key: 'EXPLORER.TYPE_TREND' },
-    { id: 'SCATTER', key: 'EXPLORER.TYPE_SCATTER' },
-    { id: 'DISTRIBUTION', key: 'EXPLORER.TYPE_DISTRIBUTION' },
+  readonly chartTypes: SegmentedOption<ExplorerChartType>[] = [
+    { value: 'TREND', label: 'EXPLORER.TYPE_TREND' },
+    { value: 'SCATTER', label: 'EXPLORER.TYPE_SCATTER' },
+    { value: 'DISTRIBUTION', label: 'EXPLORER.TYPE_DISTRIBUTION' },
   ];
   readonly sports: { id: ExplorerSport; key: string }[] = [
     { id: 'CYCLING', key: 'EXPLORER.SPORT_CYCLING' },

@@ -1,7 +1,8 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, tap } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { Loadable } from '../utils/loadable.util';
 
 export interface OAuthClientItem {
   id: string;
@@ -16,18 +17,22 @@ export class OAuthClientService {
   private apiUrl = `${environment.apiUrl}/api/oauth/clients`;
   private readonly http = inject(HttpClient);
 
-  /** Null until the first load settles. */
-  private clientsSubject = new BehaviorSubject<OAuthClientItem[] | null>(null);
-  clients$ = this.clientsSubject.asObservable();
+  /** Null until the list has been loaded once: unknown is not the same as "none". */
+  private readonly clients = new Loadable<OAuthClientItem[] | null>(null);
+  readonly clients$ = this.clients.value$;
+  readonly clientsFailed$ = this.clients.failed$;
 
   loadClients(): void {
-    this.http.get<OAuthClientItem[]>(this.apiUrl).subscribe({
-      next: (clients) => this.clientsSubject.next(clients),
-      error: () => this.clientsSubject.next([]),
-    });
+    this.clients.load((context) => this.http.get<OAuthClientItem[]>(this.apiUrl, { context }));
   }
 
   revokeClient(id: string): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`).pipe(tap(() => this.loadClients()));
+    return this.http.delete<void>(`${this.apiUrl}/${id}`).pipe(
+      tap(() => {
+        // Gone from the list at once, even if the refresh after it fails.
+        this.clients.set(this.clients.value?.filter((client) => client.id !== id) ?? null);
+        this.loadClients();
+      }),
+    );
   }
 }

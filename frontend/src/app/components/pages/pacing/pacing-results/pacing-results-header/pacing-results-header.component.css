@@ -29,12 +29,6 @@
   color: var(--text-muted);
 }
 
-.change-link {
-  margin-left: auto;
-  padding: 0;
-  min-height: var(--touch-target-min);
-}
-
 .tools {
   display: flex;
   flex-wrap: wrap;
@@ -42,21 +36,25 @@
   gap: var(--space-sm);
 }
 
+@media (max-width: 768px) {
+  :host {
+    display: contents;
+  }
+
+  /* What the plan was built from is checked last: after the plan and the map. */
+  .facts {
+    order: 4;
+  }
+}
+
 @media print {
   .actions,
-  .tools,
-  .change-link {
+  .tools {
     display: none !important;
   }
 
   .facts {
     background: none;
     box-shadow: none;
-  }
-}
-
-@media (max-width: 768px) {
-  .change-link {
-    margin-left: 0;
   }
 }

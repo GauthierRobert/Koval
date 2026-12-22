@@ -1,3 +1,4 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   AfterViewChecked,
@@ -19,12 +20,7 @@ import { CommonModule } from '@angular/common';
 import { FitRecord } from '../../../../services/metrics.service';
 import { BlockSummary } from '../../../../services/workout-execution.service';
 import { ZoneBlock } from '../../../../services/zone';
-import {
-  marginsForWidth,
-  resolveThemeColors,
-  SelectionStats,
-  ThemeColors,
-} from './fit-timeseries-chart.utils';
+import { marginsForWidth, SelectionStats } from './fit-timeseries-chart.utils';
 import {
   buildTooltipContent,
   TooltipContext,
@@ -39,6 +35,8 @@ import { tooltipAnchor } from './fit-timeseries-chart-hover';
 import { ChartDomListeners } from './fit-timeseries-chart-dom-listeners';
 import { ChartInteractionController } from './fit-timeseries-chart-interaction';
 import { ChartSeries } from './fit-timeseries-chart-series';
+import { ThemeColors, resolveThemeColors } from './fit-timeseries-chart-theme';
+import { themeChange$ } from '../../../../utils/theme-change.util';
 
 /**
  * Stacked FIT timeseries chart (primary, speed, HR, cadence, drift, elevation lanes on
@@ -97,6 +95,11 @@ export class FitTimeseriesChartComponent
    */
   @Input() highlightRange: IndexRange | null = null;
 
+  /** Name of the chart for the keyboard and screen readers; without one they skip it. */
+  @Input() label = '';
+  /** What is on screen in one sentence: said on arrival, and for a selected section. */
+  @Input() summary = '';
+
   /** Emits when the brush selection settles (mouse up after drag) or is cleared. */
   @Output() selectionChange = new EventEmitter<IndexRange | null>();
   /** Emits the live selection stats so a sibling panel can render them outside the chart. */
@@ -141,6 +144,13 @@ export class FitTimeseriesChartComponent
     this.zone,
   );
 
+  /** The tooltip as a sentence, else the summary (which a selected section changes). */
+  get spoken(): string {
+    if (this.brush.active || this.hover.idx() === null) return this.summary;
+    const values = this.hover.rows().map((r) => `${r.label} ${r.value}`);
+    return `${this.hover.header()}: ${values.join(', ')}`;
+  }
+
   get isSwimming(): boolean {
     return this.sportType === 'SWIMMING';
   }
@@ -153,6 +163,10 @@ export class FitTimeseriesChartComponent
     return (
       this.isCycling && this.showSpeed && s.hasSpeed && (this.showSpeedWithPower || !s.hasPower)
     );
+  }
+
+  constructor() {
+    themeChange$.pipe(takeUntilDestroyed()).subscribe(() => this.ready && this.drawAll());
   }
 
   ngAfterViewInit(): void {
@@ -227,6 +241,7 @@ export class FitTimeseriesChartComponent
       stack: () => this.stackRef?.nativeElement,
       redraw: () => this.drawAll(),
       hoverAt: (canvas, x, y, silent) => this.computeHoverAt(canvas, x, y, silent),
+      readAt: (idx) => this.showRecord(idx, this.stackRef.nativeElement.querySelector('canvas')),
       clearHover: () => this.onMouseLeave(),
       selectionChanged: (range) => this.selectionChange.emit(range),
       selectionStatsChanged: (stats) => this.selectionStatsChange.emit(stats),
@@ -242,7 +257,6 @@ export class FitTimeseriesChartComponent
     silent = false,
   ): void {
     if (!canvas || this.records.length < 2) return;
-    // Coordinates are in CSS pixels; initCanvas() draws in CSS pixels via setTransform(dpr,...).
     const rect = canvas.getBoundingClientRect();
     const { t0, vStart, span } = timeMapping(this.records, this.view.current);
     const { mL, mR } = marginsForWidth(rect.width);
@@ -251,6 +265,17 @@ export class FitTimeseriesChartComponent
       this.records,
       t0 + vStart + ((clientX - rect.left - mL) / cW) * span,
     );
+    this.showRecord(idx, canvas, silent);
+  }
+
+  /** Crosshair and tooltip on a record; `silent` only places them. */
+  private showRecord(idx: number, canvas: HTMLCanvasElement | null, silent = false): void {
+    if (!canvas) return;
+    // In CSS pixels, as initCanvas() draws.
+    const rect = canvas.getBoundingClientRect();
+    const { t0, vStart, span } = timeMapping(this.records, this.view.current);
+    const { mL, mR } = marginsForWidth(rect.width);
+    const cW = rect.width - mL - mR;
     this.hover.idx.set(idx);
 
     const primaryEl = this.showPrimary ? this.pRef?.nativeElement : undefined;
@@ -336,7 +361,7 @@ export class FitTimeseriesChartComponent
   }
 
   drawAll(): void {
-    this.theme = resolveThemeColors();
+    this.theme = resolveThemeColors(this.stackRef?.nativeElement);
     const s = this.series;
     const result = drawAll(this.canvases(), {
       records: this.records,

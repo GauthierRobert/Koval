@@ -1,0 +1,69 @@
+@let p = plan();
+@if (p.weeks.length > 1) {
+  <div class="ui-head weeks-head">
+    <h2 class="ui-head__title">{{ 'PLANS.WEEKS_TITLE' | translate }}</h2>
+    <button
+      type="button"
+      class="ui-panel__link"
+      data-testid="toggle-weeks"
+      (click)="setAll(!allOpen())"
+    >
+      {{ (allOpen() ? 'PLANS.COLLAPSE_ALL' : 'PLANS.EXPAND_ALL') | translate }}
+    </button>
+  </div>
+}
+
+<div class="weeks-timeline" cdkDropListGroup>
+  @for (week of p.weeks; track week.weekNumber; let last = $last) {
+    @let open = isOpen(week);
+    @let focus = week.weekNumber === focusWeek();
+    <app-plan-week-row
+      [week]="week"
+      [trainingMap]="trainingMap()"
+      [library]="library()"
+      [startDate]="datedFrom(week)"
+      [editable]="editable()"
+      [isCurrent]="running() && focus"
+      [isStopped]="p.status === 'PAUSED' && focus"
+      [canRemove]="p.weeks.length > 1"
+      [isLast]="last"
+      [schedule]="schedule()"
+      [open]="open"
+      (toggled)="setOpen(week.weekNumber, !open)"
+      (opened)="opened.emit($event)"
+      (addWorkout)="pickFor(week, $event)"
+      (editWorkout)="pickInstead(week, $event)"
+      (removeWorkout)="removeWorkout($event)"
+      (moved)="moveWorkout($event)"
+      (shifted)="shiftWorkout($event.slot, $event.delta)"
+      (action)="onWeekAction(week, $event)"
+      (metaChange)="onWeekMeta(week, $event)"
+    />
+  }
+</div>
+
+@if (editable()) {
+  <button
+    type="button"
+    class="btn-ghost-neutral add-week"
+    (click)="addWeek()"
+    data-testid="add-week"
+  >
+    <svg appIcon="plus" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
+    {{ 'PLANS.ADD_WEEK' | translate }}
+  </button>
+}
+
+@let pick = picking();
+<app-workout-picker-modal
+  [isOpen]="!!pick"
+  [weekNumber]="pick?.weekNumber ?? 1"
+  [dayOfWeek]="pick?.day ?? 'MONDAY'"
+  [trainings]="trainings()"
+  [library]="library()"
+  [currentTrainingId]="pick?.trainingId"
+  [currentNotes]="pick?.notes"
+  (confirmed)="onPicked($event)"
+  (retryLibrary)="retryLibrary.emit()"
+  (closed)="picking.set(null)"
+/>

@@ -1,0 +1,35 @@
+.duration-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.duration-chip {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0 var(--space-md);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: var(--overlay-5);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.duration-chip:hover {
+  color: var(--text-color);
+}
+
+.duration-chip.active {
+  border-color: var(--accent-border);
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+}
+
+@media (pointer: coarse) {
+  .duration-chip {
+    min-height: 44px;
+  }
+}

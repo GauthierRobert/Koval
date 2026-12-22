@@ -1,34 +1,69 @@
 @if (vm$ | async; as vm) {
   <!-- ───────── Sidebar (desktop) / drawer (mobile) ───────── -->
-  <aside
+  <div
+    #sidenav
+    id="app-sidenav"
+    tabindex="-1"
     class="sidenav"
     [class.is-collapsed]="vm.collapsed"
     [class.is-open]="vm.drawerOpen"
-    [attr.aria-label]="'NAV.MAIN_LABEL' | translate"
+    [attr.role]="vm.drawerOpen ? 'dialog' : null"
+    [attr.aria-modal]="vm.drawerOpen ? true : null"
+    [attr.aria-label]="vm.drawerOpen ? ('NAV.MAIN_LABEL' | translate) : null"
+    [cdkTrapFocus]="vm.drawerOpen"
   >
     <div class="sidenav-head">
       <a class="brand" routerLink="/dashboard" [attr.aria-label]="'NAV.HOME_LABEL' | translate">
         <img src="/assets/logo.svg" alt="" class="brand-logo" width="28" height="28" />
         <span class="brand-name">Koval</span>
       </a>
-      <button
-        type="button"
-        class="icon-btn collapse-btn"
-        (click)="shell.toggleSidebar()"
-        [attr.aria-label]="(vm.collapsed ? 'NAV.EXPAND' : 'NAV.COLLAPSE') | translate"
-        [attr.aria-expanded]="!vm.collapsed"
-      >
-        <app-nav-icon name="chevrons-left" [size]="16" />
-      </button>
+      <div class="head-actions">
+        <button
+          type="button"
+          class="icon-btn head-bell"
+          (click)="openNotifications()"
+          [attr.aria-label]="notificationsLabel(vm.unread)"
+          [title]="'NAV.NOTIFICATIONS' | translate"
+        >
+          <app-nav-icon name="bell" />
+          @if (vm.unread > 0) {
+            <span class="badge" aria-hidden="true">{{ vm.unread > 99 ? '99+' : vm.unread }}</span>
+          }
+        </button>
+        <button
+          type="button"
+          class="icon-btn drawer-close"
+          (click)="shell.closeDrawer()"
+          [attr.aria-label]="'COMMON.CLOSE' | translate"
+        >
+          <svg appIcon="close" width="20" height="20" aria-hidden="true"></svg>
+        </button>
+        <button
+          type="button"
+          class="icon-btn collapse-btn"
+          (click)="shell.toggleSidebar()"
+          [title]="(vm.collapsed ? 'NAV.EXPAND' : 'NAV.COLLAPSE') | translate"
+          [attr.aria-label]="(vm.collapsed ? 'NAV.EXPAND' : 'NAV.COLLAPSE') | translate"
+          [attr.aria-expanded]="!vm.collapsed"
+        >
+          <app-nav-icon name="chevrons-left" [size]="16" />
+        </button>
+      </div>
     </div>
 
-    <button type="button" class="search-btn" (click)="shell.openPalette()">
+    <button
+      type="button"
+      class="search-btn"
+      (click)="shell.openPalette()"
+      [attr.aria-label]="'NAV.SEARCH' | translate"
+      [attr.title]="vm.collapsed ? ('NAV.SEARCH' | translate) : null"
+    >
       <app-nav-icon name="search" [size]="16" />
       <span class="search-label">{{ 'NAV.SEARCH' | translate }}</span>
       <kbd class="search-kbd">{{ isMac ? '⌘' : 'Ctrl' }} K</kbd>
     </button>
 
-    <nav class="sidenav-scroll">
+    <nav class="sidenav-scroll" [attr.aria-label]="'NAV.MAIN_LABEL' | translate">
       @for (group of vm.groups; track group.id) {
         <div class="nav-group">
           @if (group.labelKey) {
@@ -46,6 +81,7 @@
             @if (vm.collapsed || !group.labelKey || !vm.closedGroups.includes(group.id)) {
               <a
                 class="nav-item"
+                [class.in-tabs]="vm.tabIds.has(item.id)"
                 [routerLink]="item.route"
                 routerLinkActive="is-active"
                 ariaCurrentWhenActive="page"
@@ -80,88 +116,21 @@
     </nav>
 
     <div class="sidenav-foot">
-      <button
-        type="button"
-        class="nav-item foot-btn"
-        (click)="openNotifications()"
-        [attr.aria-label]="notificationsLabel((unread$ | async) ?? 0)"
-      >
-        <span class="bell">
-          <app-nav-icon name="bell" />
-          @if ((unread$ | async) ?? 0; as unread) {
-            @if (unread > 0) {
-              <span class="badge" aria-hidden="true">{{ unread > 99 ? '99+' : unread }}</span>
-            }
-          }
-        </span>
-        <span class="nav-label">{{ 'NAV.NOTIFICATIONS' | translate }}</span>
-      </button>
-
-      @if (user$ | async; as u) {
-        <div class="user-wrap">
-          <button
-            type="button"
-            class="user-btn"
-            (click)="toggleUserMenu($event)"
-            aria-haspopup="menu"
-            [attr.aria-expanded]="userMenuOpen()"
-          >
-            <ng-container *ngTemplateOutlet="avatar; context: { $implicit: u }" />
-            <span class="user-meta">
-              <span class="user-name">{{ u.displayName || u.alias }}</span>
-              <span class="user-role">{{
-                (u.role === 'COACH' ? 'NAV.ROLE_COACH' : 'NAV.ROLE_ATHLETE') | translate
-              }}</span>
-            </span>
-            <app-nav-icon class="user-chevron" name="chevron-down" [size]="14" />
-          </button>
-
-          @if (userMenuOpen()) {
-            <div class="menu-overlay" (click)="closeUserMenu()"></div>
-            <div class="user-menu" role="menu" (click)="$event.stopPropagation()">
-              <button type="button" role="menuitem" class="menu-item" (click)="openSettings()">
-                <app-nav-icon name="settings" [size]="16" />{{ 'NAV.SETTINGS' | translate }}
-              </button>
-              <button type="button" role="menuitem" class="menu-item" (click)="openMemberships()">
-                <app-nav-icon name="id-card" [size]="16" />{{ 'NAV.MEMBERSHIPS' | translate }}
-              </button>
-              <button type="button" role="menuitem" class="menu-item" (click)="openConnectedApps()">
-                <app-nav-icon name="link" [size]="16" />{{ 'NAV.CONNECTED_APPS' | translate }}
-              </button>
-              @for (item of accountItems; track item.id) {
-                <button type="button" role="menuitem" class="menu-item" (click)="goTo(item.route)">
-                  <app-nav-icon [name]="item.icon" [size]="16" />{{ item.labelKey | translate }}
-                </button>
-              }
-              <div class="menu-sep"></div>
-              <button type="button" role="menuitem" class="menu-item" (click)="toggleTheme()">
-                <app-nav-icon [name]="(scheme$ | async) === 'dark' ? 'sun' : 'moon'" [size]="16" />
-                {{
-                  ((scheme$ | async) === 'dark' ? 'NAV.LIGHT_MODE' : 'NAV.DARK_MODE') | translate
-                }}
-              </button>
-              <button type="button" role="menuitem" class="menu-item" (click)="toggleLanguage()">
-                <app-nav-icon name="globe" [size]="16" />{{ 'NAV.LANGUAGE' | translate }}
-                <span class="menu-trailing">{{ currentLang() }}</span>
-              </button>
-              <div class="menu-sep"></div>
-              <button
-                type="button"
-                role="menuitem"
-                class="menu-item menu-item--danger"
-                (click)="logout()"
-              >
-                <app-nav-icon name="logout" [size]="16" />{{ 'NAV.LOGOUT' | translate }}
-              </button>
-            </div>
-          }
-        </div>
-      }
+      <app-user-menu
+        [collapsed]="vm.collapsed"
+        (memberships)="openMemberships()"
+        (connectedApps)="openConnectedApps()"
+      />
     </div>
-  </aside>
+  </div>
 
   @if (vm.drawerOpen) {
-    <div class="drawer-backdrop" (click)="shell.closeDrawer()"></div>
+    <div
+      class="drawer-backdrop"
+      (click)="shell.closeDrawer()"
+      (appCloseOnEscape)="shell.closeDrawer()"
+      closeOnBack
+    ></div>
   }
 
   <!-- ───────── Mobile header ───────── -->
@@ -183,10 +152,10 @@
         type="button"
         class="icon-btn bell"
         (click)="openNotifications()"
-        [attr.aria-label]="notificationsLabel((unread$ | async) ?? 0)"
+        [attr.aria-label]="notificationsLabel(vm.unread)"
       >
         <app-nav-icon name="bell" [size]="20" />
-        @if (((unread$ | async) ?? 0) > 0) {
+        @if (vm.unread > 0) {
           <span class="badge badge--dot"></span>
         }
       </button>
@@ -195,7 +164,7 @@
 
   <!-- ───────── Mobile bottom tab bar ───────── -->
   <nav class="tabbar" [attr.aria-label]="'NAV.MAIN_LABEL' | translate">
-    @for (tab of tabs$ | async; track tab.id) {
+    @for (tab of vm.tabs; track tab.id) {
       <a
         class="tab"
         [routerLink]="tab.route"
@@ -209,7 +178,9 @@
     <button
       type="button"
       class="tab"
-      [class.is-active]="vm.drawerOpen"
+      [class.is-active]="vm.drawerOpen || !vm.onTabPage"
+      [attr.aria-expanded]="vm.drawerOpen"
+      aria-controls="app-sidenav"
       (click)="shell.toggleDrawer()"
     >
       <app-nav-icon name="menu" [size]="22" />
@@ -218,37 +189,41 @@
   </nav>
 }
 
-<ng-template #avatar let-u>
-  @if (u.profilePicture) {
-    <img class="avatar" [src]="u.profilePicture" [alt]="'NAV.PROFILE_PICTURE_ALT' | translate" />
-  } @else {
-    <span class="avatar">{{ initial(u.displayName || u.alias) }}</span>
-  }
-</ng-template>
+<app-command-palette
+  (notifications)="openNotifications()"
+  (connectedApps)="openConnectedApps()"
+  (memberships)="openMemberships()"
+/>
 
-<app-command-palette />
-
-@if (showMemberships) {
-  @defer {
-    <app-memberships-modal (closed)="showMemberships = false" />
+@if (showMemberships()) {
+  @defer (on immediate) {
+    <app-memberships-modal (closed)="showMemberships.set(false)" />
+  } @error {
+    <app-open-failed (closed)="showMemberships.set(false)" />
   }
 }
-@if (showNotifPrefs) {
-  @defer {
-    <app-notification-preferences (closed)="showNotifPrefs = false" />
+@if (showNotifPrefs()) {
+  @defer (on immediate) {
+    <app-notification-preferences (closed)="showNotifPrefs.set(false)" />
+  } @error {
+    <app-open-failed (closed)="showNotifPrefs.set(false)" />
   }
 }
-@if (showNotifCenter) {
-  @defer {
+@if (showNotifCenter()) {
+  @defer (on immediate) {
     <app-notification-center
       [class.nc-rail]="collapsed$ | async"
-      (closed)="showNotifCenter = false"
-      (openPrefs)="showNotifCenter = false; showNotifPrefs = true"
+      (closed)="showNotifCenter.set(false)"
+      (openPrefs)="showNotifCenter.set(false); showNotifPrefs.set(true)"
     />
+  } @error {
+    <app-open-failed (closed)="showNotifCenter.set(false)" />
   }
 }
 @if (showConnectedApps()) {
-  @defer {
+  @defer (on immediate) {
     <app-connected-apps-modal (closed)="showConnectedApps.set(false)" />
+  } @error {
+    <app-open-failed (closed)="showConnectedApps.set(false)" />
   }
 }

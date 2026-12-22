@@ -9,16 +9,6 @@
 }
 
 /* Same shape as the global `.ui-tag--accent`. */
-.athlete-chip {
-  padding: 2px var(--space-sm);
-  border-radius: var(--radius-sm);
-  background: var(--accent-subtle);
-  color: var(--accent-text);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  line-height: 1.6;
-}
-
 .modal-tag-chip {
   min-height: 36px;
   padding: 0 var(--space-md);

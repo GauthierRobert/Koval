@@ -2,24 +2,35 @@ import { TestBed } from '@angular/core/testing';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { TranslateService } from '@ngx-translate/core';
+import { firstValueFrom, take } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ErrorToastService } from '../services/error-toast.service';
 import { authInterceptor } from './auth.interceptor';
 
 describe('authInterceptor', () => {
   const navigate = vi.fn();
+  const routerAsked = vi.fn();
   let http: HttpClient;
   let backend: HttpTestingController;
 
   beforeEach(() => {
     localStorage.clear();
     navigate.mockReset();
+    routerAsked.mockReset();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([authInterceptor])),
         provideHttpClientTesting(),
-        { provide: Router, useValue: { navigate } },
+        {
+          provide: Router,
+          useFactory: () => {
+            routerAsked();
+            return { navigate, currentNavigation: () => null, url: '/goals?tab=past' };
+          },
+        },
+        { provide: TranslateService, useValue: { instant: (key: string) => key } },
       ],
     });
     http = TestBed.inject(HttpClient);
@@ -40,6 +51,16 @@ describe('authInterceptor', () => {
     req.flush({});
   });
 
+  it('does not ask for the Router on a request that succeeds', () => {
+    // Requests may start while the Router is still being built (translations loaded by the
+    // title strategy): injecting it then is a circular dependency.
+    localStorage.setItem('token', 'abc.def');
+    http.get('/api/x').subscribe();
+
+    backend.expectOne('/api/x').flush({});
+    expect(routerAsked).not.toHaveBeenCalled();
+  });
+
   it('sends the request untouched when no token is stored', () => {
     http.get('/api/x').subscribe();
 
@@ -57,6 +78,21 @@ describe('authInterceptor', () => {
     await expect(result).rejects.toMatchObject({ status: 401 });
     expect(localStorage.getItem('token')).toBeNull();
     expect(navigate).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('says it once and remembers the page to come back to', async () => {
+    localStorage.setItem('token', 'expired');
+    const first = firstValueFrom(http.get('/api/a'));
+    const second = firstValueFrom(http.get('/api/b'));
+    for (const url of ['/api/a', '/api/b']) {
+      backend.expectOne(url).flush(null, { status: 401, statusText: 'Unauthorized' });
+    }
+    await expect(first).rejects.toMatchObject({ status: 401 });
+    await expect(second).rejects.toMatchObject({ status: 401 });
+
+    expect(localStorage.getItem('post_login_redirect')).toBe('/goals?tab=past');
+    const toasts = await firstValueFrom(TestBed.inject(ErrorToastService).toasts$.pipe(take(1)));
+    expect(toasts).toHaveLength(1);
   });
 
   it('keeps the session on other errors (e.g. 403, 503)', async () => {

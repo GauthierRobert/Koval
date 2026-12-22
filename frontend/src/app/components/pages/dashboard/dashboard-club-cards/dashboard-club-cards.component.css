@@ -21,17 +21,6 @@
   margin: 0;
 }
 
-.cc-link {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  text-decoration: none;
-}
-
-.cc-link:hover {
-  color: var(--text-color);
-}
-
 .cc-list {
   margin: 0 calc(var(--space-sm) * -1);
   padding: 0;
@@ -84,7 +73,7 @@
 }
 
 .cc-meta {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-xs);
   color: var(--text-dim);
 }
@@ -104,8 +93,30 @@
   .cc {
     padding: var(--space-md);
   }
+  /* When the club meets next, under its name: more use on a phone than its size. */
+  .cc-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 2px var(--space-md);
+  }
+  .cc-avatar,
+  .cc-chevron {
+    grid-row: span 2;
+  }
+  .cc-info {
+    align-self: end;
+  }
+  .cc-meta {
+    display: none;
+  }
   .cc-next,
   .cc-quiet {
-    display: none;
+    grid-area: 2 / 2;
+    justify-self: start;
+    align-self: start;
+  }
+  .cc-chevron {
+    grid-column: 3;
+    grid-row: 1 / span 2;
   }
 }

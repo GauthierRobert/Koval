@@ -1,6 +1,6 @@
-import {describe, expect, it} from 'vitest';
-import {ClubSessionParticipationService} from './club-session-participation.service';
-import {ClubTrainingSession} from '../../models/club.model';
+import { describe, expect, it } from 'vitest';
+import { ClubSessionParticipationService } from './club-session-participation.service';
+import { ClubTrainingSession } from '../../models/club.model';
 
 const service = new ClubSessionParticipationService();
 
@@ -18,26 +18,26 @@ function makeSession(over: Partial<ClubTrainingSession> = {}): ClubTrainingSessi
 
 describe('ClubSessionParticipationService', () => {
   it('isJoined returns false when userId is missing', () => {
-    expect(service.isJoined(makeSession({participantIds: ['u1']}), null)).toBe(false);
-    expect(service.isJoined(makeSession({participantIds: ['u1']}), undefined)).toBe(false);
+    expect(service.isJoined(makeSession({ participantIds: ['u1'] }), null)).toBe(false);
+    expect(service.isJoined(makeSession({ participantIds: ['u1'] }), undefined)).toBe(false);
   });
 
   it('isJoined matches participantIds', () => {
-    expect(service.isJoined(makeSession({participantIds: ['u1', 'u2']}), 'u1')).toBe(true);
-    expect(service.isJoined(makeSession({participantIds: ['u1', 'u2']}), 'u3')).toBe(false);
+    expect(service.isJoined(makeSession({ participantIds: ['u1', 'u2'] }), 'u1')).toBe(true);
+    expect(service.isJoined(makeSession({ participantIds: ['u1', 'u2'] }), 'u3')).toBe(false);
   });
 
   it('isFull is true only when maxParticipants is set and reached', () => {
-    expect(service.isFull(makeSession({participantIds: ['u1']}))).toBe(false);
-    expect(service.isFull(makeSession({participantIds: ['u1'], maxParticipants: 1}))).toBe(true);
-    expect(service.isFull(makeSession({participantIds: [], maxParticipants: 1}))).toBe(false);
+    expect(service.isFull(makeSession({ participantIds: ['u1'] }))).toBe(false);
+    expect(service.isFull(makeSession({ participantIds: ['u1'], maxParticipants: 1 }))).toBe(true);
+    expect(service.isFull(makeSession({ participantIds: [], maxParticipants: 1 }))).toBe(false);
   });
 
   it('isOnWaitingList checks the waitingList array', () => {
     const session = makeSession({
       waitingList: [
-        {userId: 'u1', joinedAt: '2025-01-01T00:00:00Z'},
-        {userId: 'u2', joinedAt: '2025-01-01T00:01:00Z'},
+        { userId: 'u1', joinedAt: '2025-01-01T00:00:00Z' },
+        { userId: 'u2', joinedAt: '2025-01-01T00:01:00Z' },
       ],
     });
     expect(service.isOnWaitingList(session, 'u1')).toBe(true);
@@ -48,8 +48,8 @@ describe('ClubSessionParticipationService', () => {
   it('getWaitingListPosition returns 1-based index', () => {
     const session = makeSession({
       waitingList: [
-        {userId: 'u1', joinedAt: '2025-01-01T00:00:00Z'},
-        {userId: 'u2', joinedAt: '2025-01-01T00:01:00Z'},
+        { userId: 'u1', joinedAt: '2025-01-01T00:00:00Z' },
+        { userId: 'u2', joinedAt: '2025-01-01T00:01:00Z' },
       ],
     });
     expect(service.getWaitingListPosition(session, 'u1')).toBe(1);
@@ -62,7 +62,7 @@ describe('ClubSessionParticipationService', () => {
     const session = makeSession({
       participantIds: ['u-other'],
       maxParticipants: 1,
-      waitingList: [{userId: 'u1', joinedAt: 't'}],
+      waitingList: [{ userId: 'u1', joinedAt: 't' }],
     });
     expect(service.getParticipation(session, 'u1')).toEqual({
       joined: false,
@@ -73,7 +73,7 @@ describe('ClubSessionParticipationService', () => {
   });
 
   it('getParticipation returns an empty-ish view with computed full flag when no user', () => {
-    const session = makeSession({participantIds: ['u-other'], maxParticipants: 1});
+    const session = makeSession({ participantIds: ['u-other'], maxParticipants: 1 });
     expect(service.getParticipation(session, null)).toEqual({
       joined: false,
       onWaitingList: false,

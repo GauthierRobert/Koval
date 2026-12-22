@@ -43,20 +43,18 @@ describe('CoachRosterStore', () => {
     store = TestBed.inject(CoachRosterStore);
   });
 
-  it('loads athletes, clears the loading flag and calls back with them', async () => {
-    const onLoaded = vi.fn();
-    store.loadAthletes(onLoaded);
-    expect(await firstValueFrom(store.athletesLoading$)).toBe(false);
+  it('loads the athletes', async () => {
+    expect(await firstValueFrom(store.athletesPhase$)).toBe('loading');
+    store.loadAthletes();
+    expect(await firstValueFrom(store.athletesPhase$)).toBe('ready');
     expect((await firstValueFrom(store.athletes$)).map((a) => a.id)).toEqual(['a', 'b', 'c']);
-    expect(onLoaded).toHaveBeenCalledOnce();
     expect(store.findAthlete('b')?.id).toBe('b');
   });
 
-  it('clears the loading flag when the athletes request fails', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  it('tells a failed load from an empty roster', async () => {
     coach['getAthletes'].mockReturnValue(throwError(() => new Error('down')));
     store.loadAthletes();
-    expect(await firstValueFrom(store.athletesLoading$)).toBe(false);
+    expect(await firstValueFrom(store.athletesPhase$)).toBe('failed');
   });
 
   it('filters by a search on name, ignoring case and accents', async () => {
@@ -115,10 +113,20 @@ describe('CoachRosterStore', () => {
     expect((await firstValueFrom(store.multiSelectedIds$)).size).toBe(0);
   });
 
-  it('removes a group locally even when the request fails', () => {
+  it('keeps the group when removing it fails', () => {
     const a = athlete('a', ['g1', 'g2']);
     coach['removeAthleteGroup'].mockReturnValue(throwError(() => new Error('x')));
-    store.removeGroup(a, 'g1');
-    expect(a.groups).toEqual(['g2']);
+    const failed = vi.fn();
+    store.removeGroup(a, 'g1').subscribe({ error: failed });
+    expect(failed).toHaveBeenCalledOnce();
+    expect(a.groups).toEqual(['g1', 'g2']);
+    expect(coach['getAthletes']).not.toHaveBeenCalled();
+  });
+
+  it('reads the roster again once a group is removed: the athlete may have left it', () => {
+    coach['removeAthleteGroup'].mockReturnValue(of(athlete('a')));
+    store.removeGroup(athlete('a', ['g1']), 'g1').subscribe();
+    expect(coach['getAthletes']).toHaveBeenCalledOnce();
+    expect(coach['getAllGroups']).toHaveBeenCalledOnce();
   });
 });

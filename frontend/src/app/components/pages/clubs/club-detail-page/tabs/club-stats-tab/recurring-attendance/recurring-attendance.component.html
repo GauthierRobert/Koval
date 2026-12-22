@@ -5,12 +5,12 @@
       <app-sport-icon class="ra__sport" [sport]="sport" [size]="16" />
     }
     <div class="ra__title">
-      <h4 class="ra__name">{{ t.templateTitle }}</h4>
+      <h3 class="ra__name">{{ t.templateTitle }}</h3>
       <ul class="ui-meta ra__meta">
-        @if (day) {
-          <li>{{ day }}{{ time ? ' ' + time : '' }}</li>
+        @if (when) {
+          <li>{{ when }}</li>
         }
-        @if (t.clubGroupName) {
+        @if (t.clubGroupName && t.clubGroupName !== t.templateTitle) {
           <li>{{ t.clubGroupName }}</li>
         }
         <li>{{ 'CLUB_STATS.ELIGIBLE_COUNT' | translate: { count: t.eligibleCount } }}</li>
@@ -27,11 +27,11 @@
         class="ra__week"
         [attr.title]="
           w.sessionId && !w.cancelled
-            ? w.weekLabel + ': ' + w.participantCount + '/' + w.eligibleCount
+            ? weekOf(w.weekLabel) + ' · ' + w.participantCount + '/' + w.eligibleCount
             : null
         "
       >
-        <span class="ra__week-label">{{ w.weekLabel }}</span>
+        <span class="ra__week-label">{{ weekOf(w.weekLabel) }}</span>
         @if (!w.sessionId) {
           <span class="ra__week-none">—</span>
         } @else if (w.cancelled) {
@@ -41,7 +41,7 @@
             <span class="ra__fill" [style.width.%]="w.fillPercent"></span>
           </span>
           <span class="ra__value">
-            {{ w.fillPercent | number: '1.0-0' }}%
+            {{ w.fillPercent / 100 | percent: '1.0-0' }}
             <span class="ra__count">{{ w.participantCount }}/{{ w.eligibleCount }}</span>
             @if (w.attendedCount !== null && w.attendedCount !== undefined) {
               <span class="ra__attended" [attr.title]="'CLUB_STATS.ATTENDANCE_HINT' | translate">
@@ -80,7 +80,7 @@
             <tr>
               <th scope="col">{{ 'CLUB_STATS.COL_ATHLETE' | translate }}</th>
               @for (w of t.weeks; track w.weekLabel) {
-                <th scope="col" class="ra__cell">{{ w.weekLabel }}</th>
+                <th scope="col" class="ra__cell">{{ weekOf(w.weekLabel) }}</th>
               }
             </tr>
           </thead>

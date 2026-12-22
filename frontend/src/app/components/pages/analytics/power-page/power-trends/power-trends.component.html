@@ -5,25 +5,14 @@
       <h2 class="ui-head__title">{{ 'POWER_TRENDS.TITLE' | translate }}</h2>
       <p class="ui-head__sub">{{ 'POWER_TRENDS.SUBTITLE' | translate }}</p>
     </div>
-    <div class="ui-head__actions">
-      <div class="ui-seg" role="group" [attr.aria-label]="'POWER_TRENDS.SPAN_LABEL' | translate">
-        @for (s of spans; track s.months) {
-          <button
-            type="button"
-            class="ui-seg__btn"
-            [attr.aria-pressed]="vm?.months === s.months"
-            (click)="setSpan(s.months)"
-          >
-            {{ s.key | translate }}
-          </button>
-        }
-      </div>
-    </div>
+    <app-period-picker
+      [periods]="spans"
+      [value]="(span$ | async) ?? 365"
+      (valueChange)="setSpan($event)"
+    />
   </header>
 
-  @if (!vm || vm.loading) {
-    <div class="skeleton trends-skeleton" aria-hidden="true"></div>
-  } @else {
+  @if (vm) {
     @if (vm.pending) {
       <p class="ui-meta" role="status">
         {{ 'POWER_TRENDS.PENDING' | translate: { count: vm.pending } }}
@@ -31,13 +20,16 @@
     }
     <div class="cards">
       <article class="card-cp ui-panel">
-        <h3 class="section-label">{{ 'POWER_TRENDS.CP_TITLE' | translate }}</h3>
+        <h3 class="ui-head__title">{{ 'POWER_TRENDS.CP_TITLE' | translate }}</h3>
         @if (vm.change; as c) {
           <p class="lead">
             {{
               (c.watts >= 0 ? 'POWER_TRENDS.CP_UP' : 'POWER_TRENDS.CP_DOWN')
                 | translate
-                  : { watts: c.watts < 0 ? -c.watts : c.watts, pct: c.pct < 0 ? -c.pct : c.pct }
+                  : {
+                      watts: c.watts < 0 ? -c.watts : c.watts,
+                      pct: c.pct < 0 ? -c.pct : (c.pct | number: '1.0-1'),
+                    }
             }}
             @if (vm.latestCp !== null && ftp(); as f) {
               {{ 'POWER_TRENDS.CP_VS_FTP' | translate: { cp: vm.latestCp, ftp: f } }}
@@ -46,13 +38,32 @@
         }
         @if (vm.cp) {
           <app-cp-history-chart [points]="vm.cp.months" [windowDays]="vm.cp.windowDays" />
+        } @else if (vm.cpStatus === 'failed') {
+          <app-load-error
+            [bare]="true"
+            [title]="'POWER_TRENDS.CP_FAILED' | translate"
+            (retry)="retryCp$.next()"
+          />
+        } @else {
+          <div class="skeleton trends-skeleton" aria-hidden="true"></div>
         }
       </article>
       <article class="card-durability ui-panel">
-        <h3 class="section-label">{{ 'POWER_TRENDS.DURABILITY_TITLE' | translate }}</h3>
-        <p class="ui-meta explain">{{ 'POWER_TRENDS.DURABILITY_EXPLAIN' | translate }}</p>
+        <h3 class="ui-head__title">{{ 'POWER_TRENDS.DURABILITY_TITLE' | translate }}</h3>
+        @if (vm.drop; as drop) {
+          <p class="lead">{{ 'POWER_TRENDS.DURABILITY_LEAD' | translate: drop }}</p>
+        }
         @if (vm.durability) {
+          <p class="ui-meta explain">{{ 'POWER_TRENDS.DURABILITY_EXPLAIN' | translate }}</p>
           <app-durability-panel [durability]="vm.durability" />
+        } @else if (vm.durabilityStatus === 'failed') {
+          <app-load-error
+            [bare]="true"
+            [title]="'POWER_TRENDS.DURABILITY_FAILED' | translate"
+            (retry)="retryDurability$.next()"
+          />
+        } @else {
+          <div class="skeleton trends-skeleton" aria-hidden="true"></div>
         }
       </article>
     </div>

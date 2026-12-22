@@ -1,40 +1,40 @@
-@if (state$ | async; as state) {
-  @if (state.items.length || state.loading) {
-    <section class="feedback-panel ui-panel">
-      <header class="feedback-header ui-panel__head">
-        <h2 class="feedback-title section-label">{{ 'AI_FEEDBACK.TITLE' | translate }}</h2>
-      </header>
-
-      @if (state.loading) {
-        <div class="feedback-empty">{{ 'AI_FEEDBACK.LOADING' | translate }}</div>
-      } @else if (state.error) {
-        <div class="feedback-empty error">{{ 'AI_FEEDBACK.ERROR' | translate }}</div>
-      } @else {
-        <ul class="feedback-list">
-          @for (item of state.items; track trackById($index, item)) {
-            <li class="feedback-card">
-              <header class="card-header">
-                <span class="card-kind">{{ 'AI_FEEDBACK.CARD_KIND' | translate }}</span>
-                @if (isMcpSourced(item)) {
-                  <span class="ai-badge ui-tag" [title]="'AI_FEEDBACK.MCP_BADGE_TITLE' | translate"
-                    >AI · MCP</span
-                  >
+@if (items$ | async; as items) {
+  @if (items.length) {
+    <section class="ui-panel" aria-labelledby="ai-analysis-title">
+      <h2 id="ai-analysis-title" class="ui-head__title title">
+        {{ 'AI_FEEDBACK.TITLE' | translate }}
+      </h2>
+      <ul class="list">
+        @for (item of items; track item.id) {
+          <li class="item">
+            <h3 class="summary">{{ item.summary }}</h3>
+            @if (item.highlights?.length) {
+              <ul class="highlights">
+                @for (h of item.highlights; track h) {
+                  <li>{{ h }}</li>
                 }
-                <time class="card-time mono">{{ item.createdAt | date: 'short' }}</time>
-              </header>
-              <h4 class="card-summary">{{ item.summary }}</h4>
-              <p class="card-body">{{ item.body }}</p>
-              @if (item.highlights && item.highlights.length) {
-                <ul class="card-highlights">
-                  @for (h of item.highlights; track h) {
-                    <li>{{ h }}</li>
-                  }
-                </ul>
-              }
-            </li>
-          }
-        </ul>
-      }
+              </ul>
+            }
+            @if (item.body.length > longBody) {
+              <details class="ui-fold more">
+                <summary>{{ 'AI_FEEDBACK.READ_MORE' | translate }}</summary>
+                <p class="body">{{ item.body }}</p>
+              </details>
+            } @else {
+              <p class="body">{{ item.body }}</p>
+            }
+            <p class="source">
+              {{
+                (item.provenance.source === 'mcp'
+                  ? 'AI_FEEDBACK.BY_ASSISTANT'
+                  : 'AI_FEEDBACK.BY_AI'
+                ) | translate
+              }}
+              · {{ item.createdAt | dayTime }}
+            </p>
+          </li>
+        }
+      </ul>
     </section>
   }
 }

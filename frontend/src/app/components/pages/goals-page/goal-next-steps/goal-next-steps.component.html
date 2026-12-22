@@ -1,0 +1,42 @@
+@let goal = view().goal;
+@if (step() === 'date') {
+  <p class="next">{{ 'GOALS.NEXT_DATE' | translate }}</p>
+} @else if (step() === 'plan') {
+  <p class="next">{{ 'GOALS.NEXT_PLAN' | translate }}</p>
+}
+
+<div class="actions">
+  @switch (step()) {
+    @case ('date') {
+      <button type="button" class="btn-primary" (click)="edit.emit(goal)">
+        {{ 'GOALS.BTN_ADD_DATE' | translate }}
+      </button>
+    }
+    @case ('open-plan') {
+      <a class="btn-primary" [routerLink]="['/plans', planId()]">
+        {{ 'GOALS.BTN_OPEN_PLAN' | translate }}
+      </a>
+    }
+    @case ('plan') {
+      <a class="btn-primary" routerLink="/plans" [queryParams]="{ goalId: goal.id }">
+        {{ 'GOALS.BTN_CREATE_PLAN' | translate }}
+      </a>
+    }
+  }
+  @if (goal.raceId; as raceId) {
+    <a
+      [class]="step() === 'race' ? 'btn-primary' : 'btn-ghost-neutral'"
+      [routerLink]="['/races', raceId, 'briefing']"
+    >
+      {{ 'GOALS.BTN_BRIEFING' | translate }}
+    </a>
+    <a class="btn-ghost-neutral" routerLink="/pacing" [queryParams]="{ raceId, goalId: goal.id }">
+      {{ 'GOALS.BTN_SIMULATE' | translate }}
+    </a>
+  }
+  @if (step() !== 'date') {
+    <button type="button" class="btn-ghost-neutral" (click)="edit.emit(goal)">
+      {{ 'GOALS.BTN_EDIT_TITLE' | translate }}
+    </button>
+  }
+</div>

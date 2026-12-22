@@ -1,43 +1,17 @@
-<section class="saved ui-panel" [attr.aria-label]="'EXPLORER.SAVED_TITLE' | translate">
-  <div class="ui-panel__head">
-    <h2 class="section-label">{{ 'EXPLORER.SAVED_TITLE' | translate }}</h2>
-    @if (!naming()) {
-      <button
-        type="button"
-        class="btn-ghost-neutral"
-        data-testid="explorer-save"
-        [disabled]="saving()"
-        (click)="startSaving()"
-      >
-        {{ 'EXPLORER.SAVE_CHART' | translate }}
-      </button>
-    }
-  </div>
-
-  @if (naming()) {
-    <form class="name-form" (submit)="$event.preventDefault(); submit(nameInput.value)">
-      <input
-        #nameInput
-        type="text"
-        maxlength="80"
-        [value]="suggestedName()"
-        [attr.aria-label]="'EXPLORER.CHART_NAME' | translate"
-        data-testid="explorer-save-name"
-      />
-      <button type="submit" class="btn-primary" [disabled]="saving()">
-        {{ 'EXPLORER.SAVE' | translate }}
-      </button>
-      <button type="button" class="btn-ghost-neutral" (click)="naming.set(false)">
-        {{ 'EXPLORER.CANCEL' | translate }}
-      </button>
-    </form>
-  }
-
-  @if (charts().length) {
+@if (charts().length) {
+  <section class="saved" aria-labelledby="explorer-saved-title">
+    <h2 id="explorer-saved-title">{{ 'EXPLORER.SAVED_TITLE' | translate }}</h2>
     <ul class="list">
       @for (c of charts(); track c.id) {
-        <li class="item">
-          <button type="button" class="open" (click)="apply.emit(c)">{{ c.name }}</button>
+        <li class="item" [class.is-open]="c.id === openId()">
+          <button
+            type="button"
+            class="open"
+            [attr.aria-pressed]="c.id === openId()"
+            (click)="apply.emit(c)"
+          >
+            {{ c.name }}
+          </button>
           <button
             type="button"
             class="delete"
@@ -45,12 +19,10 @@
             [title]="'EXPLORER.DELETE_CHART' | translate: { name: c.name }"
             (click)="remove.emit(c)"
           >
-            ×
+            <svg appIcon="close" width="14" height="14" aria-hidden="true"></svg>
           </button>
         </li>
       }
     </ul>
-  } @else if (!naming()) {
-    <p class="hint ui-meta">{{ 'EXPLORER.SAVED_EMPTY' | translate }}</p>
-  }
-</section>
+  </section>
+}

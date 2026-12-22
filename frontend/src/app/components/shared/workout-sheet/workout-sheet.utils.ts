@@ -1,15 +1,15 @@
 import { isSet, Training, WorkoutBlock } from '../../../models/training.model';
 import { User } from '../../../services/auth.service';
-import { blockColor } from '../../../services/zone-classification.service';
-import { formatTimeHMS } from '../format/format.utils';
+import { blockColor, blockColorIntensity } from '../../../services/zone-classification.service';
+import { sportColor } from '../../../utils/sport-color.util';
+import { zoneShares } from '../workout-visualization/zone-shares.util';
+import { formatDuration, formatTimeHMS } from '../format/format.utils';
 import { absoluteIntensity } from '../workout-visualization/workout-visualization.utils';
 import { splitBrickLegs } from './brick-legs.utils';
 import {
   formatKm,
   formatMeters,
-  formatMinutes,
   NEUTRAL,
-  SPORT_COLORS,
   STROKE_COLORS,
   TRANSITION_COLOR,
 } from './workout-sheet-format';
@@ -30,8 +30,8 @@ export interface SheetContext {
   user: User | null;
   /** Estimated seconds and metres of one leaf block, done in `sport`. */
   estimate(block: WorkoutBlock, sport: LegSport): { seconds: number; meters: number };
-  /** Zone of an intensity percent, for the split bar of bike and run. */
-  zoneOf(percent: number, sport: LegSport): { label: string; color: string } | null;
+  /** Label of the zone of an intensity percent, for the split bar of bike and run. */
+  zoneOf(percent: number, sport: LegSport): string | null;
 }
 
 interface Measured {
@@ -82,10 +82,10 @@ function targets(block: WorkoutBlock, sport: LegSport, user: User | null): [stri
 function totals(sport: LegSport, seconds: number, meters: number, byDistance: boolean) {
   if (sport === 'SWIMMING') return { total: formatMeters(meters), totalSub: '' };
   if (sport === 'RUNNING' && byDistance) {
-    return { total: formatKm(meters), totalSub: seconds ? `~${formatMinutes(seconds)}` : '' };
+    return { total: formatKm(meters), totalSub: seconds ? `~${formatDuration(seconds)}` : '' };
   }
   const sub = sport === 'RUNNING' && meters ? `~${formatKm(meters)}` : '';
-  return { total: formatMinutes(seconds), totalSub: sub };
+  return { total: formatDuration(seconds), totalSub: sub };
 }
 
 const NO_CYCLE: SheetCycle = { kind: 'NONE', time: '', restSeconds: null, restTarget: '' };
@@ -178,15 +178,17 @@ export function measureElement(el: WorkoutBlock, sport: LegSport, ctx: SheetCont
 }
 
 function sectionKind(el: WorkoutBlock): SheetSectionKind {
-  if (el.type === 'WARMUP') return 'WARMUP';
-  if (el.type === 'COOLDOWN') return 'COOLDOWN';
+  // A ramp is stored without its purpose: only its label tells a warm-up from the main set.
+  const label = el.type === 'RAMP' ? (el.label ?? '').trim() : '';
+  if (el.type === 'WARMUP' || /^(warm|échauf)/i.test(label)) return 'WARMUP';
+  if (el.type === 'COOLDOWN' || /^(cool|retour au calme)/i.test(label)) return 'COOLDOWN';
   return 'MAIN';
 }
 
 function sectionMeta(sport: LegSport | null, seconds: number, meters: number): string {
-  if (sport === 'SWIMMING') return `${formatMeters(meters)} · ~${formatMinutes(seconds)}`;
-  if (sport === 'RUNNING' && meters) return `${formatMinutes(seconds)} · ~${formatKm(meters)}`;
-  return sport ? formatMinutes(seconds) : formatTimeHMS(seconds);
+  if (sport === 'SWIMMING') return `${formatMeters(meters)} · ~${formatDuration(seconds)}`;
+  if (sport === 'RUNNING' && meters) return `${formatDuration(seconds)} · ~${formatKm(meters)}`;
+  return sport ? formatDuration(seconds) : formatTimeHMS(seconds);
 }
 
 /** Walks an element in execution order, calling `leaf` per repeat and `rest` between repeats. */
@@ -206,6 +208,12 @@ function walk(
   }
 }
 
+/** A bar as high as the ramp's peak, cut along the ramp: up for a warm-up, down for a cool-down. */
+function rampPath(b: WorkoutBlock, top: number): string {
+  const y = (pct?: number) => `${Math.round((1 - (pct ?? 0) / top) * 100)}%`;
+  return `polygon(0 ${y(b.intensityStart)}, 100% ${y(b.intensityEnd)}, 100% 100%, 0 100%)`;
+}
+
 function chartGroup(
   el: WorkoutBlock,
   line: SheetLine,
@@ -223,11 +231,8 @@ function chartGroup(
       const est = ctx.estimate(b, sport);
       const weight = sport === 'SWIMMING' && !brick ? est.meters : est.seconds;
       const top = peak(b);
-      const clipPath =
-        b.type === 'RAMP' && top > 0
-          ? `polygon(0 ${Math.round((1 - Math.min(b.intensityStart ?? 0, b.intensityEnd ?? 0) / top) * 100)}%, 100% 0, 100% 100%, 0 100%)`
-          : 'none';
-      const color = brick ? SPORT_COLORS[sport] : leafColor(b, sport);
+      const clipPath = b.type === 'RAMP' && top > 0 ? rampPath(b, top) : 'none';
+      const color = brick ? sportColor(sport) : leafColor(b, sport);
       if (weight > 0) bars.push({ weight, heightPct: height(top), color, clipPath });
     },
     (seconds, intensity) => {
@@ -245,46 +250,43 @@ function chartGroup(
 }
 
 function splitFor(blocks: WorkoutBlock[], sport: LegSport, ctx: SheetContext): SheetSplit[] {
-  const acc = new Map<string, SheetSplit>();
-  const add = (key: string, label: string, color: string, value: number) => {
-    const id = key || label;
-    const cur = acc.get(id) ?? { key, label, color, value: 0, display: '' };
-    cur.value += value;
-    acc.set(id, cur);
+  if (sport === 'SWIMMING') return splitByStroke(blocks, ctx);
+  const parts: { zone: string; percent: number; seconds: number }[] = [];
+  const add = (percent: number, seconds: number) => {
+    const zone = ctx.zoneOf(percent, sport);
+    if (zone && seconds > 0) parts.push({ zone, percent, seconds });
   };
   for (const el of blocks) {
     walk(
       el,
-      (b) => {
-        if (b.type === 'TRANSITION') return;
-        const est = ctx.estimate(b, sport);
-        if (sport === 'SWIMMING') {
-          if (b.type === 'PAUSE') return;
-          const key = b.strokeType ? `STROKE.${b.strokeType}` : 'WORKOUT_SHEET.STROKE_UNSPECIFIED';
-          add(key, '', b.strokeType ? STROKE_COLORS[b.strokeType] : NEUTRAL, est.meters);
-          return;
-        }
-        const pct =
-          b.type === 'RAMP'
-            ? ((b.intensityStart ?? 0) + (b.intensityEnd ?? 0)) / 2
-            : (b.intensityTarget ?? 0);
-        const zone = ctx.zoneOf(pct, sport);
-        if (zone) add('', zone.label, zone.color, est.seconds);
-      },
-      (seconds, intensity) => {
-        if (sport === 'SWIMMING') return;
-        const zone = ctx.zoneOf(intensity, sport);
-        if (zone) add('', zone.label, zone.color, seconds);
-      },
+      (b) => add(blockColorIntensity(b) ?? 0, ctx.estimate(b, sport).seconds),
+      (seconds, intensity) => add(intensity, seconds),
     );
   }
-  const list = [...acc.values()].filter((s) => s.value > 0);
-  if (sport !== 'SWIMMING') list.sort((a, b) => a.label.localeCompare(b.label));
-  else list.sort((a, b) => b.value - a.value);
-  return list.map((s) => ({
-    ...s,
-    display: sport === 'SWIMMING' ? formatMeters(s.value) : formatMinutes(s.value),
+  return zoneShares(parts, sport).map((z) => ({
+    key: '',
+    label: z.label,
+    color: z.color,
+    value: z.seconds,
+    display: formatDuration(z.seconds),
   }));
+}
+
+function splitByStroke(blocks: WorkoutBlock[], ctx: SheetContext): SheetSplit[] {
+  const acc = new Map<string, SheetSplit>();
+  const swim = (b: WorkoutBlock) => {
+    if (b.type === 'TRANSITION' || b.type === 'PAUSE') return;
+    const key = b.strokeType ? `STROKE.${b.strokeType}` : 'WORKOUT_SHEET.STROKE_UNSPECIFIED';
+    const color = b.strokeType ? STROKE_COLORS[b.strokeType] : NEUTRAL;
+    const cur = acc.get(key) ?? { key, label: '', color, value: 0, display: '' };
+    cur.value += ctx.estimate(b, 'SWIMMING').meters;
+    acc.set(key, cur);
+  };
+  blocks.forEach((el) => walk(el, swim, () => undefined));
+  return [...acc.values()]
+    .filter((s) => s.value > 0)
+    .sort((a, b) => b.value - a.value)
+    .map((s) => ({ ...s, display: formatMeters(s.value) }));
 }
 
 /** Builds the sport-aware read model of a workout: sections of set lines, split bar and chart. */
@@ -329,7 +331,7 @@ export function buildWorkoutSheet(training: Training, ctx: SheetContext): Workou
       continue;
     }
     const sport = seg.sport!;
-    const leg = brick ? newSection('LEG', sport, SPORT_COLORS[sport]) : null;
+    const leg = brick ? newSection('LEG', sport, sportColor(sport)) : null;
     if (leg) sections.push(leg);
     for (const el of seg.blocks) {
       const m = measureElement(el, sport, ctx);
@@ -361,9 +363,9 @@ export function buildWorkoutSheet(training: Training, ctx: SheetContext): Workou
     ? legs.map((l) => ({
         key: `SPORT.${l.sport}`,
         label: '',
-        color: SPORT_COLORS[l.sport],
+        color: sportColor(l.sport),
         value: l.seconds,
-        display: formatMinutes(l.seconds),
+        display: formatDuration(l.seconds),
       }))
     : splitFor(blocks, training.sportType as LegSport, ctx);
   const leaves = blocks.filter((b) => !isSet(b));

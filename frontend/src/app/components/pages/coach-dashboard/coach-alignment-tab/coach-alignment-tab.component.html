@@ -1,11 +1,20 @@
-@if (points$ | async; as points) {
+@let phase = history.phase$ | async;
+@let points = (history.value$ | async) ?? [];
+@if (phase === 'ready') {
   @if (points.length === 0) {
-    <div class="empty-state">{{ 'ALIGNMENT.NO_DATA' | translate }}</div>
+    <app-empty-state
+      glyph="columns"
+      [title]="'ALIGNMENT.NO_DATA' | translate"
+      [caption]="'ALIGNMENT.NO_DATA_DESC' | translate"
+    />
   } @else {
     <div class="align">
       <section class="ui-panel">
         <header class="ui-panel__head">
-          <h2 class="section-label">{{ 'ALIGNMENT.EVOLUTION_TITLE' | translate }}</h2>
+          <div class="ui-head__text">
+            <h2 class="ui-head__title">{{ 'ALIGNMENT.EVOLUTION_TITLE' | translate }}</h2>
+            <p class="ui-head__sub">{{ 'ALIGNMENT.HOW_TO_READ' | translate }}</p>
+          </div>
         </header>
         <app-alignment-evolution-chart [points]="points" />
       </section>
@@ -20,16 +29,33 @@
         </div>
         @for (p of reversed(points); track p.sessionId) {
           <div class="align-list-row">
-            <span class="mono">{{ p.date | date: 'MMM d' }}</span>
+            <span class="mono row-date">{{ p.date | day: 'date' }}</span>
             <span class="row-title">{{ p.title }}</span>
-            <span><app-alignment-badge [score]="p.autoScore" /></span>
-            <span><app-alignment-badge [score]="p.athleteScore" /></span>
-            <span><app-alignment-badge [score]="p.coachScore" /></span>
+            <span class="score">
+              <span class="score__who" aria-hidden="true">{{
+                'ALIGNMENT.AUTO_SHORT' | translate
+              }}</span>
+              <app-alignment-badge [score]="p.autoScore" />
+            </span>
+            <span class="score">
+              <span class="score__who" aria-hidden="true">{{
+                'ALIGNMENT.ATHLETE_SHORT' | translate
+              }}</span>
+              <app-alignment-badge [score]="p.athleteScore" />
+            </span>
+            <span class="score">
+              <span class="score__who" aria-hidden="true">{{
+                'ALIGNMENT.COACH_SHORT' | translate
+              }}</span>
+              <app-alignment-badge [score]="p.coachScore" />
+            </span>
           </div>
         }
       </section>
     </div>
   }
+} @else if (phase === 'failed') {
+  <app-load-error [title]="'ALIGNMENT.LOAD_ERROR' | translate" (retry)="load()" />
 } @else {
   <div class="skeleton skeleton-block skeleton-block--xl" aria-busy="true" aria-hidden="true"></div>
 }

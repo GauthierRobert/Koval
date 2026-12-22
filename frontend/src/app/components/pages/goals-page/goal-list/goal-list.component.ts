@@ -7,12 +7,13 @@ import { uiLocale } from '../../../../utils/locale.util';
 import { GoalMonthGroup, sportIcon } from '../goal-utils';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { TargetTimePipe } from '../../../shared/format/target-time.pipe';
 
 /** Upcoming goals grouped by month; each row opens the goal. */
 @Component({
   selector: 'app-goal-list',
   standalone: true,
-  imports: [IconComponent, DatePipe, TranslatePipe, SportIconComponent],
+  imports: [TargetTimePipe, IconComponent, DatePipe, TranslatePipe, SportIconComponent],
   templateUrl: './goal-list.component.html',
   styleUrl: './goal-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

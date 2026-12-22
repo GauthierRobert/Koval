@@ -1,0 +1,58 @@
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Builds on the global .modal-option row, stacked. */
+.option {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-xs);
+  padding: 12px 14px;
+}
+
+.option__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.option__title {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.option__meta {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.option__match {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-md);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.option__label {
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
+}
+
+.option__reason {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.option__reason > svg {
+  color: var(--success-text);
+}

@@ -5,6 +5,8 @@ import { BlockSummary } from './workout-session.util';
 const STORAGE_KEY = 'koval_live_session_v1';
 /** A checkpoint older than this is from another day's ride, not a reload: drop it. */
 export const CHECKPOINT_MAX_AGE_MS = 12 * 60 * 60 * 1000;
+/** A finished ride that could not be saved is not resumed, only saved: it can wait longer. */
+export const FINISHED_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Everything needed to rebuild an interrupted session (page reload, tab crash). */
 export interface SessionCheckpoint {
@@ -19,6 +21,8 @@ export interface SessionCheckpoint {
   history: LiveMetrics[];
   /** Intensity adjustment in % of the planned targets; absent in older checkpoints (= 100). */
   intensityPercent?: number;
+  /** The ride is over and only waits to be saved: it is not to be resumed. */
+  finished?: boolean;
   /**
    * What the ride screen keeps with the ride (the game: where the rider is in its world).
    * Opaque here: whoever put it there checks it when it comes back.
@@ -69,7 +73,7 @@ export function loadCheckpoint(userId: string, now = Date.now()): SessionCheckpo
     !stored.training ||
     !Array.isArray(stored.flatBlocks) ||
     !Array.isArray(stored.samples) ||
-    now - stored.savedAt > CHECKPOINT_MAX_AGE_MS
+    now - stored.savedAt > (stored.finished ? FINISHED_MAX_AGE_MS : CHECKPOINT_MAX_AGE_MS)
   ) {
     if (stored?.userId === userId) clearCheckpoint();
     return null;

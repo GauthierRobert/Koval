@@ -5,6 +5,7 @@ import {
 } from '../../../../services/pacing.service';
 import { InputFact } from './pacing-results-header/pacing-results-header.component';
 import { elevationGain, formatKm } from './pacing-results.format';
+import { uiLocale } from '../../../../utils/locale.util';
 import { formatPace } from '../pacing-terrain-sections';
 
 /** Race name when the plan comes from a race, else the course file name without its extension. */
@@ -25,6 +26,7 @@ export function courseMeta(
   bikeLoops: number,
   runLoops: number,
   fileNames: string[],
+  title: string,
 ): InputFact[] {
   const meta: InputFact[] = [];
   if (segments.length) {
@@ -35,12 +37,16 @@ export function courseMeta(
       ...segments.map((s) => s.elevation),
       last.elevation + (last.gradient / 100) * (last.endDistance - last.startDistance),
     ];
-    meta.push({ key: 'PACING.RESULTS.META_CLIMB', params: { m: elevationGain(elevations) } });
+    meta.push({
+      key: 'PACING.RESULTS.META_CLIMB',
+      params: { m: elevationGain(elevations).toLocaleString(uiLocale()) },
+    });
   }
   const loops = tab === 'RUN' ? runLoops : bikeLoops;
   if (tab !== 'SWIM' && loops > 1)
     meta.push({ key: 'PACING.RESULTS.META_LOOPS', params: { count: loops } });
-  const files = fileNames.filter((n) => !!n);
+  // The title is already the first file's name when the plan has no race.
+  const files = fileNames.filter((n) => !!n && planTitle(null, [n]) !== title);
   if (files.length)
     meta.push({ key: 'PACING.RESULTS.META_FILE', params: { name: files.join(', ') } });
   return meta;

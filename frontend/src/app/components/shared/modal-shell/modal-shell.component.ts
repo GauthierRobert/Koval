@@ -1,4 +1,5 @@
 import {
+  ApplicationRef,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -17,9 +18,12 @@ import {
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { A11yModule } from '@angular/cdk/a11y';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
 import { ModalStackRef, ModalStackService } from './modal-stack.service';
+import { TypedFields } from './typed-fields';
 import { SheetDragTracker, sheetDragOffset, shouldDismissSheet } from './sheet-drag';
+import { returnFocus } from '../../../utils/return-focus.util';
 
 import { IconComponent } from '../icon/icon.component';
 
@@ -32,10 +36,22 @@ const CLOSE_ANIMATION_MS = 200;
 
 let nextModalId = 0;
 
+/** `'typed'`, `true` / an empty attribute, or `false`. */
+function unsavedAttribute(value: unknown): boolean | 'typed' {
+  return value === 'typed' ? 'typed' : booleanAttribute(value);
+}
+
 /**
  * The one dialog frame of the app. Desktop: centred glass card. Phone: bottom sheet you can
  * swipe down (or a full-screen page for long flows), sticky header and footer, safe-area aware,
  * lifted above the on-screen keyboard. Escape, the backdrop and the phone back button close it.
+ *
+ * Dialogs with a form set `unsaved`, so nothing typed is lost by a stray tap or a back press:
+ *   <app-modal-shell unsaved="typed" …>            the shell watches the fields itself
+ *   <app-modal-shell [unsaved]="hasChanges()" …>   you know better (chips, dates, wizard steps)
+ * Every way out (✕, Escape, backdrop, swipe, back) then asks "Discard your changes?" first. A
+ * Cancel button in the footer must go the same way: `#modal` on the shell, `(click)="modal.dismiss()"`.
+ * After a successful save just remove the dialog as usual: nothing is asked.
  *
  * Content slots: default (scrolling body), `[modal-header]` (sticky under the title: tabs,
  * meta), `[modal-header-actions]` (next to the close button), `[modal-footer]` (sticky actions).
@@ -49,14 +65,17 @@ let nextModalId = 0;
   // Styles are prefixed `modal-shell-*` and must reach projected footer buttons.
   encapsulation: ViewEncapsulation.None,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'modal-shell-host' },
+  host: { class: 'modal-shell-host', '(window:beforeunload)': 'onBeforeUnload($event)' },
 })
 export class ModalShellComponent implements OnInit, OnDestroy {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly document = inject(DOCUMENT);
   private readonly zone = inject(NgZone);
+  private readonly appRef = inject(ApplicationRef);
   private readonly stack = inject(ModalStackService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly translate = inject(TranslateService);
 
   readonly title = input('');
   readonly subtitle = input('');
@@ -75,6 +94,9 @@ export class ModalShellComponent implements OnInit, OnDestroy {
   /** Push a history entry so the back button closes the dialog. */
   readonly closeOnBack = input(true, { transform: booleanAttribute });
 
+  /** Ask before closing when true, or when a field changed (`'typed'`). See above. */
+  readonly unsaved = input(false, { transform: unsavedAttribute });
+
   readonly closed = output<void>();
 
   readonly titleId = `modal-shell-title-${++nextModalId}`;
@@ -89,6 +111,9 @@ export class ModalShellComponent implements OnInit, OnDestroy {
   private previousFocus: HTMLElement | null = null;
   private backdropPointerDown = false;
   private drag: { tracker: SheetDragTracker; pointerId: number } | null = null;
+  private readonly typedFields = new TypedFields();
+  private asking = false;
+  private greyedOut: MutationObserver | null = null;
   private closeTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
@@ -109,14 +134,50 @@ export class ModalShellComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     if (this.closeTimer) clearTimeout(this.closeTimer);
+    this.greyedOut?.disconnect();
     this.stackRef?.release();
+    this.stackRef = null;
     this.host.nativeElement.remove();
-    this.restoreFocus();
+    returnFocus(this.previousFocus, this.document);
   }
 
-  /** Close as the user asked: plays the exit animation, then emits `closed`. */
-  dismiss(): void {
-    if (!this.dismissible() || this.closing()) return;
+  /**
+   * Close as the user asked: plays the exit animation, then emits `closed`. Returns false when the
+   * dialog stays open: it is busy, or it first asks whether to discard what was typed.
+   */
+  dismiss(): boolean {
+    if (!this.dismissible() || this.asking) return false;
+    if (this.closing()) return true;
+    // The `unsaved` input follows at the next render: a key pressed right before this one counts.
+    this.appRef.tick();
+    if (this.hasUnsaved()) {
+      void this.askToDiscard();
+      return false;
+    }
+    this.close();
+    return true;
+  }
+
+  private hasUnsaved(): boolean {
+    const unsaved = this.unsaved();
+    return unsaved === 'typed' ? this.typedFields.changed() : unsaved;
+  }
+
+  private async askToDiscard(): Promise<void> {
+    this.asking = true;
+    this.dragOffset.set(0);
+    const discard = await this.confirmDialog.ask({
+      title: this.translate.instant('COMMON.DISCARD_TITLE') as string,
+      message: this.translate.instant('COMMON.DISCARD_MESSAGE') as string,
+      confirmLabel: this.translate.instant('COMMON.DISCARD') as string,
+      cancelLabel: this.translate.instant('COMMON.KEEP_EDITING') as string,
+      danger: true,
+    });
+    this.asking = false;
+    if (discard && this.stackRef) this.close();
+  }
+
+  private close(): void {
     if (this.prefersReducedMotion()) {
       this.closed.emit();
       return;
@@ -129,6 +190,15 @@ export class ModalShellComponent implements OnInit, OnDestroy {
       this.closing.set(false);
       this.dragOffset.set(0);
     }, CLOSE_ANIMATION_MS);
+  }
+
+  /** Reached before it changes: the focus, or a press on a checkbox, comes first. */
+  onFieldReached(event: Event): void {
+    this.typedFields.reached(event.target);
+  }
+
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.hasUnsaved()) event.preventDefault();
   }
 
   onBackdropPointerDown(event: PointerEvent): void {
@@ -195,23 +265,33 @@ export class ModalShellComponent implements OnInit, OnDestroy {
     }
   }
 
-  private restoreFocus(): void {
-    const el = this.previousFocus;
-    if (el && el.isConnected && typeof el.focus === 'function') el.focus({ preventScroll: true });
-  }
-
   /**
    * When the focused element disappears (a step changes, a list re-renders) focus falls back to
    * <body>, outside the trap: bring it back to the dialog.
    */
   onFocusOut(event: FocusEvent): void {
     if (event.relatedTarget) return;
+    const left = event.target as HTMLElement;
     setTimeout(() => {
       const active = this.document.activeElement;
       if (this.stackRef?.isTop() && (!active || active === this.document.body)) {
         this.panel().nativeElement.focus({ preventScroll: true });
+        if (left.isConnected && left.matches(':disabled')) this.returnWhenEnabled(left);
       }
     });
+  }
+
+  /** A button greyed out while it saves gets the focus back, unless it went somewhere meanwhile. */
+  private returnWhenEnabled(button: HTMLElement): void {
+    this.greyedOut?.disconnect();
+    this.greyedOut = new MutationObserver(() => {
+      if (button.matches(':disabled')) return;
+      this.greyedOut?.disconnect();
+      if (this.document.activeElement === this.panel().nativeElement) {
+        button.focus({ preventScroll: true });
+      }
+    });
+    this.greyedOut.observe(button, { attributes: true, attributeFilter: ['disabled'] });
   }
 
   // ── On-screen keyboard ─────────────────────────────────────────

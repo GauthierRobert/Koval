@@ -1,31 +1,80 @@
-<div class="summary-overlay">
-  <div class="summary-card">
+<div
+  class="ride-end"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="ride-summary-title"
+  cdkTrapFocus
+  [cdkTrapFocusAutoCapture]="true"
+>
+  <div class="ride-end-sheet">
     <header class="summary-header">
-      <h1>{{ 'SESSION_SUMMARY.WORKOUT_COMPLETE' | translate }}</h1>
-      <p class="workout-title">{{ summary.title }}</p>
+      @if (picture) {
+        <img [src]="picture" alt="" />
+      }
+      <div class="words">
+        <p class="over">{{ kickerKey | translate }}</p>
+        <h1 id="ride-summary-title">{{ summary.title }}</h1>
+        <p class="verdict">
+          {{
+            verdictKey
+              | translate
+                : { ridden: formatSpan(summary.totalDuration), planned: formatSpan(plannedSeconds) }
+          }}
+        </p>
+      </div>
     </header>
 
-    <div class="top-stats">
-      <div class="stat-item">
-        <span class="label">{{ 'SESSION_SUMMARY.STAT_TOTAL_TIME' | translate }}</span>
-        <span class="value">{{ formatTime(summary.totalDuration) }}</span>
+    @if (unsaved) {
+      <section class="ui-callout ui-callout--danger unsaved" role="alert">
+        <div class="ui-callout__body">
+          <p class="ui-callout__title">
+            {{ 'SESSION_SUMMARY.UNSAVED_' + saveStatus.toUpperCase() | translate }}
+          </p>
+          <p>{{ 'SESSION_SUMMARY.UNSAVED_KEPT' | translate }}</p>
+        </div>
+        <div class="ui-callout__actions">
+          <button type="button" class="btn-primary" (click)="retrySave.emit()">
+            {{ 'COMMON.RETRY' | translate }}
+          </button>
+        </div>
+      </section>
+    }
+
+    <dl class="top-stats">
+      <div>
+        <dt>{{ 'SESSION_SUMMARY.STAT_TOTAL_TIME' | translate }}</dt>
+        <dd>{{ formatTime(summary.totalDuration) }}</dd>
       </div>
-      <div class="stat-item">
-        <span class="label">{{ getSportLabel() }}</span>
-        <span class="value">{{ summary.avgPower }}{{ getSportUnit() }}</span>
+      <div>
+        <dt>{{ getSportLabel() }}</dt>
+        <dd>
+          {{ summary.avgPower }} <small>{{ getSportUnit() }}</small>
+        </dd>
       </div>
-      <div class="stat-item">
-        <span class="label">{{ 'SESSION_SUMMARY.STAT_AVG_HR' | translate }}</span>
-        <span class="value hr">{{ summary.avgHR > 0 ? summary.avgHR : '--' }}</span>
+      <div>
+        <dt>{{ 'SESSION_SUMMARY.STAT_AVG_HR' | translate }}</dt>
+        <dd>
+          @if (summary.avgHR > 0) {
+            {{ summary.avgHR }} <small>bpm</small>
+          } @else {
+            —
+          }
+        </dd>
       </div>
-      <div class="stat-item">
-        <span class="label">{{ 'SESSION_SUMMARY.STAT_AVG_CADENCE' | translate }}</span>
-        <span class="value">{{ summary.avgCadence }} RPM</span>
+      <div>
+        <dt>{{ 'SESSION_SUMMARY.STAT_AVG_CADENCE' | translate }}</dt>
+        <dd>
+          @if (summary.avgCadence > 0) {
+            {{ summary.avgCadence }} <small>rpm</small>
+          } @else {
+            —
+          }
+        </dd>
       </div>
-    </div>
+    </dl>
 
     @if (gameRecap) {
-      <app-game-recap [recap]="gameRecap" />
+      <app-game-recap [recap]="gameRecap" [highlights]="gameHighlights" />
     }
 
     <div class="table-container">
@@ -46,16 +95,16 @@
                 <span class="block-type" [class]="block.type.toLowerCase()">{{ block.label }}</span>
               </td>
               <td>{{ formatTime(block.durationSeconds) }}</td>
-              <td>{{ block.targetPower }}{{ getSportUnit() }}</td>
-              <td>{{ block.actualPower }}{{ getSportUnit() }}</td>
+              <td>{{ block.targetPower ? block.targetPower + ' ' + getSportUnit() : '—' }}</td>
+              <td>{{ block.actualPower }} {{ getSportUnit() }}</td>
               <td>
-                <span
-                  class="delta"
-                  [class.positive]="getDelta(block) >= 0"
-                  [class.negative]="getDelta(block) < 0"
-                >
-                  {{ getDelta(block) > 0 ? '+' : '' }}{{ getDelta(block) }}%
-                </span>
+                @if (block.targetPower) {
+                  <span class="delta" [attr.data-level]="deltaLevel(block)">
+                    {{ getDelta(block) | signed }}{{ percent }}
+                  </span>
+                } @else {
+                  —
+                }
               </td>
             </tr>
           }
@@ -64,24 +113,13 @@
     </div>
 
     <footer class="summary-footer">
-      <span
-        class="save-status"
-        [class.error]="saveStatus === 'error'"
-        role="status"
-        aria-live="polite"
-      >
+      <span class="save-status" role="status" aria-live="polite">
         @switch (saveStatus) {
           @case ('saving') {
             {{ 'SESSION_SUMMARY.SAVE_SAVING' | translate }}
           }
           @case ('saved') {
             {{ 'SESSION_SUMMARY.SAVE_SAVED' | translate }}
-          }
-          @case ('error') {
-            {{ 'SESSION_SUMMARY.SAVE_FAILED' | translate }}
-            <button class="fit-btn btn-ghost-neutral" (click)="retrySave.emit()">
-              {{ 'SESSION_SUMMARY.BTN_RETRY_SAVE' | translate }}
-            </button>
           }
         }
       </span>
@@ -103,29 +141,40 @@
         }
       }
       <button class="fit-btn btn-ghost-neutral" (click)="downloadFit()">
-        <svg
-          width="13"
-          height="13"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.5"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-          <polyline points="7 10 12 15 17 10" />
-          <line x1="12" y1="15" x2="12" y2="3" />
-        </svg>
+        <svg appIcon="download" width="14" height="14" aria-hidden="true"></svg>
         {{ 'SESSION_SUMMARY.BTN_DOWNLOAD_FIT' | translate }}
       </button>
-      <button
-        class="done-btn btn-primary large"
-        [disabled]="saveStatus === 'saving'"
-        (click)="closed.emit()"
-      >
-        {{ 'SESSION_SUMMARY.BTN_DONE' | translate }}
-      </button>
+      @if (saveStatus === 'saved') {
+        <a
+          class="fit-btn btn-ghost-neutral"
+          [routerLink]="(savedRideLink$ | async) ?? '/history'"
+          (click)="closed.emit()"
+        >
+          {{ 'SESSION_SUMMARY.BTN_SEE_RIDE' | translate }}
+        </a>
+      }
+      @if (unsaved) {
+        <button type="button" class="fit-btn btn-ghost-neutral" (click)="later.emit()">
+          {{ 'SESSION_SUMMARY.BTN_LATER' | translate }}
+        </button>
+        <button type="button" class="fit-btn btn-ghost" (click)="giveUp.emit()">
+          {{
+            (saveStatus === 'error'
+              ? 'LIVE_SESSION.BTN_DISCARD'
+              : 'SESSION_SUMMARY.BTN_KEEP_WITHOUT_DETAILS'
+            ) | translate
+          }}
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="done-btn btn-primary large"
+          [disabled]="saveStatus === 'saving'"
+          (click)="closed.emit()"
+        >
+          {{ 'SESSION_SUMMARY.BTN_DONE' | translate }}
+        </button>
+      }
     </footer>
   </div>
 </div>

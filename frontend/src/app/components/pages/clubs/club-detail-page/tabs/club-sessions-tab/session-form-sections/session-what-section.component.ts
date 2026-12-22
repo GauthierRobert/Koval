@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { SportIconComponent } from '../../../../../../shared/sport-icon/sport-icon.component';
 import { IconComponent } from '../../../../../../shared/icon/icon.component';
 import { SessionFormPayload } from '../session-form-mapper';
+import { SessionFormProblems } from '../session-form-problems';
 import { sessionSportIcon } from './session-form-format';
 
 /** "Session" block shared by every session dialog: sport, title, description. */
@@ -33,8 +34,13 @@ import { sessionSportIcon } from './session-form-format';
           [(ngModel)]="form['title']"
           [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_TITLE' | translate"
           maxlength="120"
+          data-field="title"
+          [attr.aria-invalid]="problems.title ? 'true' : null"
           data-testid="form-session-title"
         />
+        @if (problems.title; as key) {
+          <span class="modal-error" role="alert">{{ key | translate }}</span>
+        }
       </label>
 
       <div
@@ -75,6 +81,7 @@ import { sessionSportIcon } from './session-form-format';
 export class SessionWhatSectionComponent {
   @Input({ required: true }) form!: SessionFormPayload;
   @Input() sports: readonly string[] = [];
+  @Input() problems: SessionFormProblems = {};
 
   readonly icon = sessionSportIcon;
 }

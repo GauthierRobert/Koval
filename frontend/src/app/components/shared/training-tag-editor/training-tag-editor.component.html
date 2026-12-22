@@ -1,4 +1,10 @@
-<div class="tag-editor" [class.editing]="editing" [class.readonly]="readonly">
+<div
+  class="tag-editor"
+  [class.editing]="editing"
+  [class.readonly]="readonly"
+  appKeepFocus
+  (focusout)="onFocusOut($event)"
+>
   <div class="chips">
     @for (tag of _tags; track tag; let i = $index) {
       <span class="chip">
@@ -10,12 +16,12 @@
             [attr.aria-label]="'TRAINING_TAGS.REMOVE_ARIA' | translate: { tag: tag }"
             (click)="removeAt(i)"
           >
-            <svg appIcon="close" width="10" height="10" stroke-width="2.5" aria-hidden="true"></svg>
+            <svg appIcon="close" width="12" height="12" stroke-width="2.5" aria-hidden="true"></svg>
           </button>
         }
       </span>
     }
-    @if (!readonly && !editing) {
+    @if (!readonly && !editing && _tags.length < maxTags) {
       <button type="button" class="add-chip" (click)="startEditing()">
         <svg appIcon="plus" width="12" height="12" stroke-width="2.4" aria-hidden="true"></svg>
         <span>{{
@@ -33,7 +39,7 @@
           [(ngModel)]="draft"
           (ngModelChange)="onInput()"
           (keydown)="onKey($event)"
-          (blur)="onBlur()"
+          [attr.aria-label]="'TRAINING_TAGS.INPUT_ARIA' | translate"
           [placeholder]="'TRAINING_TAGS.PLACEHOLDER' | translate"
         />
         <button
@@ -41,7 +47,8 @@
           class="chip-confirm"
           [attr.aria-label]="'TRAINING_TAGS.CONFIRM' | translate"
           [disabled]="!draft.trim()"
-          (mousedown)="confirmDraft($event)"
+          (mousedown)="$event.preventDefault()"
+          (click)="confirmDraft()"
         >
           <svg appIcon="check" width="12" height="12" stroke-width="2.6" aria-hidden="true"></svg>
         </button>
@@ -51,9 +58,18 @@
 
   @let suggestions = suggestions$ | async;
   @if (editing && suggestions?.length) {
-    <div class="suggestions" role="listbox">
+    <div
+      class="suggestions"
+      role="group"
+      [attr.aria-label]="'TRAINING_TAGS.SUGGESTIONS_ARIA' | translate"
+    >
       @for (s of suggestions; track s) {
-        <button type="button" class="suggestion" (mousedown)="pickSuggestion(s)">
+        <button
+          type="button"
+          class="suggestion"
+          (mousedown)="$event.preventDefault()"
+          (click)="pickSuggestion(s)"
+        >
           <span class="chip-hash">#</span>{{ s }}
         </button>
       }

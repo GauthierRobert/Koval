@@ -4,14 +4,29 @@
   gap: var(--space-sm);
 }
 
+.plan {
+  border-radius: var(--radius-lg);
+  background: var(--surface-elevated);
+}
+
+.plan app-plan-analytics-panel,
+.plan-link {
+  margin: 0 var(--space-md) var(--space-md);
+}
+
 .plan-row {
+  width: 100%;
+  border: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: auto auto;
   gap: var(--space-sm) var(--space-md);
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-lg);
-  background: var(--surface-elevated);
+  background: none;
   cursor: pointer;
   transition: background var(--transition-fast);
 }
@@ -43,9 +58,7 @@
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);
   color: var(--text-color);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .plan-week-label {
@@ -62,17 +75,17 @@
   min-width: 0;
 }
 
-/* Background colour comes from the plan status (data-driven, set inline). */
-.status-badge {
-  padding: 2px var(--space-sm);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  color: var(--text-color);
-  white-space: nowrap;
+.plan-chevron {
+  color: var(--text-dim);
+  transition: transform var(--transition-fast);
+}
+
+.plan-row[aria-expanded='true'] .plan-chevron {
+  transform: rotate(180deg);
 }
 
 .plan-progress-bar {
+  display: block;
   grid-column: 1 / -1;
   height: 4px;
   background: var(--overlay-8);
@@ -81,6 +94,7 @@
 }
 
 .plan-progress-fill {
+  display: block;
   height: 100%;
   background: var(--accent-color);
   border-radius: var(--radius-pill);
@@ -89,4 +103,17 @@
 
 .skeleton-plan-card {
   height: 120px;
+}
+
+/* Phone: the name gets the whole line, the tags go under it. */
+@media (max-width: 640px) {
+  .plan-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plan-title {
+    white-space: normal;
+  }
+  .plan-right {
+    justify-content: flex-start;
+  }
 }

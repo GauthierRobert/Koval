@@ -1,0 +1,38 @@
+:host {
+  display: contents;
+}
+
+.race-card {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs) var(--space-sm);
+}
+
+.race-skeleton {
+  width: 100%;
+}
+
+.race-skeleton__eyebrow {
+  width: 96px;
+}
+
+.race-skeleton__title {
+  width: min(280px, 70%);
+}
+
+.race-eyebrow {
+  width: 100%;
+}
+
+.race-title {
+  font-size: var(--text-lg);
+  color: var(--text-color);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.race-meta {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}

@@ -1,14 +1,17 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, Observable, of } from 'rxjs';
-import { catchError, startWith } from 'rxjs/operators';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { OAuthClientItem, OAuthClientService } from '../../../services/oauth-client.service';
-import { SkillsService, SkillSummary } from '../../../services/skills.service';
+import { ErrorToastService } from '../../../services/error-toast.service';
+import { SkillsService } from '../../../services/skills.service';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
+import { loadState } from '../../../utils/load-state.util';
 import { environment } from '../../../../environments/environment';
 import { ConnectGuideComponent } from './connect-guide/connect-guide.component';
 import { ConnectedAppsComponent } from './connected-apps/connected-apps.component';
+import { PromptListComponent } from './prompt-list/prompt-list.component';
 import { SkillsLibraryComponent } from './skills-library/skills-library.component';
 
 /** AI assistants page: connect Claude (or any MCP client) to Koval, manage access, get skills. */
@@ -18,8 +21,10 @@ import { SkillsLibraryComponent } from './skills-library/skills-library.componen
   imports: [
     AsyncPipe,
     TranslatePipe,
+    LoadErrorComponent,
     ConnectGuideComponent,
     ConnectedAppsComponent,
+    PromptListComponent,
     SkillsLibraryComponent,
   ],
   templateUrl: './oauth-clients.component.html',
@@ -30,22 +35,25 @@ export class OAuthClientsComponent implements OnInit {
   private readonly oauthClientService = inject(OAuthClientService);
   private readonly skillsService = inject(SkillsService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly toast = inject(ErrorToastService);
   private readonly translate = inject(TranslateService);
 
   readonly clients$ = this.oauthClientService.clients$;
+  readonly clientsFailed$ = this.oauthClientService.clientsFailed$;
   readonly revokingId$ = new BehaviorSubject<string | null>(null);
 
-  /** Null while the skills load. */
-  readonly skills$: Observable<SkillSummary[] | null> = this.skillsService.getSkills().pipe(
-    catchError(() => of([] as SkillSummary[])),
-    startWith(null),
-  );
+  readonly retrySkills$ = new Subject<void>();
+  readonly skills$ = loadState(() => this.skillsService.getSkills(), this.retrySkills$);
 
   readonly mcpUrl = `${environment.apiUrl}/mcp/sse`;
   readonly skillsZipUrl = this.skillsService.getZipUrl();
   readonly skillDownloadUrl = (filename: string) => this.skillsService.getDownloadUrl(filename);
 
   ngOnInit(): void {
+    this.loadClients();
+  }
+
+  loadClients(): void {
     this.oauthClientService.loadClients();
   }
 
@@ -61,7 +69,13 @@ export class OAuthClientsComponent implements OnInit {
     if (!confirmed) return;
     this.revokingId$.next(client.id);
     this.oauthClientService.revokeClient(client.id).subscribe({
-      next: () => this.revokingId$.next(null),
+      next: () => {
+        this.revokingId$.next(null);
+        this.toast.show(
+          this.translate.instant('SETTINGS.UNLINKED_TOAST', { name: client.clientName }),
+          'success',
+        );
+      },
       error: () => this.revokingId$.next(null),
     });
   }

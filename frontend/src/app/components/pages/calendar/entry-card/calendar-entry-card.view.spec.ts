@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ScheduledWorkout } from '../../../../services/coach.service';
 import { SavedSession } from '../../../../services/history.service';
+import { CalendarClubSession } from '../../../../services/calendar.service';
+import { toLocalDateTimeString } from '../../../../utils/date.utils';
 import { CalendarEntry } from '../calendar.utils';
 import { buildCardView } from './calendar-entry-card.view';
 
@@ -32,7 +34,7 @@ describe('buildCardView', () => {
     const view = buildCardView(entry, true);
     expect(view.state).toBe('done');
     expect(view.compliance).toBe(90);
-    expect(view.planned).toEqual({ duration: '1h 00m', tss: 60 });
+    expect(view.planned).toEqual({ duration: '1h', tss: 60 });
   });
 
   it('falls back to TSS when the plan has no duration', () => {
@@ -42,6 +44,41 @@ describe('buildCardView', () => {
       session: session(),
     };
     expect(buildCardView(entry, true).compliance).toBe(110);
+  });
+
+  it('compares the moving time, pauses left out, with the plan', () => {
+    const entry: CalendarEntry = {
+      kind: 'fused',
+      scheduled: scheduled(),
+      session: session({ totalDuration: 4000, movingTime: 3600 }),
+    };
+    const view = buildCardView(entry, true);
+    expect(view.duration).toBe('1h');
+    expect(view.compliance).toBe(100);
+  });
+
+  it('offers to plan a skipped workout again, and only a skipped one', () => {
+    const offered = (status: ScheduledWorkout['status']) =>
+      buildCardView({ kind: 'scheduled', scheduled: scheduled({ status }) }, true)
+        .menu.map((item) => item.id)
+        .includes('unskip');
+    expect(offered('SKIPPED')).toBe(true);
+    expect(offered('PENDING')).toBe(false);
+    expect(offered('COMPLETED')).toBe(false);
+  });
+
+  it('offers to join a club session only until it starts', () => {
+    const at = (offsetMs: number): CalendarEntry => ({
+      kind: 'club-session',
+      clubSession: {
+        id: 'c1',
+        title: 'Track',
+        scheduledAt: toLocalDateTimeString(new Date(Date.now() + offsetMs)),
+        participantIds: [],
+      } as unknown as CalendarClubSession,
+    });
+    expect(buildCardView(at(3_600_000), false).rsvp).toBe(true);
+    expect(buildCardView(at(-3_600_000), false).rsvp).toBe(false);
   });
 
   it('has no compliance for an unplanned activity', () => {

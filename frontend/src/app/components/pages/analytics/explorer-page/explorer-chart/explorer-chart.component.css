@@ -1,5 +1,37 @@
 .plot {
-  cursor: default;
+  /* Dots on the edges stay whole. */
+  overflow: visible;
+  cursor: pointer;
+}
+
+.legend {
+  margin-bottom: var(--space-xs);
+}
+
+.axis-label {
+  margin: 0 0 var(--space-sm);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.axis-label--x {
+  margin: var(--space-xs) 0 0;
+  text-align: right;
+}
+
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-md);
+  min-height: 40px;
+  margin: var(--space-xs) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-color);
+}
+
+.readout-hint {
+  color: var(--text-muted);
 }
 
 svg {
@@ -10,57 +42,35 @@ svg {
   width: 8px;
   height: 8px;
   border-radius: var(--radius-circle);
-  background: var(--info-color);
-}
-
-.key-bar {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  background: color-mix(in oklch, var(--accent-color) 60%, transparent);
-}
-
-.legend .unit {
-  margin-left: auto;
-  color: var(--text-dim);
+  background: var(--series-2);
 }
 
 .bar {
-  fill: color-mix(in oklch, var(--accent-color) 55%, transparent);
+  fill: color-mix(in srgb, var(--accent-line) 75%, transparent);
 }
 
-.bar:hover {
-  fill: var(--accent-color);
+.bar.on {
+  fill: var(--accent-line);
 }
 
-/* One button per session: hover shows it, click opens it. */
 .pt {
   position: absolute;
   width: 9px;
   height: 9px;
   margin: -4.5px 0 0 -4.5px;
-  padding: 0;
-  border: 0;
   border-radius: var(--radius-circle);
-  background: color-mix(in oklch, var(--info-color) 70%, transparent);
-  cursor: pointer;
+  background: var(--series-2);
+  pointer-events: none;
 }
 
-.pt:hover,
-.pt:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--info-color) 35%, transparent);
+.pt.on {
+  z-index: 1;
+  background: var(--text-color);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--series-2) 60%, transparent);
 }
 
 .ticks span {
   white-space: nowrap;
-}
-
-.x-unit {
-  margin: var(--space-xs) 0 0;
-  text-align: right;
-  font-size: var(--text-xs);
-  color: var(--text-dim);
 }
 
 @media (max-width: 480px) {

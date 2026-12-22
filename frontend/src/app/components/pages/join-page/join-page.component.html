@@ -1,5 +1,5 @@
 <div class="join-container">
-  <div class="join-card glass" role="region" aria-labelledby="join-title">
+  <div class="join-card glass" appKeepFocus role="region" aria-labelledby="join-title">
     @switch (state()) {
       @case ('confirm') {
         <div class="join-icon info-icon" aria-hidden="true">
@@ -11,7 +11,7 @@
             aria-hidden="true"
           ></svg>
         </div>
-        <h2 id="join-title">{{ 'JOIN.TITLE_CONFIRM' | translate }}</h2>
+        <h1 id="join-title">{{ 'JOIN.TITLE_CONFIRM' | translate }}</h1>
         <p class="subtitle">{{ 'JOIN.MSG_CONFIRM' | translate: { code: code } }}</p>
         <button class="btn-primary" type="button" (click)="join()">
           {{ 'JOIN.BTN_JOIN' | translate }}
@@ -22,13 +22,13 @@
       }
       @case ('joining') {
         <div class="join-icon" aria-hidden="true"><div class="spinner"></div></div>
-        <h2 id="join-title">{{ 'JOIN.TITLE_JOINING' | translate }}</h2>
+        <h1 id="join-title">{{ 'JOIN.TITLE_JOINING' | translate }}</h1>
       }
       @case ('joined') {
         <div class="join-icon success-icon" aria-hidden="true">
           <svg appIcon="check" width="32" height="32" stroke-width="2.5" aria-hidden="true"></svg>
         </div>
-        <h2 id="join-title">{{ 'JOIN.TITLE_JOINED' | translate }}</h2>
+        <h1 id="join-title">{{ 'JOIN.TITLE_JOINED' | translate }}</h1>
         <p class="subtitle" role="status">
           {{
             (joinedType() === 'CLUB' ? 'JOIN.MSG_JOINED_CLUB' : 'JOIN.MSG_JOINED_COACH') | translate
@@ -41,12 +41,25 @@
           }}
         </button>
       }
+      @case ('unreachable') {
+        <div class="join-icon error-icon" aria-hidden="true">
+          <svg appIcon="alert-circle" width="32" height="32" stroke-width="2.5"></svg>
+        </div>
+        <h1 id="join-title">{{ 'JOIN.TITLE_UNREACHABLE' | translate }}</h1>
+        <p class="subtitle" role="alert">{{ 'JOIN.MSG_UNREACHABLE' | translate }}</p>
+        <button class="btn-primary" type="button" (click)="join()">
+          {{ 'JOIN.BTN_RETRY' | translate }}
+        </button>
+        <a class="btn-ghost-neutral" routerLink="/dashboard">{{
+          'JOIN.BTN_DASHBOARD' | translate
+        }}</a>
+      }
       @case ('error') {
         <div class="join-icon error-icon" aria-hidden="true">
           <svg appIcon="close" width="32" height="32" stroke-width="2.5" aria-hidden="true"></svg>
         </div>
-        <h2 id="join-title">{{ 'JOIN.TITLE_ERROR' | translate }}</h2>
-        <p class="subtitle" role="alert">{{ errorKey() | translate }}</p>
+        <h1 id="join-title">{{ 'JOIN.TITLE_ERROR' | translate }}</h1>
+        <p class="subtitle" role="alert">{{ error() || ('JOIN.ERROR_NO_CODE' | translate) }}</p>
         <a class="btn-primary" routerLink="/dashboard">{{ 'JOIN.BTN_DASHBOARD' | translate }}</a>
       }
     }

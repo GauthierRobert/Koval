@@ -20,6 +20,7 @@ import com.koval.trainingplannerbackend.training.model.Training;
 import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -227,6 +228,31 @@ public class ScheduleService {
         ScheduledWorkout saved = scheduledWorkoutRepository.save(workout);
         eventPublisher.publishEvent(new WorkoutSyncUpdatedEvent(
                 saved.getAthleteId(), WorkoutSyncSourceType.SCHEDULED_WORKOUT, saved.getId()));
+        return enrichmentService.enrichSingle(saved);
+    }
+
+    /**
+     * Takes back a skip: the workout is planned again, or MISSED when it is already overdue (what
+     * {@link MissedWorkoutJob} would make of it the next night).
+     *
+     * @throws ValidationException if the workout is not skipped
+     */
+    public ScheduledWorkoutResponse unskipWorkout(String userId, String id) {
+        ScheduledWorkout workout = accessService.requireAccessible(userId, id);
+        if (workout.getStatus() != ScheduleStatus.SKIPPED) {
+            throw new ValidationException("Only skipped workouts can be planned again");
+        }
+
+        String timeZone = userRepository.findById(workout.getAthleteId()).map(User::getTimeZone).orElse(null);
+        boolean overdue = workout.getScheduledDate() != null
+                && workout.getScheduledDate().isBefore(MissedWorkoutJob.cutoff(Instant.now(), timeZone));
+        workout.setStatus(overdue ? ScheduleStatus.MISSED : ScheduleStatus.PENDING);
+        ScheduledWorkout saved = scheduledWorkoutRepository.save(workout);
+        if (!overdue) {
+            // Skipping leaves the copies on connected apps, but they miss the edits made meanwhile.
+            eventPublisher.publishEvent(new WorkoutSyncUpdatedEvent(
+                    saved.getAthleteId(), WorkoutSyncSourceType.SCHEDULED_WORKOUT, saved.getId()));
+        }
         return enrichmentService.enrichSingle(saved);
     }
 }

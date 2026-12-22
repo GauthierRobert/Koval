@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
-import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { ConnectedPosition } from '@angular/cdk/overlay';
 import { TranslatePipe } from '@ngx-translate/core';
 import { StravaSyncService } from '../../../../services/strava-sync.service';
 import { ShellUiService } from '../../../../services/shell-ui.service';
@@ -11,13 +12,11 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 const POSITIONS: ConnectedPosition[] = [
   { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 6 },
   { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 6 },
-  // Icon rail: open to the right of the button.
-  { originX: 'end', originY: 'top', overlayX: 'start', overlayY: 'top', offsetX: 8 },
 ];
 
 /**
  * The single "Add" entry point of the activity list: import from Strava (or connect it),
- * upload a FIT file, or log a session by hand. A CDK overlay so the icon rail never clips it.
+ * upload a FIT file, or log a session by hand. A CDK overlay so the list card never clips it.
  */
 @Component({
   selector: 'app-history-add-menu',
@@ -26,19 +25,19 @@ const POSITIONS: ConnectedPosition[] = [
     IconComponent,
     AsyncPipe,
     TranslatePipe,
-    CdkConnectedOverlay,
-    CdkOverlayOrigin,
+    CdkMenu,
+    CdkMenuItem,
+    CdkMenuTrigger,
     StravaImportComponent,
   ],
   templateUrl: './history-add-menu.component.html',
-  styleUrl: './history-add-menu.component.css',
+  // The Strava ranges are items of this menu (its arrows reach them), drawn as the import draws them.
+  styleUrls: ['./history-add-menu.component.css', '../strava-import/strava-import.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HistoryAddMenuComponent {
   private readonly shell = inject(ShellUiService);
 
-  /** Icon-only trigger (collapsed rail). */
-  readonly compact = input(false);
   /** A FIT file is being parsed/uploaded. */
   readonly importing = input(false);
 
@@ -48,24 +47,8 @@ export class HistoryAddMenuComponent {
   readonly stravaStatus$ = inject(StravaSyncService).status$;
   readonly syncing$ = inject(StravaSyncService).syncing$;
   readonly positions = POSITIONS;
-  open = false;
-
-  close(): void {
-    this.open = false;
-  }
 
   connectStrava(): void {
-    this.close();
     this.shell.requestConnectedApps();
-  }
-
-  pickFit(): void {
-    this.close();
-    this.uploadFit.emit();
-  }
-
-  pickManual(): void {
-    this.close();
-    this.addManual.emit();
   }
 }

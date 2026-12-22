@@ -3,7 +3,7 @@
 @let summary = summary$ | async;
 <article class="chart-card ui-panel" [style.--series]="color">
   <header class="chart-head">
-    <span class="letter" aria-hidden="true">{{ letter }}</span>
+    <span class="letter">{{ letter }}</span>
     <div class="head-text">
       <a class="title" [routerLink]="['/history', session.id]" [title]="session.title">{{
         session.title
@@ -37,13 +37,22 @@
   }
 
   <div class="chart-body">
-    @if (!fit || fit.loading) {
+    @if (!fit || fit.status === 'loading') {
       <div class="skeleton chart-skeleton" aria-hidden="true"></div>
+    } @else if (fit.status === 'failed') {
+      <app-load-error
+        class="chart-empty"
+        [bare]="true"
+        [title]="'SESSION_COMPARE.TIMELINE_FAILED' | translate"
+        (retry)="retry$.next()"
+      />
     } @else if (!fit.records.length) {
-      <div class="empty-state chart-empty">
-        <span aria-hidden="true">📉</span>
-        <span>{{ 'SESSION_COMPARE.NO_TIMELINE' | translate }}</span>
-      </div>
+      <app-empty-state
+        class="chart-empty"
+        glyph="activity"
+        [bare]="true"
+        [title]="'SESSION_COMPARE.NO_TIMELINE' | translate"
+      />
     } @else if (display) {
       <app-fit-timeseries-chart
         [records]="fit.records"
@@ -62,6 +71,10 @@
         [showDrift]="display.showDrift"
         [showTooltip]="true"
         [compact]="true"
+        [label]="
+          'SESSION_COMPARE.TIMELINE_ARIA' | translate: { letter: letter, title: session.title }
+        "
+        [summary]="summary?.spoken ?? ''"
         (selectionChange)="onSelectionChange($event)"
       />
     }

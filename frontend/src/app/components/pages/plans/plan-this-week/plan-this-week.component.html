@@ -1,0 +1,71 @@
+@let p = plan();
+@let v = view();
+<section class="ui-panel now" aria-labelledby="plan-now-title">
+  <header class="ui-panel__head">
+    <h2 id="plan-now-title" class="title">
+      {{ 'PLANS.WEEK_OF' | translate: { week: timing()?.week ?? 1, total: p.weeks.length } }}
+      @if (v.label) {
+        <span class="label">{{ v.label }}</span>
+      }
+    </h2>
+    <a class="ui-panel__link" routerLink="/calendar">{{ 'PLANS.BTN_CALENDAR' | translate }}</a>
+  </header>
+
+  <ng-content />
+
+  @if (v.rows.length) {
+    <ul class="ui-list">
+      @for (row of v.rows; track row.workout.id) {
+        <li>
+          <button
+            type="button"
+            class="ui-row"
+            [class.is-past]="row.status !== 'PENDING'"
+            [attr.data-status]="row.status"
+            (click)="opened.emit(row.workout)"
+          >
+            <app-sport-icon [sport]="row.workout.sportType" [size]="18" />
+            <span class="ui-row__body">
+              <span class="ui-row__title">{{
+                row.workout.trainingTitle ||
+                  row.workout.title ||
+                  ('PLANS.UNKNOWN_TRAINING' | translate)
+              }}</span>
+              <span class="ui-row__meta">
+                {{ row.today ? ('PLANS.TODAY' | translate) : row.day }}
+                @if (row.workout.totalDurationSeconds) {
+                  · {{ duration(row.workout.totalDurationSeconds) }}
+                }
+                @if (row.workout.tss) {
+                  · {{ row.workout.tss }} TSS
+                }
+              </span>
+            </span>
+            <span class="ui-row__aside">
+              @switch (row.status) {
+                @case ('COMPLETED') {
+                  <span class="done">
+                    <svg appIcon="check" width="14" height="14" aria-hidden="true"></svg>
+                    {{ 'CALENDAR_WEEK.STATUS_COMPLETED' | translate }}
+                  </span>
+                }
+                @case ('MISSED') {
+                  <span class="missed">{{ 'CALENDAR_WEEK.STATUS_MISSED' | translate }}</span>
+                }
+                @case ('SKIPPED') {
+                  <span>{{ 'CALENDAR_WEEK.STATUS_SKIPPED' | translate }}</span>
+                }
+                @default {
+                  @if (row.next) {
+                    <span class="ui-tag ui-tag--accent">{{ 'PLANS.NEXT' | translate }}</span>
+                  }
+                }
+              }
+              <svg appIcon="chevron-right" width="16" height="16" aria-hidden="true"></svg>
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</section>

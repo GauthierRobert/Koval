@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CriticalSpeed, RacePrediction } from '../../../../../services/running-analytics.service';
-import { durationLabel, formatDay, formatPace, formatRaceTime } from '../running.utils';
+import { formatDay, formatPace, formatRaceTime } from '../running.utils';
+import { formatEffortDuration } from '../../../../../utils/effort-duration.util';
 
 export type ApplyState = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -29,5 +30,5 @@ export class PaceInsightsComponent {
   readonly pace = formatPace;
   readonly raceTime = formatRaceTime;
   readonly day = formatDay;
-  readonly duration = durationLabel;
+  readonly duration = formatEffortDuration;
 }

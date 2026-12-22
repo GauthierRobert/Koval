@@ -3,8 +3,6 @@ import { User } from './user.model';
 export type SportKey = 'CYCLING' | 'RUNNING' | 'SWIMMING' | 'TRIATHLON' | 'BRICK' | 'GYM';
 
 export interface SportMeta {
-  /** CSS color or var(--…) reference used for sport accents. */
-  readonly color: string;
   /** i18n translation key for the sport's display label. */
   readonly labelKey: string;
   /** GPX upload disciplines this sport supports (in display order). */
@@ -20,7 +18,6 @@ export interface SportMeta {
 }
 
 const CYCLING: SportMeta = {
-  color: 'var(--sport-cycling)',
   labelKey: 'SPORT.CYCLING',
   gpxDisciplines: ['bike'],
   distanceUnit: 'kilometers',
@@ -28,7 +25,6 @@ const CYCLING: SportMeta = {
 };
 
 const RUNNING: SportMeta = {
-  color: 'var(--sport-running)',
   labelKey: 'SPORT.RUNNING',
   gpxDisciplines: ['run'],
   distanceUnit: 'kilometers',
@@ -39,7 +35,6 @@ const RUNNING: SportMeta = {
 };
 
 const SWIMMING: SportMeta = {
-  color: 'var(--sport-swimming)',
   labelKey: 'SPORT.SWIMMING',
   gpxDisciplines: ['swim'],
   distanceUnit: 'meters',
@@ -50,7 +45,6 @@ const SWIMMING: SportMeta = {
 };
 
 const TRIATHLON: SportMeta = {
-  color: 'var(--sport-triathlon)',
   labelKey: 'SPORT.TRIATHLON',
   gpxDisciplines: ['swim', 'bike', 'run'],
   distanceUnit: 'kilometers',
@@ -58,7 +52,6 @@ const TRIATHLON: SportMeta = {
 };
 
 const BRICK: SportMeta = {
-  color: 'var(--accent-color)',
   labelKey: 'SPORT.BRICK',
   gpxDisciplines: ['bike', 'run'],
   distanceUnit: 'kilometers',
@@ -66,7 +59,6 @@ const BRICK: SportMeta = {
 };
 
 const GYM: SportMeta = {
-  color: 'var(--text-30)',
   labelKey: 'SPORT.GYM',
   gpxDisciplines: [],
   distanceUnit: 'kilometers',

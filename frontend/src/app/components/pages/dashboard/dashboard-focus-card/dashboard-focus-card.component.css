@@ -1,16 +1,16 @@
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
 }
 
 .fc {
   --fc-sport: var(--accent-color);
+
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-lg);
-  height: 100%;
   box-sizing: border-box;
-  padding: var(--space-lg);
-  border-radius: var(--radius-xl);
 }
 
 .fc-head {
@@ -22,7 +22,7 @@
 
 .fc-label {
   margin: 0;
-  color: var(--accent-text);
+  color: var(--text-muted);
 }
 
 .fc-sport {
@@ -32,9 +32,9 @@
   padding: 4px 10px;
   border-radius: 99px;
   background: color-mix(in srgb, var(--fc-sport) 14%, transparent);
-  color: var(--fc-sport);
-  font-family: var(--font-mono);
+  color: color-mix(in srgb, var(--fc-sport) var(--text-tint-mix), var(--text-tint-target));
   font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
 }
 
 .fc-title-block {
@@ -45,12 +45,29 @@
 }
 
 .fc-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 2.4vw, 1.875rem);
-  font-weight: var(--weight-semibold);
-  line-height: 1.15;
+  font-size: clamp(1.75rem, 3.2vw, 2.625rem);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.05;
+  text-wrap: balance;
   color: var(--text-color);
+}
+
+.fc-check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--success-subtle);
+  color: var(--success-text);
 }
 
 .fc-desc {
@@ -64,6 +81,11 @@
   color: var(--text-muted);
 }
 
+/* Our own sentence, not a workout's description: read to its end. */
+.fc-desc--whole {
+  display: block;
+}
+
 .workout-profile--mini {
   min-width: 0;
 }
@@ -72,33 +94,25 @@
   display: block;
 }
 
-.fc-stats {
+.fc-stats dd {
+  font-size: var(--text-3xl);
+}
+
+.fc-unit {
+  display: none;
+}
+
+.fc-missing {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-md) var(--space-xl);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm) var(--space-md);
+}
+
+.fc-missing p {
+  flex: 1 1 200px;
   margin: 0;
-}
-
-.fc-stats div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.fc-stats dt {
-  font-size: var(--text-xs);
-  color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.fc-stats dd {
-  margin: 0;
-  font-size: var(--text-xl);
-  color: var(--text-color);
-}
-
-.fc-stats small {
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
@@ -107,7 +121,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-sm);
-  margin-top: auto;
 }
 
 .fc-btn {
@@ -118,34 +131,44 @@
   text-decoration: none;
 }
 
-.fc-next {
+/* Also today / next workout: one line each. */
+.fc-more {
   display: flex;
   flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.fc-more-label {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.fc-row {
+  display: flex;
+  align-items: center;
   gap: var(--space-sm);
   width: 100%;
-  padding: var(--space-md);
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
-  background: var(--surface-elevated);
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: var(--space-xs) var(--space-md);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--overlay-5);
   color: var(--text-color);
   font: inherit;
+  font-size: var(--text-base);
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   transition: background var(--transition-fast);
 }
 
-.fc-next:hover {
-  background: var(--surface-hover);
+.fc-row:hover {
+  background: var(--overlay-10);
 }
 
-.fc-next-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  min-width: 0;
-}
-
-.fc-next-title {
+.fc-row-title {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -154,18 +177,72 @@
   font-weight: var(--weight-semibold);
 }
 
-.fc-next-when {
-  font-family: var(--font-mono);
+.fc-row-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fc-row-body .fc-row-meta {
+  max-width: 100%;
+}
+
+.fc-row-meta {
+  flex: 0 1 auto;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: var(--text-sm);
   color: var(--text-muted);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-actions:empty {
+  display: none;
 }
 
 @media (max-width: 480px) {
   .fc {
-    padding: var(--space-md);
+    gap: var(--space-md);
   }
+
+  .fc-desc--short {
+    -webkit-line-clamp: 1;
+  }
+
+  /* One line of figures ("1h 10m  78 TSS  0.84 IF"): the buttons stay on the first screen. */
+  .fc-stats.ui-figures {
+    gap: var(--space-xs) var(--space-md);
+  }
+
+  .fc-stats.ui-figures > div + div {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .fc-stats dt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .fc-stats dd {
+    font-size: var(--text-lg);
+  }
+
+  .fc-unit {
+    display: inline;
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+
   .fc-btn {
     flex: 1 1 auto;
+    min-height: 44px;
+    padding-inline: var(--space-sm);
   }
 }

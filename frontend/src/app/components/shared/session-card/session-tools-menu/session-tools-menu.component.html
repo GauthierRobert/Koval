@@ -1,0 +1,46 @@
+<button
+  type="button"
+  class="btn-icon btn-icon--sm"
+  data-testid="session-more-btn"
+  [cdkMenuTriggerFor]="toolsMenu"
+  [cdkMenuPosition]="menuPositions"
+  [attr.aria-label]="'CLUB_SESSIONS.MORE_ACTIONS_ARIA' | translate: { title: title() }"
+>
+  <svg appIcon="more" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
+</button>
+<ng-template #toolsMenu>
+  <div class="ui-menu" cdkMenu>
+    <button
+      type="button"
+      class="ui-menu__item"
+      cdkMenuItem
+      data-testid="session-edit-btn"
+      (cdkMenuItemTriggered)="edit.emit()"
+    >
+      <svg appIcon="edit" aria-hidden="true"></svg>
+      {{ 'CLUB_SESSIONS.BTN_EDIT_SESSION_TITLE' | translate }}
+    </button>
+    <button
+      type="button"
+      class="ui-menu__item"
+      cdkMenuItem
+      data-testid="session-copy-btn"
+      [cdkMenuItemDisabled]="copying()"
+      (cdkMenuItemTriggered)="duplicate.emit()"
+    >
+      <svg appIcon="copy" aria-hidden="true"></svg>
+      {{ 'CLUB_SESSIONS.' + (copying() ? 'COPYING' : 'BTN_DUPLICATE_SESSION') | translate }}
+    </button>
+    <div class="ui-menu__sep" role="separator"></div>
+    <button
+      type="button"
+      class="ui-menu__item ui-menu__item--danger"
+      cdkMenuItem
+      data-testid="session-cancel-btn"
+      (cdkMenuItemTriggered)="remove.emit()"
+    >
+      <svg appIcon="trash" aria-hidden="true"></svg>
+      {{ 'CLUB_SESSIONS.' + (cancelled() ? 'MENU_DELETE' : 'MENU_CANCEL') | translate }}
+    </button>
+  </div>
+</ng-template>

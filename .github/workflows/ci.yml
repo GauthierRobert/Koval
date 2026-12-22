@@ -119,6 +119,11 @@ jobs:
         working-directory: frontend
         run: node scripts/check-csp.mjs
 
+      # The 3D ride is built by hand (no Godot here): what is committed must match /godot.
+      - name: Check the 3D ride is up to date
+        working-directory: frontend
+        run: node scripts/ride3d/check.mjs
+
   lint:
     name: Lint (ESLint, Stylelint, skills, OpenAPI)
     runs-on: ubuntu-latest

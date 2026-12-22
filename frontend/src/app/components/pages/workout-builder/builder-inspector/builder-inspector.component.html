@@ -7,6 +7,15 @@
     }
     @case ('leaf') {
       @if (vm.kind === 'leaf') {
+        @if (vm.intensity) {
+          <app-builder-intensity
+            [context]="{ block: vm.block, leg: vm.leg, units: vm.units }"
+            (edit)="apply($event)"
+          />
+        }
+
+        <app-builder-amount [context]="{ block: vm.block, leg: vm.leg }" (edit)="apply($event)" />
+
         <div class="row">
           <span class="section-label lbl" id="wb-purpose">{{
             'WORKOUT_BUILDER.PURPOSE_LABEL' | translate
@@ -25,15 +34,6 @@
             }
           </div>
         </div>
-
-        <app-builder-amount [context]="{ block: vm.block, leg: vm.leg }" (edit)="apply($event)" />
-
-        @if (vm.intensity) {
-          <app-builder-intensity
-            [context]="{ block: vm.block, leg: vm.leg, units: vm.units }"
-            (edit)="apply($event)"
-          />
-        }
 
         @if (vm.swim) {
           <div class="row">
@@ -97,4 +97,32 @@
       }
     }
   }
+
+  <div class="foot">
+    @if (move$ | async; as m) {
+      <button type="button" class="btn-ghost-neutral" [disabled]="m.first" (click)="move(-1)">
+        <svg appIcon="chevron-up" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
+        {{ 'WORKOUT_BUILDER.MOVE_EARLIER' | translate }}
+      </button>
+      <button type="button" class="btn-ghost-neutral" [disabled]="m.last" (click)="move(1)">
+        <svg
+          appIcon="chevron-down"
+          width="16"
+          height="16"
+          stroke-width="2"
+          aria-hidden="true"
+        ></svg>
+        {{ 'WORKOUT_BUILDER.MOVE_LATER' | translate }}
+      </button>
+    }
+    <button
+      type="button"
+      class="btn-ghost-neutral done"
+      (click)="done()"
+      data-testid="builder-done"
+    >
+      <svg appIcon="check" width="16" height="16" stroke-width="2.2" aria-hidden="true"></svg>
+      {{ 'COMMON.DONE' | translate }}
+    </button>
+  </div>
 }

@@ -27,7 +27,7 @@
   height: 24px;
   border-radius: var(--radius-sm);
   background: var(--series);
-  color: var(--color-black);
+  color: var(--on-series);
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
 }

@@ -20,46 +20,19 @@
   color: var(--text-color);
 }
 
+.add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 40px;
+}
+
 .compare-tabs {
   margin-bottom: calc(-1 * var(--space-sm));
 }
 
 .panel {
   min-width: 0;
-}
-
-.state-card {
-  align-items: center;
-  gap: var(--space-sm);
-  width: 100%;
-  max-width: 520px;
-  margin: var(--space-xl) auto 0;
-  padding: var(--space-xl) var(--card-padding);
-  text-align: center;
-}
-
-.state-icon {
-  font-size: var(--text-2xl);
-}
-
-.state-title {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-  color: var(--text-color);
-}
-
-.state-text {
-  margin: 0 0 var(--space-sm);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
-.state-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-sm);
 }
 
 .loading {

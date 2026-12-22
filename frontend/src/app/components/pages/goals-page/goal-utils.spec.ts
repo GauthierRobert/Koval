@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { TrainingPlan } from '../../../models/plan.model';
 import { RaceGoal } from '../../../services/race-goal.service';
 import {
   buildGoalViews,
   buildSeason,
   groupByMonth,
   parseGoalDate,
-  preparationProgress,
+  planForGoal,
   sportIcon,
 } from './goal-utils';
 
@@ -117,14 +118,22 @@ describe('goal-utils', () => {
     expect(season.todayX).toBeLessThan(2);
   });
 
-  it('measures preparation from the day the goal was set', () => {
-    const [view] = buildGoalViews(
-      [goal('a', 'A', '2027-02-02', { createdAt: '2026-10-06T10:00:00Z' })],
-      TODAY,
-    );
-    expect(preparationProgress(view, TODAY)).toBe(50);
-    const [noCreated] = buildGoalViews([goal('b', 'A', '2027-02-02')], TODAY);
-    expect(preparationProgress(noCreated, TODAY)).toBeNull();
+  it('does not claim there is no plan while the plans are not known', () => {
+    expect(planForGoal({ id: 'g1' } as RaceGoal, null)).toBeUndefined();
+    expect(planForGoal({ id: 'g1' } as RaceGoal, [])).toBeNull();
+  });
+
+  it('finds the plan that prepares a goal, a running one first', () => {
+    const race = goal('a', 'A', '2027-02-02');
+    const plan = (id: string, status: TrainingPlan['status'], goalRaceId = 'a') => ({
+      id,
+      status,
+      goalRaceId,
+    });
+    expect(planForGoal(race, [plan('draft', 'DRAFT'), plan('active', 'ACTIVE')])).toBe('active');
+    expect(planForGoal(race, [plan('draft', 'DRAFT')])).toBe('draft');
+    expect(planForGoal(race, [plan('old', 'COMPLETED'), plan('no', 'CANCELLED')])).toBeNull();
+    expect(planForGoal(race, [plan('other', 'ACTIVE', 'b')])).toBeNull();
   });
 
   it('maps goal sports to icons', () => {

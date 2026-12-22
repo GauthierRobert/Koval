@@ -1,17 +1,12 @@
-<header class="page-header toolbar">
+<header
+  class="page-header toolbar"
+  [class.toolbar--week]="range().mode === 'week'"
+  [class.toolbar--month]="range().mode === 'month'"
+>
   <div class="page-header__text period">
-    <h1 class="page-title period-title" aria-live="polite">
+    <h1 class="page-title period-title" aria-live="polite" aria-atomic="true">
       <span class="sr-only">{{ 'CALENDAR.HEADING' | translate }}: </span>
-      @if (range().mode === 'week') {
-        {{ range().periodStart | date: 'MMM d' }} –
-        {{
-          range().periodEnd
-            | date
-              : (range().periodStart.getMonth() === range().periodEnd.getMonth() ? 'd' : 'MMM d')
-        }}
-      } @else {
-        {{ range().periodStart | date: 'MMMM' }}
-      }
+      {{ title() }}
       <span class="period-year">{{ range().periodEnd | date: 'y' }}</span>
     </h1>
     @if (range().mode === 'week') {
@@ -25,7 +20,7 @@
     <div class="stepper">
       <button
         type="button"
-        class="btn-icon ctrl ctrl--icon"
+        class="btn-icon ctrl ctrl--icon ctrl--step"
         (click)="step.emit(-1)"
         data-testid="nav-btn-prev"
         [title]="
@@ -50,7 +45,7 @@
       </button>
       <button
         type="button"
-        class="btn-icon ctrl ctrl--icon"
+        class="btn-icon ctrl ctrl--icon ctrl--step"
         (click)="step.emit(1)"
         data-testid="nav-btn-next"
         [title]="
@@ -69,6 +64,7 @@
     <div
       class="ui-seg segmented"
       role="radiogroup"
+      appRovingRadios
       [attr.aria-label]="'CALENDAR.VIEW_LABEL' | translate"
     >
       <button

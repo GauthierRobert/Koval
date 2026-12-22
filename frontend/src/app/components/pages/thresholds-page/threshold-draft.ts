@@ -41,8 +41,8 @@ export function isDirty(draft: ThresholdDraft, user: Partial<User> | null): bool
 }
 
 /**
- * The settings payload. Power values left empty are not sent (the backend keeps them); paces and
- * heart rates left empty are sent as null, which clears them.
+ * The settings payload. The backend replaces every value: one left empty is cleared, whether it is
+ * sent as null or left out.
  * Custom references are sent as edited: a cleared one goes as null, which removes it.
  */
 export function toSettings(draft: ThresholdDraft): Partial<User> {
@@ -72,6 +72,13 @@ export function parsePace(text: string): number | null | undefined {
   const seconds = m[2] === undefined ? 0 : Number(m[2]);
   if (seconds > 59 || minutes * 60 + seconds === 0) return undefined;
   return minutes * 60 + seconds;
+}
+
+/** Parses "280" or "70,5": the number, `null` for an empty field, `undefined` for anything else. */
+export function parseNumber(text: string): number | null | undefined {
+  const t = text.trim();
+  if (!t) return null;
+  return /^\d+([.,]\d*)?$/.test(t) ? Number(t.replace(',', '.')) : undefined;
 }
 
 /** Two-parameter critical power from a 3 min and a 12 min all-out effort. */

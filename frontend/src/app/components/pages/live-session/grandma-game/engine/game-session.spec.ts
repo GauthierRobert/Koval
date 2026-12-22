@@ -92,6 +92,29 @@ describe('GameSession', () => {
     expect(attacks).toBe(0);
   });
 
+  it('never attacks during a structured workout, and calls off a chase when one starts', () => {
+    const quiet = new GameSession(flat, 70, undefined, 5);
+    let started = 0;
+    for (let t = 0; t < 1500; t += 0.25)
+      started += quiet.step(0.25, { powerW: 220, targetW: 220, paused: false, attacks: false }).play
+        .attackStarted
+        ? 1
+        : 0;
+    expect(started).toBe(0);
+
+    const session = new GameSession(flat, 70, undefined, 5);
+    let t = 0;
+    while (t < 1500 && session.snapshot().attack.phase === 'idle') {
+      session.step(0.25, { powerW: 180, targetW: 0, paused: false });
+      t += 0.25;
+    }
+    expect(session.snapshot().attack.phase).not.toBe('idle');
+    session.step(0.25, { powerW: 220, targetW: 220, paused: false, attacks: false });
+    expect(session.snapshot().attack.phase).toBe('idle');
+    // A chase called off is not counted as one of her attacks.
+    expect(session.recap().attacks).toBe(0);
+  });
+
   it('rides as far at 4 frames a second as at 60 (physics is substepped)', () => {
     // Same event seed for both rides (the director mixes the clock into it).
     vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
@@ -180,34 +203,39 @@ describe('GameSession', () => {
     expect(elsewhere.hasGhost).toBe(false);
   });
 
-  it('does not hand the ghost to a ride that led for a while and then faded', () => {
-    const saved = new Map<string, RouteRecords>();
-    const store: RecordStore = {
-      load: (id, length) => saved.get(id) ?? { length: Math.round(length), climbs: [] },
-      save: (id, records) => saved.set(id, structuredClone(records)),
-    };
-    const ride = (session: GameSession, watts: number, seconds: number) => {
-      for (let t = 0; t < seconds; t += 0.5)
-        session.advance(0.5, { powerW: watts, targetW: watts, paused: false });
-    };
-    const best = new GameSession(flat, 70, store, 5);
-    ride(best, 200, 3600);
-    best.finish();
-    const ghost = Object.values(saved.get(WORLD_RECORDS)!.ghosts!)[0];
-    expect(ghost.dist.length).toBeGreaterThan(700);
-    expect(ghost.roads!.length).toBeGreaterThan(2);
+  // Two hours of riding, half a second at a time: close to the default five seconds on a busy machine.
+  it(
+    'does not hand the ghost to a ride that led for a while and then faded',
+    { timeout: 20_000 },
+    () => {
+      const saved = new Map<string, RouteRecords>();
+      const store: RecordStore = {
+        load: (id, length) => saved.get(id) ?? { length: Math.round(length), climbs: [] },
+        save: (id, records) => saved.set(id, structuredClone(records)),
+      };
+      const ride = (session: GameSession, watts: number, seconds: number) => {
+        for (let t = 0; t < seconds; t += 0.5)
+          session.advance(0.5, { powerW: watts, targetW: watts, paused: false });
+      };
+      const best = new GameSession(flat, 70, store, 5);
+      ride(best, 200, 3600);
+      best.finish();
+      const ghost = Object.values(saved.get(WORLD_RECORDS)!.ghosts!)[0];
+      expect(ghost.dist.length).toBeGreaterThan(700);
+      expect(ghost.roads!.length).toBeGreaterThan(2);
 
-    // Ahead after 21 minutes (a closed tab would end the ride there), then far too easy.
-    const fading = new GameSession(flat, 70, store, 5);
-    ride(fading, 260, 1260);
-    fading.finish();
-    expect(fading.recap().ghostLead).toBeGreaterThan(100);
-    expect(fading.recap().ghostBeaten).toBe(false);
-    ride(fading, 80, 2400);
-    fading.finish();
-    expect(fading.recap().ghostBeaten).toBe(false);
-    expect(Object.values(saved.get(WORLD_RECORDS)!.ghosts!)[0]).toEqual(ghost);
-  });
+      // Ahead after 21 minutes (a closed tab would end the ride there), then far too easy.
+      const fading = new GameSession(flat, 70, store, 5);
+      ride(fading, 260, 1260);
+      fading.finish();
+      expect(fading.recap().ghostLead).toBeGreaterThan(100);
+      expect(fading.recap().ghostBeaten).toBe(false);
+      ride(fading, 80, 2400);
+      fading.finish();
+      expect(fading.recap().ghostBeaten).toBe(false);
+      expect(Object.values(saved.get(WORLD_RECORDS)!.ghosts!)[0]).toEqual(ghost);
+    },
+  );
 
   it('follows the roads of its ghost at junctions, until the rider picks another', () => {
     const saved = new Map<string, RouteRecords>();

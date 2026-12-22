@@ -163,6 +163,17 @@ export function setDayNotes(
   );
 }
 
+/** The day before or after `slot`, across weeks; null outside the plan. */
+export function neighbourDay(
+  slot: WorkoutSlot,
+  delta: -1 | 1,
+  weeks: number,
+): { weekNumber: number; day: DayOfWeek } | null {
+  const at = (slot.weekNumber - 1) * 7 + PLAN_DAYS.indexOf(slot.day) + delta;
+  if (at < 0 || at >= weeks * 7) return null;
+  return { weekNumber: Math.floor(at / 7) + 1, day: PLAN_DAYS[at % 7] };
+}
+
 /** Move a workout to another day (any week), at the given position. */
 export function moveWorkout(
   plan: TrainingPlan,

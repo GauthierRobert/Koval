@@ -4,23 +4,23 @@
       <h2 class="ui-head__title">{{ 'CLUB_MEMBERS.ENGAGEMENT_INSIGHTS' | translate }}</h2>
       <p class="ui-head__sub">{{ 'CLUB_MEMBERS.ENGAGEMENT_SUB' | translate }}</p>
     </div>
-    <div class="ui-seg" role="group" [attr.aria-label]="'CLUB_MEMBERS.PERIOD_ARIA' | translate">
-      @for (p of periods; track p) {
-        <button
-          type="button"
-          class="ui-seg__btn"
-          [attr.aria-pressed]="days === p"
-          (click)="setPeriod(p)"
-        >
-          {{ 'CLUB_MEMBERS.PERIOD_DAYS' | translate: { count: p } }}
-        </button>
-      }
-    </div>
+    <app-segmented
+      label="CLUB_MEMBERS.PERIOD_ARIA"
+      [options]="periods"
+      [value]="days"
+      (valueChange)="setPeriod($event)"
+    />
   </div>
 
   @if (vm$ | async; as vm) {
-    @if (vm.loading) {
+    @if (vm.phase === 'loading') {
       <div class="skeleton insights-skeleton" aria-busy="true"></div>
+    } @else if (vm.phase === 'failed') {
+      <app-load-error
+        bare
+        [title]="'CLUB_MEMBERS.INSIGHTS_LOAD_FAILED' | translate"
+        (retry)="reload()"
+      />
     } @else if (vm.rows.length > 0) {
       <div class="table-wrap">
         <table class="insights-table">

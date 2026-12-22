@@ -20,11 +20,13 @@ import {
   SessionSeries,
   smoothSeries,
 } from '../analysis/series';
-import { axisTicks, layoutLanes, primaryLane, stepIndex } from './chart-layout';
+import { axisTicks, layoutLanes, primaryLane } from './chart-layout';
 import { BaseFrame, OverlayFrame, PlotBox, themePalette } from './chart-renderer';
 import { PointerCallbacks } from './chart-pointer';
-import { ChartPlotComponent, PlotLabel } from './chart-plot.component';
+import { chartKey } from './chart-keys';
+import { ChartPlotComponent, PlotLabel, PlotReader } from './chart-plot.component';
 import { hoverItems, metricLabel } from './chart-readout';
+import { formatFixed } from '../../../shared/format/format.utils';
 
 const AXIS_H = 26;
 const PLOT_TOP = 6;
@@ -39,7 +41,7 @@ const PLOT_TOP = 6;
   standalone: true,
   imports: [ChartPlotComponent],
   templateUrl: './session-mini-chart.component.html',
-  styleUrl: './session-mini-chart.component.css',
+  styleUrls: ['../metric-colors.css', './session-mini-chart.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SessionMiniChartComponent {
@@ -159,8 +161,18 @@ export class SessionMiniChartComponent {
     const s = this.series();
     if (idx == null || !key || idx >= s.n) return null;
     const [item] = hoverItems([key], { [key]: this.values()?.[idx] ?? NaN }, s, this.sport());
-    const at = this.distance() ? `${s.d[idx].toFixed(2)} km` : formatElapsed(s.t[idx]);
+    const at = this.distance() ? `${formatFixed(s.d[idx], 2)} km` : formatElapsed(s.t[idx]);
     return { key, value: item.value, unit: item.unit, at };
+  });
+
+  readonly reader = computed<PlotReader>(() => {
+    const r = this.readout();
+    return {
+      label: this.ariaLabel(),
+      last: this.series().n - 1,
+      index: this.hoverIdx(),
+      spoken: r ? `${r.at}: ${r.value} ${r.unit}` : this.ariaLabel(),
+    };
   });
 
   /** Only the cursor: the card chart has no selection or zoom. */
@@ -187,12 +199,11 @@ export class SessionMiniChartComponent {
   }
 
   onKey(e: KeyboardEvent): void {
-    if (e.key === 'Escape') {
-      this.hoverIdx.set(null);
-    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      e.preventDefault();
-      const dir = e.key === 'ArrowRight' ? 1 : -1;
-      this.hoverIdx.set(stepIndex(this.xs(), this.window(), this.hoverIdx(), dir));
-    }
+    const context = { xs: this.xs(), window: this.window(), index: this.hoverIdx() };
+    const key = chartKey(e, { ...context, distance: this.distance() });
+    if (key?.kind === 'clear') this.hoverIdx.set(null);
+    if (key?.kind !== 'move') return;
+    e.preventDefault();
+    this.hoverIdx.set(key.index);
   }
 }

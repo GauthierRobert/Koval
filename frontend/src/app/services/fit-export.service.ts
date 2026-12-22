@@ -97,8 +97,12 @@ export class FitExportService {
    * @param date     Session end time (defaults to now)
    */
   exportSession(summary: SessionSummary, date: Date = new Date()): void {
-    const buffer = this.buildFit(summary, date);
-    const filename = this.sanitize(summary.title) + '.fit';
+    this.saveFile(this.buildFit(summary, date), summary.title);
+  }
+
+  /** Hands a FIT file to the browser, named after the activity. */
+  saveFile(buffer: ArrayBuffer, title: string): void {
+    const filename = this.sanitize(title) + '.fit';
     const blob = new Blob([buffer], { type: 'application/octet-stream' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');

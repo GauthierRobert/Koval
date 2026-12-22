@@ -1,80 +1,47 @@
 @if (open && session) {
-  @let submitting = (submitting$ | async) === true;
+  @let submitting = store.submitting();
+  @let state = store.state$ | async;
+  @let candidates = state?.data ?? [];
   <app-modal-shell
+    #modal
     [title]="'WORKOUT_HISTORY.LINK_SCHEDULE_TITLE' | translate"
-    [subtitle]="session.title + ' · ' + formatDate(session.date)"
+    [subtitle]="session.title + ' · ' + formatDayHeader(session.date)"
     size="md"
     [dismissible]="!submitting"
-    (closed)="close()"
+    (closed)="closed.emit()"
   >
-    @if (loading$ | async) {
-      <div class="link-schedule-loading" role="status">
-        <span class="btn-spinner" aria-hidden="true"></span>
-        {{ 'WORKOUT_HISTORY.LINK_SCHEDULE_LOADING' | translate }}
+    @if (state?.status === 'failed') {
+      <app-load-error
+        [bare]="true"
+        [title]="'WORKOUT_HISTORY.LINK_SCHEDULE_FAILED' | translate"
+        (retry)="store.retry()"
+      />
+    } @else if (state?.status === 'ready' && candidates.length === 0) {
+      <app-empty-state
+        glyph="calendar"
+        [bare]="true"
+        [title]="'WORKOUT_HISTORY.LINK_SCHEDULE_EMPTY_TITLE' | translate"
+        [caption]="'WORKOUT_HISTORY.LINK_SCHEDULE_NO_CANDIDATES' | translate"
+      />
+    } @else if (state?.status === 'ready') {
+      <div class="modal-stack">
+        <p class="modal-hint">{{ 'WORKOUT_HISTORY.LINK_SCHEDULE_DESC' | translate }}</p>
+        <app-plan-link-options
+          [candidates]="candidates"
+          [selectedId]="store.selectedId()"
+          (picked)="store.selectedId.set($event)"
+        />
       </div>
-    } @else if (candidates$ | async; as candidates) {
-      @if (candidates.length === 0) {
-        <div class="link-schedule-empty">
-          <span class="empty-icon" aria-hidden="true">🗓️</span>
-          <p class="empty-text">
-            {{ 'WORKOUT_HISTORY.LINK_SCHEDULE_NO_CANDIDATES' | translate }}
-          </p>
-        </div>
-      } @else {
-        <div class="modal-stack">
-          <p class="modal-hint desc">{{ 'WORKOUT_HISTORY.LINK_SCHEDULE_DESC' | translate }}</p>
-          <ul
-            class="candidate-list"
-            role="radiogroup"
-            [attr.aria-label]="'WORKOUT_HISTORY.LINK_SCHEDULE_TITLE' | translate"
-          >
-            @for (c of candidates; track c.scheduledWorkoutId) {
-              @let checked = c.scheduledWorkoutId === selectedId();
-              <li>
-                <button
-                  type="button"
-                  role="radio"
-                  class="modal-option candidate-card"
-                  [class.selected]="checked"
-                  [attr.aria-checked]="checked"
-                  [attr.cdkFocusInitial]="checked ? '' : null"
-                  (click)="select(c.scheduledWorkoutId)"
-                >
-                  <span class="candidate-header">
-                    @if (c.sport) {
-                      <app-sport-icon [sport]="$any(c.sport)" [size]="16" />
-                    }
-                    <span class="candidate-title">{{ c.title }}</span>
-                    <span class="candidate-score">{{ c.totalScore }}</span>
-                  </span>
-                  <span class="candidate-meta">
-                    <span>{{ formatDate(c.scheduledDate) }}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{{ formatDuration(c.plannedDurationSeconds) }}</span>
-                  </span>
-                  <span class="candidate-cues" aria-hidden="true">
-                    <span class="cue" [attr.data-state]="scoreCue(c.sportScore, 30)">
-                      {{ 'WORKOUT_HISTORY.LINK_SCHEDULE_CUE_SPORT' | translate }}
-                    </span>
-                    <span class="cue" [attr.data-state]="scoreCue(c.dateScore, 20)">
-                      {{ 'WORKOUT_HISTORY.LINK_SCHEDULE_CUE_DATE' | translate }}
-                    </span>
-                    <span class="cue" [attr.data-state]="scoreCue(c.durationScore, 25)">
-                      {{ 'WORKOUT_HISTORY.LINK_SCHEDULE_CUE_DURATION' | translate }}
-                    </span>
-                    <span class="cue" [attr.data-state]="scoreCue(c.titleScore, 25)">
-                      {{ 'WORKOUT_HISTORY.LINK_SCHEDULE_CUE_TITLE' | translate }}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            }
-          </ul>
-        </div>
-      }
+    } @else {
+      <div class="loading" role="status">
+        <span class="sr-only">{{ 'WORKOUT_HISTORY.LINK_SCHEDULE_LOADING' | translate }}</span>
+        <div class="skeleton"></div>
+        <div class="skeleton"></div>
+      </div>
     }
+    <app-save-error [error]="store.saveError()" />
 
-    @if ((loading$ | async) === false && (candidates$ | async); as candidates) {
+    @if (state?.status === 'ready') {
       <div modal-footer>
         <button
           type="button"
@@ -85,12 +52,7 @@
           {{ 'WORKOUT_HISTORY.LINK_SCHEDULE_BTN_UNPLANNED' | translate }}
         </button>
         @if (candidates.length > 0) {
-          <button
-            type="button"
-            class="btn-primary"
-            (click)="confirm()"
-            [disabled]="!selectedId() || submitting"
-          >
+          <button type="button" class="btn-primary" (click)="confirm()" [disabled]="submitting">
             @if (submitting) {
               <span class="btn-spinner" aria-hidden="true"></span>
             }

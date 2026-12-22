@@ -1,8 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   EventEmitter,
   inject,
+  Injector,
   Input,
   OnChanges,
   Output,
@@ -10,28 +12,27 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, Observable, take } from 'rxjs';
-import { ClubGroup, ClubService, GroupLinkedTraining } from '../../../services/club.service';
+import { ClubService, GroupLinkedTraining } from '../../../services/club.service';
 import { TrainingService } from '../../../services/training.service';
-import { Training, SPORT_OPTIONS, SportFilter } from '../../../models/training.model';
+import { Training } from '../../../models/training.model';
 import { User } from '../../../services/auth.service';
+import { LoadErrorComponent } from '../load-error/load-error.component';
+import { SaveErrorComponent } from '../save-error/save-error.component';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 import { AiPromptFormComponent } from './ai-prompt-form/ai-prompt-form.component';
-import { TrainingSearchListComponent } from './training-search-list/training-search-list.component';
-import { AthleteTagSelectorComponent } from './athlete-tag-selector/athlete-tag-selector.component';
-import { ScheduleDateFieldComponent } from './schedule-date-field/schedule-date-field.component';
+import { TrainingSelectPanelComponent } from './training-select-panel/training-select-panel.component';
 import { TrainingActionMode } from './training-action-mode.type';
 import {
-  canLinkTraining as canLinkTrainingFn,
+  athleteNames,
   getLoadingLabel,
   getModalTitle,
   getSessionSubtitle,
   getSubmitLabel,
-  sessionAvailableGroups as sessionAvailableGroupsFn,
-  sessionShowNoGroupOption as sessionShowNoGroupOptionFn,
-  toggleTagSelection,
+  sessionLinks,
+  SessionLinks,
+  showMissingInput,
 } from './training-action-modal.helpers';
 import {
   injectSubmitDeps,
@@ -44,7 +45,12 @@ import {
   OpenContext,
   TrainingActionVm,
 } from './training-action-modal.data';
-import { toDateKey } from '../../../utils/date.utils';
+import {
+  TrainingActionForm,
+  TrainingActionTab,
+  TrainingActionTarget,
+} from './training-action-form';
+import { TrainingActionTabsComponent } from './training-action-tabs/training-action-tabs.component';
 
 export type { TrainingActionMode, TrainingActionVm };
 
@@ -53,13 +59,13 @@ export type { TrainingActionMode, TrainingActionVm };
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule,
     TranslatePipe,
     ModalShellComponent,
+    LoadErrorComponent,
+    SaveErrorComponent,
     AiPromptFormComponent,
-    TrainingSearchListComponent,
-    AthleteTagSelectorComponent,
-    ScheduleDateFieldComponent,
+    TrainingSelectPanelComponent,
+    TrainingActionTabsComponent,
   ],
   templateUrl: './training-action-modal.component.html',
   styleUrl: './training-action-modal.component.css',
@@ -67,6 +73,8 @@ export type { TrainingActionMode, TrainingActionVm };
 })
 export class TrainingActionModalComponent implements OnChanges {
   @Input() isOpen = false;
+  /** Says what the dialog is for when the mode's own title does not ("Replace the workout"). */
+  @Input() title?: string;
   @Input() mode: TrainingActionMode = 'session';
   @Input() preselectedDate?: string;
   @Input() preselectedAthletes?: User[];
@@ -85,162 +93,90 @@ export class TrainingActionModalComponent implements OnChanges {
   private clubService = inject(ClubService);
   private trainingService = inject(TrainingService);
   private translate = inject(TranslateService);
+  private readonly injector = inject(Injector);
   private readonly submitDeps = injectSubmitDeps();
 
-  // Tab state; the strip lists "Select existing" first (the common case)
-  readonly tab = signal<'ai' | 'select'>('ai');
-  readonly tabs = [
-    { id: 'select', label: 'TRAINING_ACTION.TAB_SELECT_EXISTING' },
-    { id: 'ai', label: 'TRAINING_ACTION.TAB_CREATE_WITH_AI' },
-  ] as const;
+  readonly tab = signal<TrainingActionTab>('ai');
+  readonly form = new TrainingActionForm();
+  target: TrainingActionTarget = { mode: this.mode, athletes: [] };
 
-  // AI generation fields
-  readonly prompt = signal('');
-  selectedSport: SportFilter = 'CYCLING';
-  selectedGroupId = '';
-  readonly sportOptions = SPORT_OPTIONS;
-
-  // Select existing fields
-  selectedTrainingId: string | null = null;
-  searchQuery = '';
-
-  // Schedule/assign fields
-  selectedDate = '';
-  notes = '';
-  selectedAthleteIds: string[] = [];
-  activeTags: Set<string> = new Set();
-
-  // State
   readonly loading = signal(false);
-  readonly errorMessage = signal('');
+  /** Why the last try did not work: a request's error, or the reason in words. */
+  readonly failure = signal<unknown>(null);
+  readonly failureText = computed(() => {
+    const failure = this.failure();
+    return typeof failure === 'string' ? failure : null;
+  });
+  /** Confirming was tried once: from then on the dialog says what is missing. */
+  readonly tried = signal(false);
+  readonly missing = computed(() =>
+    this.tried() ? this.form.missing(this.mode, this.tab()) : null,
+  );
   readonly successMessage = signal('');
 
   /** Emits the club context each time the modal opens; null while closed. */
   private readonly openContext$ = new BehaviorSubject<OpenContext | null>(null);
-  private readonly sport$ = new BehaviorSubject<SportFilter>('CYCLING');
-  /** Zone system explicitly picked by the user; null falls back to the sport's default. */
-  private readonly zoneOverride$ = new BehaviorSubject<string | null>(null);
 
   readonly vm$: Observable<TrainingActionVm> = createTrainingActionVm(
     this.openContext$,
-    this.sport$,
-    this.zoneOverride$,
+    this.form.sport$,
+    this.form.zoneOverride$,
   );
 
   get modalTitle(): string {
-    return getModalTitle(this.mode, this.translate);
+    return this.title || getModalTitle(this.mode, this.translate);
   }
+  /** What the workout is for: the club session, or the athletes chosen before opening. */
   get modalSubtitle(): string {
-    return this.mode === 'session' ? getSessionSubtitle(this.sessionInfo, this.translate) : '';
+    if (this.mode === 'session') return getSessionSubtitle(this.sessionInfo, this.translate);
+    return this.mode === 'group-assign' && this.clubId
+      ? ''
+      : athleteNames(this.preselectedAthletes ?? []);
   }
   get submitLabel(): string {
-    return getSubmitLabel(this.mode, this.tab(), this.selectedAthleteIds.length, this.translate);
+    return getSubmitLabel(
+      this.mode,
+      this.tab(),
+      { dateKey: this.form.date(), athleteCount: this.form.athleteIds().length },
+      this.translate,
+    );
   }
   get loadingLabel(): string {
     return getLoadingLabel(this.mode, this.tab(), this.translate);
   }
 
-  get showDatePicker(): boolean {
-    return this.mode !== 'session';
-  }
-  get showAthleteSelect(): boolean {
-    return this.mode === 'group-assign';
-  }
-  get showAthleteChip(): boolean {
-    return this.mode === 'coach-assign' && !!this.preselectedAthletes?.length;
-  }
-  showTagFilter(vm: TrainingActionVm): boolean {
-    return this.mode === 'group-assign' && vm.tags.length > 0;
-  }
-  get showNotes(): boolean {
-    return this.mode !== 'session';
-  }
-  get showTabs(): boolean {
-    return !this.preselectedTrainingId;
+  /** The inputs as one object, renewed when one of them changes. */
+  private readTarget(): TrainingActionTarget {
+    return {
+      mode: this.mode,
+      clubId: this.clubId,
+      groupId: this.groupId,
+      sessionId: this.sessionId,
+      sessionGroupId: this.sessionGroupId,
+      date: this.preselectedDate,
+      trainingId: this.preselectedTrainingId,
+      athletes: this.preselectedAthletes ?? [],
+    };
   }
 
-  sessionAvailableGroups(vm: TrainingActionVm): ClubGroup[] {
-    return sessionAvailableGroupsFn(
-      this.mode,
-      vm.groups,
-      this.existingLinkedTrainings,
-      this.sessionGroupId,
-    );
-  }
-
-  get sessionShowNoGroupOption(): boolean {
-    return sessionShowNoGroupOptionFn(this.mode, this.existingLinkedTrainings);
-  }
-
-  canLinkTraining(vm: TrainingActionVm): boolean {
-    return canLinkTrainingFn(
-      this.mode,
-      vm.groups,
-      this.existingLinkedTrainings,
-      this.sessionGroupId,
-    );
-  }
-
-  canSubmit(vm: TrainingActionVm): boolean {
-    if (this.loading()) return false;
-    if (this.mode === 'session' && !this.canLinkTraining(vm)) return false;
-
-    if (this.tab() === 'ai') {
-      return !!this.prompt().trim() && !!this.selectedSport;
-    }
-
-    // Select tab
-    if (!this.selectedTrainingId) return false;
-
-    if (this.showDatePicker && !this.selectedDate) return false;
-
-    if (
-      this.mode === 'coach-assign' &&
-      (!this.preselectedAthletes || this.preselectedAthletes.length === 0)
-    )
-      return false;
-    return !(this.mode === 'group-assign' && this.selectedAthleteIds.length === 0);
+  /** Which of the club's groups this session can still get a workout for. */
+  links(vm: TrainingActionVm): SessionLinks {
+    return sessionLinks(this.target, vm, this.existingLinkedTrainings);
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    this.target = this.readTarget();
     if (changes['isOpen'] && !this.isOpen) {
       this.openContext$.next(null);
       return;
     }
     if (changes['isOpen'] && this.isOpen) {
       this.resetState();
-      // Most people schedule something they already built: open on "Select existing"
-      // whenever the library has workouts (AI creation stays one tab away).
-      this.trainingService
-        .loadAllTrainings({ refresh: true })
-        .pipe(take(1))
-        .subscribe({
-          next: (list) => {
-            if (list.length > 0 && this.tab() === 'ai' && !this.prompt()) {
-              this.tab.set('select');
-            }
-          },
-          error: () => undefined,
-        });
-
-      if (this.preselectedDate) {
-        this.selectedDate = this.preselectedDate;
-      } else if (this.mode !== 'session') {
-        // Scheduling always needs a date: start from today, one chip away from tomorrow.
-        this.selectedDate = toDateKey(new Date());
-      }
-      if (this.preselectedTrainingId) {
-        this.selectedTrainingId = this.preselectedTrainingId;
-        this.tab.set('select');
-      }
-      if (this.preselectedAthletes?.length) {
-        this.selectedAthleteIds = this.preselectedAthletes.map((a) => a.id);
-      }
-
-      // Auto-select group when session belongs to a specific group
-      if (this.sessionGroupId) {
-        this.selectedGroupId = this.sessionGroupId;
-      }
+      // Most people schedule something they already built: open on the library, which says what to
+      // do when it is empty. A club session without a library starts on AI creation instead.
+      this.loadLibrary((list) => {
+        if (list.length > 0 && this.tab() === 'ai' && !this.form.prompt()) this.tab.set('select');
+      });
 
       // Load club groups (AI tag selector) and, for group-assign, members
       if (this.clubId) {
@@ -253,131 +189,97 @@ export class TrainingActionModalComponent implements OnChanges {
     }
   }
 
-  setTab(tab: 'ai' | 'select'): void {
+  setTab(tab: TrainingActionTab): void {
     this.tab.set(tab);
-    this.errorMessage.set('');
+    this.tried.set(false);
+    this.failure.set(null);
     this.successMessage.set('');
   }
 
-  selectTraining(t: Training): void {
-    this.selectedTrainingId = this.selectedTrainingId === t.id ? null : t.id;
+  /** Double-click or Enter on a workout: it is the one, whatever was selected. */
+  chooseTraining(t: Training, vm: TrainingActionVm): void {
+    this.form.trainingId.set(t.id);
+    this.submit(vm);
   }
 
-  onSportChange(sport: SportFilter): void {
-    this.selectedSport = sport;
-    this.zoneOverride$.next(null);
-    this.sport$.next(sport);
+  /** Loads the whole library (also "Try again"); what fails is said in the list itself. */
+  loadLibrary(then: (list: Training[]) => void = () => undefined): void {
+    this.trainingService
+      .loadAllTrainings({ refresh: true })
+      .pipe(take(1))
+      .subscribe({ next: then, error: () => undefined });
   }
 
-  onZoneSystemChange(id: string): void {
-    this.zoneOverride$.next(id);
+  retryGroups(): void {
+    if (this.clubId) this.clubService.loadGroups(this.clubId);
   }
-
-  // --- Athlete / Tag management (group-assign) ---
-
-  toggleAthlete(id: string): void {
-    const idx = this.selectedAthleteIds.indexOf(id);
-    if (idx >= 0) {
-      this.selectedAthleteIds.splice(idx, 1);
-    } else {
-      this.selectedAthleteIds.push(id);
-    }
-  }
-
-  toggleTag(tag: string, athletes: User[]): void {
-    this.selectedAthleteIds = toggleTagSelection(
-      tag,
-      this.activeTags,
-      athletes,
-      this.selectedAthleteIds,
-    );
-  }
-
-  // --- Submit ---
 
   submit(vm: TrainingActionVm): void {
-    if (!this.canSubmit(vm)) return;
+    if (this.loading() || !this.links(vm).open) return;
+    this.tried.set(true);
+    if (this.missing()) return showMissingInput(this.injector);
 
     if (this.tab() === 'ai') {
-      this.submitAi(vm.selectedZoneSystemId);
+      this.submitAi(vm);
     } else {
       this.submitSelect();
     }
   }
 
-  /** Called by the shell once the user dismissed it (X, Escape, backdrop, swipe, back). */
-  close(): void {
-    if (this.loading()) return;
-    this.closed.emit();
-  }
-
-  // --- Private ---
-
   private get submitCallbacks() {
     return {
       setLoading: (v: boolean) => this.loading.set(v),
-      setError: (msg: string) => this.errorMessage.set(msg),
+      setError: (error: unknown) => this.failure.set(error),
       setSuccess: (msg: string) => this.successMessage.set(msg),
       emitCompleted: (p: TrainingActionResult) => this.completed.emit(p),
       close: () => this.closed.emit(),
     };
   }
 
-  private submitAi(selectedZoneSystemId: string): void {
+  /** Goes on with the workout that was just generated: selected, ready to be planned. */
+  private continueWithCreated(known: Set<string>): void {
+    this.form.prompt.set('');
+    this.tried.set(false);
+    this.tab.set('select');
+    this.successMessage.set(this.translate.instant('TRAINING_ACTION.SUCCESS_TRAINING_CREATED'));
+    this.loadLibrary((list) => {
+      const created = list.filter((t) => !known.has(t.id));
+      if (created.length !== 1) return;
+      this.form.trainingId.set(created[0].id);
+      this.form.search.set('');
+      this.successMessage.set(
+        this.translate.instant('TRAINING_ACTION.SUCCESS_CREATED_SELECTED', {
+          title: created[0].title,
+        }),
+      );
+    });
+  }
+
+  private submitAi(vm: TrainingActionVm): void {
+    const known = new Set(vm.trainings.map((t) => t.id));
     submitAiFlow(
       this.submitDeps,
-      {
-        ...this.submitCallbacks,
-        onAiCreated: () => {
-          this.prompt.set('');
-          this.trainingService.loadAllTrainings({ refresh: true });
-          this.tab.set('select');
-        },
-      },
-      {
-        prompt: this.prompt(),
-        mode: this.mode,
-        clubId: this.clubId,
-        sessionId: this.sessionId,
-        groupId: this.groupId,
-        selectedGroupId: this.selectedGroupId,
-        selectedSport: this.selectedSport,
-        selectedZoneSystemId,
-      },
+      { ...this.submitCallbacks, onAiCreated: () => this.continueWithCreated(known) },
+      this.form.aiInput(this.target, vm.selectedZoneSystemId),
     );
   }
 
   private submitSelect(): void {
-    if (!this.selectedTrainingId) return;
-    submitSelectFlow(this.submitDeps, this.submitCallbacks, {
-      mode: this.mode,
-      clubId: this.clubId,
-      groupId: this.groupId,
-      sessionId: this.sessionId,
-      selectedTrainingId: this.selectedTrainingId,
-      selectedGroupId: this.selectedGroupId,
-      selectedDate: this.selectedDate,
-      notes: this.notes,
-      preselectedAthleteIds: this.preselectedAthletes?.map((a) => a.id) ?? [],
-      selectedAthleteIds: this.selectedAthleteIds,
-    });
+    const trainingId = this.form.trainingId();
+    if (!trainingId) return;
+    submitSelectFlow(
+      this.submitDeps,
+      this.submitCallbacks,
+      this.form.selectInput(this.target, trainingId),
+    );
   }
 
   private resetState(): void {
-    this.tab.set('ai');
-    this.prompt.set('');
-    this.selectedSport = 'CYCLING';
-    this.sport$.next('CYCLING');
-    this.zoneOverride$.next(null);
-    this.selectedGroupId = '';
-    this.selectedTrainingId = null;
-    this.searchQuery = '';
-    this.selectedDate = '';
-    this.notes = '';
-    this.selectedAthleteIds = [];
-    this.activeTags = new Set();
+    this.tab.set(this.mode === 'session' && !this.preselectedTrainingId ? 'ai' : 'select');
+    this.form.reset(this.target);
     this.loading.set(false);
-    this.errorMessage.set('');
+    this.tried.set(false);
+    this.failure.set(null);
     this.successMessage.set('');
   }
 }

@@ -1,0 +1,36 @@
+<fieldset class="modal-field modal-field--full">
+  <legend>{{ 'GOALS.FIELD_SPORT_LABEL' | translate }}</legend>
+  <div class="sport-options">
+    @for (s of sports; track s) {
+      <label class="sport-option">
+        <input type="radio" name="goal-sport" [value]="s" [(ngModel)]="sport" />
+        <app-sport-icon [sport]="sportIcon(s)" [size]="14" />
+        {{ 'SPORT.' + s | translate }}
+      </label>
+    }
+  </div>
+</fieldset>
+
+<div class="modal-field">
+  <label for="goal-distance">{{ 'GOALS.FIELD_DISTANCE_LABEL' | translate }}</label>
+  <input
+    id="goal-distance"
+    name="distance"
+    type="text"
+    autocomplete="off"
+    [(ngModel)]="distance"
+    [placeholder]="'GOALS.FIELD_DISTANCE_PLACEHOLDER' | translate"
+  />
+</div>
+
+<div class="modal-field">
+  <label for="goal-location">{{ 'GOALS.FIELD_LOCATION_LABEL' | translate }}</label>
+  <input
+    id="goal-location"
+    name="location"
+    type="text"
+    autocomplete="address-level2"
+    [(ngModel)]="location"
+    [placeholder]="'GOALS.FIELD_LOCATION_PLACEHOLDER' | translate"
+  />
+</div>

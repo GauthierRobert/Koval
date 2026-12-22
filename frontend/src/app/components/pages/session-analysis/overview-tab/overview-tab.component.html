@@ -1,35 +1,12 @@
-@if (insights().length > 0) {
-  <section class="findings ui-panel" aria-labelledby="findings-title">
-    <h3 id="findings-title" class="section-label findings-title">
-      {{ 'ANALYSIS.INSIGHT.TITLE' | translate }}
-    </h3>
-    <ul class="finding-list">
-      @for (i of insights(); track i.id) {
-        <li>
-          <button type="button" class="finding" (click)="openInsight(i)">
-            <span class="finding-icon" [attr.data-tone]="i.tone ?? null" aria-hidden="true">
-              <svg [appIcon]="insightIcons[i.icon]" aria-hidden="true"></svg>
-            </span>
-            <span class="finding-text">
-              <span class="finding-title">{{ i.titleKey | translate: i.titleParams }}</span>
-              <span class="finding-detail">{{ i.detailKey | translate: i.detailParams }}</span>
-            </span>
-            <svg appIcon="chevron-right" class="chevron" aria-hidden="true"></svg>
-          </button>
-        </li>
-      }
-    </ul>
-  </section>
-}
-
 <div class="overview-grid">
   @if (distribution().length > 0) {
     <app-zones-panel
-      id="zones-panel"
       class="zones"
       [zones]="distribution()"
       [intensity]="intensity()"
       [systems]="systems()"
+      [systemsFailed]="systemsFailed()"
+      (retrySystems)="zones.retrySystems()"
       [systemId]="systemId()"
       [filters]="filters()"
       [averages]="averages()"

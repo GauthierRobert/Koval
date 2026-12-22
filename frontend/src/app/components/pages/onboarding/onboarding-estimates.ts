@@ -37,11 +37,12 @@ export function cssFromTimeTrials(t400: number | null, t200: number | null): num
 }
 
 /**
- * Parses a duration typed as "m:ss" or "h:mm:ss" (also with "." or "'" as separator). Returns
+ * Parses a duration typed as "m:ss" or "h:mm:ss" (also with ".", "," or "'" as separator: phone
+ * number pads have no colon, and a French one only a comma). Returns
  * seconds, or `null` when the text is empty or not a duration.
  */
 export function parseDuration(text: string): number | null {
-  const parts = text.trim().split(/[:.']/);
+  const parts = text.trim().split(/[:.,']/);
   if (parts.length < 2 || parts.length > 3 || parts.some((p) => !/^\d{1,2}$/.test(p))) return null;
   const nums = parts.map(Number);
   const [h, m, s] = nums.length === 3 ? nums : [0, ...nums];

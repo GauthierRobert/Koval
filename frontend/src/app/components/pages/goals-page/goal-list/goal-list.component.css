@@ -9,7 +9,20 @@
 }
 
 .month__title {
-  margin: 0 0 var(--space-sm);
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
+  padding-bottom: var(--space-sm);
+  border-bottom: 2px solid var(--text-color);
+}
+
+.month__title::first-letter {
+  text-transform: uppercase;
+}
+
+.row__date svg {
+  color: var(--text-muted);
 }
 
 .ui-list > li {
@@ -24,7 +37,7 @@
   align-items: center;
   gap: var(--space-md);
   width: 100%;
-  padding: var(--space-sm) var(--space-md);
+  padding: var(--space-sm);
   background: none;
   border: none;
   font: inherit;
@@ -38,7 +51,7 @@
   --row-color: var(--accent-text);
 }
 .row[data-priority='B'] {
-  --row-color: var(--info-color);
+  --row-color: var(--info-text);
 }
 
 .row:hover {
@@ -55,14 +68,11 @@
   align-items: center;
   justify-content: center;
   min-height: 48px;
-  padding: var(--space-xs) 0;
-  background: var(--overlay-5);
-  border-radius: var(--radius-md);
   line-height: 1.15;
 }
 
-.row.is-primary .row__date {
-  background: color-mix(in srgb, var(--accent-color) 14%, transparent);
+.row.is-primary .row__day {
+  color: var(--accent-text);
 }
 
 .row__dow {
@@ -72,9 +82,15 @@
   text-transform: capitalize;
 }
 
+.row.is-primary .row__dow {
+  color: var(--accent-text);
+}
+
 .row__day {
-  font-size: var(--text-lg);
+  font-family: var(--font-figures);
+  font-size: var(--text-3xl);
   font-weight: var(--weight-bold);
+  line-height: 1;
   color: var(--text-color);
   font-variant-numeric: tabular-nums;
 }
@@ -124,12 +140,7 @@
   display: inline-block !important;
 }
 
-.row__meta > .row__location::before {
-  margin-right: var(--space-xs);
-}
-
 .row__target {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--text-color);
 }
@@ -147,7 +158,7 @@
   background: var(--accent-subtle);
 }
 .prio[data-priority='B'] {
-  color: var(--info-color);
+  color: var(--info-text);
   background: var(--info-subtle);
 }
 
@@ -191,10 +202,21 @@
   }
 
   .row__name {
-    font-size: var(--text-sm);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+  }
+}
+
+/* The target time is in the goal itself: here it would be cut. */
+@media (max-width: 480px) {
+  .row__target {
+    display: none !important;
   }
 
-  .row__meta {
-    font-size: var(--text-xs);
+  .row__location::after {
+    display: none;
   }
 }

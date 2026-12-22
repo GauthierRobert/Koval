@@ -21,17 +21,6 @@
   margin: 0;
 }
 
-.gc-link {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  text-decoration: none;
-}
-
-.gc-link:hover {
-  color: var(--text-color);
-}
-
 .gc-count {
   display: flex;
   align-items: baseline;
@@ -39,10 +28,11 @@
 }
 
 .gc-days {
-  font-family: var(--font-mono);
-  font-size: 3.25rem;
-  line-height: 1;
-  color: var(--accent-text);
+  font-family: var(--font-figures);
+  font-size: var(--text-5xl);
+  font-weight: var(--weight-semibold);
+  line-height: 0.9;
+  color: var(--text-color);
 }
 
 .gc-unit {
@@ -62,7 +52,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
   font-weight: var(--weight-semibold);
   color: var(--text-color);
 }
@@ -96,21 +86,35 @@
   text-decoration: none;
 }
 
+/* Phones: the countdown beside the race instead of above it. */
 @media (max-width: 480px) {
+  .gc:not(:has(.gc-empty)) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+
   .gc {
+    gap: var(--space-sm) var(--space-md);
     padding: var(--space-md);
   }
-}
 
-/* Touch screens: a one-line text link needs a taller hit area. */
-@media (pointer: coarse) {
-  .gc-link {
-    position: relative;
+  .gc-head,
+  .gc-foot {
+    grid-column: 1 / -1;
   }
 
-  .gc-link::after {
-    content: '';
-    position: absolute;
-    inset: -12px -6px;
+  .gc-count {
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .gc-days {
+    font-size: 2.25rem;
+  }
+
+  .gc-unit {
+    font-size: var(--text-xs);
   }
 }

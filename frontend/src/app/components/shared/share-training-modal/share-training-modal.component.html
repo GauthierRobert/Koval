@@ -5,67 +5,118 @@
     [subtitle]="activeTraining()?.title ?? ''"
     size="md"
     [dismissible]="!saving()"
+    [unsaved]="changed()"
     (closed)="close()"
   >
     <div class="modal-stack">
-      <div class="modal-field">
-        <label for="share-training-select">{{ 'SHARE_TRAINING.LABEL_TRAINING' | translate }}</label>
-        <select
-          id="share-training-select"
-          name="training"
-          cdkFocusInitial
-          [(ngModel)]="selectedTrainingId"
-          (ngModelChange)="onTrainingSelected()"
-        >
-          <option value="" disabled>
-            {{ 'SHARE_TRAINING.SELECT_TRAINING_PLACEHOLDER' | translate }}
-          </option>
-          @for (t of trainings$ | async; track t.id) {
-            <option [value]="t.id">{{ t.title }}</option>
-          }
-        </select>
-      </div>
+      @if (choose) {
+        @if ((trainingsPhase$ | async) === 'failed') {
+          <app-load-error
+            bare
+            [title]="'WORKOUT_SELECTION.LOAD_FAILED_TITLE' | translate"
+            (retry)="retryTrainings()"
+          />
+        } @else {
+          <div class="modal-field">
+            <label for="share-training-select">{{
+              'SHARE_TRAINING.LABEL_TRAINING' | translate
+            }}</label>
+            <select
+              id="share-training-select"
+              name="training"
+              cdkFocusInitial
+              [(ngModel)]="selectedTrainingId"
+              (ngModelChange)="onTrainingSelected()"
+              [attr.aria-invalid]="attempted() && !activeTraining() ? 'true' : null"
+              [attr.aria-describedby]="
+                attempted() && !activeTraining() ? 'share-training-error' : null
+              "
+            >
+              <option value="" disabled>
+                {{
+                  ((trainingsPhase$ | async) === 'loading'
+                    ? 'COMMON.LOADING'
+                    : 'SHARE_TRAINING.SELECT_TRAINING_PLACEHOLDER'
+                  ) | translate
+                }}
+              </option>
+              @for (t of trainings$ | async; track t.id) {
+                <option [value]="t.id">{{ t.title }}</option>
+              }
+            </select>
+            @if (attempted() && !activeTraining()) {
+              <p id="share-training-error" class="modal-error" role="alert">
+                {{ 'SHARE_TRAINING.ERR_TRAINING' | translate }}
+              </p>
+            }
+          </div>
+        }
+      }
 
       @if (activeTraining()) {
-        <div class="modal-field">
-          <span class="modal-label" id="share-groups-label">
-            {{ 'SHARE_TRAINING.LABEL_SHARE_WITH_TAGS' | translate }}
-          </span>
-          @if (availableTags.length > 0) {
-            <div class="chip-list" role="group" aria-labelledby="share-groups-label">
-              @for (tag of availableTags; track tag.id) {
-                <button
-                  type="button"
-                  class="chip"
-                  [attr.aria-pressed]="selectedTagIds().includes(tag.id)"
-                  (click)="toggleTag(tag)"
-                >
-                  {{ tag.name }}
-                </button>
+        @if (groupsPhase === 'failed') {
+          <app-load-error
+            bare
+            [title]="'SHARE_TRAINING.GROUPS_FAILED' | translate"
+            (retry)="retryGroups.emit()"
+          />
+        } @else {
+          <div class="modal-field">
+            <span class="modal-label" id="share-groups-label">
+              {{ 'SHARE_TRAINING.LABEL_SHARE_WITH_TAGS' | translate }}
+            </span>
+            @if (groupsPhase === 'loading') {
+              <div class="chip-list" role="status" [attr.aria-label]="'COMMON.LOADING' | translate">
+                <span class="skeleton chip-skeleton"></span>
+                <span class="skeleton chip-skeleton"></span>
+              </div>
+            } @else if (availableTags.length > 0) {
+              <div class="chip-list" role="group" aria-labelledby="share-groups-label">
+                @for (tag of availableTags; track tag.id) {
+                  <button
+                    type="button"
+                    class="chip"
+                    [attr.aria-pressed]="selectedTagIds().includes(tag.id)"
+                    (click)="toggleTag(tag)"
+                  >
+                    {{ tag.name }}
+                  </button>
+                }
+              </div>
+              <p class="modal-hint">{{ 'SHARE_TRAINING.HINT' | translate }}</p>
+              @if (attempted() && !selectedTagIds().length) {
+                <p class="modal-error" role="alert">
+                  {{ 'SHARE_TRAINING.ERR_GROUP' | translate }}
+                </p>
               }
-            </div>
-          } @else {
-            <p class="modal-notice">{{ 'SHARE_TRAINING.HINT_NO_TAGS' | translate }}</p>
-          }
-        </div>
+            } @else {
+              <p class="modal-notice">{{ 'SHARE_TRAINING.HINT_NO_TAGS' | translate }}</p>
+            }
+          </div>
+        }
       }
+      <app-save-error [error]="saveError()" />
     </div>
 
     <div modal-footer>
-      <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
-        {{ 'COMMON.CANCEL' | translate }}
-      </button>
       <button
         type="button"
-        class="btn-primary"
-        [disabled]="saving() || !activeTraining()"
-        (click)="save()"
+        class="btn-ghost-neutral"
+        [disabled]="saving()"
+        (click)="modal.dismiss()"
       >
-        @if (saving()) {
-          <span class="btn-spinner" aria-hidden="true"></span>
-        }
-        {{ (saving() ? 'SHARE_TRAINING.BTN_SAVING' : 'SHARE_TRAINING.BTN_SAVE') | translate }}
+        {{ (availableTags.length ? 'COMMON.CANCEL' : 'COMMON.CLOSE') | translate }}
       </button>
+      @if (availableTags.length) {
+        <button type="button" class="btn-primary" [disabled]="saving()" (click)="save()">
+          @if (saving()) {
+            <span class="btn-spinner" aria-hidden="true"></span>
+          }
+          {{
+            (saving() ? 'SHARE_TRAINING.BTN_SAVING' : 'SHARE_TRAINING.BTN_' + action()) | translate
+          }}
+        </button>
+      }
     </div>
   </app-modal-shell>
 }

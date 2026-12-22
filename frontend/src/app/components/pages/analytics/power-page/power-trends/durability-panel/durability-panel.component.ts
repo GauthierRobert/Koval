@@ -3,6 +3,7 @@ import { DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Durability } from '../../../../../../services/performance-analytics.service';
 import { DURABILITY_LEVELS, durabilityBars, durabilityMonthRows } from '../power-trends.utils';
+import { PercentTextPipe } from '../../../../../../utils/percent.pipe';
 
 /**
  * Durability: how the best 5 and 20 minute power hold up after 1000, 2000 and 3000 kJ of work,
@@ -11,7 +12,7 @@ import { DURABILITY_LEVELS, durabilityBars, durabilityMonthRows } from '../power
 @Component({
   selector: 'app-durability-panel',
   standalone: true,
-  imports: [DecimalPipe, TranslatePipe],
+  imports: [PercentTextPipe, DecimalPipe, TranslatePipe],
   templateUrl: './durability-panel.component.html',
   styleUrl: './durability-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

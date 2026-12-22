@@ -1,5 +1,7 @@
+import { HttpContext } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { BehaviorSubject, combineLatest, map, Observable } from 'rxjs';
+import { BehaviorSubject, combineLatest, map, Observable, Subscription } from 'rxjs';
+import { Loadable } from '../../../utils/loadable.util';
 import { CoachService, ScheduledWorkout } from '../../../services/coach.service';
 import { User } from '../../../services/auth.service';
 import { RaceGoal, RaceGoalService } from '../../../services/race-goal.service';
@@ -51,40 +53,44 @@ export class CoachAthleteDetailStore {
   private readonly weekSubject = new BehaviorSubject<ScheduleWeek>(weekAround(new Date()));
   readonly scheduleWeek$ = this.weekSubject.asObservable();
 
-  private readonly scheduleSubject = new BehaviorSubject<ScheduledWorkout[]>([]);
-  readonly schedule$ = this.scheduleSubject.asObservable();
+  private readonly schedule = new Loadable<ScheduledWorkout[]>([]);
+  readonly schedule$ = this.schedule.value$;
+  readonly schedulePhase$ = this.schedule.phase$;
 
-  private readonly sessionsSubject = new BehaviorSubject<SessionData[]>([]);
-  readonly sessions$ = this.sessionsSubject.asObservable();
-
-  private readonly sessionsErrorSubject = new BehaviorSubject<boolean>(false);
-  readonly sessionsError$ = this.sessionsErrorSubject.asObservable();
+  private readonly sessions = new Loadable<SessionData[]>([]);
+  readonly sessions$ = this.sessions.value$;
+  readonly sessionsPhase$ = this.sessions.phase$;
 
   private readonly openedSessionSubject = new BehaviorSubject<SavedSession | null>(null);
   readonly openedSession$ = this.openedSessionSubject.asObservable();
 
-  private readonly pmcSubject = new BehaviorSubject<PmcDataPoint[]>([]);
-  readonly pmc$ = this.pmcSubject.asObservable();
+  private readonly openingSubject = new BehaviorSubject<boolean>(false);
+  /** A session was picked and its details are on their way. */
+  readonly openingSession$ = this.openingSubject.asObservable();
+  private sessionRequest: Subscription | null = null;
 
-  private readonly projectionTssSubject = new BehaviorSubject<Map<string, Record<string, number>>>(
-    new Map(),
-  );
+  private readonly pmc = new Loadable<PmcDataPoint[]>([]);
+  readonly pmcPhase$ = this.pmc.phase$;
+
+  private readonly projectionTss = new Loadable<Map<string, Record<string, number>>>(new Map());
 
   /** Real PMC followed by the projection from the athlete's pending workouts. */
-  readonly fullPmc$ = combineLatest([this.pmc$, this.projectionTssSubject]).pipe(
+  readonly fullPmc$ = combineLatest([this.pmc.value$, this.projectionTss.value$]).pipe(
     map(([real, tssMap]) => [
       ...real,
       ...this.metricsService.projectPmcFromSchedule(real, tssMap, PROJECTION_DAYS),
     ]),
   );
 
-  readonly metrics$ = this.pmc$.pipe(map(deriveAthleteMetrics));
+  readonly metrics$ = this.pmc.value$.pipe(map(deriveAthleteMetrics));
 
-  private readonly goalsSubject = new BehaviorSubject<RaceGoal[]>([]);
-  readonly goals$ = this.goalsSubject.asObservable();
+  private readonly goals = new Loadable<RaceGoal[]>([]);
+  readonly goals$ = this.goals.value$;
+  readonly goalsPhase$ = this.goals.phase$;
 
-  private readonly volumeSubject = new BehaviorSubject<VolumeEntry[]>([]);
-  readonly volume$ = this.volumeSubject.asObservable();
+  private readonly volume = new Loadable<VolumeEntry[]>([]);
+  readonly volume$ = this.volume.value$;
+  readonly volumePhase$ = this.volume.phase$;
 
   get selectedAthlete(): User | null {
     return this.selectedSubject.value;
@@ -93,43 +99,23 @@ export class CoachAthleteDetailStore {
   /** Selects an athlete, back on the current week, and loads all their data. */
   select(athlete: User): void {
     this.weekSubject.next(weekAround(new Date()));
-    this.projectionTssSubject.next(new Map());
-    this.openedSessionSubject.next(null);
+    this.closeSession();
     this.selectedSubject.next(athlete);
     this.reloadSchedule();
-    this.loadSessions(athlete.id);
-    this.loadInto(
-      this.coachService.getAthletePmc(
-        athlete.id,
-        dateOffsetKey(-PMC_WINDOW_DAYS),
-        dateOffsetKey(0),
-      ),
-      this.pmcSubject,
-      [],
-    );
-    this.loadInto(this.raceGoalService.getAthleteGoals(athlete.id), this.goalsSubject, []);
-    this.loadInto(
-      this.coachService
-        .getAthleteSchedule(athlete.id, dateOffsetKey(0), dateOffsetKey(PROJECTION_DAYS))
-        .pipe(map(buildProjectionTssMap)),
-      this.projectionTssSubject,
-      new Map(),
-    );
-    this.loadInto(
-      this.coachService.getAthleteVolume(
-        athlete.id,
-        dateOffsetKey(-VOLUME_WINDOW_DAYS),
-        dateOffsetKey(0),
-        'week',
-      ),
-      this.volumeSubject,
-      [],
-    );
+    this.loadSessions();
+    this.loadPmc();
+    this.loadGoals();
+    this.loadVolume();
+  }
+
+  /** The open athlete, read again (their groups or thresholds changed). */
+  refresh(athlete: User): void {
+    if (athlete !== this.selectedSubject.value) this.selectedSubject.next(athlete);
   }
 
   /** Back to the roster: no athlete open. */
   clear(): void {
-    this.openedSessionSubject.next(null);
+    this.closeSession();
     this.selectedSubject.next(null);
   }
 
@@ -152,49 +138,86 @@ export class CoachAthleteDetailStore {
     const athlete = this.selectedSubject.value;
     if (!athlete) return;
     const { start, end } = this.weekSubject.value;
-    this.coachService.getAthleteSchedule(athlete.id, toDateKey(start), toDateKey(end)).subscribe({
-      next: (data) => this.scheduleSubject.next(data),
-      error: (err) => console.error('Error loading schedule', err),
-    });
+    const from = toDateKey(start);
+    // The key drops the workouts of another athlete or week: they must not stay on screen.
+    this.schedule.load(
+      (context) => this.coachService.getAthleteSchedule(athlete.id, from, toDateKey(end), context),
+      `${athlete.id}|${from}`,
+    );
   }
 
-  openSession(session: SessionData): void {
-    this.coachService.getSessionById(session.id).subscribe({
+  loadSessions(): void {
+    this.loadFor(this.sessions, (id, context) =>
+      this.coachService.getAthleteSessions(id, undefined, undefined, context),
+    );
+  }
+
+  /** Fitness so far, and what the planned workouts will add to it. */
+  loadPmc(): void {
+    this.loadFor(this.pmc, (id, context) =>
+      this.coachService.getAthletePmc(
+        id,
+        dateOffsetKey(-PMC_WINDOW_DAYS),
+        dateOffsetKey(0),
+        undefined,
+        context,
+      ),
+    );
+    this.loadFor(this.projectionTss, (id, context) =>
+      this.coachService
+        .getAthleteSchedule(id, dateOffsetKey(0), dateOffsetKey(PROJECTION_DAYS), context)
+        .pipe(map(buildProjectionTssMap)),
+    );
+  }
+
+  loadGoals(): void {
+    this.loadFor(this.goals, (id, context) => this.raceGoalService.getAthleteGoals(id, context));
+  }
+
+  loadVolume(): void {
+    this.loadFor(this.volume, (id, context) =>
+      this.coachService.getAthleteVolume(
+        id,
+        dateOffsetKey(-VOLUME_WINDOW_DAYS),
+        dateOffsetKey(0),
+        'week',
+        context,
+      ),
+    );
+  }
+
+  openSession(session: Pick<SessionData, 'id'>, failed?: () => void): void {
+    this.closeSession();
+    this.openingSubject.next(true);
+    this.sessionRequest = this.coachService.getSessionById(session.id).subscribe({
       // The backend returns the richer RawSessionDetail shape; the typed
       // SessionData is the lean read-model. Routing through `unknown` is the
       // honest way to acknowledge the runtime widening.
-      next: (s) =>
+      next: (s) => {
+        this.openingSubject.next(false);
         this.openedSessionSubject.next(
           mapSessionToSavedSession(s as unknown as Parameters<typeof mapSessionToSavedSession>[0]),
-        ),
+        );
+      },
+      // Back to the list; the error interceptor says what went wrong.
       error: () => {
-        // Nothing to open; the error interceptor already reported the failure.
+        this.openingSubject.next(false);
+        failed?.();
       },
     });
   }
 
   closeSession(): void {
+    this.sessionRequest?.unsubscribe();
+    this.openingSubject.next(false);
     this.openedSessionSubject.next(null);
   }
 
-  private loadSessions(athleteId: string): void {
-    this.sessionsErrorSubject.next(false);
-    this.coachService.getAthleteSessions(athleteId).subscribe({
-      next: (sessions) => {
-        this.sessionsSubject.next(sessions);
-        this.sessionsErrorSubject.next(false);
-      },
-      error: () => {
-        this.sessionsSubject.next([]);
-        this.sessionsErrorSubject.next(true);
-      },
-    });
-  }
-
-  private loadInto<T>(loader: Observable<T>, subject: BehaviorSubject<T>, fallback: T): void {
-    loader.subscribe({
-      next: (data) => subject.next(data),
-      error: () => subject.next(fallback),
-    });
+  private loadFor<T>(
+    target: Loadable<T>,
+    request: (athleteId: string, context: HttpContext) => Observable<T>,
+  ): void {
+    const id = this.selectedSubject.value?.id;
+    if (id) target.load((context) => request(id, context), id);
   }
 }

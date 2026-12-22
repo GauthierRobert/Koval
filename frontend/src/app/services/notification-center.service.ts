@@ -1,7 +1,10 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
+import { TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
+import { SILENT_ERRORS } from '../interceptors/error.interceptor';
 import { NotificationService } from './notification.service';
 
 export interface PersistedNotification {
@@ -27,10 +30,16 @@ interface NotificationListResponse {
 export class NotificationCenterService {
   private readonly http = inject(HttpClient);
   private readonly fcm = inject(NotificationService);
+  private readonly announcer = inject(LiveAnnouncer);
+  private readonly translate = inject(TranslateService);
   private readonly apiUrl = `${environment.apiUrl}/api/notifications`;
 
   private notificationsSubject = new BehaviorSubject<PersistedNotification[]>([]);
   notifications$ = this.notificationsSubject.asObservable();
+
+  /** 'loading' until the first page has answered once, so the panel never shows "empty" early. */
+  private loadStateSubject = new BehaviorSubject<'loading' | 'ready' | 'failed'>('loading');
+  loadState$ = this.loadStateSubject.asObservable();
 
   private unreadCountSubject = new BehaviorSubject<number>(0);
   unreadCount$ = this.unreadCountSubject.asObservable();
@@ -48,19 +57,26 @@ export class NotificationCenterService {
   }
 
   loadPage(page = 0, size = 20): void {
+    if (this.loadStateSubject.value === 'failed') this.loadStateSubject.next('loading');
     this.http.get<NotificationListResponse>(`${this.apiUrl}?page=${page}&size=${size}`).subscribe({
       next: (resp) => {
         this.notificationsSubject.next(resp.notifications);
         this.totalSubject.next(resp.total);
+        this.loadStateSubject.next('ready');
       },
-      error: (err) => console.warn('Failed to load notifications:', err),
+      error: (err) => {
+        console.warn('Failed to load notifications:', err);
+        this.loadStateSubject.next('failed');
+      },
     });
   }
 
   refreshUnreadCount(): void {
-    this.http.get<{ count: number }>(`${this.apiUrl}/unread-count`).subscribe({
+    // Nobody asked for the badge: a failure is no reason for a toast on every page.
+    const context = new HttpContext().set(SILENT_ERRORS, true);
+    this.http.get<{ count: number }>(`${this.apiUrl}/unread-count`, { context }).subscribe({
       next: (resp) => this.unreadCountSubject.next(resp.count),
-      error: () => this.unreadCountSubject.next(0),
+      error: () => undefined, // unknown is not zero: the last known count stays
     });
   }
 
@@ -90,6 +106,7 @@ export class NotificationCenterService {
           );
           this.notificationsSubject.next(updated);
           this.unreadCountSubject.next(0);
+          this.announce('NOTIFICATION_CENTER.ALL_READ');
         }),
       )
       .subscribe({ error: (err) => console.warn('Failed to mark all read:', err) });
@@ -107,8 +124,14 @@ export class NotificationCenterService {
           if (wasUnread) {
             this.unreadCountSubject.next(Math.max(0, this.unreadCountSubject.value - 1));
           }
+          this.announce('NOTIFICATION_CENTER.DELETED');
         }),
       )
       .subscribe({ error: (err) => console.warn('Failed to delete notification:', err) });
+  }
+
+  /** For screen readers: the list only changes in silence. */
+  private announce(key: string): void {
+    void this.announcer.announce(this.translate.instant(key) as string);
   }
 }

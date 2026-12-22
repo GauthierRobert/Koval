@@ -26,8 +26,13 @@ export class AnalyticsPage {
     await this.page.waitForLoadState('networkidle');
   }
 
-  async selectPeriod(label: 'Last 42 days' | 'Last 90 days' | 'This year') {
-    await this.page.getByRole('button', { name: label }).click();
+  async selectPeriod(label: '6 weeks' | '3 months' | '6 months' | '1 year') {
+    await this.period(label).click();
+  }
+
+  /** The first picker of the page: "Power over time" below has its own. */
+  period(label: string): Locator {
+    return this.page.locator('.page-header').getByRole('radio', { name: label });
   }
 
   getRecordCards(): Locator {
@@ -43,7 +48,16 @@ export class AnalyticsPage {
   }
 
   async setVolumeGroupBy(value: 'week' | 'month') {
-    await this.volumeGroupBy.selectOption(value);
+    await this.volumeUnit(value).click();
+  }
+
+  volumeUnit(value: 'week' | 'month'): Locator {
+    return this.volumeGroupBy.getByRole('radio', { name: value === 'week' ? 'Weeks' : 'Months' });
+  }
+
+  /** The table is folded under the chart. */
+  async openVolumeTable() {
+    await this.page.locator('.volume-table > summary').click();
   }
 
   getVolumeTableRows(): Locator {
@@ -51,6 +65,6 @@ export class AnalyticsPage {
   }
 
   getEmptyState(): Locator {
-    return this.page.locator('.empty-state');
+    return this.page.locator('app-empty-state').first();
   }
 }

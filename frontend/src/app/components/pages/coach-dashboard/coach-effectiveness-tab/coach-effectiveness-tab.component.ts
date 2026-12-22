@@ -1,13 +1,20 @@
 import { ChangeDetectionStrategy, Component, inject, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BehaviorSubject, catchError, of } from 'rxjs';
 import {
   FamilyEffectiveness,
   TrainingEffectivenessReport,
   TrainingEffectivenessService,
 } from '../../../../services/training-effectiveness.service';
 import { toDateKey } from '../../../../utils/date.utils';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
+import { Loadable } from '../../../../utils/loadable.util';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { SegmentedComponent } from '../../../shared/segmented/segmented.component';
+import { DayPipe } from '../../../shared/format/when.pipes';
+import { SignedPipe } from '../../../shared/format/signed.pipe';
+import { DurationPipe } from '../../../shared/format/duration.pipe';
+import { effectivenessSummary } from './effectiveness-summary';
 
 /**
  * Coach-dashboard tab: which workout families produced the most fitness return for this athlete
@@ -17,28 +24,35 @@ import { toDateKey } from '../../../../utils/date.utils';
 @Component({
   selector: 'app-coach-effectiveness-tab',
   standalone: true,
-  imports: [CommonModule, TranslatePipe],
+  imports: [
+    EmptyStateComponent,
+    LoadErrorComponent,
+    SegmentedComponent,
+    CommonModule,
+    TranslatePipe,
+    DayPipe,
+    DurationPipe,
+    SignedPipe,
+  ],
   templateUrl: './coach-effectiveness-tab.component.html',
   styleUrl: './coach-effectiveness-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CoachEffectivenessTabComponent {
   private readonly defaultWindowDays = 90;
-  readonly windowOptions = [60, 90, 180];
+  readonly windowOptions = [60, 90, 180].map((d) => ({
+    value: d,
+    label: `EFFECTIVENESS.WINDOW_${d}`,
+  }));
   readonly reportedDurations = [300, 1200, 3600];
-  readonly durationLabels: Record<number, string> = {
-    300: '5min',
-    1200: '20min',
-    3600: '1h',
-  };
+  readonly summary = effectivenessSummary;
 
   private service = inject(TrainingEffectivenessService);
   private currentAthleteId: string | null = null;
 
   windowDays = this.defaultWindowDays;
 
-  private reportSubject = new BehaviorSubject<TrainingEffectivenessReport | null | 'error'>(null);
-  report$ = this.reportSubject.asObservable();
+  protected readonly loaded = new Loadable<TrainingEffectivenessReport | null>(null);
 
   @Input({ required: true }) set athleteId(id: string) {
     if (!id) return;
@@ -50,16 +64,6 @@ export class CoachEffectivenessTabComponent {
     if (this.windowDays === days) return;
     this.windowDays = days;
     this.load();
-  }
-
-  asReport(
-    value: TrainingEffectivenessReport | 'error' | null,
-  ): TrainingEffectivenessReport | null {
-    return value === 'error' || value === null ? null : value;
-  }
-
-  isError(value: TrainingEffectivenessReport | 'error' | null): boolean {
-    return value === 'error';
   }
 
   trackFamily(_index: number, item: FamilyEffectiveness): string {
@@ -78,19 +82,14 @@ export class CoachEffectivenessTabComponent {
     return 'eff-neutral';
   }
 
-  private load(): void {
-    if (!this.currentAthleteId) return;
-    this.reportSubject.next(null);
-    const to = new Date();
+  load(): void {
+    const id = this.currentAthleteId;
+    if (!id) return;
     const from = new Date();
     from.setDate(from.getDate() - this.windowDays);
-    this.service
-      .evaluate(this.currentAthleteId, this.toKey(from), this.toKey(to))
-      .pipe(catchError(() => of<'error'>('error')))
-      .subscribe((r) => this.reportSubject.next(r));
-  }
-
-  private toKey(d: Date): string {
-    return toDateKey(d);
+    this.loaded.load(
+      () => this.service.evaluate(id, toDateKey(from), toDateKey(new Date())),
+      `${id}|${this.windowDays}`,
+    );
   }
 }

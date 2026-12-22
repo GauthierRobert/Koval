@@ -10,7 +10,7 @@
  * Distances are metres ridden since the start; they never wrap.
  */
 import { REGIONS } from '../maps/world/world-regions';
-import { RegionId, WorldNode, WorldRoad } from '../maps/world/world-types';
+import { FeatureKind, RegionId, WorldNode, WorldRoad } from '../maps/world/world-types';
 import { WORLD_INDEX, WorldIndex } from '../maps/world/world-map';
 import { climbFigures, monumentClimb } from '../maps/world/monument-climbs';
 import { departureHeading, designOf, roadTrack } from '../maps/world/road-design';
@@ -55,6 +55,18 @@ export interface Leg {
   cobbles: [number, number][];
   /** Climbs, metres from the leg's start. */
   climbs: Climb[];
+  /** Tunnels, bridges, villages..., metres from the leg's start, in the order ridden. */
+  features: LegFeature[];
+}
+
+/** A tunnel, a bridge, a village... on a leg (see `RoadFeature`). */
+export interface LegFeature {
+  kind: FeatureKind;
+  /** Metres from the leg's start; equal for what spans the road (an overpass, a gate). */
+  from: number;
+  to: number;
+  /** The feature's place in its road's design: what makes each one look its own way. */
+  index: number;
 }
 
 /** The junction ahead whose road is still to choose. */
@@ -260,7 +272,27 @@ export class WorldRoute {
     this.version++;
   }
 
-  /** Opens the junction at the end of the last committed leg, with a road picked at random. */
+  /**
+   * The road grandma takes when the rider does not choose: one not ridden yet on this ride, and
+   * rather one that leads to a place she can leave by a new road too, so that the ride goes
+   * round and never back over its own tracks while there is another way. Once every road here
+   * has been ridden, the one ridden longest ago.
+   */
+  private wayOn(options: readonly RoadOption[]): number {
+    const isNew = (road: WorldRoad) => !this.ridden.has(road.id);
+    const goesOn = (o: RoadOption) =>
+      this.index.roadsAt(o.to.id).some((road) => road !== o.road && isNew(road));
+    const fresh = options.filter((o) => isNew(o.road));
+    const best = fresh.filter(goesOn);
+    const from = best.length ? best : fresh;
+    if (from.length) return options.indexOf(from[this.rng.int(0, from.length - 1)]);
+    const last = options.map((o) =>
+      Math.max(this.taken.lastIndexOf(`${o.road.id}>`), this.taken.lastIndexOf(`${o.road.id}<`)),
+    );
+    return last.indexOf(Math.min(...last));
+  }
+
+  /** Opens the junction at the end of the last committed leg, with a road picked for it. */
   private openJunction(): void {
     const arriving = this.legs[this.committed - 1];
     const node = arriving.to;
@@ -289,7 +321,7 @@ export class WorldRoute {
       })
       .sort((a, b) => b.angle - a.angle);
     oneStraight(options);
-    const chosen = this.rng.int(0, options.length - 1);
+    const chosen = this.wayOn(options);
     this.open = { node, at, options, chosen, byUser: false };
     this.legs.length = this.committed;
     this.legs.push(this.legFor(options[chosen], at));
@@ -311,9 +343,17 @@ export class WorldRoute {
     const ys = flip(track.ys);
     const zs = flip(track.zs);
     const length = track.length;
-    const cobbles = designOf(road).cobbles.map(([a, b]): [number, number] =>
+    const design = designOf(road);
+    const cobbles = design.cobbles.map(([a, b]): [number, number] =>
       reverse ? [(1 - b) * length, (1 - a) * length] : [a * length, b * length],
     );
+    const features = design.features
+      .map((f, index): LegFeature =>
+        reverse
+          ? { kind: f.kind, from: (1 - f.to) * length, to: (1 - f.from) * length, index }
+          : { kind: f.kind, from: f.from * length, to: f.to * length, index },
+      )
+      .sort((x, y) => x.from - y.from);
     const elevationAt = (d: number) => {
       const f = Math.min(zs.length - 1, Math.max(0, d / STEP));
       const i = Math.min(zs.length - 2, Math.floor(f));
@@ -332,6 +372,7 @@ export class WorldRoute {
       zs,
       cobbles,
       climbs: climbsOf(road, reverse, length, elevationAt),
+      features,
     };
   }
 }

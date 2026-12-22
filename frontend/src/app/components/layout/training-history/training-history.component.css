@@ -36,47 +36,49 @@
   min-width: 0;
 }
 
-/* Typography comes from .ui-head__title (the pane is too narrow for the page title). */
 .panel-title {
   display: flex;
   align-items: baseline;
   gap: var(--space-sm);
   min-width: 0;
+  margin: 0;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.panel-count {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
+/* Next to an open workout the panel is narrow: a section title. */
+h2.panel-title {
+  font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
 }
 
-.panel-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  flex-shrink: 0;
-}
-
-.ai-btn {
-  color: var(--accent-text);
-  font-size: var(--text-base);
-  background: var(--overlay-5);
-}
-
-.new-btn {
-  height: 34px;
-  padding: 0 var(--space-md);
-  font-size: var(--text-sm);
-  text-decoration: none;
+/* Back to the whole library. */
+.all-link {
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
-  white-space: nowrap;
+  min-height: 32px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.all-link:hover {
+  color: var(--accent-text);
+}
+
+.panel-count {
+  font-family: var(--font-body, inherit);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: normal;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Search, filters and sports: stacked in the panel, one row when the library is the page. */
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
 }
 
 /* ── Search + filters button ───────────────────────────── */
@@ -179,12 +181,11 @@
 }
 
 .seg-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-xs);
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
-  padding: 0 var(--space-xs);
+  min-height: 44px;
+  padding: var(--space-xs) 2px;
 }
 
 .seg-btn app-sport-icon {
@@ -193,92 +194,18 @@
 }
 
 .seg-label {
+  max-width: 100%;
   min-width: 0;
+  font-size: var(--text-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .seg-btn:focus-visible,
-.filter-btn:focus-visible,
-.chip:focus-visible {
+.filter-btn:focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: 2px;
-}
-
-/* ── Applied filters as removable chips (wrap, never scroll) ── */
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-sm);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.chips li {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.chip {
-  --chip-color: var(--accent-color);
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  max-width: 100%;
-  height: 26px;
-  padding: 0 var(--space-xs) 0 var(--space-sm);
-  border-radius: var(--radius-pill);
-  border: 1px solid color-mix(in srgb, var(--chip-color) 30%, transparent);
-  background: color-mix(in srgb, var(--chip-color) 10%, transparent);
-  color: var(--text-color);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-}
-
-.chip-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.chip-x {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  color: var(--text-muted);
-  font-size: var(--text-base);
-  line-height: 1;
-}
-
-.chip:hover .chip-x {
-  background: var(--overlay-10);
-  color: var(--text-color);
-}
-
-.chip-clear {
-  border: none;
-  background: none;
-  padding: 0 var(--space-xs);
-  color: var(--text-muted);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-
-.chip-clear:hover {
-  color: var(--text-color);
 }
 
 /* ── List ───────────────────────────────────────────────── */
@@ -310,7 +237,6 @@
 
 .section-count {
   font-weight: var(--weight-semibold);
-  opacity: 0.8;
 }
 
 .list-skeleton {
@@ -344,36 +270,63 @@
   list-style: none;
 }
 
-/* ── Empty states ───────────────────────────────────────── */
-.empty-list {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-xs);
-  padding: var(--space-xl) var(--space-md);
-  text-align: center;
-  color: var(--text-dim);
-}
-
-.empty-icon {
-  opacity: 0.5;
-  margin-bottom: var(--space-sm);
-}
-
-.empty-title {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  color: var(--text-muted);
-  margin: 0;
-}
-
-.empty-hint {
-  font-size: var(--text-xs);
-  margin: 0 0 var(--space-sm);
-}
-
 .empty-cta {
   text-decoration: none;
+}
+
+/* ── The library is the page (desktop, no workout open) ── */
+@media (min-width: 769px) {
+  :host(.wide) {
+    width: auto;
+    flex: 1;
+    min-width: 0;
+    background: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  :host(.wide) .panel {
+    padding: 0;
+  }
+
+  :host(.wide) .controls {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+  }
+
+  :host(.wide) .toolbar {
+    flex: 0 1 420px;
+  }
+
+  :host(.wide) .seg-btn {
+    flex-direction: row;
+    gap: var(--space-xs);
+    min-height: 32px;
+    padding: var(--space-xs) var(--space-md);
+  }
+
+  :host(.wide) .seg-label {
+    font-size: var(--text-sm);
+  }
+
+  :host(.wide) .history-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+    gap: var(--space-sm);
+  }
+
+  :host(.wide) .list-section {
+    gap: var(--space-sm);
+  }
+
+  :host(.wide) .section-label {
+    padding: 0;
+  }
 }
 
 /* ── Paging: next library page ─────────────────────────── */
@@ -408,27 +361,9 @@
     padding: var(--page-padding) var(--page-padding) 0;
   }
 
-  .panel-title {
-    font-family: var(--font-display);
-    font-size: var(--text-3xl);
-    font-weight: var(--weight-display);
-    letter-spacing: var(--tracking-display, -0.02em);
-    line-height: 1.1;
-  }
-
-  .new-btn,
   .filter-btn,
   .search-field {
     height: 40px;
-  }
-
-  .ai-btn {
-    width: 40px;
-    height: 40px;
-  }
-
-  .seg-btn {
-    min-height: 36px;
   }
 }
 

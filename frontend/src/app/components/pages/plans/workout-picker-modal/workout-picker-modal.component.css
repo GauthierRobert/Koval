@@ -4,11 +4,23 @@
   padding: 0;
   border: none;
   background: none;
-  color: var(--info-color);
+  color: var(--accent-text);
   font-size: var(--text-sm);
   cursor: pointer;
 }
 
 .link-btn:hover {
   text-decoration: underline;
+}
+
+/* Double-click and Enter only exist with a mouse and a keyboard. */
+@media (pointer: coarse) {
+  .tip {
+    display: none;
+  }
+}
+
+.skel-workout {
+  height: 64px;
+  border-radius: var(--radius-md);
 }

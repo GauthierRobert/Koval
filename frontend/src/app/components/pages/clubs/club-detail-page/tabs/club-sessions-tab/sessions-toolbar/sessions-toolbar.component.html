@@ -1,0 +1,124 @@
+<header class="ui-head toolbar">
+  <div class="ui-head__text">
+    <h2 class="ui-head__title toolbar__title">{{ weekLabel() }}</h2>
+    <p class="ui-head__sub">
+      @if (isCurrentWeek()) {
+        {{ 'CLUB_SESSIONS.THIS_WEEK' | translate }}
+      }
+      @if (sessionCount() !== null) {
+        @if (isCurrentWeek()) {
+          ·
+        }
+        {{
+          (sessionCount() === 1
+            ? 'CLUB_SESSIONS.WEEK_SESSION_COUNT_ONE'
+            : 'CLUB_SESSIONS.WEEK_SESSION_COUNT'
+          ) | translate: { count: sessionCount() }
+        }}
+      }
+    </p>
+  </div>
+  <div class="ui-head__actions toolbar__actions">
+    <div
+      class="week-nav"
+      role="group"
+      [attr.aria-label]="'CLUB_SESSIONS.WEEK_NAV_ARIA' | translate"
+    >
+      <button
+        type="button"
+        class="week-nav__btn"
+        data-testid="sessions-nav-prev"
+        [attr.aria-label]="'CLUB_SESSIONS.NAV_PREV_WEEK' | translate"
+        (click)="prevWeek.emit()"
+      >
+        <svg
+          appIcon="chevron-left"
+          width="16"
+          height="16"
+          stroke-width="2"
+          aria-hidden="true"
+        ></svg>
+      </button>
+      <button
+        type="button"
+        class="week-nav__btn week-nav__today"
+        data-testid="sessions-nav-today"
+        [disabled]="isCurrentWeek()"
+        (click)="goToday.emit()"
+      >
+        {{ 'CLUB_SESSIONS.NAV_TODAY' | translate }}
+      </button>
+      <button
+        type="button"
+        class="week-nav__btn"
+        data-testid="sessions-nav-next"
+        [attr.aria-label]="'CLUB_SESSIONS.NAV_NEXT_WEEK' | translate"
+        (click)="nextWeek.emit()"
+      >
+        <svg
+          appIcon="chevron-right"
+          width="16"
+          height="16"
+          stroke-width="2"
+          aria-hidden="true"
+        ></svg>
+      </button>
+    </div>
+
+    @if (canCreateRecurring()) {
+      <button
+        type="button"
+        class="btn-primary new-btn"
+        data-testid="btn-add-session"
+        [cdkMenuTriggerFor]="createMenu"
+        [cdkMenuPosition]="menuPositions"
+        [attr.aria-label]="'CLUB_SESSIONS.BTN_CREATE_SESSION' | translate"
+      >
+        <svg appIcon="plus" width="15" height="15" stroke-width="2.5" aria-hidden="true"></svg>
+        <span class="new-btn__label">{{ 'CLUB_SESSIONS.BTN_CREATE_SESSION' | translate }}</span>
+      </button>
+    } @else if (canCreateSingle()) {
+      <button
+        type="button"
+        class="btn-primary new-btn"
+        data-testid="btn-add-session"
+        [attr.aria-label]="'CLUB_SESSIONS.BTN_CREATE_SESSION' | translate"
+        (click)="create.emit('single')"
+      >
+        <svg appIcon="plus" width="15" height="15" stroke-width="2.5" aria-hidden="true"></svg>
+        <span class="new-btn__label">{{ 'CLUB_SESSIONS.BTN_CREATE_SESSION' | translate }}</span>
+      </button>
+    }
+  </div>
+</header>
+
+<ng-template #createMenu>
+  <div class="ui-menu" cdkMenu>
+    <button
+      type="button"
+      class="ui-menu__item choice"
+      cdkMenuItem
+      data-testid="btn-create-single"
+      (cdkMenuItemTriggered)="create.emit('single')"
+    >
+      <svg appIcon="calendar" aria-hidden="true"></svg>
+      <span class="choice__text">
+        {{ 'CLUB_SESSIONS.BTN_CREATE_SINGLE' | translate }}
+        <span class="choice__hint">{{ 'CLUB_SESSIONS.CREATE_SINGLE_HINT' | translate }}</span>
+      </span>
+    </button>
+    <button
+      type="button"
+      class="ui-menu__item choice"
+      cdkMenuItem
+      data-testid="btn-create-recurring"
+      (cdkMenuItemTriggered)="create.emit('recurring')"
+    >
+      <svg appIcon="repeat" aria-hidden="true"></svg>
+      <span class="choice__text">
+        {{ 'CLUB_SESSIONS.BTN_CREATE_RECURRING' | translate }}
+        <span class="choice__hint">{{ 'CLUB_SESSIONS.CREATE_RECURRING_HINT' | translate }}</span>
+      </span>
+    </button>
+  </div>
+</ng-template>

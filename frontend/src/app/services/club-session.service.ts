@@ -11,27 +11,69 @@ import {
   RecurringSessionTemplate,
 } from '../models/club.model';
 
+/** The list of sessions on screen, with where its loading stands. */
+class SessionList {
+  readonly sessions$ = new BehaviorSubject<ClubTrainingSession[]>([]);
+  readonly loading$ = new BehaviorSubject<boolean>(false);
+  readonly failed$ = new BehaviorSubject<boolean>(false);
+  /** The query {@link sessions$} answers; null while nothing was loaded. */
+  private shown: string | null = null;
+  private requests = 0;
+
+  /** Returns whether this load is still the last one asked for. */
+  start(query: string): () => boolean {
+    const request = ++this.requests;
+    if (this.shown !== query) this.failed$.next(false);
+    this.loading$.next(true);
+    return () => request === this.requests;
+  }
+
+  show(sessions: ClubTrainingSession[], query: string): void {
+    this.shown = query;
+    this.sessions$.next(sessions);
+    this.failed$.next(false);
+    this.loading$.next(false);
+  }
+
+  fail(query: string): void {
+    if (this.shown !== query) {
+      this.shown = null;
+      this.sessions$.next([]);
+      this.failed$.next(true);
+    }
+    this.loading$.next(false);
+  }
+
+  reset(): void {
+    this.requests++;
+    this.shown = null;
+    this.sessions$.next([]);
+    this.failed$.next(false);
+    this.loading$.next(false);
+  }
+}
+
+function rangeParams(from: string, to: string, category?: string): Record<string, string> {
+  return category ? { from, to, category } : { from, to };
+}
+
 @Injectable({ providedIn: 'root' })
 export class ClubSessionService {
   private readonly apiUrl = `${environment.apiUrl}/api/clubs`;
   private http = inject(HttpClient);
   private ngZone = inject(NgZone);
 
-  private sessionsSubject = new BehaviorSubject<ClubTrainingSession[]>([]);
-  sessions$ = this.sessionsSubject.asObservable();
-  private sessionsLoadingSubject = new BehaviorSubject<boolean>(false);
-  sessionsLoading$ = this.sessionsLoadingSubject.asObservable();
+  private readonly sessionsList = new SessionList();
+  sessions$ = this.sessionsList.sessions$.asObservable();
+  sessionsLoading$ = this.sessionsList.loading$.asObservable();
+  /** The sessions on screen could not be loaded: an empty {@link sessions$} then means nothing. */
+  sessionsFailed$ = this.sessionsList.failed$.asObservable();
   private lastSessionsQuery: {
     clubId: string;
     from: string;
     to: string;
     category?: string;
   } | null = null;
-
-  private openSessionsSubject = new BehaviorSubject<ClubTrainingSession[]>([]);
-  openSessions$ = this.openSessionsSubject.asObservable();
-  private openSessionsLoadingSubject = new BehaviorSubject<boolean>(false);
-  openSessionsLoading$ = this.openSessionsLoadingSubject.asObservable();
 
   private recurringTemplatesSubject = new BehaviorSubject<RecurringSessionTemplate[]>([]);
   recurringTemplates$ = this.recurringTemplatesSubject.asObservable();
@@ -42,11 +84,7 @@ export class ClubSessionService {
       this.loadSessionsForRange(id, from, to, category as 'SCHEDULED' | 'OPEN' | undefined);
       return;
     }
-    this.sessionsLoadingSubject.next(true);
-    this.http
-      .get<ClubTrainingSession[]>(`${this.apiUrl}/${id}/sessions`)
-      .pipe(catchError(() => of([] as ClubTrainingSession[])))
-      .subscribe((sessions) => this.ngZone.run(() => this.setSessions(sessions)));
+    this.load(id, {});
   }
 
   loadSessionsForRange(
@@ -56,61 +94,40 @@ export class ClubSessionService {
     category?: 'SCHEDULED' | 'OPEN',
   ): void {
     this.lastSessionsQuery = { clubId, from, to, category };
-    const params: Record<string, string> = { from, to };
-    if (category) params['category'] = category;
-    this.sessionsLoadingSubject.next(true);
-    this.http
-      .get<ClubTrainingSession[]>(`${this.apiUrl}/${clubId}/sessions`, { params })
-      .pipe(catchError(() => of([] as ClubTrainingSession[])))
-      .subscribe((sessions) => this.ngZone.run(() => this.setSessions(sessions)));
+    this.load(clubId, rangeParams(from, to, category));
   }
 
-  private setSessions(sessions: ClubTrainingSession[]): void {
-    this.sessionsSubject.next(sessions);
-    this.sessionsLoadingSubject.next(false);
-  }
-
-  private setOpenSessions(sessions: ClubTrainingSession[]): void {
-    this.openSessionsSubject.next(sessions);
-    this.openSessionsLoadingSubject.next(false);
-  }
-
+  /** One-off read of a club's sessions; a failed request is an error, not an empty list. */
   getSessionsForClub(
     clubId: string,
     from: string,
     to: string,
     category?: 'SCHEDULED' | 'OPEN',
   ): Observable<ClubTrainingSession[]> {
-    const params: Record<string, string> = { from, to };
-    if (category) params['category'] = category;
-    return this.http
-      .get<ClubTrainingSession[]>(`${this.apiUrl}/${clubId}/sessions`, { params })
-      .pipe(catchError(() => of([] as ClubTrainingSession[])));
+    return this.fetchSessions(clubId, rangeParams(from, to, category));
   }
 
-  loadOpenSessions(clubId: string, from: string, to: string): void {
-    this.openSessionsLoadingSubject.next(true);
-    this.http
-      .get<ClubTrainingSession[]>(`${this.apiUrl}/${clubId}/sessions`, {
-        params: { from, to, category: 'OPEN' },
-      })
-      .pipe(catchError(() => of([] as ClubTrainingSession[])))
-      .subscribe((sessions) => this.ngZone.run(() => this.setOpenSessions(sessions)));
+  private fetchSessions(
+    clubId: string,
+    params: Record<string, string>,
+  ): Observable<ClubTrainingSession[]> {
+    return this.http.get<ClubTrainingSession[]>(`${this.apiUrl}/${clubId}/sessions`, { params });
   }
 
-  loadActivities(clubId: string, from: string, to: string): void {
-    this.openSessionsLoadingSubject.next(true);
-    this.http
-      .get<ClubTrainingSession[]>(`${this.apiUrl}/${clubId}/sessions`, { params: { from, to } })
-      .pipe(catchError(() => of([] as ClubTrainingSession[])))
-      .subscribe((sessions) => this.ngZone.run(() => this.setOpenSessions(sessions)));
+  /** When loading fails, what is on screen only stays if it answers the same question. */
+  private load(clubId: string, params: Record<string, string>): void {
+    const list = this.sessionsList;
+    const query = JSON.stringify([clubId, params]);
+    const isLatest = list.start(query);
+    this.fetchSessions(clubId, params).subscribe({
+      next: (sessions) => this.ngZone.run(() => isLatest() && list.show(sessions, query)),
+      error: () => this.ngZone.run(() => isLatest() && list.fail(query)),
+    });
   }
 
   private patchSession(updated: ClubTrainingSession): void {
-    const patch = (list: ClubTrainingSession[]) =>
-      list.map((s) => (s.id === updated.id ? updated : s));
-    this.sessionsSubject.next(patch(this.sessionsSubject.value));
-    this.openSessionsSubject.next(patch(this.openSessionsSubject.value));
+    const { sessions$ } = this.sessionsList;
+    sessions$.next(sessions$.value.map((s) => (s.id === updated.id ? updated : s)));
   }
 
   createSession(clubId: string, data: CreateSessionData): Observable<ClubTrainingSession> {
@@ -268,8 +285,7 @@ export class ClubSessionService {
   }
 
   resetDetail(): void {
-    this.sessionsSubject.next([]);
-    this.openSessionsSubject.next([]);
+    this.sessionsList.reset();
     this.recurringTemplatesSubject.next([]);
     this.lastSessionsQuery = null;
   }

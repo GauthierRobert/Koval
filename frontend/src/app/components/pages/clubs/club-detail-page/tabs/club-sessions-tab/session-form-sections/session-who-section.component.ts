@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ClubGroup, ClubMember } from '../../../../../../../services/club.service';
 import { SessionFormPayload } from '../session-form-mapper';
+import { SessionFormProblems } from '../session-form-problems';
 import { IconComponent } from '../../../../../../shared/icon/icon.component';
 
 /** "Who can join" block: group, capacity, responsible coach, open-to-all delay. */
@@ -43,8 +44,13 @@ import { IconComponent } from '../../../../../../shared/icon/icon.component';
             [(ngModel)]="form['maxParticipants']"
             [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_MAX_PARTICIPANTS' | translate"
             min="1"
+            data-field="maxParticipants"
+            [attr.aria-invalid]="problems.maxParticipants ? 'true' : null"
             data-testid="form-max-participants"
           />
+          @if (problems.maxParticipants; as key) {
+            <span class="modal-error" role="alert">{{ key | translate }}</span>
+          }
         </label>
         @if (coachMembers.length > 0) {
           <label class="modal-field">
@@ -60,7 +66,8 @@ import { IconComponent } from '../../../../../../shared/icon/icon.component';
           </label>
         }
       </div>
-      @if (clubGroups.length > 0) {
+      <!-- Without a group, everyone can join already. -->
+      @if (form['clubGroupId']) {
         <label class="sf-toggle">
           <input type="checkbox" [(ngModel)]="form['openToAll']" />
           <span class="sf-switch" aria-hidden="true"></span>
@@ -82,8 +89,13 @@ import { IconComponent } from '../../../../../../shared/icon/icon.component';
                 inputmode="numeric"
                 [(ngModel)]="form['openToAllDelayValue']"
                 min="1"
+                data-field="openDelay"
+                [attr.aria-invalid]="problems.openDelay ? 'true' : null"
                 [placeholder]="'CLUB_SESSIONS.FORM_PLACEHOLDER_OPEN_TO_ALL_DELAY' | translate"
               />
+              @if (problems.openDelay; as key) {
+                <span class="modal-error" role="alert">{{ key | translate }}</span>
+              }
             </label>
             <label class="modal-field">
               <span class="modal-label">{{
@@ -106,4 +118,5 @@ export class SessionWhoSectionComponent {
   @Input({ required: true }) form!: SessionFormPayload;
   @Input() clubGroups: ClubGroup[] = [];
   @Input() coachMembers: ClubMember[] = [];
+  @Input() problems: SessionFormProblems = {};
 }

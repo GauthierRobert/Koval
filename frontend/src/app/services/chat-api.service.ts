@@ -1,12 +1,20 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, Subject, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { ChatMessage, ChatRoomDetail, ChatRoomScope, ChatRoomSummary } from '../models/chat.models';
 import { generateNonce } from '../utils/chat-message.utils';
 
+/** What the caller changed about their own place in a room. */
+export interface RoomMembershipChange {
+  roomId: string;
+  currentUserIsMember?: boolean;
+  currentUserMuted?: boolean;
+}
+
 /**
- * Pure HTTP client for the chat REST API. No state, no BehaviorSubjects.
+ * HTTP client for the chat REST API. Keeps no state; it only tells when the caller joined, left or
+ * muted a room, because the answers of those requests are empty.
  *
  * Consumed only by {@link ClubChatTabComponent} (rooms list for last-message
  * previews) and {@link EmbeddedChatComponent} (isolated per-room state), which
@@ -18,6 +26,10 @@ import { generateNonce } from '../utils/chat-message.utils';
 export class ChatApiService {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.apiUrl}/api/chat`;
+
+  private readonly membershipSubject = new Subject<RoomMembershipChange>();
+  /** Emits once the server accepted a join, a leave or a mute. */
+  readonly membershipChanged$ = this.membershipSubject.asObservable();
 
   getRooms(): Observable<ChatRoomSummary[]> {
     return this.http.get<ChatRoomSummary[]>(`${this.base}/rooms`);
@@ -49,15 +61,21 @@ export class ChatApiService {
   }
 
   joinRoom(roomId: string): Observable<void> {
-    return this.http.post<void>(`${this.base}/rooms/${roomId}/join`, {});
+    return this.http
+      .post<void>(`${this.base}/rooms/${roomId}/join`, {})
+      .pipe(tap(() => this.membershipSubject.next({ roomId, currentUserIsMember: true })));
   }
 
   leaveRoom(roomId: string): Observable<void> {
-    return this.http.post<void>(`${this.base}/rooms/${roomId}/leave`, {});
+    return this.http
+      .post<void>(`${this.base}/rooms/${roomId}/leave`, {})
+      .pipe(tap(() => this.membershipSubject.next({ roomId, currentUserIsMember: false })));
   }
 
   setMuted(roomId: string, muted: boolean): Observable<void> {
-    return this.http.post<void>(`${this.base}/rooms/${roomId}/mute`, { muted });
+    return this.http
+      .post<void>(`${this.base}/rooms/${roomId}/mute`, { muted })
+      .pipe(tap(() => this.membershipSubject.next({ roomId, currentUserMuted: muted })));
   }
 
   markRead(roomId: string): Observable<void> {

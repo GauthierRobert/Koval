@@ -3,15 +3,40 @@
 .coach {
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'head head'
+    'roster main';
   height: var(--app-content-height);
   color: var(--text-color);
   overflow: hidden;
 }
 
+/* Nobody to coach yet: the page is its empty state, without an empty column beside it. */
+.coach.is-empty {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'head' 'main';
+}
+
+.coach-head {
+  grid-area: head;
+  margin: 0;
+  padding: var(--page-padding) var(--page-padding) 0;
+}
+
+.mobile-switch {
+  order: 3;
+  width: 100%;
+}
+
 /* The roster is a dashboard card pinned to the left gutter; the main area scrolls. */
 .coach-roster {
+  grid-area: roster;
   display: flex;
   flex-direction: column;
+  /* As tall as its athletes; long rosters scroll inside. */
+  align-self: start;
+  max-height: calc(100% - 2 * var(--page-padding));
   min-height: 0;
   margin: var(--page-padding) 0 var(--page-padding) var(--page-padding);
   background: var(--card-bg);
@@ -28,6 +53,7 @@
 }
 
 .coach-main {
+  grid-area: main;
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
@@ -35,6 +61,15 @@
 }
 
 /* ── Main content: same frame as .page ──────────────── */
+
+.coach.has-selection .coach-main,
+.coach.has-selection .coach-roster {
+  grid-row: 1 / -1;
+}
+
+.athlete-skeleton__head {
+  height: 120px;
+}
 
 .athlete,
 .home {
@@ -47,30 +82,6 @@
 
 .athlete {
   --athlete-pad: var(--page-padding);
-}
-
-.home-head {
-  margin: 0;
-}
-
-.empty-roster {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 100%;
-  padding: var(--space-xl) var(--page-padding);
-}
-
-.mobile-switch {
-  padding: var(--space-md) var(--page-padding) 0;
-}
-
-.mobile-switch .ui-seg {
-  display: flex;
-}
-
-.mobile-switch .ui-seg__btn {
-  flex: 1;
 }
 
 /* ── Tablet: narrower roster ────────────────────────── */
@@ -93,6 +104,7 @@
 
   /* The roster is the page on phones: no card frame. */
   .coach-roster {
+    max-height: none;
     margin: 0;
     background: none;
     border-radius: 0;
@@ -106,15 +118,14 @@
     overflow: visible;
   }
 
+  .coach-head .page-subtitle {
+    display: none;
+  }
+
   /* Without an open athlete: one of roster / week. With one: only the athlete. */
   .coach:not(.has-selection)[data-mobile-view='roster'] .coach-main,
   .coach.has-selection .coach-roster,
   .coach[data-mobile-view='week'] .coach-roster {
-    display: none;
-  }
-
-  /* Empty roster: the roster pane already says so and offers the invite. */
-  .coach:not(.has-selection) .coach-main:has(.empty-roster) {
     display: none;
   }
 

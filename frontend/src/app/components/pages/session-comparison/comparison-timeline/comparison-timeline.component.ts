@@ -40,7 +40,7 @@ type Layout = 'stack' | 'grid';
     ComparisonSessionChartComponent,
   ],
   templateUrl: './comparison-timeline.component.html',
-  styleUrl: './comparison-timeline.component.css',
+  styleUrls: ['../../session-analysis/metric-colors.css', './comparison-timeline.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ComparisonTimelineComponent {

@@ -1,16 +1,15 @@
-@if (view === 'list') {
-  <app-test-list
-    [club]="club"
-    [tests]="(tests$ | async) ?? []"
-    [isCoach]="isCoach()"
-    [loading]="(loading$ | async) ?? false"
-    (open)="openTest($event)"
-  />
-} @else if (view === 'detail' && selectedTestId) {
-  <app-test-detail
-    [club]="club"
-    [testId]="selectedTestId"
-    [isCoach]="isCoach()"
-    (back)="backToList()"
-  />
-}
+<div class="tests" appKeepFocus>
+  @let testId = testId$ | async;
+  @if (!testId) {
+    <app-test-list
+      [club]="club"
+      [tests]="(tests$ | async) ?? []"
+      [isCoach]="isCoach()"
+      [phase]="(phase$ | async) ?? 'loading'"
+      (retry)="reload()"
+      (open)="openTest($event)"
+    />
+  } @else {
+    <app-test-detail [club]="club" [testId]="testId" [isCoach]="isCoach()" (back)="backToList()" />
+  }
+</div>

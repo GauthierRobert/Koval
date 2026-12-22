@@ -1,67 +1,84 @@
-<div class="selection-layout" [class.has-detail]="(isListView$ | async) === false">
+@let isList = isListView$ | async;
+<div class="selection-layout" [class.has-detail]="!isList">
   <app-training-history
     class="library-panel"
+    [wide]="!!isList"
+    (retry)="openFailed() ? retryOpen() : loadLibrary()"
     (createWithAi)="showAiModal = true"
     (importWorkouts)="showImportModal = true"
   />
 
-  <main class="selection-main">
-    @let training = selectedTraining$ | async;
-    @if (training) {
-      <!-- Phones: the detail replaces the list; this bar leads back to it. -->
-      <nav class="back-bar">
-        <a class="back-link" routerLink="/trainings">
-          <svg
-            appIcon="chevron-left"
-            width="16"
-            height="16"
-            stroke-width="2"
-            aria-hidden="true"
-          ></svg>
-          {{ 'WORKOUT_SELECTION.PANEL_TITLE' | translate }}
-        </a>
-      </nav>
-      <app-workout-visualization [training]="training" />
-    } @else if (training === undefined) {
-      <div class="detail-skeleton" aria-busy="true">
-        <div class="skeleton skeleton-cell detail-skeleton__title" aria-hidden="true"></div>
-        <div class="skeleton skeleton-cell--sm detail-skeleton__meta" aria-hidden="true"></div>
-        <div class="skeleton-row detail-skeleton__stats" aria-hidden="true">
-          @for (i of [0, 1, 2, 3]; track i) {
-            <div class="skeleton skeleton-block--md detail-skeleton__stat"></div>
-          }
-        </div>
-        <div class="skeleton skeleton-block detail-skeleton__chart" aria-hidden="true"></div>
-      </div>
-    } @else {
-      <div class="empty-state-centered">
-        <div class="hero-content glass">
-          <span class="hero-icon" aria-hidden="true">
-            <svg appIcon="mountain" width="28" height="28" aria-hidden="true"></svg>
-          </span>
-          <h2>{{ 'WORKOUT_SELECTION.EMPTY_STATE_HEADING' | translate }}</h2>
-          <p>{{ 'WORKOUT_SELECTION.EMPTY_STATE_DESC' | translate }}</p>
-          <div class="hero-actions">
-            <a class="btn-primary" routerLink="/trainings/new">
-              + {{ 'WORKOUT_SELECTION.BTN_CREATE_WORKOUT' | translate }}
-            </a>
-            <button type="button" class="btn-ghost-neutral" (click)="showAiModal = true">
-              ✦ {{ 'WORKOUT_SELECTION.BTN_CREATE_WITH_AI' | translate }}
-            </button>
-          </div>
-          <a class="secondary-link" routerLink="/oauth-clients">
-            {{ 'WORKOUT_SELECTION.LINK_CONNECT_AI' | translate }} →
+  @if (!isList) {
+    <div class="selection-main">
+      @let training = selectedTraining$ | async;
+      @if (training) {
+        <!-- Phones: the detail replaces the list; this bar leads back to it. -->
+        <nav class="back-bar">
+          <a class="back-link" routerLink="/trainings">
+            <svg
+              appIcon="chevron-left"
+              width="16"
+              height="16"
+              stroke-width="2"
+              aria-hidden="true"
+            ></svg>
+            {{ 'WORKOUT_SELECTION.PANEL_TITLE' | translate }}
           </a>
+        </nav>
+        <app-workout-visualization [training]="training" />
+      } @else if (training === undefined) {
+        <div class="detail-skeleton" aria-busy="true">
+          <div class="skeleton skeleton-cell detail-skeleton__title" aria-hidden="true"></div>
+          <div class="skeleton skeleton-cell--sm detail-skeleton__meta" aria-hidden="true"></div>
+          <div class="skeleton-row detail-skeleton__stats" aria-hidden="true">
+            @for (i of [0, 1, 2, 3]; track i) {
+              <div class="skeleton skeleton-block--md detail-skeleton__stat"></div>
+            }
+          </div>
+          <div class="skeleton skeleton-block detail-skeleton__chart" aria-hidden="true"></div>
         </div>
-      </div>
-    }
-  </main>
+      } @else if (openFailed()) {
+        <nav class="back-bar">
+          <a class="back-link" routerLink="/trainings">
+            <svg
+              appIcon="chevron-left"
+              width="16"
+              height="16"
+              stroke-width="2"
+              aria-hidden="true"
+            ></svg>
+            {{ 'WORKOUT_SELECTION.PANEL_TITLE' | translate }}
+          </a>
+        </nav>
+        <h1 class="sr-only">{{ 'WORKOUT_SELECTION.PANEL_TITLE' | translate }}</h1>
+        <app-load-error
+          class="not-found"
+          [level]="2"
+          [title]="'WORKOUT_SELECTION.OPEN_FAILED_TITLE' | translate"
+          (retry)="retryOpen()"
+        />
+      } @else {
+        <h1 class="sr-only">{{ 'WORKOUT_SELECTION.PANEL_TITLE' | translate }}</h1>
+        <app-empty-state
+          class="not-found"
+          glyph="workout"
+          [level]="2"
+          [title]="'WORKOUT_SELECTION.NOT_FOUND_TITLE' | translate"
+          [caption]="'WORKOUT_SELECTION.NOT_FOUND_HINT' | translate"
+        >
+          <a class="btn-primary" routerLink="/trainings">
+            {{ 'WORKOUT_SELECTION.BACK_TO_LIBRARY' | translate }}
+          </a>
+        </app-empty-state>
+      }
+    </div>
+  }
 
   <app-create-with-ai-modal
     [isOpen]="showAiModal"
     actionType="TRAINING_CREATION"
     (closed)="showAiModal = false"
-    (created)="onAiCreated($event)"
+    (created)="onAiCreated()"
   />
 
   @if (showImportModal) {

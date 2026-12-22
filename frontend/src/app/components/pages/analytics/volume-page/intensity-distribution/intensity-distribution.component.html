@@ -2,97 +2,100 @@
 <section class="tid ui-panel" data-testid="intensity-distribution">
   <header class="ui-panel__head tid-head">
     <div class="tid-head__text">
-      <h2 class="section-label">{{ 'TID.TITLE' | translate }}</h2>
-      <p class="ui-meta">{{ 'TID.SUBTITLE' | translate }}</p>
-    </div>
-    <div class="ui-seg" role="group" [attr.aria-label]="'TID.BASIS_LABEL' | translate">
-      <button
-        type="button"
-        class="ui-seg__btn"
-        [attr.aria-pressed]="vm?.basis === 'POWER'"
-        (click)="setBasis('POWER')"
-      >
-        {{ 'TID.BASIS_POWER' | translate }}
-      </button>
-      <button
-        type="button"
-        class="ui-seg__btn"
-        [attr.aria-pressed]="vm?.basis === 'HEART_RATE'"
-        (click)="setBasis('HEART_RATE')"
-      >
-        {{ 'TID.BASIS_HEART_RATE' | translate }}
-      </button>
-    </div>
-  </header>
-
-  @if (!vm || vm.loading) {
-    <div class="skeleton tid-skeleton" aria-hidden="true"></div>
-  } @else if (vm.empty || !vm.data) {
-    <p class="tid-empty">
-      {{ (vm.basis === 'POWER' ? 'TID.EMPTY_POWER' : 'TID.EMPTY_HEART_RATE') | translate }}
-    </p>
-  } @else {
-    @let d = vm.data;
-    <div class="total">
-      <div class="stack" role="img" [attr.aria-label]="'TID.TOTAL_ARIA' | translate: vm.shares">
-        @if (vm.shares.z1) {
-          <span class="seg z1" [style.flex-grow]="vm.shares.z1">{{ vm.shares.z1 }} %</span>
+      <h2 class="ui-head__title">{{ 'TID.TITLE' | translate }}</h2>
+      <p class="ui-head__sub">
+        @if (vm?.totalModel; as model) {
+          {{ 'TID.EXPLAIN_' + model | translate }}
+        } @else {
+          {{ 'TID.SUBTITLE' | translate }}
         }
-        @if (vm.shares.z2) {
-          <span class="seg z2" [style.flex-grow]="vm.shares.z2">{{ vm.shares.z2 }} %</span>
-        }
-        @if (vm.shares.z3) {
-          <span class="seg z3" [style.flex-grow]="vm.shares.z3">{{ vm.shares.z3 }} %</span>
-        }
-      </div>
-      <p class="verdict">
-        @if (vm.totalModel) {
-          <span class="ui-tag model">{{ 'TID.MODEL_' + vm.totalModel | translate }}</span>
-        }
-        <span class="ui-meta">
-          {{ 'TID.TOTAL_SUMMARY' | translate: { hours: vm.hours, sessions: d.total.sessions } }}
-          @if (d.total.polarizationIndex !== null) {
-            · {{ 'TID.PI' | translate }} {{ d.total.polarizationIndex | number: '1.2-2' }}
-          }
-        </span>
       </p>
     </div>
+    <app-segmented
+      label="TID.BASIS_LABEL"
+      [options]="bases"
+      [value]="vm?.basis ?? 'POWER'"
+      (valueChange)="setBasis($event)"
+    />
+  </header>
 
-    <ul class="legend">
-      <li>
-        <span class="key z1"></span>
-        {{ 'TID.ZONE_1' | translate: { lower: d.lowerBoundPct } }}
-      </li>
-      <li>
-        <span class="key z2"></span>
-        {{ 'TID.ZONE_2' | translate: { lower: d.lowerBoundPct, upper: d.upperBoundPct } }}
-      </li>
-      <li>
-        <span class="key z3"></span>
-        {{ 'TID.ZONE_3' | translate: { upper: d.upperBoundPct } }}
-      </li>
-      <li class="ref mono">{{ vm.basis === 'POWER' ? 'FTP' : 'LTHR' }}</li>
-    </ul>
+  @if (!vm || vm.status === 'loading') {
+    <div class="skeleton tid-skeleton" aria-hidden="true"></div>
+  } @else if (vm.status === 'failed') {
+    <app-load-error [bare]="true" [title]="'TID.LOAD_FAILED' | translate" (retry)="retry$.next()" />
+  } @else if (!vm.data) {
+    <app-empty-state
+      glyph="gauge"
+      [bare]="true"
+      [title]="'TID.EMPTY_TITLE' | translate"
+      [caption]="(vm.basis === 'POWER' ? 'TID.EMPTY_POWER' : 'TID.EMPTY_HEART_RATE') | translate"
+    >
+      <a class="btn-ghost-neutral" routerLink="/thresholds">{{ 'TID.EMPTY_CTA' | translate }}</a>
+    </app-empty-state>
+  } @else {
+    @let d = vm.data;
+    <div class="stack" role="img" [attr.aria-label]="'TID.TOTAL_ARIA' | translate: vm.shares">
+      <span class="z1" [style.flex-grow]="vm.shares.z1"></span>
+      <span class="z2" [style.flex-grow]="vm.shares.z2"></span>
+      <span class="z3" [style.flex-grow]="vm.shares.z3"></span>
+    </div>
+
+    <dl class="ui-stats ui-stats--flat shares">
+      @for (z of zones; track z.key) {
+        <div class="ui-stat">
+          <dt><span class="key" [class]="z.key"></span>{{ z.label | translate }}</dt>
+          <dd>{{ vm.shares[z.key] | pct }}</dd>
+          <dd class="ui-stat__note">
+            {{
+              z.range
+                | translate
+                  : {
+                      lower: d.lowerBoundPct,
+                      upper: d.upperBoundPct,
+                      ref: vm.basis === 'POWER' ? 'FTP' : 'LTHR',
+                    }
+            }}
+          </dd>
+        </div>
+      }
+    </dl>
 
     @if (vm.columns.length > 1) {
-      <div class="weeks" role="list" [attr.aria-label]="'TID.WEEKS_ARIA' | translate">
-        @for (c of vm.columns; track c.weekStart) {
-          <div class="week" role="listitem" [title]="c.title" [attr.aria-label]="c.title">
-            <div class="col">
+      @let picked = selectedColumn(vm.columns);
+      <div class="weeks" role="group" [attr.aria-label]="'TID.WEEKS_ARIA' | translate">
+        @for (c of vm.columns; track c.weekStart; let i = $index) {
+          <button
+            type="button"
+            class="week"
+            [attr.aria-label]="c.title"
+            [attr.aria-pressed]="c === picked"
+            (click)="selectedWeek.set(c.weekStart)"
+            (pointerenter)="selectedWeek.set(c.weekStart)"
+          >
+            <span class="col">
               <span class="z3" [style.height.%]="c.shares.z3"></span>
               <span class="z2" [style.height.%]="c.shares.z2"></span>
               <span class="z1" [style.height.%]="c.shares.z1"></span>
-            </div>
-            <span class="week-model" [class.named]="c.model">{{
-              (c.model ? 'TID.SHORT_' + c.model : 'TID.SHORT_NONE') | translate
+            </span>
+            <span class="week-label" [class.minor]="(vm.columns.length - 1 - i) % 3 !== 0">{{
+              c.label
             }}</span>
-            <span class="week-label mono">{{ c.label }}</span>
-          </div>
+          </button>
         }
       </div>
+      @if (picked) {
+        <p class="week-readout" aria-live="polite">{{ picked.title }}</p>
+      }
     }
 
-    @if (vm.usualModel) {
+    <p class="ui-meta">
+      {{ 'TID.TOTAL_SUMMARY' | translate: { time: vm.time, sessions: d.total.sessions } }}
+      @if (d.total.polarizationIndex !== null) {
+        · {{ 'TID.PI' | translate }} {{ d.total.polarizationIndex | number: '1.2-2' }}
+      }
+    </p>
+    <!-- Only when it says something the title above does not. -->
+    @if (vm.usualModel && vm.usualModel !== vm.totalModel) {
       <p class="ui-meta">
         {{ 'TID.USUAL_MODEL' | translate: { model: ('TID.MODEL_' + vm.usualModel | translate) } }}
       </p>

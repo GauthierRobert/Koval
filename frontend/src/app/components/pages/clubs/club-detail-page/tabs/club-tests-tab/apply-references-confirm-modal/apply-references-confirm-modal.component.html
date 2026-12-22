@@ -1,8 +1,10 @@
 <app-modal-shell
   #modal
   size="sm"
-  [title]="'CLUB_TESTS.APPLY_REFS_TITLE' | translate"
-  [subtitle]="result.athleteDisplayName ?? ''"
+  data-testid="apply-refs-modal"
+  [title]="(own ? 'CLUB_TESTS.APPLY_REFS_TITLE_OWN' : 'CLUB_TESTS.APPLY_REFS_TITLE') | translate"
+  [dismissible]="!saving"
+  [subtitle]="own ? '' : (result.athleteDisplayName ?? '')"
   (closed)="cancelled.emit()"
 >
   <div class="modal-stack">
@@ -39,19 +41,26 @@
         </li>
       }
     </ul>
+    @if (nothingPicked) {
+      <p class="modal-error" role="alert">{{ 'CLUB_TESTS.APPLY_NOTHING' | translate }}</p>
+    }
+    <app-save-error [error]="saveError" />
   </div>
 
   <div modal-footer>
-    <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
+    <button type="button" class="btn-ghost-neutral" [disabled]="saving" (click)="modal.dismiss()">
       {{ 'CLUB_TESTS.CANCEL' | translate }}
     </button>
     <button
       type="button"
       class="btn-primary"
       (click)="apply()"
-      [disabled]="selected.size === 0"
+      [disabled]="saving"
       data-testid="btn-confirm-apply"
     >
+      @if (saving) {
+        <span class="btn-spinner" aria-hidden="true"></span>
+      }
       {{ 'CLUB_TESTS.APPLY' | translate }}
     </button>
   </div>

@@ -22,7 +22,9 @@
   <ol class="hours" tabindex="0" [attr.aria-label]="'RACE_BRIEFING.WEATHER_HOURLY' | translate">
     @for (h of hours(); track h.time) {
       <li class="hour" [class.is-wet]="(h.precipitationMm ?? 0) > 0">
-        <time class="hour__time" [attr.datetime]="h.time">{{ h.time.slice(11, 16) }}</time>
+        <time class="hour__time" [attr.datetime]="h.time">{{
+          h.time.slice(0, 16) | timeOfDay
+        }}</time>
         <svg
           class="hour__icon"
           width="24"

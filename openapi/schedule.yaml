@@ -150,6 +150,34 @@ paths:
               schema:
                 $ref: "#/components/schemas/ScheduledWorkoutResponse"
 
+  /api/schedule/{id}/unskip:
+    post:
+      operationId: unskipScheduledWorkout
+      summary: Take back a skip
+      description: >
+        Allowed for the athlete, the assigner or any coach of the athlete. Only SKIPPED workouts.
+        The workout is PENDING again, or MISSED when its date is before yesterday in the athlete's
+        time zone.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Planned again
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScheduledWorkoutResponse"
+        "400":
+          description: Workout is not skipped
+        "403":
+          description: Caller is neither the athlete, the assigner nor a coach of the athlete
+        "404":
+          description: No such scheduled workout
+
   /api/schedule/{id}/feedback:
     put:
       operationId: saveWorkoutFeedback

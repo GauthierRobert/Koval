@@ -3,6 +3,7 @@ textarea {
 }
 
 .efforts {
+  min-width: 0; /* a fieldset otherwise grows to its content */
   margin: 0;
   padding: 0;
   border: 1px solid transparent;
@@ -72,11 +73,26 @@ textarea {
 
   .effort__inputs > * {
     flex: 1;
+    min-width: 0;
+  }
+
+  .unit-input {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 
   .unit-input input {
-    flex: 1;
-    width: auto;
+    width: 100%;
     min-width: 0;
   }
+}
+
+.effort__error {
+  flex-basis: 100%;
+}
+
+.result-for {
+  margin: 0;
+  font-size: var(--text-base);
+  color: var(--text-muted);
 }

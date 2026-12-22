@@ -7,12 +7,14 @@ import {
   signal,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ClubDetail, ClubService } from '../../../../services/club.service';
+import { failureMessage } from '../../../../utils/failure-message.util';
+import { inviteFailureKey } from '../invite-failure.util';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
 
-type JoinState = 'loading' | 'success' | 'already_member' | 'error';
+type JoinState = 'loading' | 'success' | 'refused' | 'unreachable';
 
 /** Landing page of a club invite link (`/clubs/join/:code`): redeems the code, then opens the club. */
 @Component({
@@ -27,34 +29,41 @@ export class ClubJoinPageComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private clubService = inject(ClubService);
+  private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);
 
   readonly state = signal<JoinState>('loading');
-  readonly errorMessage = signal('');
+  /** Why the code was refused (a translation key), or why the server could not be asked. */
+  readonly reason = signal('');
   readonly club = signal<ClubDetail | null>(null);
   readonly code = this.route.snapshot.paramMap.get('code') ?? '';
   private clubId = '';
 
   ngOnInit(): void {
-    if (!this.code) {
-      this.fail('CLUB_JOIN.ERROR_NO_CODE');
-      return;
-    }
+    if (this.code) this.join();
+    else this.refuse('CLUB_JOIN.ERROR_NO_CODE');
+  }
 
+  join(): void {
+    this.state.set('loading');
     this.clubService.redeemClubInviteCode(this.code).subscribe({
       next: (membership) => {
         this.clubId = membership.clubId;
         this.state.set('success');
-        this.clubService.getClubDetail(this.clubId).subscribe((c) => this.club.set(c));
+        // Only for its name and logo: the page says "You're in" without them.
+        this.clubService
+          .getClubDetail(this.clubId)
+          .subscribe({ next: (c) => this.club.set(c), error: () => undefined });
         const timer = setTimeout(() => this.goToClub(), 1800);
         this.destroyRef.onDestroy(() => clearTimeout(timer));
       },
-      error: (err) => {
-        const msg = err?.error?.message || err?.error || '';
-        if (typeof msg === 'string' && msg.toLowerCase().includes('already')) {
-          this.state.set('already_member');
+      error: (err: unknown) => {
+        const key = inviteFailureKey(err);
+        if (key) {
+          this.refuse(key);
         } else {
-          this.fail(typeof msg === 'string' && msg ? msg : 'CLUB_JOIN.ERROR_GENERIC');
+          this.reason.set(failureMessage(err, this.translate));
+          this.state.set('unreachable');
         }
       },
     });
@@ -64,8 +73,8 @@ export class ClubJoinPageComponent implements OnInit {
     if (this.clubId) this.router.navigate(['/clubs', this.clubId]);
   }
 
-  private fail(message: string): void {
-    this.errorMessage.set(message);
-    this.state.set('error');
+  private refuse(key: string): void {
+    this.reason.set(key);
+    this.state.set('refused');
   }
 }

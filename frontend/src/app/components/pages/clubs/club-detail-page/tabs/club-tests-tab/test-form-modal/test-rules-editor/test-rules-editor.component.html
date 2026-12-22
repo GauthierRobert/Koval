@@ -38,8 +38,14 @@
             type="text"
             autocomplete="off"
             [(ngModel)]="r.customKey"
-            [placeholder]="'CLUB_TESTS.CUSTOM_KEY' | translate"
+            [placeholder]="'CLUB_TESTS.CUSTOM_KEY_PLACEHOLDER' | translate"
+            [attr.aria-invalid]="problems?.ruleKey?.has(r.id) ? 'true' : null"
           />
+          @if (problems?.ruleKey?.has(r.id)) {
+            <span class="modal-error" role="alert">{{
+              'CLUB_TESTS.CUSTOM_KEY_REQUIRED' | translate
+            }}</span>
+          }
         </label>
       }
       <label class="modal-field">
@@ -83,8 +89,14 @@
         spellcheck="false"
         [(ngModel)]="r.formulaExpression"
         [placeholder]="'CLUB_TESTS.RULE_FORMULA_PLACEHOLDER' | translate"
+        [attr.aria-invalid]="problems?.ruleFormula?.has(r.id) ? 'true' : null"
         data-testid="rule-formula-input"
       />
+      @if (problems?.ruleFormula?.has(r.id)) {
+        <p class="modal-error" role="alert">
+          {{ 'CLUB_TESTS.FORMULA_REQUIRED' | translate }}
+        </p>
+      }
       @if (segments.length > 0) {
         <div class="rule__vars">
           <span class="rule__vars-label">{{ 'CLUB_TESTS.AVAILABLE_VARS' | translate }}:</span>
@@ -104,10 +116,6 @@
         </div>
       }
     </div>
-    <label class="auto-apply">
-      <input type="checkbox" [(ngModel)]="r.autoApply" />
-      <span>{{ 'CLUB_TESTS.AUTO_APPLY' | translate }}</span>
-    </label>
   </div>
 }
 <p class="modal-notice">{{ 'CLUB_TESTS.RULE_FORMULA_HELP' | translate }}</p>

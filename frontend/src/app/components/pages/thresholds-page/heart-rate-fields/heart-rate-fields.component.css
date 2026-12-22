@@ -2,11 +2,16 @@
   display: block;
 }
 
+/* A row among the other folds of the panel. */
+.ui-fold {
+  padding-block: var(--space-xs);
+}
+
 .hr-body {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  margin-top: var(--space-sm);
+  padding-block: var(--space-sm);
 }
 
 .hr-help {
@@ -18,14 +23,8 @@
 
 .hr-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: var(--space-md);
-}
-
-.hr-warning {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--danger-color);
 }
 
 @media (max-width: 480px) {

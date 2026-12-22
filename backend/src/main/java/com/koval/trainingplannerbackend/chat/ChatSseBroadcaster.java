@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -39,6 +40,14 @@ public class ChatSseBroadcaster {
     /** Cap how long a single emitter can stay open. Clients reconnect after this. */
     private static final long EMITTER_TIMEOUT_MS = Duration.ofMinutes(30).toMillis();
 
+    /**
+     * Most streams one user may hold open on this instance. Opening another closes the
+     * oldest, so a client cannot pile up long-lived connections. Kept well above the tabs and
+     * devices a person really uses: clients reconnect when a stream closes, so a low cap would make
+     * tabs evict each other in a loop.
+     */
+    static final int MAX_STREAMS_PER_USER = 10;
+
     private final ConcurrentHashMap<String, CopyOnWriteArrayList<SseEmitter>> emitters = new ConcurrentHashMap<>();
     private final ObjectMapper objectMapper;
     private final Optional<ChatBrokerPublisher> brokerPublisher;
@@ -55,11 +64,23 @@ public class ChatSseBroadcaster {
     public SseEmitter register(String userId) {
         SseEmitter emitter = new SseEmitter(EMITTER_TIMEOUT_MS);
         // Atomic per key with removeEmitter: the add can never land in a list just dropped from the map.
+        List<SseEmitter> evicted = new ArrayList<>();
         emitters.compute(userId, (k, list) -> {
             CopyOnWriteArrayList<SseEmitter> target = list != null ? list : new CopyOnWriteArrayList<>();
+            while (target.size() >= MAX_STREAMS_PER_USER) {
+                evicted.add(target.removeFirst());
+            }
             target.add(emitter);
             return target;
         });
+        // Completed outside compute(): completion callbacks call removeEmitter on the same key.
+        for (SseEmitter old : evicted) {
+            try {
+                old.complete();
+            } catch (Exception ignored) {
+                // Emitter may already be completed.
+            }
+        }
         emitter.onCompletion(() -> removeEmitter(userId, emitter));
         emitter.onTimeout(() -> removeEmitter(userId, emitter));
         emitter.onError(e -> removeEmitter(userId, emitter));

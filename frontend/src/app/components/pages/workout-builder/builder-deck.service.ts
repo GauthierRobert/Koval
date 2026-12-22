@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, inject } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { BuilderStateService } from './builder-state.service';
 import { ShapeKey, shapeByKey } from './model/builder-shapes';
 
@@ -18,26 +18,28 @@ export interface ShapeDrag {
   index: number | null;
 }
 
-/** Pixels the pointer must travel before a press on a shape becomes a drag. */
+/** Pixels the pointer must travel before a press on a shape becomes a drag: a thumb rolls more. */
 const DRAG_THRESHOLD = 4;
+const TOUCH_DRAG_THRESHOLD = 12;
 /** Distance from the viewport edge where a drag scrolls the page. */
 const EDGE = 56;
 
 /**
- * Puts deck shapes into the workout. Drag a shape onto the list or the graph, or tap it to hold it
- * and tap a slot. Page-scoped: shared by the deck, the list and the profile.
+ * Puts deck shapes into the workout. Drag a shape onto the list or the graph, or tap it to add
+ * it at the end. Page-scoped: shared by the deck, the list and the profile.
  */
 @Injectable()
 export class BuilderDeckService {
   private state = inject(BuilderStateService);
 
-  private readonly held = new BehaviorSubject<ShapeKey | null>(null);
-  readonly held$ = this.held.asObservable();
+  private readonly appended = new Subject<ShapeKey>();
+  /** A shape was tapped, and is now the last block of the workout. */
+  readonly appended$ = this.appended.asObservable();
   private readonly drag = new BehaviorSubject<ShapeDrag | null>(null);
   readonly drag$ = this.drag.asObservable();
 
   private zones = new Set<DropZone>();
-  private press: { key: ShapeKey; x: number; y: number; id: number } | null = null;
+  private press: { key: ShapeKey; x: number; y: number; id: number; slack: number } | null = null;
   /** The click that follows a drag must not also pick the shape up. */
   private swallowClick = false;
 
@@ -45,34 +47,20 @@ export class BuilderDeckService {
     inject(DestroyRef).onDestroy(() => this.stopListening());
   }
 
-  get current(): ShapeKey | null {
-    return this.held.value;
-  }
-
-  /** A tap on a tile: hold it (or let it go when it is already held). */
-  toggle(key: ShapeKey): void {
+  /** A tap on a tile adds the shape at the end; the click that ends a drag does not. */
+  tap(key: ShapeKey): void {
     if (this.swallowClick) {
       this.swallowClick = false;
       return;
     }
-    this.held.next(this.held.value === key ? null : key);
-  }
-
-  clear(): void {
-    if (this.held.value) this.held.next(null);
+    this.place(key, Number.MAX_SAFE_INTEGER);
+    this.appended.next(key);
   }
 
   /** Insert a shape at a top-level position. The new blocks stay closed. */
-  place(key: string, index: number): void {
-    this.clear();
+  private place(key: ShapeKey, index: number): void {
     const shape = shapeByKey(this.state.meta.sportType, key);
     if (shape) this.state.insertAt(index, shape.make());
-  }
-
-  /** Put the held shape at this position (tap-to-place). */
-  placeHeld(index: number): void {
-    const key = this.held.value;
-    if (key) this.place(key, index);
   }
 
   register(zone: DropZone): () => void {
@@ -86,7 +74,8 @@ export class BuilderDeckService {
     // No text selection while a shape is dragged with the mouse (the click still follows).
     if (event.pointerType === 'mouse') event.preventDefault();
     this.swallowClick = false;
-    this.press = { key, x: event.clientX, y: event.clientY, id: event.pointerId };
+    const slack = event.pointerType === 'mouse' ? DRAG_THRESHOLD : TOUCH_DRAG_THRESHOLD;
+    this.press = { key, x: event.clientX, y: event.clientY, id: event.pointerId, slack };
     window.addEventListener('pointermove', this.onMove);
     window.addEventListener('pointerup', this.onUp);
     window.addEventListener('pointercancel', this.onCancel);
@@ -95,7 +84,7 @@ export class BuilderDeckService {
   private onMove = (e: PointerEvent): void => {
     const p = this.press;
     if (!p || e.pointerId !== p.id) return;
-    if (!this.drag.value && Math.hypot(e.clientX - p.x, e.clientY - p.y) < DRAG_THRESHOLD) return;
+    if (!this.drag.value && Math.hypot(e.clientX - p.x, e.clientY - p.y) < p.slack) return;
     e.preventDefault();
     this.autoScroll(e.clientY);
     this.drag.next({ key: p.key, x: e.clientX, y: e.clientY, index: this.indexAt(e) });

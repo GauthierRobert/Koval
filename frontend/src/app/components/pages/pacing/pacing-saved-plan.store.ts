@@ -27,6 +27,7 @@ export class PacingSavedPlanStore {
   private busyIdSubject = new BehaviorSubject<string | null>(null);
 
   readonly plans$ = this.plansService.plans$;
+  readonly plansFailed$ = this.plansService.plansFailed$;
   /** Id of the shown plan once it is saved (null for a fresh, unsaved plan). */
   readonly savedId$ = this.savedIdSubject.asObservable();
   /** Id being opened/deleted, or `'current'` while the shown plan is saved or exported. */
@@ -41,7 +42,13 @@ export class PacingSavedPlanStore {
     this.savedIdSubject.next(null);
   }
 
+  /** A second click while the first one saves must not make a second plan. */
+  private get busyWithShown(): boolean {
+    return this.busyIdSubject.value === 'current';
+  }
+
   save(request: SavePacingPlanRequest): void {
+    if (this.busyWithShown) return;
     this.saveIfNeeded(request)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ error: () => undefined }); // surfaced by the error interceptor
@@ -49,6 +56,7 @@ export class PacingSavedPlanStore {
 
   /** Exports the shown plan as CSV, saving it first when needed (export works on saved plans). */
   exportCsv(request: SavePacingPlanRequest): void {
+    if (this.busyWithShown) return;
     this.saveIfNeeded(request)
       .pipe(
         switchMap((id) => {

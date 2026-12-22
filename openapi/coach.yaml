@@ -559,6 +559,8 @@ paths:
                 type: array
                 items:
                   type: object
+        "400":
+          description: Range wider than 1100 days, or end before start
 
   /api/coach/athletes/{athleteId}/goals:
     get:

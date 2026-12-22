@@ -70,67 +70,19 @@ app-session-alignment-panel:empty {
   white-space: nowrap;
 }
 
-.meta li:first-child::first-letter {
-  text-transform: uppercase;
-}
-
 .strava-link {
-  color: var(--strava-color);
+  display: inline-block;
+  padding-block: 8px;
+  margin-block: -8px;
+  color: var(--text-color);
   font-weight: 600;
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: var(--strava-color);
+  text-underline-offset: 3px;
 }
 
 .strava-link:hover {
   text-decoration: underline;
-}
-
-.actions {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-}
-
-.compare-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.compare-btn svg,
-.icon-btn svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.icon-btn {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
-  background: var(--overlay-5);
-  color: var(--text-muted);
-  cursor: pointer;
-  transition:
-    color var(--transition-fast),
-    background var(--transition-fast);
-}
-
-.icon-btn:hover {
-  color: var(--text-color);
-  background: var(--overlay-5);
-}
-
-.icon-btn--danger:hover {
-  color: var(--danger-color);
-  border-color: color-mix(in srgb, var(--danger-color) 35%, transparent);
 }
 
 /* ── Headline figures ────────────────────────────────────── */
@@ -147,6 +99,11 @@ app-session-alignment-panel:empty {
   gap: var(--space-xs);
   padding: 0 var(--space-lg);
   min-width: 0;
+}
+
+/* French dates start with a lowercase weekday. */
+.meta li:first-child::first-letter {
+  text-transform: uppercase;
 }
 
 .kpi:first-child {
@@ -172,7 +129,7 @@ app-session-alignment-panel:empty {
 
 .kpi-value {
   font-family: var(--font-display);
-  font-size: var(--text-3xl);
+  font-size: var(--text-4xl);
   font-weight: 700;
   letter-spacing: var(--tracking-tight);
   line-height: 1.1;
@@ -269,73 +226,48 @@ app-session-alignment-panel:empty {
   font-size: var(--text-xs);
 }
 
-.rpe {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
+.rpe-read {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 
-.rpe-head {
-  display: flex;
-  justify-content: space-between;
+.rpe-read strong {
+  color: var(--text-color);
+}
+
+/* ── What the figures mean ───────────────────────────────── */
+
+.terms {
+  padding-top: var(--space-xs);
+  border-top: 1px solid var(--overlay-5);
+}
+
+.terms .details {
+  padding-top: var(--space-xs);
+  border-top: none;
+}
+
+.terms > summary {
+  color: var(--text-muted);
+}
+
+.terms-list {
+  display: grid;
   gap: var(--space-sm);
+  margin: var(--space-xs) 0 0;
   font-size: var(--text-sm);
 }
 
-.rpe-question {
-  color: var(--text-muted);
-}
-
-.rpe-current {
+.terms-list dt {
   font-weight: 600;
   color: var(--text-color);
 }
 
-.rpe-scale {
-  display: flex;
-  gap: 3px;
-}
-
-.rpe-tick {
-  flex: 1;
-  min-width: 0;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--overlay-5);
+.terms-list dd {
+  margin: 0;
+  max-width: 72ch;
   color: var(--text-muted);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.rpe-tick:hover {
-  background: var(--overlay-12);
-  color: var(--text-color);
-}
-
-.rpe-tick.filled {
-  background: color-mix(in srgb, var(--accent-color) 22%, transparent);
-  color: var(--text-color);
-}
-
-.rpe-tick.current {
-  background: var(--accent-color);
-  color: var(--on-accent-color);
-}
-
-.rpe-ends {
-  display: flex;
-  justify-content: space-between;
-  font-size: var(--text-xs);
-  color: var(--text-dim);
 }
 
 /* ── Linked sessions (brick / race groups) ───────────────── */
@@ -366,7 +298,24 @@ app-session-alignment-panel:empty {
   }
 }
 
-@media (max-width: 900px) {
+/* Four in a row next to the list: the figures shrink with the panel instead of overlapping. */
+@media (min-width: 769px) {
+  @container analysis (max-width: 1000px) {
+    .kpi {
+      padding-inline: var(--space-md);
+    }
+
+    .kpi:first-child {
+      padding-left: 0;
+    }
+
+    .kpi-value {
+      font-size: clamp(var(--text-2xl), 4cqi, var(--text-4xl));
+    }
+  }
+}
+
+@container analysis (max-width: 640px) {
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-md) 0;
@@ -374,18 +323,35 @@ app-session-alignment-panel:empty {
 
   .kpi:nth-child(3) {
     padding-left: 0;
-    border-left: 0;
+  }
+}
+
+/* A tablet with the menu and the list open leaves a very narrow panel. */
+@media (min-width: 769px) {
+  @container analysis (max-width: 300px) {
+    .kpis {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .kpi,
+    .kpi:first-child {
+      padding-inline: 0;
+    }
   }
 }
 
 @media (max-width: 768px) {
-  .hero-top {
-    flex-wrap: wrap;
-    gap: var(--space-sm) var(--space-md);
+  /* The link takes its own line, without the dot that separated it from the date. */
+  .link-item {
+    flex-basis: 100%;
   }
 
-  .identity {
-    flex-basis: calc(100% - 60px);
+  .meta li:has(+ .link-item)::after {
+    display: none;
+  }
+
+  .hero-top {
+    gap: var(--space-sm);
   }
 
   .title {
@@ -394,15 +360,6 @@ app-session-alignment-panel:empty {
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
-  }
-
-  .actions {
-    width: 100%;
-  }
-
-  .compare-btn {
-    flex: 1;
-    justify-content: center;
   }
 
   .kpi {
@@ -415,14 +372,11 @@ app-session-alignment-panel:empty {
 
   .details {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    column-gap: var(--space-sm);
   }
 
   .detail dd {
     font-size: var(--text-base);
-  }
-
-  .rpe-tick {
-    height: 36px;
   }
 }

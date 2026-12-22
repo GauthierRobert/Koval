@@ -3,39 +3,20 @@
   @let stats = stats$ | async;
   @let sheet = sheet$ | async;
   <div class="viz-container" [class.compact]="compact">
-    @if (!compact) {
-      <app-training-action-modal
-        [isOpen]="isScheduleModalOpen"
-        mode="self-schedule"
-        [preselectedTrainingId]="training!.id"
-        (closed)="closeScheduleModal()"
-        (completed)="closeScheduleModal()"
-      />
-    }
-
     <div class="dashboard-panels" [class.compact-panels]="compact">
       <!-- LEFT COLUMN: Hero card + blocks list -->
       @if (!compact) {
         <div class="left-panel">
           <!-- Hero card: sport pills, title, description, stat row -->
-          <div class="detail-hero glass">
+          <div class="detail-hero ui-hero">
             <div class="eyebrow-row">
               @if (training.trainingType) {
-                <span
-                  class="sport-pill"
-                  [style.color]="getTrainingTypeColor()"
-                  [style.background]="
-                    'color-mix(in oklch, ' + getTrainingTypeColor() + ' 12%, transparent)'
-                  "
-                  [style.border]="
-                    '1px solid color-mix(in oklch, ' + getTrainingTypeColor() + ' 28%, transparent)'
-                  "
-                >
+                <span class="sport-pill" [style.--pill]="getTrainingTypeColor()">
                   {{ 'TRAINING_TYPE.' + training.trainingType | translate }}
                 </span>
               }
-              <span class="sport-pill sport-pill--ghost" [style.color]="getSportColor()">
-                <span class="sport-pill-bullet">&#9670;</span>
+              <span class="sport-pill sport-pill--ghost" [style.--pill]="getSportColor()">
+                <app-sport-icon [sport]="training.sportType" [size]="14" />
                 {{ 'SPORT.' + training.sportType | translate }}
               </span>
               @let nolio = nolioStatus() ?? training;
@@ -60,19 +41,15 @@
                   }
                 </span>
               }
-              <app-training-tag-editor
-                class="hero-tags"
-                [tags]="training.tags ?? []"
-                [readonly]="!isOwner()"
-                (tagsChange)="onTagsChange($event)"
-              />
               @if (isOwner()) {
                 <app-favorite-star
                   class="hero-star"
                   [active]="!!training.favorite"
                   [label]="
-                    (training.favorite ? 'TRAINING_TAGS.STAR_REMOVE' : 'TRAINING_TAGS.STAR_ADD')
-                      | translate
+                    (training.favorite
+                      ? 'TRAINING_TAGS.STAR_REMOVE_ON'
+                      : 'TRAINING_TAGS.STAR_ADD_ON'
+                    ) | translate: { title: training.title }
                   "
                   (toggled)="onToggleFavorite()"
                 />
@@ -82,116 +59,20 @@
             @if (training.description) {
               <p class="hero-subtitle">{{ training.description }}</p>
             }
-            <div class="hero-actions">
-              <button class="btn-primary" (click)="openScheduleModal()" data-testid="viz-schedule">
-                {{ 'WORKOUT_VIZ.BTN_SCHEDULE' | translate }}
-              </button>
-              @if (training.sportType === 'CYCLING') {
-                <button
-                  class="btn-ghost-neutral"
-                  (click)="startWorkout()"
-                  [attr.aria-label]="'WORKOUT_VIZ.BTN_RIDE_ON_TRAINER' | translate"
-                  data-testid="viz-ride"
-                >
-                  <span class="label-full">{{
-                    'WORKOUT_VIZ.BTN_RIDE_ON_TRAINER' | translate
-                  }}</span>
-                  <span class="label-short">{{ 'WORKOUT_VIZ.BTN_RIDE_SHORT' | translate }}</span>
-                </button>
-              }
-              @if (isOwner()) {
-                <button
-                  class="btn-ghost-neutral desktop-only"
-                  (click)="enterEditMode()"
-                  data-testid="viz-edit"
-                >
-                  {{ 'WORKOUT_VIZ.BTN_EDIT' | translate }}
-                </button>
-              }
-              <button
-                class="btn-ghost-neutral"
-                (click)="duplicateAndEdit()"
-                [disabled]="duplicating()"
-                [title]="'WORKOUT_VIZ.DUPLICATE_HINT' | translate"
-                data-testid="viz-duplicate"
-              >
-                {{ 'WORKOUT_VIZ.BTN_DUPLICATE' | translate }}
-              </button>
-              <div class="export-dropdown">
-                <button
-                  class="btn-ghost-neutral more-btn"
-                  (click)="toggleMoreMenu()"
-                  [attr.aria-expanded]="isExportDropdownOpen"
-                  aria-haspopup="menu"
-                  [attr.aria-label]="'WORKOUT_VIZ.MORE_ACTIONS' | translate"
-                  data-testid="viz-more"
-                  cdkOverlayOrigin
-                  #moreOrigin="cdkOverlayOrigin"
-                >
-                  ⋯
-                </button>
-                <!-- In an overlay: the hero card scrolls and would clip a positioned menu. -->
-                <ng-template
-                  cdkConnectedOverlay
-                  [cdkConnectedOverlayOrigin]="moreOrigin"
-                  [cdkConnectedOverlayOpen]="isExportDropdownOpen"
-                  [cdkConnectedOverlayPositions]="morePositions"
-                  (overlayOutsideClick)="
-                    onMoreOutsideClick($event, moreOrigin.elementRef.nativeElement)
-                  "
-                  (overlayKeydown)="$event.key === 'Escape' && closeMoreMenu()"
-                  (detach)="closeMoreMenu()"
-                >
-                  <div class="ui-menu" role="menu">
-                    @if (training.sportType === 'CYCLING') {
-                      <button class="ui-menu__item" role="menuitem" (click)="exportToZwift()">
-                        {{ 'WORKOUT_VIZ.EXPORT_ZWIFT' | translate }}
-                      </button>
-                    }
-                    @for (provider of sendProviders$ | async; track provider) {
-                      <button
-                        class="ui-menu__item"
-                        role="menuitem"
-                        (click)="sendToApp(provider)"
-                        [disabled]="sendingTo() !== null"
-                        [attr.data-testid]="'viz-send-' + provider"
-                      >
-                        {{
-                          'WORKOUT_VIZ.SEND_TO_APP' | translate: { app: providerNames[provider] }
-                        }}
-                      </button>
-                    }
-                    @if (canPushToNolio()) {
-                      <button
-                        class="ui-menu__item"
-                        role="menuitem"
-                        (click)="pushToNolio()"
-                        [disabled]="(nolioSync.pushing$ | async) === training.id"
-                      >
-                        {{ 'WORKOUT_VIZ.PUSH_TO_NOLIO' | translate }}
-                      </button>
-                    }
-                    <button class="ui-menu__item" role="menuitem" (click)="exportToJSON()">
-                      {{ 'WORKOUT_VIZ.EXPORT_JSON' | translate }}
-                    </button>
-                    @if (isOwner()) {
-                      <button
-                        class="ui-menu__item ui-menu__item--danger"
-                        role="menuitem"
-                        (click)="deleteTraining()"
-                      >
-                        {{ 'WORKOUT_VIZ.BTN_DELETE' | translate }}
-                      </button>
-                    }
-                  </div>
-                </ng-template>
-              </div>
-            </div>
+            @if (isOwner() || training.tags?.length) {
+              <app-training-tag-editor
+                [tags]="training.tags ?? []"
+                [readonly]="!isOwner()"
+                (tagsChange)="onTagsChange($event)"
+              />
+            }
+            <app-workout-actions [training]="training" (nolioPushed)="onNolioPushed($event)" />
             @if (sheet) {
               <app-workout-sheet-summary
                 class="hero-summary"
                 [compact]="true"
                 [sheet]="sheet"
+                [showSplit]="!stats?.zones?.length || !splitByZone()"
                 [tss]="training.estimatedTss"
                 [intensityFactor]="training.estimatedIf"
                 [durationEstimated]="isDurationEstimated()"
@@ -216,156 +97,23 @@
       <!-- RIGHT COLUMN: Profile chart card -->
       <div class="right-panel">
         @if (!compact) {
-          <div class="panel profile-chart-card glass">
-            <div class="ui-panel__head profile-chart-hd">
-              <div class="chart-heading">
-                <h2 class="section-label chart-title">
-                  {{ 'WORKOUT_VIZ.CHART_TITLE_' + chartSportKey() | translate }}
-                </h2>
-                <span class="chart-subtitle">{{
-                  'WORKOUT_VIZ.CHART_SUBTITLE_' + chartSportKey() | translate
-                }}</span>
-              </div>
-              @if (hasReferenceValue()) {
-                <div
-                  class="ui-seg unit-switch"
-                  role="group"
-                  [attr.aria-label]="'WORKOUT_VIZ.CHART_UNIT_LABEL' | translate"
-                >
-                  <button
-                    type="button"
-                    class="ui-seg__btn unit-switch__btn"
-                    [class.active]="displayUnit === 'PERCENT'"
-                    [attr.aria-pressed]="displayUnit === 'PERCENT'"
-                    (click)="setDisplayUnit('PERCENT')"
-                  >
-                    %
-                  </button>
-                  <button
-                    type="button"
-                    class="ui-seg__btn unit-switch__btn"
-                    [class.active]="displayUnit === 'ABSOLUTE'"
-                    [attr.aria-pressed]="displayUnit === 'ABSOLUTE'"
-                    (click)="setDisplayUnit('ABSOLUTE')"
-                  >
-                    {{ getSportUnit() }}
-                  </button>
-                </div>
-              }
-            </div>
-
-            <app-workout-chart-bar
-              [blocks]="displayBlocks"
-              [displayUnit]="displayUnit"
-              [ftp]="(user$ | async)?.ftp ?? 0"
-              [sportType]="training.sportType"
-              [compact]="compact"
-              [training]="training"
-              [currentZoneSystem]="zoneSystem"
-            />
-
-            <dl class="summary-row">
-              <div class="s">
-                <dt>{{ 'WORKOUT_VIZ.STAT_DURATION' | translate }}</dt>
-                <dd [class.estimated]="isDurationEstimated()">{{ stats?.totalDuration }}</dd>
-              </div>
-              <div class="s">
-                <dt>{{ 'WORKOUT_VIZ.STAT_TSS' | translate }}</dt>
-                <dd>{{ training.estimatedTss || '–' }}</dd>
-              </div>
-              <div class="s">
-                <dt>{{ 'WORKOUT_VIZ.STAT_IF' | translate }}</dt>
-                <dd>{{ (training.estimatedIf | number: '1.2-2') ?? '–' }}</dd>
-              </div>
-              <div class="s">
-                <dt>{{ 'WORKOUT_VIZ.STAT_BLOCKS' | translate }}</dt>
-                <dd>{{ displayFlatBlocks.length }}</dd>
-              </div>
-            </dl>
-
-            @if (stats?.zoneRepartition?.length) {
-              <section class="zone-dist">
-                <h3 class="section-label zone-dist__title">
-                  {{ 'WORKOUT_VIZ.ZONE_DISTRIBUTION_HEADING' | translate }}
-                </h3>
-                <div class="zone-stack" aria-hidden="true">
-                  @for (zone of stats?.zoneRepartition ?? []; track zone.label) {
-                    <span
-                      class="zone-stack__seg"
-                      [style.flex-grow]="zone.seconds"
-                      [style.background]="zone.color"
-                    ></span>
-                  }
-                </div>
-                <ul class="zone-legend">
-                  @for (zone of stats?.zoneRepartition ?? []; track zone.label) {
-                    <li class="zone-legend__item">
-                      <span class="zone-legend__dot" [style.background]="zone.color"></span>
-                      <span class="zone-legend__lbl">{{ zone.label }}</span>
-                      <span class="zone-legend__tm">{{ formatDuration(zone.seconds) }}</span>
-                      <span class="zone-legend__pc">{{ zone.percentage }}%</span>
-                    </li>
-                  }
-                </ul>
-              </section>
-            }
-          </div>
-        }
-
-        @if (compact) {
+          <app-workout-profile-card
+            class="panel profile-chart-card glass"
+            [training]="training"
+            [zoneSystem]="zoneSystem ?? null"
+            [zones]="stats?.zones ?? []"
+          />
+        } @else {
           <app-workout-chart-bar
-            [blocks]="displayBlocks"
-            [displayUnit]="displayUnit"
+            [blocks]="training.blocks"
             [ftp]="(user$ | async)?.ftp ?? 0"
             [sportType]="training.sportType"
-            [compact]="compact"
+            [compact]="true"
             [training]="training"
             [currentZoneSystem]="zoneSystem"
           />
-
-          <div class="metrics-bar glass">
-            <div class="stat">
-              <span class="label">{{ 'WORKOUT_VIZ.STAT_DURATION' | translate }}</span>
-              <span class="value" [style.font-style]="isDurationEstimated() ? 'italic' : ''">{{
-                stats?.totalDuration
-              }}</span>
-            </div>
-            <div class="stat">
-              <span class="label">{{ 'WORKOUT_VIZ.STAT_TSS' | translate }}</span>
-              <span class="value">{{ training.estimatedTss || '-' }}</span>
-            </div>
-            <div class="stat">
-              <span class="label">{{ 'WORKOUT_VIZ.STAT_IF' | translate }}</span>
-              <span class="value">{{ training.estimatedIf | number: '1.2-2' }}</span>
-            </div>
-            <div class="stat">
-              <span class="label">{{ 'WORKOUT_VIZ.STAT_BLOCKS' | translate }}</span>
-              <span class="value">{{ displayFlatBlocks.length }}</span>
-            </div>
-          </div>
-
-          @if (stats?.zoneRepartition?.length) {
-            <div class="zone-repartition glass">
-              <div class="panel-header">
-                {{ 'WORKOUT_VIZ.ZONE_DISTRIBUTION_HEADING' | translate }}
-              </div>
-              <div class="zone-bars">
-                @for (zone of stats?.zoneRepartition ?? []; track zone.label) {
-                  <div class="zone-row">
-                    <span class="zone-label">{{ zone.label }}</span>
-                    <div class="bar-track">
-                      <div
-                        class="bar-fill"
-                        [style.width.%]="zone.percentage"
-                        [style.background]="zone.color"
-                      ></div>
-                    </div>
-                    <span class="zone-time">{{ formatDuration(zone.seconds) }}</span>
-                    <span class="zone-pct">{{ zone.percentage }}%</span>
-                  </div>
-                }
-              </div>
-            </div>
+          @if (stats) {
+            <app-workout-compact-stats [training]="training" [stats]="stats" />
           }
         }
       </div>

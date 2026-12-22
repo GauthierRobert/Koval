@@ -1,7 +1,7 @@
 <section class="rc glass" [attr.data-state]="form.state" aria-labelledby="rc-title">
   <header class="ui-head rc-head">
     <h2 id="rc-title" class="section-label">{{ 'DASHBOARD.READINESS_TITLE' | translate }}</h2>
-    <a class="rc-link" routerLink="/pmc">{{ 'DASHBOARD.READINESS_LINK' | translate }} →</a>
+    <a class="ui-panel__link" routerLink="/pmc">{{ 'DASHBOARD.READINESS_LINK' | translate }} →</a>
   </header>
 
   <div class="rc-body">
@@ -29,39 +29,64 @@
     </div>
   </div>
 
+  <!-- Only takes the height today's workout leaves beside it: hidden when that is too little. -->
+  @if (form.trend; as trend) {
+    <div class="rc-trend">
+      <figure class="rc-trend-in">
+        <figcaption>
+          <span>{{ 'DASHBOARD.READINESS_TREND' | translate }}</span>
+          <span>{{
+            'DASHBOARD.READINESS_TREND_RANGE'
+              | translate: { low: signed(trend.low), high: signed(trend.high) }
+          }}</span>
+        </figcaption>
+        <div class="rc-trend-plot" aria-hidden="true">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+            <line
+              class="rc-trend-zero"
+              x1="0"
+              x2="100"
+              [attr.y1]="trend.zeroY"
+              [attr.y2]="trend.zeroY"
+            />
+            <polyline class="rc-trend-line" [attr.points]="trend.points" />
+            <!-- A line without length and round ends: a dot the stretched box cannot deform. -->
+            <line
+              class="rc-trend-now"
+              [attr.x1]="trend.last.x"
+              [attr.x2]="trend.last.x"
+              [attr.y1]="trend.last.y"
+              [attr.y2]="trend.last.y"
+            />
+          </svg>
+          <span class="rc-trend-tick" [style.top.%]="trend.zeroY">0</span>
+        </div>
+      </figure>
+    </div>
+  }
+
   <dl class="rc-stats">
     <div class="rc-stat">
       <dt>{{ 'DASHBOARD.LABEL_FITNESS' | translate }}</dt>
       <dd class="mono">{{ form.ctl !== null ? (form.ctl | number: '1.0-0') : '—' }}</dd>
-      <dd class="rc-delta mono" [class.is-good]="!isFlat(form.ctlDelta) && form.ctlDelta! > 0">
-        @if (isFlat(form.ctlDelta)) {
-          — · 7d
-        } @else {
-          {{ form.ctlDelta! > 0 ? '▲' : '▼' }} {{ abs(form.ctlDelta) | number: '1.0-1' }} · 7d
-        }
-      </dd>
+      @if (form.ctlDelta !== null) {
+        <dd class="rc-delta" [class.is-good]="!isFlat(form.ctlDelta) && form.ctlDelta > 0">
+          @let ctlChange = abs(form.ctlDelta) | number: '1.0-1';
+          {{ deltaKey(form.ctlDelta) | translate: { value: ctlChange } }}
+        </dd>
+      }
     </div>
     <div class="rc-stat">
       <dt>{{ 'DASHBOARD.LABEL_FATIGUE' | translate }}</dt>
       <dd class="mono">{{ form.atl !== null ? (form.atl | number: '1.0-0') : '—' }}</dd>
-      <dd class="rc-delta mono">
-        @if (isFlat(form.atlDelta)) {
-          — · 7d
-        } @else {
-          {{ form.atlDelta! > 0 ? '▲' : '▼' }} {{ abs(form.atlDelta) | number: '1.0-1' }} · 7d
-        }
-      </dd>
-    </div>
-    <div class="rc-stat">
-      <dt>{{ 'DASHBOARD.KPI_RAMP' | translate }}</dt>
-      <dd class="mono">
-        @if (form.rampPct !== null) {
-          {{ form.rampPct >= 0 ? '+' : '' }}{{ form.rampPct | number: '1.0-0' }}<small>%</small>
-        } @else {
-          —
-        }
-      </dd>
-      <dd class="rc-delta mono">{{ 'DASHBOARD.READINESS_RAMP_HINT' | translate }}</dd>
+      @if (form.atlDelta !== null) {
+        <dd class="rc-delta">
+          @let atlChange = abs(form.atlDelta) | number: '1.0-1';
+          {{ deltaKey(form.atlDelta) | translate: { value: atlChange } }}
+        </dd>
+      }
     </div>
   </dl>
+
+  <p class="rc-explain">{{ 'DASHBOARD.READINESS_EXPLAIN' | translate }}</p>
 </section>

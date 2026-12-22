@@ -37,12 +37,7 @@ test.describe('Club - Members', () => {
     await expect(memberRow).toBeVisible({ timeout: 10_000 });
   });
 
-  test('approve pending request in private club', async ({
-    page,
-    coach,
-    athlete,
-    apiContext,
-  }) => {
+  test('approve pending request in private club', async ({ page, coach, athlete, apiContext }) => {
     // Create private club instead
     await deleteClub(apiContext, coach.token, clubId).catch(() => {});
     const club = await createClub(apiContext, coach.token, {
@@ -92,8 +87,7 @@ test.describe('Club - Members', () => {
     // Reload and verify
     await clubDetailPage.goto(clubId);
     await clubDetailPage.switchTab('members');
-    const roleSelect = clubDetailPage.getMemberRow(athlete.displayName).locator('.role-select');
-    await expect(roleSelect).toHaveValue('COACH');
+    await expect(clubDetailPage.getMemberRoleBadge(athlete.displayName)).toHaveText('Coach');
   });
 
   test('create and delete club group', async ({ page, coach, authenticatedCoachPage }) => {
@@ -112,12 +106,7 @@ test.describe('Club - Members', () => {
     await expect(groupCard).not.toBeVisible({ timeout: 5000 });
   });
 
-  test('add and remove member from group', async ({
-    page,
-    coach,
-    athlete,
-    apiContext,
-  }) => {
+  test('add and remove member from group', async ({ page, coach, athlete, apiContext }) => {
     // Join as athlete
     await joinClub(apiContext, athlete.token, clubId);
 
@@ -129,7 +118,7 @@ test.describe('Club - Members', () => {
     await clubDetailPage.goto(clubId);
     await clubDetailPage.switchTab('members');
 
-    // Add athlete to group via dropdown
+    // Add athlete to group from the row menu
     const memberRow = clubDetailPage.getMemberRow(athlete.displayName);
     await expect(memberRow).toBeVisible({ timeout: 10_000 });
     await clubDetailPage.addMemberToTag(athlete.displayName, group.id);

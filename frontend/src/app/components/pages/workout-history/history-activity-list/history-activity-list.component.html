@@ -7,10 +7,12 @@
     @if (list.length === 0) {
       <app-history-empty
         class="empty"
-        [kind]="s.hasMore ? 'quiet' : 'new'"
+        [kind]="emptyKind()"
         [importing]="importing()"
         (uploadFit)="uploadFit.emit()"
         (addManual)="addManual.emit()"
+        (clearFilters)="clearFilters.emit()"
+        (retry)="retry.emit()"
       />
     }
 
@@ -23,7 +25,6 @@
             class="week"
             [class.is-open]="weekOpen"
             [attr.aria-expanded]="weekOpen"
-            [attr.title]="rail() ? formatWeekRange(row.start, row.end) : null"
             (click)="toggleWeek(row.weekKey)"
           >
             <svg
@@ -34,8 +35,13 @@
               class="week__chevron"
               aria-hidden="true"
             ></svg>
-            <span class="week__range">{{ formatWeekRange(row.start, row.end) }}</span>
-            <span class="week__rail">{{ formatShortDate(row.start) }}</span>
+            <span class="week__range">
+              @if (relativeWeek(row.start); as key) {
+                {{ key | translate }}
+              } @else {
+                {{ formatWeekRange(row.start, row.end) }}
+              }
+            </span>
             <span class="week__totals">
               {{
                 (row.count === 1
@@ -43,9 +49,9 @@
                   : 'WORKOUT_HISTORY.WEEK_SESSION_COUNT_PLURAL'
                 ) | translate: { count: row.count }
               }}
-              · {{ formatShortDuration(row.durationSeconds) }}
+              · {{ formatDuration(row.durationSeconds) }}
               @if (row.tss > 0) {
-                · {{ row.tss }} TSS
+                <span class="week__load">· {{ row.tss }} TSS</span>
               }
             </span>
           </button>
@@ -66,7 +72,6 @@
             [group]="row.group"
             [title]="groupTitle(row.group)"
             [selected]="groupSelected(row.group)"
-            [compact]="rail()"
             [ftp]="ftp()"
             (open)="openGroup($event)"
           />
@@ -78,7 +83,6 @@
             <app-history-session-row
               [session]="row.session"
               [selected]="selectedId() === row.session.id"
-              [compact]="rail()"
               [ftp]="ftp()"
               [pendingAction]="pendingAction(row.session)"
               (open)="open.emit($event.id)"
@@ -89,33 +93,30 @@
       }
     }
 
-    @if (list.length > 0 || s.hasMore) {
-      <div class="foot">
-        @if (s.hasMore) {
-          <button
-            type="button"
-            class="btn-ghost-neutral foot__more"
-            data-testid="load-more-btn"
-            [disabled]="s.loading"
-            (click)="loadOlder.emit()"
-          >
-            {{
-              (s.loading ? 'WORKOUT_HISTORY.LOADING_OLDER' : 'WORKOUT_HISTORY.LOAD_OLDER')
-                | translate
-            }}
-          </button>
-        }
-        @if (list.length > 0) {
-          <button
-            type="button"
-            class="foot__csv"
-            [title]="'WORKOUT_HISTORY.EXPORT_CSV_TITLE' | translate"
-            (click)="exportCsv.emit()"
-          >
-            {{ 'WORKOUT_HISTORY.BTN_EXPORT_CSV' | translate }}
-          </button>
-        }
+    @if (s.failed && list.length > 0) {
+      <div class="partial" role="alert">
+        <span>{{ 'WORKOUT_HISTORY.PARTIAL_FAILED' | translate }}</span>
+        <button
+          type="button"
+          class="btn-ghost-neutral"
+          data-testid="load-error-retry"
+          (click)="retry.emit()"
+        >
+          {{ 'COMMON.RETRY' | translate }}
+        </button>
       </div>
+    } @else if (s.hasMore && !s.failed) {
+      <button
+        type="button"
+        class="btn-ghost-neutral more"
+        data-testid="load-more-btn"
+        [disabled]="s.loading"
+        (click)="loadOlder.emit()"
+      >
+        {{
+          (s.loading ? 'WORKOUT_HISTORY.LOADING_OLDER' : 'WORKOUT_HISTORY.LOAD_OLDER') | translate
+        }}
+      </button>
     }
   </div>
 }

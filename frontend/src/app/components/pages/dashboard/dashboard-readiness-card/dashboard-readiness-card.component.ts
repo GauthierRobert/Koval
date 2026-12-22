@@ -2,14 +2,13 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { FORM_ADVICE_KEYS, FORM_LABEL_KEYS, FormSnapshot } from '../dashboard-form.utils';
+import { gaugePercent } from '../../../../utils/form-zone.util';
+import { FormSnapshot } from '../dashboard-form.utils';
 
-/** Arc length of the 270° gauge (r = 50) and the TSB range it spans. */
+/** Arc length of the 270° gauge (r = 50). */
 const GAUGE_ARC = 235.6;
-const TSB_MIN = -30;
-const TSB_MAX = 25;
 
-/** Form (TSB) gauge with fitness, fatigue and ramp rate: "how ready am I today?". */
+/** Form (TSB) gauge with fitness, fatigue and their 7-day change: "how ready am I today?". */
 @Component({
   selector: 'app-dashboard-readiness-card',
   standalone: true,
@@ -24,23 +23,36 @@ export class DashboardReadinessCardComponent {
   readonly gaugeTrack = `${GAUGE_ARC} 314.16`;
 
   get gaugeValue(): string {
-    const tsb = this.form.tsb ?? TSB_MIN;
-    const f = Math.min(Math.max((tsb - TSB_MIN) / (TSB_MAX - TSB_MIN), 0), 1);
-    return `${(GAUGE_ARC * f).toFixed(1)} 314.16`;
+    const share = this.form.tsb === null ? 0 : gaugePercent(this.form.tsb) / 100;
+    return `${(GAUGE_ARC * share).toFixed(1)} 314.16`;
   }
 
   get labelKey(): string {
-    return this.form.state ? FORM_LABEL_KEYS[this.form.state] : 'DASHBOARD.READINESS_NO_DATA';
+    return this.form.state
+      ? `FORM.ZONE_${this.form.state.toUpperCase()}`
+      : 'DASHBOARD.READINESS_NO_DATA';
   }
 
   get adviceKey(): string {
     return this.form.state
-      ? FORM_ADVICE_KEYS[this.form.state]
+      ? `FORM.ZONE_LINE_${this.form.state.toUpperCase()}`
       : 'DASHBOARD.READINESS_ADVICE_NO_DATA';
+  }
+
+  /** "+6", "0", "−12". */
+  signed(v: number): string {
+    const rounded = Math.round(v);
+    if (rounded === 0) return '0';
+    return (rounded > 0 ? '+' : '−') + Math.abs(rounded);
   }
 
   abs(v: number | null): number {
     return Math.abs(v ?? 0);
+  }
+
+  deltaKey(v: number | null): string {
+    if (this.isFlat(v)) return 'DASHBOARD.READINESS_DELTA_FLAT';
+    return v! > 0 ? 'DASHBOARD.READINESS_DELTA_UP' : 'DASHBOARD.READINESS_DELTA_DOWN';
   }
 
   /** Changes under 0.05 read as flat. */

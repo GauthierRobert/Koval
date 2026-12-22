@@ -24,6 +24,7 @@ import {
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { CountKeyPipe } from '../../../shared/format/count-key.pipe';
 
 /**
  * Every secondary filter of the workout library (source, favorites, groups, type, tags).
@@ -33,7 +34,14 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 @Component({
   selector: 'app-training-filter-sheet',
   standalone: true,
-  imports: [IconComponent, AsyncPipe, TranslatePipe, FilterPillsComponent, ModalShellComponent],
+  imports: [
+    CountKeyPipe,
+    IconComponent,
+    AsyncPipe,
+    TranslatePipe,
+    FilterPillsComponent,
+    ModalShellComponent,
+  ],
   templateUrl: './training-filter-sheet.component.html',
   styleUrl: './training-filter-sheet.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

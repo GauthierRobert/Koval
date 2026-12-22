@@ -1,9 +1,15 @@
 import { CalendarClubSession } from '../../../services/calendar.service';
 import { ScheduledWorkout } from '../../../services/coach.service';
-import { SavedSession } from '../../../services/history.service';
+import { SavedSession, sessionMovingSeconds } from '../../../services/history.service';
 import { RaceGoal } from '../../../services/race-goal.service';
 import { TrainingPlan } from '../../../models/plan.model';
-import { DAYS_IN_WEEK, getMonday, MS_PER_DAY, toDateKey } from '../../../utils/date.utils';
+import {
+  DAYS_IN_WEEK,
+  formatWeekRange,
+  getMonday,
+  MS_PER_DAY,
+  toDateKey,
+} from '../../../utils/date.utils';
 
 export { toDateKey } from '../../../utils/date.utils';
 
@@ -299,7 +305,7 @@ function addEntry(acc: LoadSummary, e: CalendarEntry): void {
     acc.plannedTss += sw.tss ?? 0;
     if (e.kind === 'fused') {
       acc.doneCount++;
-      acc.doneSec += e.session.totalDuration ?? 0;
+      acc.doneSec += sessionMovingSeconds(e.session) ?? 0;
       acc.doneTss += e.session.tss ?? 0;
     } else if (sw.status === 'COMPLETED') {
       acc.doneCount++;
@@ -311,7 +317,7 @@ function addEntry(acc: LoadSummary, e: CalendarEntry): void {
   const session = e.kind === 'standalone' ? e.session : e.linkedSession;
   if (session) {
     acc.doneCount++;
-    acc.doneSec += session.totalDuration ?? 0;
+    acc.doneSec += sessionMovingSeconds(session) ?? 0;
     acc.doneTss += session.tss ?? 0;
   }
 }
@@ -417,15 +423,6 @@ export function entryTrackKey(e: CalendarEntry): string {
   }
 }
 
-/** "1h 05m", "45m", or "" for nothing. */
-export function formatDurationShort(seconds: number | undefined | null): string {
-  if (!seconds || seconds <= 0) return '';
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  if (h === 0) return `${m}m`;
-  return `${h}h ${String(m).padStart(2, '0')}m`;
-}
-
 export function entrySport(e: CalendarEntry): string {
   switch (e.kind) {
     case 'scheduled':
@@ -443,4 +440,14 @@ export function entryDone(e: CalendarEntry): boolean {
   if (e.kind === 'scheduled') return e.scheduled.status === 'COMPLETED';
   if (e.kind === 'club-session') return !!e.linkedSession;
   return true;
+}
+
+/** "Dec 21 – 27" / "21 – 27 déc." for a week, "December" / "Décembre" for a month (no year). */
+export function periodTitle(
+  range: Pick<CalendarRange, 'mode' | 'periodStart' | 'periodEnd'>,
+  format: (date: Date, pattern: string) => string,
+): string {
+  if (range.mode === 'week') return formatWeekRange(range.periodStart, range.periodEnd);
+  const month = format(range.periodStart, 'MMMM');
+  return month.charAt(0).toUpperCase() + month.slice(1);
 }

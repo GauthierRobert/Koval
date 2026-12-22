@@ -1,19 +1,32 @@
 <div class="vc">
-  <canvas
-    #canvas
-    class="vc-canvas"
-    role="img"
-    [attr.aria-label]="'VOLUME_CHART.ARIA' | translate"
-    (mousemove)="onPointer($event.clientX)"
-    (mouseleave)="onLeave()"
-    (touchstart)="onTouch($event)"
-    (touchmove)="onTouch($event)"
-    (touchend)="onLeave()"
-  ></canvas>
+  @let r = reader();
+  <div class="vc-plot">
+    <canvas
+      #canvas
+      class="vc-canvas"
+      aria-hidden="true"
+      (mousemove)="onPointer($event.clientX)"
+      (mouseleave)="onLeave()"
+      (touchstart)="onTouch($event)"
+      (touchmove)="onTouch($event)"
+      (touchend)="onLeave()"
+    ></canvas>
+    <app-chart-reader
+      [label]="
+        (span?.groupBy === 'month' ? 'VOLUME_CHART.ARIA_MONTH' : 'VOLUME_CHART.ARIA') | translate
+      "
+      [summary]="r.summary"
+      [count]="r.count"
+      [index]="r.index"
+      [reading]="r.reading"
+      [start]="r.count - 1"
+      (indexChange)="setHover($event)"
+    />
+  </div>
   <ul class="vc-legend">
     @for (s of sports; track s.sport) {
       <li>
-        <span class="vc-swatch" [style.background]="s.colorVar" aria-hidden="true"></span>
+        <span class="vc-swatch" [style.background]="s.color" aria-hidden="true"></span>
         {{ s.labelKey | translate }}
       </li>
     }

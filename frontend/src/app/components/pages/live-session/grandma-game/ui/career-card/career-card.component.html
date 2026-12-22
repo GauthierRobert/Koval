@@ -12,22 +12,6 @@
       'GRANDMA_GAME.CAREER_TO_NEXT' | translate: { xp: (level.toNext | number: '1.0-0') }
     }}</span>
   </div>
-  <button
-    type="button"
-    class="badges-toggle"
-    [attr.aria-expanded]="open()"
-    aria-controls="grandma-career-badges"
-    (click)="open.set(!open())"
-  >
-    <svg appIcon="medal" width="14" height="14" aria-hidden="true"></svg>
-    {{ 'GRANDMA_GAME.CAREER_BADGES' | translate: { won: wonCount, total: badges.length } }}
-    <svg
-      [appIcon]="open() ? 'chevron-up' : 'chevron-down'"
-      width="12"
-      height="12"
-      aria-hidden="true"
-    ></svg>
-  </button>
 </div>
 
 <div class="challenge" [class.done]="challenge.done">
@@ -91,46 +75,39 @@
   }
 </dl>
 
-@if (open()) {
-  <!-- Longer than its box: focusable, so the keyboard can scroll it. -->
-  <ul
-    id="grandma-career-badges"
-    class="badges"
-    tabindex="0"
-    [attr.aria-label]="
-      'GRANDMA_GAME.CAREER_BADGES' | translate: { won: wonCount, total: badges.length }
-    "
-  >
-    @for (badge of badges; track badge.key) {
-      <li class="badge" [class.won]="badge.won">
-        <span class="badge-icon" aria-hidden="true">
-          <svg [appIcon]="badge.icon" width="16" height="16"></svg>
-        </span>
-        <span class="badge-body">
-          <span class="badge-name">{{
-            'GRANDMA_GAME.BADGE_' + badge.key + '_NAME' | translate
-          }}</span>
-          <span class="badge-desc">{{
-            'GRANDMA_GAME.BADGE_' + badge.key + '_DESC' | translate
-          }}</span>
-          @if (!badge.won) {
-            <span
-              class="badge-bar"
-              role="progressbar"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              [attr.aria-valuenow]="badge.pct"
-              [attr.aria-label]="'GRANDMA_GAME.BADGE_' + badge.key + '_NAME' | translate"
-            >
-              <span [style.transform]="'scaleX(' + badge.pct / 100 + ')'"></span>
-            </span>
-          }
-        </span>
-        @if (badge.won) {
-          <svg class="badge-check" appIcon="check" width="14" height="14" aria-hidden="true"></svg>
-          <span class="visually-hidden">{{ 'GRANDMA_GAME.BADGE_WON' | translate }}</span>
+<h3 class="badges-title">
+  {{ 'GRANDMA_GAME.CAREER_BADGES' | translate: { won: wonCount, total: badges.length } }}
+</h3>
+<ul class="badges">
+  @for (badge of badges; track badge.key) {
+    <li class="badge" [class.won]="badge.won">
+      <span class="badge-icon" aria-hidden="true">
+        <svg [appIcon]="badge.icon" width="16" height="16"></svg>
+      </span>
+      <span class="badge-body">
+        <span class="badge-name">{{
+          'GRANDMA_GAME.BADGE_' + badge.key + '_NAME' | translate
+        }}</span>
+        <span class="badge-desc">{{
+          'GRANDMA_GAME.BADGE_' + badge.key + '_DESC' | translate
+        }}</span>
+        @if (!badge.won) {
+          <span
+            class="badge-bar"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="badge.pct"
+            [attr.aria-label]="'GRANDMA_GAME.BADGE_' + badge.key + '_NAME' | translate"
+          >
+            <span [style.transform]="'scaleX(' + badge.pct / 100 + ')'"></span>
+          </span>
         }
-      </li>
-    }
-  </ul>
-}
+      </span>
+      @if (badge.won) {
+        <svg class="badge-check" appIcon="check" width="14" height="14" aria-hidden="true"></svg>
+        <span class="visually-hidden">{{ 'GRANDMA_GAME.BADGE_WON' | translate }}</span>
+      }
+    </li>
+  }
+</ul>

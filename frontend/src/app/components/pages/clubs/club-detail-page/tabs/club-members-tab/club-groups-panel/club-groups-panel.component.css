@@ -36,8 +36,9 @@
 
 .group-card {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-sm);
+  gap: 0 var(--space-sm);
   min-height: 36px;
   padding: 0 var(--space-xs) 0 var(--space-sm);
   border-radius: var(--radius-md);
@@ -56,14 +57,12 @@
 }
 
 .group-card__name {
-  flex: 1;
+  flex: 1 1 6rem;
   min-width: 0;
   font-size: var(--text-base);
   font-weight: var(--weight-medium);
   color: var(--text-color);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .group-card__count {
@@ -104,4 +103,18 @@
 
 .group-create__btn {
   border-color: transparent;
+}
+
+.group-skeleton {
+  height: 28px;
+}
+
+.group-create [aria-invalid='true'] {
+  border-color: var(--danger-color);
+}
+
+.group-error {
+  margin: var(--space-xs) 0 0;
+  font-size: var(--text-sm);
+  color: var(--danger-text);
 }

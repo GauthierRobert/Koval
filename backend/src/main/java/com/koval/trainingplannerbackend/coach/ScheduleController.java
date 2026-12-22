@@ -94,6 +94,13 @@ public class ScheduleController {
         return ResponseEntity.ok(enrichmentService.enrichSingle(updated));
     }
 
+    /** Takes back a skip: the workout is planned again (MISSED when it is overdue). */
+    @PostMapping("/{id}/unskip")
+    public ResponseEntity<ScheduledWorkoutResponse> unskipWorkout(@PathVariable String id) {
+        String userId = SecurityUtils.getCurrentUserId();
+        return ResponseEntity.ok(scheduleService.unskipWorkout(userId, id));
+    }
+
     /** The athlete's feedback on one of their workouts (feeling 1–5, RPE 1–10, comment). */
     @PutMapping("/{id}/feedback")
     public ResponseEntity<ScheduledWorkoutResponse> saveFeedback(

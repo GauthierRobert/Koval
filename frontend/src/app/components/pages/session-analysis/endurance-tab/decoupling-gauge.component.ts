@@ -87,7 +87,7 @@ const TICKS = [0, 5, 10, 15];
     .ticks span {
       position: absolute;
       transform: translateX(-50%);
-      font-size: 11px;
+      font-size: var(--text-xs);
       color: var(--text-dim);
       font-variant-numeric: tabular-nums;
     }

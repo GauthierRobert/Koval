@@ -1,108 +1,105 @@
-.summary-overlay {
+/* The end of the ride is a page of its own: the country behind the title, then the figures. */
+.ride-end {
   position: fixed;
   inset: 0;
-  background: var(--overlay-backdrop);
-  backdrop-filter: var(--glass-filter);
   z-index: 3000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  animation: fadeIn 0.4s ease-out;
+  background: var(--bg-color);
+  overflow-y: auto;
+  animation: arrive 0.4s ease-out;
 }
 
-@keyframes fadeIn {
+@keyframes arrive {
   from {
     opacity: 0;
   }
-  to {
-    opacity: 1;
-  }
 }
 
-.summary-card {
+.ride-end-sheet {
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
-  background: var(--surface-color);
-  width: 90%;
-  max-width: 900px;
-  max-height: 90dvh;
-  overflow-y: auto;
+  gap: var(--space-xl);
   box-sizing: border-box;
-  padding: var(--space-xl);
-  border-radius: var(--card-radius);
-  box-shadow: var(--shadow-elevated);
+  min-height: 100%;
+  max-width: 1040px;
+  margin-inline: auto;
+  padding: 0 var(--space-lg);
 }
 
 .summary-header {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-sm);
-  text-align: center;
+  align-items: flex-end;
+  min-height: clamp(180px, 34dvh, 340px);
 }
 
-.summary-header h1 {
+/* From edge to edge of the screen, whatever the width of the page. */
+.summary-header img {
+  position: absolute;
+  inset: 0 calc(50% - 50vw);
+  width: 100vw;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 45%;
+  mask-image: linear-gradient(180deg, black 35%, transparent);
+}
+
+.words {
+  position: relative;
+}
+
+.over {
   margin: 0;
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-widest);
-  text-transform: uppercase;
-  color: var(--accent-text);
+  font-size: 1rem;
+  font-weight: 600;
 }
 
-.workout-title {
+h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: var(--text-3xl);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-tight);
-  color: var(--text-color);
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.verdict {
+  max-width: 60ch;
+  margin: var(--space-sm) 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.4;
 }
 
 .top-stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: var(--space-md);
+  margin: 0;
 }
 
-.stat-item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  background: var(--overlay-5);
-  padding: var(--space-md);
-  border-radius: var(--radius-md);
-  text-align: center;
+.top-stats dt {
+  font-size: 0.875rem;
+  color: var(--text-muted);
 }
 
-.stat-item .label {
-  font-size: var(--text-xs);
-  color: var(--text-dim);
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+.top-stats dd {
+  margin: 0;
+  font-family: var(--font-figures);
+  font-size: clamp(1.75rem, 4vw, 3rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 
-.stat-item .value {
-  font-family: var(--font-mono);
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-medium);
-  color: var(--text-color);
-}
-
-/* Data colour: heart-rate series. */
-.stat-item .value.hr {
-  color: var(--metric-heartrate);
+.top-stats small {
+  font-size: 0.4em;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--text-muted);
 }
 
 .table-container {
-  max-height: 400px;
-  /* On a short screen the card scrolls: the table is not squeezed to a row or two. */
   flex-shrink: 0;
-  overflow-y: auto;
-  border-radius: var(--radius-md);
-  background: var(--overlay-3);
 }
 
 .summary-table {
@@ -113,24 +110,17 @@
 
 .summary-table th {
   padding: var(--space-sm) var(--space-md);
-  font-size: var(--text-xs);
-  color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-weight: var(--weight-bold);
-  border-bottom: 1px solid var(--overlay-5);
-  /* The rows scroll under their headings. */
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  /* Opaque, in the table's own tone: the card's surface under the container's light wash. */
-  background: color-mix(in srgb, var(--text-color) 3%, var(--surface-color));
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  border-bottom: 2px solid var(--text-color);
 }
 
 .summary-table td {
   padding: var(--space-sm) var(--space-md);
-  font-size: var(--text-lg);
-  color: var(--text-color);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid var(--border-color);
 }
 
 /* Block-type tags: workout block colours are data-driven. */
@@ -138,7 +128,7 @@
   display: inline-block;
   padding: 2px var(--space-sm);
   border-radius: var(--radius-sm);
-  font-size: var(--text-xs);
+  font-size: 0.8125rem;
   font-weight: var(--weight-semibold);
   background: var(--overlay-5);
   color: var(--text-muted);
@@ -169,118 +159,100 @@
 }
 
 .delta {
-  font-family: var(--font-mono);
   font-weight: var(--weight-bold);
 }
-.delta.positive {
-  color: var(--success-color);
+.delta[data-level='on'] {
+  color: var(--success-text);
 }
-.delta.negative {
-  color: var(--danger-color);
+.delta[data-level='under'] {
+  color: var(--danger-text);
 }
 
 .summary-footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
   gap: var(--space-md);
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding: var(--space-md) 0 calc(var(--space-md) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-color);
 }
 
 .save-status {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  font-size: var(--text-sm);
+  font-size: 0.875rem;
   color: var(--text-muted);
 }
 .save-status.error {
-  color: var(--danger-color);
+  color: var(--danger-text);
+}
+
+/* Both buttons at the end of the bar. */
+.summary-footer > .fit-btn {
+  margin-left: auto;
+}
+
+.done-btn {
+  min-height: 48px;
+  padding-inline: var(--space-xl);
+  font-size: 1rem;
 }
 
 .done-btn:disabled {
   cursor: wait;
 }
 
-/* ── Tablet / large phone ── */
 @media (max-width: 768px) {
-  .summary-card {
-    width: 95%;
-    padding: var(--space-lg) var(--space-md);
-    gap: var(--space-md);
-  }
-
-  .workout-title {
-    font-size: var(--text-2xl);
+  .ride-end-sheet {
+    gap: var(--space-lg);
+    padding-inline: var(--space-md);
   }
 
   .top-stats {
     grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-sm);
-  }
-
-  .stat-item .value {
-    font-size: var(--text-xl);
-  }
-
-  .table-container {
-    overflow-x: auto;
-  }
-
-  .summary-table {
-    min-width: 500px;
   }
 
   .summary-footer {
     flex-direction: column;
-    gap: var(--space-sm);
+    align-items: stretch;
+    gap: var(--space-xs);
   }
 
-  .fit-btn,
-  .done-btn {
-    width: 100%;
+  .save-status {
+    justify-content: center;
+  }
+
+  .summary-footer > .fit-btn {
+    margin-left: 0;
   }
 }
 
-/* ── Small phone ── */
+/* Five columns on a phone: they fit, tightly, instead of sliding out of the page. */
 @media (max-width: 480px) {
-  .summary-card {
-    padding: var(--space-md) var(--space-sm);
-  }
-
-  .workout-title {
-    font-size: var(--text-xl);
-  }
-
-  /* Five columns on a phone: they fit, tightly, instead of sliding out of the card. */
-  .table-container {
-    overflow-x: hidden;
-  }
-
-  .summary-table {
-    min-width: 0;
-  }
-
   .summary-table th,
   .summary-table td {
     padding: var(--space-sm) var(--space-xs);
-    font-size: var(--text-sm);
+    font-size: 0.8125rem;
     white-space: nowrap;
   }
 
   .summary-table th {
-    font-size: var(--text-xs);
-    letter-spacing: 0.02em;
+    font-size: 0.75rem;
   }
 
   .summary-table th:first-child,
   .summary-table td:first-child {
-    padding-left: var(--space-sm);
+    padding-left: 0;
   }
 
   .summary-table th:last-child,
   .summary-table td:last-child {
-    padding-right: var(--space-sm);
+    padding-right: 0;
     text-align: right;
   }
 
@@ -296,5 +268,11 @@
     line-height: 1.25;
     overflow-wrap: anywhere;
     vertical-align: middle;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ride-end {
+    animation: none;
   }
 }

@@ -1,0 +1,71 @@
+@let m = member();
+@if (hasActions()) {
+  <button
+    type="button"
+    class="btn-icon"
+    data-testid="member-more-btn"
+    [cdkMenuTriggerFor]="menu"
+    [cdkMenuPosition]="menuPositions"
+    [attr.aria-label]="'CLUB_MEMBERS.MORE_ARIA' | translate: { name: m.displayName || m.userId }"
+  >
+    <svg appIcon="more" width="18" height="18" stroke-width="2" aria-hidden="true"></svg>
+  </button>
+}
+
+<ng-template #menu>
+  <div class="ui-menu" cdkMenu>
+    @if (roles().length > 0) {
+      <div cdkMenuGroup [attr.aria-label]="'CLUB_MEMBERS.MENU_ROLE' | translate">
+        <span class="menu-title" aria-hidden="true">{{
+          'CLUB_MEMBERS.MENU_ROLE' | translate
+        }}</span>
+        @for (role of roles(); track role) {
+          <button
+            type="button"
+            class="ui-menu__item"
+            cdkMenuItemRadio
+            [cdkMenuItemChecked]="role === m.role"
+            [attr.data-testid]="'member-role-' + role"
+            (cdkMenuItemTriggered)="roleChange.emit(role)"
+          >
+            <svg appIcon="check" [class.unchecked]="role !== m.role" aria-hidden="true"></svg>
+            {{ 'MEMBERSHIPS.ROLE_' + role | translate }}
+          </button>
+        }
+      </div>
+    }
+    @if (groups().length > 0) {
+      <div cdkMenuGroup [attr.aria-label]="'CLUB_MEMBERS.SECTION_GROUPS' | translate">
+        <span class="menu-title" aria-hidden="true">{{
+          'CLUB_MEMBERS.SECTION_GROUPS' | translate
+        }}</span>
+        @for (group of groups(); track group.id) {
+          <button
+            type="button"
+            class="ui-menu__item"
+            cdkMenuItemCheckbox
+            [cdkMenuItemChecked]="isIn(group)"
+            [attr.data-testid]="'member-group-' + group.id"
+            (cdkMenuItemTriggered)="toggleGroup(group)"
+          >
+            <svg appIcon="check" [class.unchecked]="!isIn(group)" aria-hidden="true"></svg>
+            {{ group.name }}
+          </button>
+        }
+      </div>
+    }
+    @if (canRemove()) {
+      <div class="ui-menu__sep" role="separator"></div>
+      <button
+        type="button"
+        class="ui-menu__item ui-menu__item--danger"
+        cdkMenuItem
+        data-testid="btn-remove-member"
+        (cdkMenuItemTriggered)="remove.emit()"
+      >
+        <svg appIcon="trash" aria-hidden="true"></svg>
+        {{ 'CLUB_MEMBERS.MENU_REMOVE' | translate }}
+      </button>
+    }
+  </div>
+</ng-template>

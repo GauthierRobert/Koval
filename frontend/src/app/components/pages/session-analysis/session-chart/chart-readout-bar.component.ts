@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { FitRecord } from '../../../../services/metrics.service';
@@ -7,6 +8,7 @@ import { hoverItems, metricUnit, rangeItems, ReadoutItem } from './chart-readout
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { UiIconName } from '../../../shared/icon/ui-icon.shapes';
 import { IndexRange } from './session-chart.component';
+import { formatFixed } from '../../../shared/format/format.utils';
 
 /** One metric switch of the readout, with the value it shows when its lane is on. */
 interface ReadoutChip {
@@ -15,7 +17,7 @@ interface ReadoutChip {
   icon: UiIconName;
   /** Icon drawn solid: the lane is on and the glyph still reads once filled. */
   filled: boolean;
-  /** Unit shown next to the icon, also when the lane is off (the value is then hidden). */
+  /** Unit of the value; a lane that is off shows its metric's name instead. */
   unit: string;
   on: boolean;
   item: ReadoutItem | null;
@@ -32,10 +34,11 @@ interface ReadoutChip {
 @Component({
   selector: 'app-chart-readout-bar',
   standalone: true,
-  imports: [TranslatePipe, IconComponent],
+  imports: [DecimalPipe, TranslatePipe, IconComponent],
   template: `
     <div class="readout" [attr.data-mode]="readoutMode()">
-      <div class="readout-context" aria-live="polite">
+      <!-- The timeline says each moment itself when its arrows are used. -->
+      <div class="readout-context" [attr.aria-live]="readoutMode() === 'hover' ? 'off' : 'polite'">
         @switch (readoutMode()) {
           @case ('hover') {
             @let h = hoverLabel();
@@ -51,7 +54,7 @@ interface ReadoutChip {
               {{ formatElapsed(s.startSec) }}–{{ formatElapsed(s.startSec + s.durationSec) }} ·
               {{ formatElapsed(s.durationSec) }}
               @if (s.distanceM > 0) {
-                · {{ (s.distanceM / 1000).toFixed(2) }} km
+                · {{ s.distanceM / 1000 | number: '1.2-2' }} km
               }
             </span>
           }
@@ -72,7 +75,9 @@ interface ReadoutChip {
             class="metric-chip"
             [attr.data-metric]="c.key"
             [attr.aria-pressed]="c.on"
-            [attr.aria-label]="c.label | translate"
+            [attr.aria-label]="
+              (c.label | translate) + (c.item ? ' ' + c.item.value + ' ' + c.unit : '')
+            "
             [title]="c.label | translate"
             (click)="metricToggle.emit(c.key)"
           >
@@ -86,8 +91,10 @@ interface ReadoutChip {
             ></svg>
             @if (c.item; as it) {
               <span class="chip-value num">{{ it.value }}</span>
+              <span class="unit">{{ c.unit }}</span>
+            } @else {
+              <span class="unit">{{ c.label | translate }}</span>
             }
-            <span class="unit">{{ c.unit }}</span>
             @if (c.sub) {
               <span class="sub num" [class.is-ghost]="c.ghostSub" [attr.aria-hidden]="c.ghostSub">{{
                 c.sub
@@ -207,7 +214,7 @@ export class ChartReadoutBarComponent {
     const idx = this.hoverIdx();
     if (idx == null) return null;
     const s = this.series();
-    return { time: formatElapsed(s.t[idx]), km: s.hasDistance ? s.d[idx].toFixed(2) : null };
+    return { time: formatElapsed(s.t[idx]), km: s.hasDistance ? formatFixed(s.d[idx], 2) : null };
   });
 }
 

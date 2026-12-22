@@ -1,0 +1,119 @@
+<app-modal-shell
+  #modal
+  [title]="label() || ('CREATE_WITH_AI.TITLE_' + kind() | translate)"
+  [subtitle]="'CREATE_WITH_AI.HINT_' + kind() | translate"
+  size="md"
+  [dismissible]="!loading()"
+  unsaved="typed"
+  (closed)="closed.emit()"
+>
+  <div class="modal-stack">
+    <div class="modal-form">
+      <div class="modal-field modal-field--full">
+        <label for="cwa-prompt">{{ 'CREATE_WITH_AI.LABEL_' + kind() | translate }}</label>
+        <textarea
+          #promptField
+          id="cwa-prompt"
+          rows="5"
+          autocomplete="off"
+          cdkFocusInitial
+          [value]="prompt()"
+          (input)="onPrompt(promptField.value)"
+          [placeholder]="
+            (forZones()
+              ? 'CREATE_WITH_AI.PLACEHOLDER_PROMPT_ZONE_CREATION'
+              : 'CREATE_WITH_AI.PLACEHOLDER_PROMPT_TRAINING_NOTATION'
+            ) | translate
+          "
+          [disabled]="loading()"
+          [attr.aria-invalid]="promptMissing() ? 'true' : null"
+          [attr.aria-describedby]="promptMissing() ? 'cwa-prompt-error' : null"
+        ></textarea>
+        @if (promptMissing()) {
+          <p id="cwa-prompt-error" class="modal-error" role="alert">
+            {{ 'CREATE_WITH_AI.ERR_' + kind() | translate }}
+          </p>
+        }
+      </div>
+
+      @if (!forZones()) {
+        <div class="modal-field">
+          <label for="cwa-sport">{{ 'CREATE_WITH_AI.LABEL_SPORT' | translate }}</label>
+          <select
+            #sportField
+            id="cwa-sport"
+            (change)="pickSport(sportField.value)"
+            [disabled]="loading()"
+          >
+            @for (s of sports; track s) {
+              <option [value]="s" [selected]="s === sport()">{{ 'SPORT.' + s | translate }}</option>
+            }
+          </select>
+        </div>
+
+        @if (zoneSystems().length) {
+          <div class="modal-field">
+            <label for="cwa-zone-system">{{
+              'CREATE_WITH_AI.LABEL_ZONE_SYSTEM' | translate
+            }}</label>
+            <select
+              #zoneField
+              id="cwa-zone-system"
+              (change)="pickZoneSystem(zoneField.value)"
+              [disabled]="loading()"
+            >
+              <option value="" [selected]="!zoneSystemId()">
+                {{ 'CREATE_WITH_AI.OPTION_SPORT_DEFAULT' | translate }}
+              </option>
+              @for (z of zoneSystems(); track z.id) {
+                <option [value]="z.id" [selected]="z.id === zoneSystemId()">{{ z.name }}</option>
+              }
+            </select>
+          </div>
+        }
+      }
+    </div>
+
+    @if (loading()) {
+      <p class="modal-notice modal-notice--info" role="status">
+        {{ 'CREATE_WITH_AI.WAIT' | translate }}
+      </p>
+    }
+    @if (answer() !== null) {
+      <div class="modal-notice modal-notice--info" role="status">
+        <span>
+          {{
+            (answer() ? 'CREATE_WITH_AI.NOTHING_CREATED' : 'CREATE_WITH_AI.NO_ANSWER') | translate
+          }}
+          {{ answer() }}
+        </span>
+      </div>
+    }
+    <app-save-error [error]="error()" />
+  </div>
+
+  <div modal-footer>
+    <button
+      type="button"
+      class="btn-ghost-neutral"
+      [disabled]="loading()"
+      (click)="modal.dismiss()"
+    >
+      {{ 'COMMON.CANCEL' | translate }}
+    </button>
+    <button
+      type="button"
+      class="btn-primary"
+      data-testid="create-with-ai-submit"
+      [disabled]="loading()"
+      (click)="submit()"
+    >
+      @if (loading()) {
+        <span class="btn-spinner" aria-hidden="true"></span>
+        {{ 'CREATE_WITH_AI.BTN_GENERATING' | translate }}
+      } @else {
+        {{ 'CREATE_WITH_AI.BTN_' + kind() | translate }}
+      }
+    </button>
+  </div>
+</app-modal-shell>

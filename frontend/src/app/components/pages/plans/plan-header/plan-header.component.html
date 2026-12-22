@@ -1,0 +1,96 @@
+@let p = plan();
+<a routerLink="/plans" class="back-link">
+  <svg appIcon="chevron-left" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
+  {{ 'PLANS.PAGE_TITLE' | translate }}
+</a>
+
+<header class="page-header">
+  <div class="page-header__text">
+    <h1 class="page-title">{{ p.title }}</h1>
+    <ul class="ui-meta">
+      <li>
+        <app-plan-status-tag [status]="p.status" />
+      </li>
+      <li>{{ 'SPORT.' + p.sportType | translate }}</li>
+      @if (p.startDate && p.status !== 'DRAFT') {
+        <li>{{ 'PLANS.FROM_DATE' | translate: { date: (p.startDate | date: 'mediumDate') } }}</li>
+      }
+    </ul>
+  </div>
+  <div class="page-header__actions">
+    @if (owner() && (p.status === 'DRAFT' || p.status === 'PAUSED')) {
+      <button
+        type="button"
+        class="btn-primary"
+        data-testid="plan-activate"
+        (click)="run('activate')"
+      >
+        {{ (p.status === 'DRAFT' ? 'PLANS.BTN_ACTIVATE' : 'PLANS.BTN_RESUME') | translate }}
+      </button>
+    } @else if (p.status === 'ACTIVE' && next()) {
+      <button type="button" class="btn-primary" data-testid="plan-next" (click)="run('next')">
+        {{ (next() === 'today' ? 'PLANS.BTN_TODAY' : 'PLANS.BTN_NEXT') | translate }}
+      </button>
+    }
+    @if (owner()) {
+      <button
+        type="button"
+        class="btn-ghost-neutral more"
+        [attr.aria-label]="'PLANS.MORE_ACTIONS' | translate"
+        [title]="'PLANS.MORE_ACTIONS' | translate"
+        data-testid="plan-more"
+        [cdkMenuTriggerFor]="planMenu"
+        [cdkMenuPosition]="positions"
+      >
+        <svg appIcon="more" width="18" height="18" aria-hidden="true"></svg>
+      </button>
+      <ng-template #planMenu>
+        <div class="ui-menu" cdkMenu>
+          @if (editable()) {
+            <button
+              type="button"
+              class="ui-menu__item"
+              cdkMenuItem
+              (cdkMenuItemTriggered)="run('edit')"
+            >
+              <svg appIcon="edit" aria-hidden="true"></svg>
+              {{ 'PLANS.EDIT_DETAILS' | translate }}
+            </button>
+          }
+          @if (p.status === 'ACTIVE') {
+            <button
+              type="button"
+              class="ui-menu__item"
+              cdkMenuItem
+              (cdkMenuItemTriggered)="run('pause')"
+            >
+              <svg appIcon="clock" aria-hidden="true"></svg>
+              {{ 'PLANS.BTN_PAUSE' | translate }}
+            </button>
+            <button
+              type="button"
+              class="ui-menu__item"
+              cdkMenuItem
+              (cdkMenuItemTriggered)="run('complete')"
+            >
+              <svg appIcon="check" aria-hidden="true"></svg>
+              {{ 'PLANS.BTN_COMPLETE' | translate }}
+            </button>
+          }
+          @if (editable()) {
+            <div class="ui-menu__sep" role="separator"></div>
+          }
+          <button
+            type="button"
+            class="ui-menu__item ui-menu__item--danger"
+            cdkMenuItem
+            (cdkMenuItemTriggered)="run('delete')"
+          >
+            <svg appIcon="trash" aria-hidden="true"></svg>
+            {{ 'PLANS.CONFIRM_DELETE_TITLE' | translate }}
+          </button>
+        </div>
+      </ng-template>
+    }
+  </div>
+</header>

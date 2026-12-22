@@ -18,7 +18,12 @@ describe('sanitizeRecords', () => {
   it('keeps valid climb times and ghosts, drops rubbish', () => {
     const ghost = { step: 5, dist: [0, 40, 81] };
     const records = sanitizeRecords(
-      { length: 8750, climbs: [120.5, 'x', -3, null], ghosts: { 'P1>P1-P2': ghost, bad: 3 } },
+      {
+        length: 8750,
+        climbs: [120.5, 'x', -3, null],
+        ghosts: { 'P1>P1-P2': ghost, bad: 3 },
+        roads: ROADS_VERSION,
+      },
       8750,
     );
     expect(records.climbs).toEqual([120.5, null, null, null]);
@@ -59,7 +64,7 @@ describe('records of roads redrawn since they were set', () => {
     'T5-L8>2': 95.5,
     'L8-L1<0': 700,
     'L8-L6>1': 333,
-    // Other roads, a road whose id only starts like a redrawn one, and the famous climbs.
+    // Every other road was redrawn too (version 2), but the famous climbs are as they were.
     'A2-A4>0': 201,
     'P1-P2<0': 88,
     'L8-L10>0': 140,
@@ -67,21 +72,24 @@ describe('records of roads redrawn since they were set', () => {
     'climb:sormano': 900,
   };
   const kept = {
-    'A2-A4>0': 201,
-    'P1-P2<0': 88,
-    'L8-L10>0': 140,
     'climb:ghisallo': 1500,
     'climb:sormano': 900,
   };
 
-  it('drops their climb times and keeps every other one', () => {
+  it('drops their climb times and keeps the famous climbs', () => {
     const records = sanitizeRecords({ length: 0, climbs: [], byKey: old }, 0);
     expect(records.byKey).toEqual(kept);
     expect(records.roads).toBe(ROADS_VERSION);
   });
 
+  it('drops the times of version 1 too, since every road was redrawn', () => {
+    const v1 = { 'A2-A4>0': 201, 'climb:sormano': 900 };
+    const records = sanitizeRecords({ length: 0, climbs: [], byKey: v1, roads: 1 }, 0);
+    expect(records.byKey).toEqual({ 'climb:sormano': 900 });
+  });
+
   it('does it once: a time set since on a redrawn road stays', () => {
-    const since = { ...kept, 'A2-A5>0': 298.1, 'T5-L8<0': 77 };
+    const since = { ...kept, 'A2-A5>0': 298.1, 'T5-L8<0': 77, 'P1-P2<0': 81 };
     const records = sanitizeRecords(
       { length: 0, climbs: [], byKey: since, roads: ROADS_VERSION },
       0,
@@ -89,7 +97,17 @@ describe('records of roads redrawn since they were set', () => {
     expect(records.byKey).toEqual(since);
   });
 
-  it('writes the cleaned records back when they are loaded, ghosts untouched', () => {
+  it('keeps the ghosts ridden on the roads as they are', () => {
+    const ghost = { step: 5, dist: [0, 40, 81], roads: ['A2-A5>'], ends: [5000] };
+    const saved = { length: 0, climbs: [], ghosts: { 'A2>A2-A5': ghost } };
+    expect(sanitizeRecords({ ...saved, roads: ROADS_VERSION }, 0).ghosts).toEqual({
+      'A2>A2-A5': ghost,
+    });
+    // Ridden on roads of other lengths: a duel with it would mean nothing.
+    expect(sanitizeRecords({ ...saved, roads: 1 }, 0).ghosts).toBeUndefined();
+  });
+
+  it('writes the cleaned records back when they are loaded, old ghosts let go', () => {
     const ghost = { step: 5, dist: [0, 40, 81], roads: ['A2-A5>'], ends: [5000] };
     const stored = { world: { length: 0, climbs: [], byKey: old, ghosts: { 'A2>A2-A5': ghost } } };
     localStorage.setItem(KEY, JSON.stringify(stored));
@@ -98,7 +116,7 @@ describe('records of roads redrawn since they were set', () => {
     const after = JSON.parse(localStorage.getItem(KEY)!).world;
     expect(after.byKey).toEqual(kept);
     expect(after.roads).toBe(ROADS_VERSION);
-    expect(after.ghosts).toEqual({ 'A2>A2-A5': ghost });
+    expect(after.ghosts).toBeUndefined();
     // The rider then sets a time on a redrawn road: the next load keeps it.
     const records = store.load('world', 0);
     records.byKey = { ...records.byKey, 'A2-A5>0': 280 };

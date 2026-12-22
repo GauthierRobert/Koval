@@ -1,10 +1,14 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, of } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 import { ScheduledWorkout } from './coach.service';
 import { SavedSession } from './history.service';
 import { environment } from '../../environments/environment';
+import { SILENT_ERRORS } from '../interceptors/error.interceptor';
+
+/** Every screen that shows one of the lists says in its place that it could not be loaded. */
+const SAID_IN_PLACE = new HttpContext().set(SILENT_ERRORS, true);
 
 /** Wire shape returned by `GET /api/sessions/calendar` before normalisation. */
 interface RawCalendarSession {
@@ -20,6 +24,8 @@ interface RawCalendarSession {
   completedAt: string | number | Date;
   tss?: number | null;
   intensityFactor?: number | null;
+  /** Excludes pauses. */
+  movingTimeSeconds?: number | null;
   /** Meters. */
   totalDistance?: number | null;
   fitFileId?: string | null;
@@ -64,6 +70,10 @@ export interface CalendarLinkedTraining {
 
 const BASE = environment.apiUrl;
 
+/**
+ * The athlete's schedule, recorded sessions and club sessions of a date range. A failed request
+ * is an error, never an empty list: screens must tell "nothing planned" from "could not load".
+ */
 @Injectable({
   providedIn: 'root',
 })
@@ -78,9 +88,7 @@ export class CalendarService {
   ): Observable<ScheduledWorkout[]> {
     const params: Record<string, string> = { start, end };
     if (includeClubSessions) params['includeClubSessions'] = 'true';
-    return this.http
-      .get<ScheduledWorkout[]>(this.apiUrl, { params })
-      .pipe(catchError(() => of([] as ScheduledWorkout[])));
+    return this.http.get<ScheduledWorkout[]>(this.apiUrl, { params, context: SAID_IN_PLACE });
   }
 
   scheduleWorkout(
@@ -103,6 +111,11 @@ export class CalendarService {
     return this.http.post<ScheduledWorkout>(`${this.apiUrl}/${scheduledWorkoutId}/skip`, {});
   }
 
+  /** Takes back a skip: the workout is planned again, or missed when it is overdue. */
+  unskip(scheduledWorkoutId: string): Observable<ScheduledWorkout> {
+    return this.http.post<ScheduledWorkout>(`${this.apiUrl}/${scheduledWorkoutId}/unskip`, {});
+  }
+
   /** The athlete's feedback on one of their workouts (feeling 1–5, RPE 1–10, comment). */
   saveFeedback(
     scheduledWorkoutId: string,
@@ -122,7 +135,10 @@ export class CalendarService {
 
   getSessionsForCalendar(start: string, end: string): Observable<SavedSession[]> {
     return this.http
-      .get<RawCalendarSession[]>(`${BASE}/api/sessions/calendar`, { params: { start, end } })
+      .get<RawCalendarSession[]>(`${BASE}/api/sessions/calendar`, {
+        params: { start, end },
+        context: SAID_IN_PLACE,
+      })
       .pipe(
         map((ss) =>
           ss.map(
@@ -131,6 +147,7 @@ export class CalendarService {
                 id: s.id,
                 title: s.title,
                 totalDuration: s.totalDurationSeconds,
+                movingTime: s.movingTimeSeconds ?? undefined,
                 avgPower: s.avgPower,
                 avgHR: s.avgHR,
                 avgCadence: s.avgCadence,
@@ -150,7 +167,6 @@ export class CalendarService {
               }) as SavedSession,
           ),
         ),
-        catchError(() => of([] as SavedSession[])),
       );
   }
 
@@ -166,10 +182,9 @@ export class CalendarService {
   }
 
   getClubSessionsForCalendar(start: string, end: string): Observable<CalendarClubSession[]> {
-    return this.http
-      .get<CalendarClubSession[]>(`${this.apiUrl}/club-sessions`, {
-        params: { start, end },
-      })
-      .pipe(catchError(() => of([] as CalendarClubSession[])));
+    return this.http.get<CalendarClubSession[]>(`${this.apiUrl}/club-sessions`, {
+      params: { start, end },
+      context: SAID_IN_PLACE,
+    });
   }
 }

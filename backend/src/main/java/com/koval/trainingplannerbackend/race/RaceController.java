@@ -23,7 +23,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.NoSuchElementException;
 
 @RestController
 @RequestMapping("/api/races")
@@ -57,11 +56,7 @@ public class RaceController {
 
     @GetMapping("/{id}")
     public ResponseEntity<RaceSummary> getRace(@PathVariable String id) {
-        try {
-            return ResponseEntity.ok(RaceSummary.from(raceService.getRaceById(id)));
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.notFound().build();
-        }
+        return ResponseEntity.ok(RaceSummary.from(raceService.getRaceById(id)));
     }
 
     @PostMapping
@@ -73,67 +68,47 @@ public class RaceController {
 
     @PutMapping("/{id}")
     public ResponseEntity<RaceSummary> updateRace(@PathVariable String id, @RequestBody Race updates) {
-        try {
-            String userId = SecurityUtils.getCurrentUserId();
-            Race existing = raceService.getRaceById(id);
-            if (!userId.equals(existing.getCreatedBy())) {
-                return ResponseEntity.status(403).build();
-            }
-            return ResponseEntity.ok(RaceSummary.from(raceService.updateRace(id, updates)));
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.notFound().build();
+        String userId = SecurityUtils.getCurrentUserId();
+        Race existing = raceService.getRaceById(id);
+        if (!userId.equals(existing.getCreatedBy())) {
+            return ResponseEntity.status(403).build();
         }
+        return ResponseEntity.ok(RaceSummary.from(raceService.updateRace(id, updates)));
     }
 
     @PostMapping("/{id}/gpx/{discipline}")
     public ResponseEntity<Void> uploadGpx(@PathVariable String id,
                                            @PathVariable String discipline,
                                            @RequestParam("file") MultipartFile file) throws java.io.IOException {
-        try {
-            if (file.isEmpty()) {
-                return ResponseEntity.badRequest().build();
-            }
-            raceService.uploadGpx(SecurityUtils.getCurrentUserId(), id, discipline, file.getBytes());
-            return ResponseEntity.ok().build();
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.notFound().build();
+        if (file.isEmpty()) {
+            return ResponseEntity.badRequest().build();
         }
+        raceService.uploadGpx(SecurityUtils.getCurrentUserId(), id, discipline, file.getBytes());
+        return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/{id}/gpx/{discipline}")
     public ResponseEntity<Void> deleteGpx(@PathVariable String id, @PathVariable String discipline) {
-        try {
-            raceService.deleteGpx(SecurityUtils.getCurrentUserId(), id, discipline);
-            return ResponseEntity.noContent().build();
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.notFound().build();
-        }
+        raceService.deleteGpx(SecurityUtils.getCurrentUserId(), id, discipline);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{id}/gpx/{discipline}")
     public ResponseEntity<byte[]> downloadGpx(@PathVariable String id, @PathVariable String discipline) {
-        try {
-            byte[] gpx = raceService.getGpxBytes(id, discipline);
-            return ResponseEntity.ok()
-                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + discipline + ".gpx\"")
-                    .cacheControl(CacheControl.maxAge(Duration.ofDays(60)))
-                    .contentType(MediaType.APPLICATION_XML)
-                    .body(gpx);
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.notFound().build();
-        }
+        byte[] gpx = raceService.getGpxBytes(id, discipline);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + discipline + ".gpx\"")
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(60)))
+                .contentType(MediaType.APPLICATION_XML)
+                .body(gpx);
     }
 
     @GetMapping("/{id}/route/{discipline}")
     public ResponseEntity<List<RouteCoordinate>> getRouteCoordinates(@PathVariable String id,
                                                                        @PathVariable String discipline) {
-        try {
-            return ResponseEntity.ok()
-                    .cacheControl(CacheControl.maxAge(Duration.ofDays(60)))
-                    .body(raceService.getRouteCoordinates(id, discipline));
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.notFound().build();
-        }
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(60)))
+                .body(raceService.getRouteCoordinates(id, discipline));
     }
 
     /** Every upcoming race with a known location, as light pins for the catalog map. */
@@ -168,18 +143,14 @@ public class RaceController {
 
     @PostMapping("/{id}/ai-complete")
     public ResponseEntity<RaceSummary> aiComplete(@PathVariable String id) {
-        try {
-            // Same rule as PUT /{id}: AI completion rewrites race fields, so only the creator may run it.
-            String userId = SecurityUtils.getCurrentUserId();
-            if (!userId.equals(raceService.getRaceById(id).getCreatedBy())) {
-                return ResponseEntity.status(403).build();
-            }
-            aiRateLimits.checkAiComplete(userId);
-            Race completed = completionService.completeRaceDetails(id);
-            return ResponseEntity.ok(RaceSummary.from(completed));
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.notFound().build();
+        // Same rule as PUT /{id}: AI completion rewrites race fields, so only the creator may run it.
+        String userId = SecurityUtils.getCurrentUserId();
+        if (!userId.equals(raceService.getRaceById(id).getCreatedBy())) {
+            return ResponseEntity.status(403).build();
         }
+        aiRateLimits.checkAiComplete(userId);
+        Race completed = completionService.completeRaceDetails(id);
+        return ResponseEntity.ok(RaceSummary.from(completed));
     }
 
     @PostMapping("/web-search")

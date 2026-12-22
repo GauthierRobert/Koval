@@ -1,5 +1,8 @@
 import { DecouplingAnalysis } from '../analysis/decoupling';
-import { formatAxisTime, niceTicks, timeTicks } from '../analysis/series';
+import { niceTicks, timeTicks } from '../analysis/series';
+import { formatSigned } from '../../../shared/format/format.utils';
+import { percentSign } from '../../../../utils/percent.util';
+import { formatEffortDuration } from '../../../../utils/effort-duration.util';
 
 export const DRIFT_MARGIN = { top: 30, right: 12, bottom: 26, left: 44 };
 const M = DRIFT_MARGIN;
@@ -85,15 +88,18 @@ export function driftGeometry(d: DecouplingAnalysis, w: number, h: number): Drif
     clipDown: `${outLine}L${x1},${base}L${x0},${base}Z`,
     terrain: terrainPaths(d, x, base, end),
     yTicks,
-    xTicks: timeTicks(0, end, plotW, 64).map((v) => ({ v, x: x(v), label: formatAxisTime(v) })),
+    xTicks: timeTicks(0, end, plotW, 64).map((v) => ({
+      v,
+      x: x(v),
+      label: formatEffortDuration(v),
+    })),
   };
 }
 
 /** `+6%`, `−2%`, `0`. */
-export function signedPct(v: number): string {
-  const r = Math.round(v);
-  if (r === 0) return '0';
-  return `${r > 0 ? '+' : '−'}${Math.abs(r)}%`;
+export function signedPct(v: number, decimals = 0): string {
+  const text = formatSigned(v, decimals);
+  return text === '0' ? text : text + percentSign();
 }
 
 /**

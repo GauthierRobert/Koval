@@ -131,7 +131,7 @@
   background: var(--overlay-5);
 }
 .link--danger:hover {
-  color: var(--danger-color);
+  color: var(--danger-text);
   background: var(--danger-subtle);
 }
 .edit-row {

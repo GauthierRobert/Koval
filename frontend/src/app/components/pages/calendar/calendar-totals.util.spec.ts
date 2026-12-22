@@ -111,7 +111,7 @@ describe('toTotalsRows', () => {
         doneDistance: 0,
       },
     ]);
-    expect(row.time).toEqual({ done: '1h 00m', planned: '1h 30m' });
+    expect(row.time).toEqual({ done: '1h', planned: '1h 30m' });
     expect(row.tss).toEqual({ done: '62', planned: '90' });
     expect(row.distance).toBeNull();
     expect(row.detail).toBe('62 / 90 TSS');

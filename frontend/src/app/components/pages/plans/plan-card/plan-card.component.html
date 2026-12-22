@@ -1,0 +1,64 @@
+@let p = plan();
+@let v = vm();
+<a class="card" [routerLink]="['/plans', p.id]" [style.--card-accent]="sportColor(p.sportType)">
+  <span class="head">
+    <span class="sport" [title]="'SPORT.' + p.sportType | translate">
+      <app-sport-icon [sport]="p.sportType" [size]="18" />
+    </span>
+    <h2 class="title">{{ p.title }}</h2>
+    <app-plan-status-tag [status]="p.status" />
+  </span>
+
+  @if (p.description) {
+    <span class="description">{{ p.description }}</span>
+  }
+
+  @if (v.running) {
+    <span class="now">
+      <strong>{{ 'PLANS.WEEK_OF' | translate: { week: v.week, total: v.weeks } }}</strong>
+      @if (v.weekLabel) {
+        <span>{{ v.weekLabel }}</span>
+      }
+      @if (v.left) {
+        <span>{{ 'PLANS.LEFT_THIS_WEEK' | countKey: v.left | translate: { count: v.left } }}</span>
+      }
+    </span>
+  }
+
+  @if (v.stopped) {
+    <span class="now">{{
+      'PLANS.STOPPED_IN_WEEK' | translate: { week: v.stopped, total: v.weeks }
+    }}</span>
+  }
+
+  <!-- Workouts per week: the shape of the plan, with the weeks behind and the current one. -->
+  @if (v.bars.length) {
+    <span class="bars" aria-hidden="true">
+      @for (b of v.bars; track $index) {
+        <span class="bar" [class.past]="b.past" [class.current]="b.current">
+          <span [style.height.%]="b.height"></span>
+        </span>
+      }
+    </span>
+  }
+
+  <span class="foot">
+    <span class="facts">
+      {{
+        (v.weeks === 1 ? 'PLANS.WEEK_COUNT_ONE' : 'PLANS.WEEK_COUNT')
+          | translate: { count: v.weeks }
+      }}
+      ·
+      {{ 'PLANS.WORKOUT_COUNT' | countKey: v.workouts | translate: { count: v.workouts } }}
+      @if (p.startDate && p.status !== 'DRAFT') {
+        · {{ 'PLANS.FROM_DATE' | translate: { date: (p.startDate | date: 'mediumDate') } }}
+      }
+    </span>
+    @if (v.next) {
+      <span class="next">
+        {{ v.next | translate }}
+        <svg appIcon="arrow-right" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>
+      </span>
+    }
+  </span>
+</a>

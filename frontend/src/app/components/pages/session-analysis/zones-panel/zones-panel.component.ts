@@ -5,6 +5,9 @@ import { AnalysisPanelComponent } from '../analysis-panel/analysis-panel.compone
 import { ZoneAverages, ZoneDistEntry } from '../analysis/zones';
 import { IntensityProfile } from '../analysis/overview';
 import { formatElapsed, formatPaceValue } from '../analysis/series';
+import { formatPercent } from '../../../../utils/percent.util';
+import { formatFixed } from '../../../shared/format/format.utils';
+import { PercentTextPipe } from '../../../../utils/percent.pipe';
 
 /**
  * Time in zones: the intensity split (low / moderate / high) on one bar, then one row per zone.
@@ -13,7 +16,7 @@ import { formatElapsed, formatPaceValue } from '../analysis/series';
 @Component({
   selector: 'app-zones-panel',
   standalone: true,
-  imports: [TranslatePipe, AnalysisPanelComponent],
+  imports: [PercentTextPipe, TranslatePipe, AnalysisPanelComponent],
   templateUrl: './zones-panel.component.html',
   styleUrl: './zones-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,11 +25,14 @@ export class ZonesPanelComponent {
   readonly zones = input.required<ZoneDistEntry[]>();
   readonly intensity = input<IntensityProfile | null>(null);
   readonly systems = input<ZoneSystem[]>([]);
+  /** The athlete's own zones could not be loaded: these are Koval's default ones. */
+  readonly systemsFailed = input(false);
   readonly systemId = input<string | null>(null);
   readonly filters = input<Set<string>>(new Set());
   readonly averages = input<ZoneAverages | null>(null);
   readonly sport = input.required<string>();
 
+  readonly retrySystems = output<void>();
   readonly toggled = output<string>();
   readonly cleared = output<void>();
   readonly systemChange = output<string | null>();
@@ -42,7 +48,8 @@ export class ZonesPanelComponent {
       /** Bar length relative to the biggest zone, so small zones stay legible. */
       barPct: (z.seconds / this.maxSeconds()) * 100,
       /** Exact share, to one decimal under 1 %. */
-      share: z.seconds > 0 && z.percentage === 0 ? '<1' : String(z.percentage),
+      share:
+        z.seconds > 0 && z.percentage === 0 ? '<' + formatPercent(1) : formatPercent(z.percentage),
     })),
   );
 
@@ -59,7 +66,7 @@ export class ZonesPanelComponent {
       if (this.sport() === 'CYCLING') {
         items.push({
           label: 'ANALYSIS.METRIC_SPEED',
-          value: a.avgSpeedKmh.toFixed(1),
+          value: formatFixed(a.avgSpeedKmh, 1),
           unit: 'km/h',
         });
       } else {

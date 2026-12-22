@@ -5,8 +5,11 @@ import { DecouplingAnalysis, DecouplingHalf } from '../analysis/decoupling';
 import { formatPaceValue } from '../analysis/series';
 import { DecouplingGaugeComponent } from './decoupling-gauge.component';
 import { DriftChartComponent } from './drift-chart.component';
+import { signedPct } from './drift-chart.geometry';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { formatFixed, formatSigned } from '../../../shared/format/format.utils';
+import { percentSign } from '../../../../utils/percent.util';
 
 /** One line of the halves comparison. */
 interface CompareRow {
@@ -42,10 +45,7 @@ interface CompareRow {
 export class DecouplingPanelComponent {
   readonly data = input.required<DecouplingAnalysis>();
 
-  readonly signedPct = computed(() => {
-    const p = this.data().pct;
-    return `${p > 0 ? '+' : p < 0 ? '−' : ''}${Math.abs(p).toFixed(1)}`;
-  });
+  readonly signedPct = computed(() => signedPct(this.data().pct, 1));
 
   readonly rows = computed<CompareRow[]>(() => {
     const { usePower, gradeAdjusted, first, second } = this.data();
@@ -53,18 +53,18 @@ export class DecouplingPanelComponent {
     const hrChange = second.hr - first.hr;
     // Runs: metres per heartbeat (speed × 60 / bpm) reads better than m/s per bpm.
     const ef = (h: DecouplingHalf) =>
-      usePower ? `${h.ef.toFixed(2)} W/bpm` : `${(h.ef * 60).toFixed(2)} m`;
+      usePower ? `${formatFixed(h.ef, 2)} W/bpm` : `${formatFixed(h.ef * 60, 2)} m`;
     const output = (h: DecouplingHalf) =>
       usePower ? `${Math.round(h.output)} W` : `${formatPaceValue(1000 / h.output)} /km`;
     const outChange = usePower
-      ? signed(((second.output - first.output) / first.output) * 100, '%')
+      ? signed(((second.output - first.output) / first.output) * 100, percentSign())
       : signed(1000 / second.output - 1000 / first.output, ' s/km');
     return [
       {
         labelKey: usePower ? 'ANALYSIS.ENDURANCE.EF_POWER' : 'ANALYSIS.ENDURANCE.EF_PACE',
         first: ef(first),
         second: ef(second),
-        change: signed(efChange, '%', 1),
+        change: signed(efChange, percentSign(), 1),
         key: true,
         worse: efChange <= -0.05,
       },
@@ -114,13 +114,10 @@ export class DecouplingPanelComponent {
   /** Variability as shown: the index for rides, a percentage for runs. */
   readonly variability = computed(() => {
     const d = this.data();
-    return d.usePower ? d.variability.toFixed(2) : `${Math.round(d.variability * 100)}`;
+    return d.usePower ? formatFixed(d.variability, 2) : `${Math.round(d.variability * 100)}`;
   });
 }
 
 function signed(v: number, unit: string, decimals = 0): string {
-  const f = 10 ** decimals;
-  const r = Math.round(v * f) / f;
-  if (r === 0) return `0${unit}`;
-  return `${r > 0 ? '+' : '−'}${Math.abs(r).toFixed(decimals)}${unit}`;
+  return formatSigned(v, decimals) + unit;
 }

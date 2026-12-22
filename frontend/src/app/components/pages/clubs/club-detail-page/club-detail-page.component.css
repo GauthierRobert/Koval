@@ -14,117 +14,6 @@
   min-height: 100%;
 }
 
-/* ═══ Header ═══════════════════════════════════════════════ */
-.club-header {
-  width: 100%;
-  max-width: var(--club-max);
-  margin: 0 auto;
-  padding: var(--club-gutter);
-  box-sizing: border-box;
-}
-
-.crumb {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  margin: 0 0 var(--space-md);
-  padding: 2px var(--space-xs) 2px 0;
-  border-radius: var(--radius-sm);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--text-muted);
-  text-decoration: none;
-  transition: color var(--transition-fast);
-}
-
-.crumb:hover {
-  color: var(--text-color);
-}
-
-/* Identity header: the global `.page-header` frame, with the club mark beside the name. */
-.club-header__row {
-  margin: 0;
-}
-
-.club-header__brand {
-  display: flex;
-  flex: 1 1 320px;
-  align-items: flex-end;
-  gap: var(--space-md);
-  min-width: 0;
-}
-
-.club-mark {
-  flex-shrink: 0;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-lg);
-  object-fit: cover;
-  background: var(--overlay-5);
-}
-
-.club-mark--initial {
-  display: grid;
-  place-items: center;
-  font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
-  color: var(--accent-text);
-  background: var(--accent-subtle);
-  border: 1px solid transparent;
-}
-
-.club-header__identity {
-  flex: 1;
-}
-
-.club-header__title-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  min-width: 0;
-}
-
-.club-name {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.club-desc {
-  margin: 0;
-  max-width: 64ch;
-  font-size: var(--text-base);
-  line-height: var(--leading-normal);
-  color: var(--text-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.club-header__actions {
-  flex-shrink: 0;
-}
-
-.invite-btn {
-  border-color: transparent;
-}
-
-.invite-code {
-  margin-left: var(--space-xs);
-  padding-left: var(--space-sm);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  letter-spacing: 0.02em;
-}
-
-.leave-btn:hover:not(:disabled) {
-  color: var(--danger-color);
-  background: var(--danger-subtle);
-}
-
 /* ═══ Tabs (sticky) ════════════════════════════════════════ */
 .club-tabs {
   position: sticky;
@@ -135,11 +24,15 @@
   -webkit-backdrop-filter: blur(12px);
 }
 
-.club-tabs .ui-tabs {
+/* What a visitor of a public club reads where members have the tabs. */
+.visitor-note {
+  width: 100%;
   max-width: var(--club-max);
   margin: 0 auto;
-  padding: 0 var(--club-gutter);
+  padding: var(--space-md) var(--club-gutter) 0;
   box-sizing: border-box;
+  font-size: var(--text-base);
+  color: var(--text-muted);
 }
 
 /* ═══ Body ═════════════════════════════════════════════════ */
@@ -213,44 +106,6 @@
 
 /* ═══ Responsive ═══════════════════════════════════════════ */
 @media (max-width: 768px) {
-  .crumb {
-    margin-bottom: var(--space-sm);
-  }
-
-  .club-header__brand {
-    align-items: center;
-  }
-
-  .club-mark {
-    width: 44px;
-    height: 44px;
-    border-radius: var(--radius-md);
-  }
-
-  .club-mark--initial {
-    font-size: var(--text-xl);
-  }
-
-  .club-desc {
-    display: none;
-  }
-
-  .club-header__actions {
-    width: 100%;
-  }
-
-  .club-header__actions:empty {
-    display: none;
-  }
-
-  .club-header__actions > * {
-    flex: 1;
-  }
-
-  .ui-tabs {
-    gap: var(--space-lg);
-  }
-
   .tab-body {
     padding-top: var(--space-md);
   }
@@ -264,23 +119,4 @@
   .club-page.is-chat-fullscreen .tab-body {
     padding: 0;
   }
-}
-
-/* Touch screens: a one-line text link needs a taller hit area. */
-@media (pointer: coarse) {
-  .crumb {
-    position: relative;
-  }
-
-  .crumb::after {
-    content: '';
-    position: absolute;
-    inset: -12px -6px;
-  }
-}
-
-/* Shown for the instant a tab's code is loading (each tab is its own lazy chunk). */
-.tab-placeholder {
-  height: 240px;
-  border-radius: var(--card-radius);
 }

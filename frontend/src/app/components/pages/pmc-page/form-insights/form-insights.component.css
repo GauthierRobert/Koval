@@ -1,12 +1,12 @@
 :host {
-  --fitness: var(--secondary-color);
+  --fitness: var(--metric-fitness);
   display: block;
 }
 
 .insights {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-lg);
+  gap: var(--panel-gap);
 }
 
 .insight {
@@ -20,12 +20,11 @@
 
 .insight-title {
   margin: 0;
-  overflow: hidden;
   font-family: var(--font-display);
   font-size: var(--text-xl);
   font-weight: var(--weight-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
 }
 
 .pair {
@@ -54,11 +53,18 @@
   line-height: 1.1;
 }
 
-.big.fresh {
-  color: var(--fitness);
+.big[data-zone='fresh'] {
+  color: var(--success-text);
+}
+.big[data-zone='productive'] {
+  color: var(--form-productive-text);
+}
+.big[data-zone='overreaching'] {
+  color: var(--danger-text);
 }
 
 .small {
+  margin: 0;
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
@@ -71,23 +77,16 @@
 }
 
 .insight-body.ok {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .insight-body.warn {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .insight-link {
+  align-self: flex-start;
   margin-top: auto;
-  padding-top: var(--space-sm);
-  font-size: var(--text-sm);
-  color: var(--text-color);
-  text-decoration: none;
-}
-
-.insight-link:hover {
-  color: var(--accent-color);
 }
 
 .bars {
@@ -123,12 +122,12 @@
 }
 
 .bar.load.current {
-  background: var(--accent-color);
+  background: var(--accent-line);
 }
 
 .bar.load.planned {
   background: transparent;
-  border: 1px dashed var(--accent-color);
+  border: 1px dashed var(--accent-line);
   border-bottom: none;
 }
 

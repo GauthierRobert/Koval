@@ -1,0 +1,21 @@
+@if (askingScope(); as session) {
+  <app-edit-recurring-choice
+    (chosen)="startEditing(session, $event)"
+    (closed)="askingScope.set(null)"
+  />
+}
+
+@if (form(); as kind) {
+  <app-session-form-modal
+    [kind]="kind"
+    [session]="editing()"
+    [template]="template()"
+    [saving]="saving()"
+    [saveError]="saveError()"
+    [clubGroups]="clubGroups()"
+    [coachMembers]="coachMembers()"
+    (closed)="close()"
+    (saved)="save(kind, $event)"
+    (removeGpx)="removeGpx()"
+  />
+}

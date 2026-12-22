@@ -2,14 +2,16 @@
  * Deterministic fixture data for the mock API. Dates are relative to "today"
  * so the dashboard, calendar and PMC always have something current to show.
  */
+import { activitySummary } from './fit.mjs';
+
 const DAY = 86400e3;
 
-function isoDate(offsetDays) {
+export function isoDate(offsetDays) {
   const d = new Date();
   d.setHours(12, 0, 0, 0);
   return new Date(d.getTime() + offsetDays * DAY).toISOString().slice(0, 10);
 }
-function isoDateTime(offsetDays, hour = 7) {
+export function isoDateTime(offsetDays, hour = 7) {
   const d = new Date();
   d.setHours(hour, 0, 0, 0);
   return new Date(d.getTime() + offsetDays * DAY).toISOString();
@@ -24,15 +26,16 @@ function rng(seed) {
   };
 }
 
-const TRAININGS = [
+export const TRAININGS = [
   {
     id: 't-sweet-spot',
     title: 'Sweet spot 3x12',
     description: 'Classic sweet spot builder to raise FTP.',
     sportType: 'CYCLING',
     trainingType: 'SWEET_SPOT',
-    estimatedTss: 78,
-    estimatedIf: 0.84,
+    // What the builder computes for these blocks.
+    estimatedTss: 66,
+    estimatedIf: 0.75,
     estimatedDurationSeconds: 4200,
     tags: ['ftp', 'base'],
     favorite: true,
@@ -40,7 +43,7 @@ const TRAININGS = [
     blocks: [
       {
         type: 'WARMUP',
-        durationSeconds: 600,
+        durationSeconds: 720,
         intensityStart: 45,
         intensityEnd: 70,
         label: 'Warm up',
@@ -55,7 +58,7 @@ const TRAININGS = [
       },
       {
         type: 'COOLDOWN',
-        durationSeconds: 600,
+        durationSeconds: 720,
         intensityStart: 65,
         intensityEnd: 45,
         label: 'Cool down',
@@ -89,7 +92,7 @@ const TRAININGS = [
         restIntensity: 50,
         elements: [{ type: 'INTERVAL', durationSeconds: 240, intensityTarget: 118, label: 'VO2' }],
       },
-      { type: 'COOLDOWN', durationSeconds: 600, intensityTarget: 50, label: 'Cool down' },
+      { type: 'COOLDOWN', durationSeconds: 840, intensityTarget: 50, label: 'Cool down' },
     ],
   },
   {
@@ -125,7 +128,7 @@ const TRAININGS = [
         restIntensity: 60,
         elements: [{ type: 'INTERVAL', durationSeconds: 600, intensityTarget: 95, label: 'Tempo' }],
       },
-      { type: 'COOLDOWN', durationSeconds: 600, intensityTarget: 65, label: 'Cool down' },
+      { type: 'COOLDOWN', durationSeconds: 660, intensityTarget: 65, label: 'Cool down' },
     ],
   },
   {
@@ -184,47 +187,65 @@ const TRAININGS = [
   },
 ];
 
-function buildSessions(seed = 7) {
+export function buildSessions(seed = 7) {
   const rand = rng(seed);
   const sessions = [];
   const kinds = [
-    { title: 'Morning ride', sportType: 'CYCLING', power: 210, dur: 5400 },
-    { title: 'Easy run', sportType: 'RUNNING', power: 0, dur: 2700 },
-    { title: 'Pool swim', sportType: 'SWIMMING', power: 0, dur: 2400 },
-    { title: 'Sweet spot 3x12', sportType: 'CYCLING', power: 235, dur: 4200 },
+    { title: 'Morning ride', sportType: 'CYCLING', dur: 5400 },
+    { title: 'Easy run', sportType: 'RUNNING', dur: 2700 },
+    { title: 'Pool swim', sportType: 'SWIMMING', dur: 2400 },
+    { title: 'Sweet spot 3x12', sportType: 'CYCLING', dur: 4200 },
   ];
   for (let d = -1; d > -60; d -= 1) {
     if (rand() < 0.35) continue;
     const k = kinds[Math.floor(rand() * kinds.length)];
     const dur = Math.round(k.dur * (0.8 + rand() * 0.5));
+    const moving = Math.round(dur * 0.95);
+    const isRide = k.sportType === 'CYCLING';
     const tss = Math.round((dur / 3600) * (45 + rand() * 40));
+    // Every activity is a little harder or easier than the last, at a heart rate of its own.
+    const level = isRide ? 0.9 + rand() * 0.1 : 0.97;
+    const effort = { level, hrShift: Math.round(rand() * 12 - 10) };
+    const hour = 7 + Math.floor(rand() * 10);
+    if (isRide) rand(); // keeps the draws below, and so the other fixtures, as they were
+    const recorded = k.sportType !== 'SWIMMING';
     sessions.push({
       id: `s${-d}`,
       title: k.title,
       sportType: k.sportType,
       totalDurationSeconds: dur,
-      movingTimeSeconds: Math.round(dur * 0.95),
-      avgPower: k.power ? Math.round(k.power * (0.9 + rand() * 0.2)) : 0,
-      avgHR: Math.round(130 + rand() * 25),
-      avgCadence: k.sportType === 'CYCLING' ? 88 : k.sportType === 'RUNNING' ? 172 : 0,
-      avgSpeed: k.sportType === 'CYCLING' ? 8.6 : k.sportType === 'RUNNING' ? 3.2 : 0.9,
-      totalDistance:
-        k.sportType === 'CYCLING' ? dur * 8.6 : k.sportType === 'RUNNING' ? dur * 3.2 : dur * 0.9,
-      completedAt: isoDateTime(d, 7 + Math.floor(rand() * 10)),
+      movingTimeSeconds: moving,
+      avgPower: 0,
+      avgHR: 132 + effort.hrShift,
+      avgCadence: 0,
+      avgSpeed: 0.9,
+      totalDistance: Math.round(moving * 0.9),
+      completedAt: isoDateTime(d, hour),
       tss,
-      intensityFactor: k.power ? +(0.65 + rand() * 0.25).toFixed(2) : null,
-      normalizedPower: k.power ? Math.round(k.power * 1.05) : null,
+      intensityFactor: null,
+      normalizedPower: null,
       rpe: rand() < 0.5 ? Math.ceil(rand() * 10) : null,
       stravaActivityId: rand() < 0.7 ? String(1000 + -d) : null,
       blockSummaries: [],
-      // Rides and runs carry a stored FIT (synthesised by the mock's /fit route).
-      fitFileId: k.sportType === 'SWIMMING' ? null : `fit-s${-d}`,
+      // Rides and runs carry a stored FIT (synthesised by the mock's /fit route), and the figures
+      // the backend would have read from that same file.
+      fitFileId: recorded ? `fit-s${-d}` : null,
+      effort,
+      ...(recorded &&
+        activitySummary({
+          sport: k.sportType,
+          durationSec: dur,
+          movingSec: moving,
+          effort,
+          ftp: 265,
+        })),
     });
   }
   return sessions;
 }
 
-function buildPmc(sessions) {
+/** `planned` (day -> TSS) replaces the default forecast of an hour every other day. */
+export function buildPmc(sessions, planned = null) {
   const byDay = new Map();
   for (const s of sessions) {
     const day = String(s.completedAt).slice(0, 10);
@@ -233,9 +254,10 @@ function buildPmc(sessions) {
   const points = [];
   let ctl = 45;
   let atl = 50;
-  for (let d = -90; d <= 14; d += 1) {
+  for (let d = -90; d <= (planned ? 120 : 14); d += 1) {
     const date = isoDate(d);
-    const tss = d <= 0 ? (byDay.get(date) ?? 0) : d % 2 ? 60 : 0;
+    const forecast = planned ? (planned.get(date) ?? 0) : d % 2 ? 60 : 0;
+    const tss = d <= 0 ? (byDay.get(date) ?? 0) : forecast;
     ctl += (tss - ctl) / 42;
     atl += (tss - atl) / 7;
     points.push({
@@ -587,9 +609,10 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
     notifications: [
       {
         id: 'n-1',
-        type: 'WORKOUT_ASSIGNED',
+        type: 'TRAINING_ASSIGNED',
         title: 'New workout assigned',
         body: 'Your coach assigned "Sweet spot 3x12".',
+        data: { type: 'TRAINING_ASSIGNED', trainingId: 't-1', scheduledDate: isoDate(0) },
         read: false,
         createdAt: isoDateTime(0, 8),
       },
@@ -720,7 +743,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
           eligibleCount: 8,
           weeks: [
             {
-              weekLabel: 'Nov 10',
+              weekLabel: '10 Nov',
               sessionId: 's-a',
               cancelled: false,
               participantCount: 7,
@@ -729,7 +752,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
               attendedCount: 6,
             },
             {
-              weekLabel: 'Nov 17',
+              weekLabel: '17 Nov',
               sessionId: 's-b',
               cancelled: false,
               participantCount: 5,
@@ -738,7 +761,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
               attendedCount: 4,
             },
             {
-              weekLabel: 'Nov 24',
+              weekLabel: '24 Nov',
               sessionId: 's-c',
               cancelled: true,
               participantCount: 0,
@@ -746,7 +769,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
               fillPercent: 0,
             },
             {
-              weekLabel: 'Dec 1',
+              weekLabel: '01 Dec',
               sessionId: 's-d',
               cancelled: false,
               participantCount: 3,
@@ -777,7 +800,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
       avgTssPerMember: 234,
       weeklyTrends: [
         {
-          weekLabel: 'Nov 10',
+          weekLabel: '10 Nov - 16 Nov',
           totalTss: 3650,
           totalHours: 66,
           sessionCount: 52,
@@ -785,7 +808,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
           signUpRate: 0.86,
         },
         {
-          weekLabel: 'Nov 17',
+          weekLabel: '17 Nov - 23 Nov',
           totalTss: 3980,
           totalHours: 70,
           sessionCount: 57,
@@ -793,7 +816,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
           signUpRate: 0.8,
         },
         {
-          weekLabel: 'Nov 24',
+          weekLabel: '24 Nov - 30 Nov',
           totalTss: 3120,
           totalHours: 55,
           sessionCount: 44,
@@ -801,7 +824,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
           signUpRate: 0.7,
         },
         {
-          weekLabel: 'Dec 1',
+          weekLabel: '01 Dec - 07 Dec',
           totalTss: 4210,
           totalHours: 74.5,
           sessionCount: 61,

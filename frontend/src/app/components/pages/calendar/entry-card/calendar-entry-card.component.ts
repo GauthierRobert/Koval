@@ -2,31 +2,25 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  ElementRef,
-  HostListener,
   inject,
   input,
   output,
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { TRAINING_TYPE_COLORS, TrainingType } from '../../../../models/training.model';
 import { CalendarAction, CalendarDragState } from '../calendar-actions';
-import { CalendarEntry, formatDurationShort, toDateKey } from '../calendar.utils';
+import { CalendarEntry, toDateKey } from '../calendar.utils';
 import { buildCardView, CardMenuItem } from './calendar-entry-card.view';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { sportColor } from '../../../../utils/sport-color.util';
 import { AuthService } from '../../../../services/auth.service';
+import { MENU_BELOW_END } from '../../../../utils/menu-positions.util';
 import { connectedSyncProviders } from '../../../../services/workout-sync.service';
-
-const SPORT_VARS: Record<string, string> = {
-  CYCLING: 'var(--sport-cycling)',
-  RUNNING: 'var(--sport-running)',
-  SWIMMING: 'var(--sport-swimming)',
-  BRICK: 'var(--sport-triathlon)',
-};
 
 /**
  * One calendar entry (planned workout, completed workout, recorded activity or club session).
@@ -35,7 +29,7 @@ const SPORT_VARS: Record<string, string> = {
 @Component({
   selector: 'app-calendar-entry-card',
   standalone: true,
-  imports: [IconComponent, SportIconComponent, TranslatePipe],
+  imports: [CdkMenu, CdkMenuItem, CdkMenuTrigger, IconComponent, SportIconComponent, TranslatePipe],
   templateUrl: './calendar-entry-card.component.html',
   styleUrl: './calendar-entry-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,10 +42,10 @@ export class CalendarEntryCardComponent {
   readonly action = output<CalendarAction>();
 
   private readonly drag = inject(CalendarDragState, { optional: true });
-  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
 
   readonly menuOpen = signal(false);
+  readonly menuPositions = MENU_BELOW_END;
   /** Apps the athlete can send their own planned workout to from the menu. */
   private readonly sendTo = computed(() => {
     const entry = this.entry();
@@ -60,7 +54,7 @@ export class CalendarEntryCardComponent {
     return connectedSyncProviders(user, entry.scheduled.sportType);
   });
   readonly view = computed(() => buildCardView(this.entry(), this.past(), this.sendTo()));
-  readonly sportColor = computed(() => SPORT_VARS[this.view().sport] ?? 'var(--text-muted)');
+  readonly sportColor = computed(() => sportColor(this.view().sport));
   readonly typeColor = computed(() => {
     const type = this.view().trainingType;
     return type ? (TRAINING_TYPE_COLORS[type as TrainingType] ?? null) : null;
@@ -70,12 +64,10 @@ export class CalendarEntryCardComponent {
     return !!dragged && dragged.id === this.view().workout?.id;
   });
   /** Completing a workout planned for a later day makes no sense yet. */
-  readonly completeDisabled = computed(() => {
+  readonly isAhead = computed(() => {
     const workout = this.view().workout;
     return !!workout && workout.scheduledDate > toDateKey(new Date());
   });
-
-  readonly formatDuration = formatDurationShort;
 
   open(): void {
     this.action.emit({ type: 'open', entry: this.entry() });
@@ -87,14 +79,7 @@ export class CalendarEntryCardComponent {
     if (workout) this.action.emit({ type: 'complete', workout });
   }
 
-  toggleMenu(event: Event): void {
-    event.stopPropagation();
-    this.menuOpen.update((open) => !open);
-  }
-
-  runMenuItem(item: CardMenuItem, event: Event): void {
-    event.stopPropagation();
-    this.menuOpen.set(false);
+  runMenuItem(item: CardMenuItem): void {
     const { workout, removable, session } = this.view();
     switch (item.id) {
       case 'skip':
@@ -106,6 +91,8 @@ export class CalendarEntryCardComponent {
           this.action.emit({ type: 'send', workout, providerId: item.providerId });
         }
         break;
+      case 'unskip':
+      case 'complete':
       case 'delete':
       case 'copy':
         if (removable) this.action.emit({ type: item.id, workout: removable });
@@ -128,7 +115,6 @@ export class CalendarEntryCardComponent {
   onDragStart(event: DragEvent): void {
     const workout = this.view().workout;
     if (!workout || !this.drag) return;
-    this.menuOpen.set(false);
     event.dataTransfer?.setData('text/plain', workout.id);
     if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copyMove';
     this.drag.start(workout);
@@ -136,17 +122,5 @@ export class CalendarEntryCardComponent {
 
   onDragEnd(): void {
     this.drag?.end();
-  }
-
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: Event): void {
-    if (this.menuOpen() && !this.host.nativeElement.contains(event.target as Node)) {
-      this.menuOpen.set(false);
-    }
-  }
-
-  @HostListener('keydown.escape')
-  onEscape(): void {
-    this.menuOpen.set(false);
   }
 }

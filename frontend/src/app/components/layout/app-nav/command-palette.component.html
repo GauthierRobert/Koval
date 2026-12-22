@@ -1,5 +1,10 @@
 @if (open()) {
-  <div class="palette-backdrop" (click)="shell.closePalette()"></div>
+  <div
+    class="palette-backdrop"
+    (click)="shell.closePalette()"
+    (appCloseOnEscape)="shell.closePalette()"
+    closeOnBack
+  ></div>
   <div
     class="palette"
     role="dialog"
@@ -25,11 +30,33 @@
         (keydown)="onKeydown($event)"
         autocomplete="off"
         spellcheck="false"
+        enterkeyhint="go"
       />
-      <kbd class="palette-kbd">Esc</kbd>
+      <kbd class="palette-kbd palette-esc">Esc</kbd>
+      <button type="button" class="palette-cancel" (click)="shell.closePalette()">
+        {{ 'COMMON.CANCEL' | translate }}
+      </button>
     </div>
 
-    <ul class="palette-results" id="palette-results" role="listbox">
+    <div role="status">
+      @if (results().length === 0) {
+        <p class="palette-empty">
+          {{ 'NAV.PALETTE_NO_MATCH' | translate: { query: query().trim() } }}
+        </p>
+      } @else if (query().trim()) {
+        <span class="sr-only">{{
+          'NAV.PALETTE_RESULTS' | translate: { count: results().length }
+        }}</span>
+      }
+    </div>
+    <!-- Not a Tab stop, though it scrolls: the arrows move in it while the field keeps the focus. -->
+    <ul
+      class="palette-results"
+      id="palette-results"
+      role="listbox"
+      tabindex="-1"
+      [attr.aria-label]="'NAV.PALETTE_LIST' | translate"
+    >
       @for (entry of results(); track entry.id; let i = $index) {
         <li
           class="palette-item"
@@ -37,15 +64,13 @@
           [id]="'pal-' + i"
           [class.is-active]="i === activeIndex()"
           [attr.aria-selected]="i === activeIndex()"
-          (mouseenter)="activeIndex.set(i)"
+          (mousemove)="onPoint($event, i)"
           (click)="select(entry)"
         >
           <span class="palette-item-icon"><app-nav-icon [name]="entry.icon" [size]="16" /></span>
           <span class="palette-item-label">{{ entry.label }}</span>
           <span class="palette-item-hint">{{ entry.hint }}</span>
         </li>
-      } @empty {
-        <li class="palette-empty">{{ 'NAV.PALETTE_EMPTY' | translate }}</li>
       }
     </ul>
 

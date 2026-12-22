@@ -1,6 +1,7 @@
 :host {
   display: block;
   min-width: 0;
+  container: efforts / inline-size;
 }
 
 .efforts {
@@ -87,4 +88,12 @@
 
 .efforts[data-kind='pace'] .bar {
   background: var(--an-speed);
+}
+
+/* Narrow cards: smaller columns, so the bars keep a readable length. */
+@container efforts (max-width: 340px) {
+  .effort {
+    grid-template-columns: 44px minmax(0, 1fr) auto 62px;
+    padding: 0 var(--space-xs);
+  }
 }

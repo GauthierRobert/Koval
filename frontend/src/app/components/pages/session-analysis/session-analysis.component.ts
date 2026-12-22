@@ -1,4 +1,5 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -6,6 +7,7 @@ import {
   ElementRef,
   EventEmitter,
   inject,
+  Injector,
   Input,
   Output,
   signal,
@@ -14,20 +16,34 @@ import { AsyncPipe } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import { EMPTY, Subject } from 'rxjs';
-import { catchError, debounceTime, switchMap } from 'rxjs/operators';
-import { HistoryService, SavedSession } from '../../../services/history.service';
+import { catchError, debounceTime, switchMap, tap } from 'rxjs/operators';
+import {
+  HistoryService,
+  SavedSession,
+  sessionMovingSeconds,
+} from '../../../services/history.service';
 import { MetricsService } from '../../../services/metrics.service';
+import { ResponsiveService } from '../../../services/responsive.service';
 import { AlignmentScore } from '../../../models/alignment.model';
 import { AiFeedbackPanelComponent } from '../../shared/ai-feedback-panel/ai-feedback-panel.component';
 import { ChartPanelSkeletonComponent } from '../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
 import { SessionAnalysisStore } from './session-analysis.store';
 import { SessionZonesStore } from './session-zones.store';
-import { AnalysisSection, AnalysisSectionId, sectionElementId } from './analysis-sections';
+import {
+  AnalysisSectionId,
+  analysisSections,
+  OPEN_AT_FIRST,
+  readOpenSections,
+  saveOpenSections,
+  sectionElementId,
+} from './analysis-sections';
+import { SectionHeadingComponent } from './section-heading.component';
 import { SessionHeroComponent } from './session-hero/session-hero.component';
 import {
   SessionActionKind,
   SessionActionPanelComponent,
 } from './session-action-panel/session-action-panel.component';
+import { SessionFindingsComponent } from './session-findings/session-findings.component';
 import { SessionTimelineCardComponent } from './session-timeline-card/session-timeline-card.component';
 import { SessionRouteMapComponent } from './session-route-map/session-route-map.component';
 import { OverviewTabComponent } from './overview-tab/overview-tab.component';
@@ -42,7 +58,7 @@ import { elementWidth } from './analysis/use-width';
 const SIDE_MAP_MIN_WIDTH = 1100;
 
 /**
- * Session analysis page: hero summary, the timeline, then the deep-dive sections stacked one
+ * Session analysis page: hero summary, how it went, the timeline, then the deep-dive sections stacked one
  * under the other — only the ones this session has data for. The timeline's primary lane
  * (power, else speed / pace) stays pinned at the top while the page scrolls; on wide layouts the
  * route map stays beside it. Anything picked in a section (an effort, a lap, a climb) is
@@ -54,8 +70,10 @@ const SIDE_MAP_MIN_WIDTH = 1100;
   imports: [
     AsyncPipe,
     TranslatePipe,
+    SectionHeadingComponent,
     SessionHeroComponent,
     SessionActionPanelComponent,
+    SessionFindingsComponent,
     SessionTimelineCardComponent,
     SessionRouteMapComponent,
     OverviewTabComponent,
@@ -67,7 +85,7 @@ const SIDE_MAP_MIN_WIDTH = 1100;
     ChartPanelSkeletonComponent,
   ],
   templateUrl: './session-analysis.component.html',
-  styleUrl: './session-analysis.component.css',
+  styleUrls: ['./metric-colors.css', './session-analysis.component.css'],
   providers: [SessionAnalysisStore, SessionZonesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -76,6 +94,7 @@ export class SessionAnalysisComponent {
   readonly zones = inject(SessionZonesStore);
   private readonly metrics = inject(MetricsService);
   private readonly history = inject(HistoryService);
+  private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   @Input() set session(s: SavedSession | null) {
@@ -85,6 +104,7 @@ export class SessionAnalysisComponent {
       this.zones.reset();
       this.highlight.set(null);
       this.activeKey.set(null);
+      this.hasSelection.set(false);
     }
   }
 
@@ -96,6 +116,7 @@ export class SessionAnalysisComponent {
   @Input() pendingAction: SessionActionKind | null = null;
 
   @Output() navTo = new EventEmitter<string>();
+  @Output() planLinkClicked = new EventEmitter<SavedSession>();
   @Output() linkClicked = new EventEmitter<SavedSession>();
   @Output() downloadClicked = new EventEmitter<SavedSession>();
   @Output() compareClicked = new EventEmitter<SavedSession>();
@@ -128,38 +149,30 @@ export class SessionAnalysisComponent {
   private readonly cadence = toSignal(this.store.cadence$, { initialValue: null });
   private readonly climbs = toSignal(this.store.climbs$, { initialValue: [] });
 
-  /** Only the sections that have something to show for this session, in page order. */
-  readonly sections = computed<AnalysisSection[]>(() => {
-    const sections: AnalysisSection[] = [];
-    if (this.records().length) {
-      sections.push({ id: 'overview', labelKey: 'ANALYSIS.SECTION_OVERVIEW' });
-    }
-    const laps = this.laps().length;
-    if (laps || this.autoSegments().length) {
-      sections.push({
-        id: 'intervals',
-        labelKey: 'ANALYSIS.SECTION_INTERVALS',
-        count: laps || null,
-      });
-    }
-    if (this.sport() === 'CYCLING' && this.overview()?.hasPower) {
-      sections.push({ id: 'power', labelKey: 'ANALYSIS.SECTION_POWER' });
-    }
-    if (this.decoupling() || this.cadence()) {
-      sections.push({ id: 'endurance', labelKey: 'ANALYSIS.SECTION_ENDURANCE' });
-    }
-    if (this.climbs().length) {
-      sections.push({
-        id: 'terrain',
-        labelKey: 'ANALYSIS.SECTION_TERRAIN',
-        count: this.climbs().length,
-      });
-    }
-    return sections;
-  });
+  readonly sections = computed(() =>
+    analysisSections({
+      records: this.records().length,
+      laps: this.laps().length,
+      autoSegments: this.autoSegments().length,
+      power: this.sport() === 'CYCLING' && !!this.overview()?.hasPower,
+      endurance: !!this.decoupling() || !!this.cadence(),
+      climbs: this.climbs().length,
+    }),
+  );
+
+  readonly phone = toSignal(inject(ResponsiveService).isMobile$, { initialValue: false });
+  /** What the athlete folded or opened, on this device; null until they do. */
+  private readonly chosenSections = signal(readOpenSections());
+  readonly openSections = computed<ReadonlySet<AnalysisSectionId>>(
+    () => this.chosenSections() ?? new Set(OPEN_AT_FIRST),
+  );
+  /** Something is selected on the timeline: on a phone it stays pinned only then. */
+  readonly hasSelection = signal(false);
 
   readonly sectionId = sectionElementId;
 
+  /** The session as stored, while an effort rating waits to be saved. */
+  private unsavedRpe: SavedSession | null = null;
   private readonly rpeUpdate$ = new Subject<{ id: string; rpe: number }>();
 
   constructor() {
@@ -168,47 +181,88 @@ export class SessionAnalysisComponent {
         debounceTime(400),
         // One failed save must not end RPE autosave for the rest of the visit.
         switchMap(({ id, rpe }) =>
-          this.history.updateSession(id, { rpe }).pipe(catchError(() => EMPTY)),
+          this.history.updateSession(id, { rpe }).pipe(
+            tap(() => (this.unsavedRpe = null)),
+            catchError(() => {
+              this.undoRpe();
+              return EMPTY;
+            }),
+          ),
         ),
       )
       .subscribe();
     inject(DestroyRef).onDestroy(() => this.rpeUpdate$.complete());
   }
 
-  /** A summary line asks for the section that explains it. */
+  /** A finding asks for the section that explains it. */
   openSection(id: AnalysisSectionId): void {
-    this.scrollTo(`#${sectionElementId(id)}`);
+    if (!this.openSections().has(id)) this.toggleSection(id);
+    afterNextRender(() => this.goTo(`#${sectionElementId(id)}`), { injector: this.injector });
+  }
+
+  toggleSection(id: AnalysisSectionId): void {
+    const next = new Set(this.openSections());
+    if (!next.delete(id)) next.add(id);
+    this.chosenSections.set(next);
+    saveOpenSections(next);
   }
 
   /**
-   * An effort, lap or climb was picked: highlight its range on the timeline. No scrolling: the
-   * timeline's pinned block is already in view at the top of the page.
+   * An effort, lap or climb was picked: highlight its range on the timeline, whose pinned block
+   * is in view at the top of the page.
    */
   pin(key: string, range: IndexRange): void {
+    const picked = document.activeElement;
     this.activeKey.set(key);
     this.highlight.set({ ...range });
+    this.hasSelection.set(true);
+    // On a phone the timeline comes back to the top only now: keep what was picked clear of it.
+    if (this.phone()) {
+      afterNextRender(() => this.keepInView(picked), { injector: this.injector });
+    }
   }
 
   onSelection(range: IndexRange | null): void {
+    this.hasSelection.set(!!range);
     if (!range) this.activeKey.set(null);
   }
 
-  private scrollTo(selector: string): void {
-    this.host.nativeElement
-      .querySelector(selector)
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  private keepInView(picked: Element | null): void {
+    const pinned = this.host.nativeElement.querySelector('.tl-pin');
+    if (!picked || !pinned) return;
+    if (picked.getBoundingClientRect().top < pinned.getBoundingClientRect().bottom) {
+      picked.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+
+  /** Shows a section, and leaves the keyboard on its title rather than on the link far above. */
+  private goTo(selector: string): void {
+    const section = this.host.nativeElement.querySelector(selector);
+    section?.querySelector<HTMLElement>('.toggle')?.focus({ preventScroll: true });
+    section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   selectRpe(session: SavedSession, rpe: number): void {
     const rpeBased = session.tss == null || session.tssFromRpe === true;
     const updated: SavedSession = { ...session, rpe };
     if (rpeBased) {
-      updated.tss = Math.round(this.metrics.computeTssFromRpe(session.totalDuration, rpe));
+      updated.tss = Math.round(this.metrics.computeTssFromRpe(sessionMovingSeconds(session), rpe));
       updated.tssFromRpe = true;
       updated.tssSource = 'RPE';
     }
+    if (this.unsavedRpe?.id !== session.id) this.unsavedRpe = session;
     this.store.sessionSubject.next(updated);
     this.rpeUpdate$.next({ id: session.id, rpe });
+  }
+
+  /** Not saved (the toast says why): the scale shows the stored value again. */
+  private undoRpe(): void {
+    const before = this.unsavedRpe;
+    this.unsavedRpe = null;
+    const current = this.store.sessionSubject.value;
+    if (!before || current?.id !== before.id) return;
+    const { rpe, tss, tssFromRpe, tssSource } = before;
+    this.store.sessionSubject.next({ ...current, rpe, tss, tssFromRpe, tssSource });
   }
 
   /** Reflect a new alignment rating locally and in the history lists. */

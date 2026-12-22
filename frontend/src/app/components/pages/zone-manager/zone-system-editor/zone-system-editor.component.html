@@ -1,0 +1,246 @@
+@if (draft) {
+  <section
+    class="editor ui-panel"
+    tabindex="-1"
+    [attr.aria-label]="system().name"
+    data-testid="zone-editor"
+  >
+    <label class="field">
+      <span>{{ 'ZONE_MANAGER.LABEL_NAME' | translate }}</span>
+      <input
+        type="text"
+        maxlength="80"
+        autocomplete="off"
+        [(ngModel)]="draft.name"
+        [attr.aria-invalid]="attempted && !draft.name.trim() ? 'true' : null"
+        [attr.aria-describedby]="attempted && !draft.name.trim() ? 'zone-name-problem' : null"
+        [placeholder]="'ZONE_MANAGER.ZONE_PLACEHOLDER_SYSTEM_NAME' | translate"
+      />
+      @if (attempted && !draft.name.trim()) {
+        <span class="problem" id="zone-name-problem" role="alert">{{
+          'ZONE_MANAGER.PROBLEM_NAME' | translate
+        }}</span>
+      }
+    </label>
+
+    <div class="config">
+      <label class="field">
+        <span>{{ 'ZONE_MANAGER.LABEL_SPORT' | translate }}</span>
+        <select [ngModel]="draft.sportType" (ngModelChange)="setSport($event)">
+          @for (s of sports; track s) {
+            <option [value]="s">{{ 'SPORT.' + s | translate }}</option>
+          }
+        </select>
+      </label>
+      <label class="field">
+        <span>{{ 'ZONE_MANAGER.LABEL_REFERENCE' | translate }}</span>
+        <select [ngModel]="draft.referenceType" (ngModelChange)="setReference($event)">
+          @for (r of references[draft.sportType]; track r.value) {
+            <option [value]="r.value">{{ r.label | translate }}</option>
+          }
+        </select>
+      </label>
+      @if (draft.referenceType === 'CUSTOM') {
+        <label class="field">
+          <span>{{ 'ZONE_MANAGER.LABEL_REFERENCE_NAME' | translate }}</span>
+          <input
+            type="text"
+            [(ngModel)]="draft.referenceName"
+            [placeholder]="'ZONE_MANAGER.PLACEHOLDER_REFERENCE_NAME' | translate"
+          />
+        </label>
+        <label class="field">
+          <span>{{ 'ZONE_MANAGER.LABEL_UNIT' | translate }}</span>
+          <input
+            type="text"
+            [(ngModel)]="draft.referenceUnit"
+            [placeholder]="'ZONE_MANAGER.PLACEHOLDER_UNIT' | translate"
+          />
+        </label>
+      }
+    </div>
+    @if (replaced) {
+      <p class="replaced" role="status">
+        {{ 'ZONE_MANAGER.ZONES_REPLACED' | translate }}
+        <button type="button" class="ui-panel__link" (click)="undoReplace()">
+          {{ 'ZONE_MANAGER.ZONES_PUT_BACK' | translate }}
+        </button>
+      </p>
+    }
+
+    <label class="default">
+      <input type="checkbox" [(ngModel)]="draft.defaultForSport" />
+      <span>
+        {{
+          (heartRate
+            ? 'ZONE_MANAGER.LABEL_DEFAULT_HEART_RATE'
+            : 'ZONE_MANAGER.LABEL_DEFAULT_FOR_SPORT'
+          ) | translate: { sport: 'SPORT.' + draft.sportType | translate }
+        }}
+        <small>
+          {{
+            (heartRate ? 'ZONE_MANAGER.HINT_DEFAULT_HEART_RATE' : 'ZONE_MANAGER.HINT_DEFAULT')
+              | translate
+          }}
+          @if (replacedDefault; as current) {
+            {{ 'ZONE_MANAGER.HINT_DEFAULT_REPLACES' | translate: { name: current.name } }}
+          }
+        </small>
+      </span>
+    </label>
+
+    <div class="zones" appKeepFocus>
+      <h2 class="ui-head__title">{{ 'ZONE_MANAGER.ZONES_TITLE' | translate }}</h2>
+      <div class="bar" aria-hidden="true">
+        @for (zone of draft.zones; track $index) {
+          <span [style.flex]="width($index)" [style.--zone]="color($index)">{{ zone.label }}</span>
+        }
+      </div>
+      <div class="zone-row zone-row--head" aria-hidden="true">
+        <span></span>
+        <span>{{ 'ZONE_MANAGER.COL_LABEL' | translate }}</span>
+        <span>{{ 'ZONE_MANAGER.COL_RANGE' | translate }}</span>
+        <span>{{ 'ZONE_MANAGER.COL_DESCRIPTION' | translate }}</span>
+      </div>
+      @for (zone of draft.zones; track $index) {
+        <div
+          class="zone-row"
+          role="group"
+          [attr.aria-label]="zone.label"
+          data-testid="zone-edit-row"
+        >
+          <span class="dot" [style.background]="color($index)"></span>
+          <input
+            type="text"
+            class="label-input"
+            [(ngModel)]="zone.label"
+            maxlength="20"
+            [attr.aria-label]="'ZONE_MANAGER.COL_LABEL' | translate"
+            [attr.aria-invalid]="zone.label.trim() ? null : 'true'"
+            [attr.aria-describedby]="problem($index) ? 'zone-problem-' + $index : null"
+          />
+          <span class="range">
+            <input
+              type="number"
+              inputmode="numeric"
+              [(ngModel)]="zone.low"
+              [attr.aria-label]="'ZONE_MANAGER.RANGE_FROM' | translate"
+              [attr.aria-invalid]="problem($index) ? 'true' : null"
+              [attr.aria-describedby]="problem($index) ? 'zone-problem-' + $index : null"
+            />
+            <span aria-hidden="true">–</span>
+            <input
+              type="number"
+              inputmode="numeric"
+              [(ngModel)]="zone.high"
+              [attr.aria-label]="'ZONE_MANAGER.RANGE_TO' | translate"
+              [attr.aria-invalid]="problem($index) ? 'true' : null"
+              [attr.aria-describedby]="problem($index) ? 'zone-problem-' + $index : null"
+            />
+            <span aria-hidden="true">%</span>
+          </span>
+          <input
+            type="text"
+            class="desc-input"
+            [(ngModel)]="zone.description"
+            [attr.aria-label]="'ZONE_MANAGER.COL_DESCRIPTION' | translate"
+            [placeholder]="'ZONE_MANAGER.ZONE_PLACEHOLDER_DESCRIPTION' | translate"
+          />
+          <button
+            type="button"
+            class="btn-icon remove"
+            [title]="'ZONE_MANAGER.BTN_REMOVE_ZONE_TITLE' | translate"
+            [attr.aria-label]="
+              ('ZONE_MANAGER.BTN_REMOVE_ZONE_TITLE' | translate) + ' ' + zone.label
+            "
+            (click)="removeZone($index)"
+          >
+            <svg appIcon="close" width="16" height="16" aria-hidden="true"></svg>
+          </button>
+          @if (problem($index); as key) {
+            <p class="problem" [id]="'zone-problem-' + $index" role="alert">
+              {{ key | translate }}
+            </p>
+          } @else if (notice($index); as n) {
+            <p class="notice" role="status">{{ n.key | translate: n.params }}</p>
+          }
+        </div>
+      } @empty {
+        <p class="problem" role="alert">{{ 'ZONE_MANAGER.PROBLEM_NO_ZONE' | translate }}</p>
+      }
+      <div class="zones-foot">
+        <button type="button" class="btn-ghost-neutral" (click)="addZone()">
+          <svg appIcon="plus" width="16" height="16" aria-hidden="true"></svg>
+          {{ 'ZONE_MANAGER.BTN_ADD_ZONE' | translate }}
+        </button>
+        <p class="ui-meta">{{ 'ZONE_MANAGER.HINT_OPEN_ENDED' | translate }}</p>
+      </div>
+    </div>
+
+    <label class="field">
+      <span>{{ 'ZONE_MANAGER.LABEL_AI_NOTES' | translate }}</span>
+      <textarea
+        rows="3"
+        [(ngModel)]="draft.annotations"
+        [placeholder]="'ZONE_MANAGER.PLACEHOLDER_AI_NOTES' | translate"
+      ></textarea>
+      <small>{{ 'ZONE_MANAGER.HINT_AI_NOTES' | translate }}</small>
+    </label>
+
+    @if (!isNew) {
+      <button
+        type="button"
+        class="btn-ghost-danger delete"
+        [disabled]="deleting()"
+        (click)="remove.emit()"
+      >
+        <svg appIcon="trash" width="16" height="16" aria-hidden="true"></svg>
+        {{ 'ZONE_MANAGER.BTN_DELETE' | translate }}
+      </button>
+    }
+  </section>
+
+  @if (dirty || isNew) {
+    <div class="ui-save-bar" role="status" data-testid="zones-save-bar">
+      @if (saveError(); as error) {
+        <app-save-error class="save-error" [error]="error" />
+      }
+      <span class="ui-save-bar__text">{{
+        (attempted && !valid
+          ? 'ZONE_MANAGER.FIX_FIRST'
+          : isNew
+            ? 'ZONE_MANAGER.NOT_CREATED'
+            : 'ZONE_MANAGER.UNSAVED'
+        ) | translate
+      }}</span>
+      <button
+        type="button"
+        class="btn-ghost-neutral"
+        [disabled]="saveState() === 'saving'"
+        (click)="revert()"
+      >
+        {{ (isNew ? 'COMMON.CANCEL' : 'ZONE_MANAGER.BTN_REVERT') | translate }}
+      </button>
+      <button
+        type="button"
+        class="btn-primary"
+        [disabled]="saveState() === 'saving'"
+        (click)="submit()"
+      >
+        {{
+          (saveState() === 'saving'
+            ? 'ZONE_MANAGER.BTN_SAVING'
+            : isNew
+              ? 'ZONE_MANAGER.BTN_CREATE'
+              : 'ZONE_MANAGER.BTN_SAVE'
+          ) | translate
+        }}
+      </button>
+    </div>
+  } @else if (saveState() === 'saved') {
+    <p class="ui-save-bar ui-save-bar--done" role="status" appTakeFocus>
+      <svg appIcon="check" width="16" height="16" aria-hidden="true"></svg>
+      {{ 'ZONE_MANAGER.BTN_SAVED' | translate }}
+    </p>
+  }
+}

@@ -1,7 +1,8 @@
 import { FitRecord } from '../../../../../services/metrics.service';
-import { marginsForWidth, ThemeColors } from '../fit-timeseries-chart.utils';
+import { marginsForWidth } from '../fit-timeseries-chart.utils';
 import { LANE_TOP_MARGIN } from '../fit-timeseries-chart-axes';
 import { RenderInput } from './render-types';
+import { ThemeColors } from '../fit-timeseries-chart-theme';
 
 export interface CanvasFrame {
   ctx: CanvasRenderingContext2D;
@@ -78,11 +79,12 @@ export function clipPlot(s: {
 export function drawAxisSpine(
   ctx: CanvasRenderingContext2D,
   s: { H: number; mT: number; mB: number; mL: number },
+  theme: ThemeColors,
 ): void {
   const top = s.mT;
   const bottom = s.H - s.mB;
   ctx.save();
-  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.strokeStyle = theme.gridStrong;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(s.mL, top);
@@ -101,7 +103,7 @@ export function drawCrosshair(
 ): void {
   if (hoverIdx === null) return;
   ctx.save();
-  ctx.strokeStyle = theme.crosshairAlpha;
+  ctx.strokeStyle = theme.crosshair;
   ctx.lineWidth = 1;
   ctx.setLineDash([]);
   ctx.beginPath();
@@ -137,7 +139,7 @@ export function drawBlockBounds(
   if (!input.blockSummaries.length || input.showBlocks) return;
   ctx.save();
   ctx.setLineDash([4, 4]);
-  ctx.strokeStyle = input.theme.gridAlpha12;
+  ctx.strokeStyle = input.theme.grid;
   ctx.lineWidth = 1;
   let acc = 0;
   for (let i = 0; i < input.blockSummaries.length - 1; i++) {

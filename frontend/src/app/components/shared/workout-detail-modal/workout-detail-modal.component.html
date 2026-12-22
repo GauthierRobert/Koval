@@ -1,39 +1,28 @@
 @if (workout$ | async; as workout) {
   @if (trainingState$ | async; as state) {
     <app-modal-shell
-      #modal
       size="lg"
-      [title]="state.training?.title || workout.trainingTitle || workout.title || ''"
-      [ariaLabel]="
-        (state.error ? 'WORKOUT_DETAIL.ERROR_LOAD_FAILED' : 'WORKOUT_DETAIL.LOADING_WORKOUT')
-          | translate
+      [title]="
+        state.training?.title ||
+        workout.trainingTitle ||
+        workout.title ||
+        ('CALENDAR_WEEK.WORKOUT_FALLBACK_TITLE' | translate)
       "
-      [subtitle]="getFormattedDate(workout)"
-      [dismissible]="!busy()"
+      [ariaLabel]="'CALENDAR_WEEK.WORKOUT_FALLBACK_TITLE' | translate"
+      [subtitle]="dayLabel(workout)"
+      [dismissible]="!busy() && !feedbackForm()?.saving()"
+      [unsaved]="!!feedbackForm()?.dirty()"
       (closed)="close()"
     >
-      @if (state.training; as training) {
-        <button
-          modal-header-actions
-          type="button"
-          class="btn-icon wd-library-btn"
-          [attr.aria-label]="'WORKOUT_DETAIL.BTN_VIEW_IN_LIBRARY' | translate"
-          [title]="'WORKOUT_DETAIL.BTN_VIEW_IN_LIBRARY' | translate"
-          (click)="viewInLibrary(training)"
-        >
-          <svg
-            appIcon="external-link"
-            width="18"
-            height="18"
-            stroke-width="2"
-            aria-hidden="true"
-          ></svg>
-        </button>
-      }
-
       <div modal-header class="wd-meta">
-        <span class="wd-status" [attr.data-status]="workout.status">
-          {{ 'CALENDAR_WEEK.STATUS_' + workout.status | translate }}
+        @let status = statusOf(workout);
+        <span
+          class="ui-tag"
+          [class.ui-tag--accent]="status === 'PENDING'"
+          [class.ui-tag--success]="status === 'COMPLETED'"
+          [class.ui-tag--danger]="status === 'MISSED'"
+        >
+          {{ 'CALENDAR_WEEK.STATUS_' + status | translate }}
         </span>
         <!-- assignedBy is a user id: only say who assigned it when it was not self-scheduled. -->
         @if (isAssignedByOther(workout)) {
@@ -41,33 +30,74 @@
         }
       </div>
 
-      @if (state.loading) {
-        <div class="wd-loading" role="status">
-          <span class="wd-spinner" aria-hidden="true"></span>
-          <span>{{ 'WORKOUT_DETAIL.LOADING_WORKOUT' | translate }}</span>
-        </div>
-      }
+      <div class="wd-content">
+        <app-save-error [error]="actionError()" />
 
-      @if (state.error) {
-        <p class="modal-notice modal-notice--danger" role="alert">{{ state.error | translate }}</p>
-      }
+        <app-workout-detail-tools
+          [workout]="workout"
+          [disabled]="!!busy()"
+          [inLibrary]="state.status !== 'missing'"
+          (skip)="markSkipped()"
+          (unskip)="unskip()"
+          (library)="openInLibrary(workout)"
+          (failed)="actionError.set($event)"
+          (leave)="close()"
+        />
 
-      @if (state.training; as training) {
-        <div class="wd-content">
-          @if (training.description || workout.notes) {
-            <div class="wd-text">
-              @if (training.description) {
-                <p class="wd-description">{{ training.description }}</p>
-              }
-              @if (workout.notes) {
-                <p class="wd-notes">
-                  <span class="wd-notes-label">{{ 'WORKOUT_DETAIL.LABEL_NOTES' | translate }}</span>
-                  {{ workout.notes }}
-                </p>
-              }
+        <!-- Once done, skipped or missed, saying how it went comes before the details. -->
+        @if (showsFeedback(workout)) {
+          <app-workout-feedback
+            [workout]="workout"
+            [editable]="canGiveFeedback(workout)"
+            (saved)="onFeedbackSaved($event)"
+          />
+        }
+
+        @if (state.training?.description || workout.notes) {
+          <div class="wd-text">
+            @if (state.training?.description; as description) {
+              <p class="wd-description">{{ description }}</p>
+            }
+            @if (workout.notes) {
+              <p class="wd-notes">
+                <span class="wd-notes-label">{{ 'WORKOUT_DETAIL.LABEL_NOTES' | translate }}</span>
+                {{ workout.notes }}
+              </p>
+            }
+          </div>
+        }
+
+        @switch (state.status) {
+          @case ('loading') {
+            <div
+              class="wd-skeleton"
+              role="status"
+              [attr.aria-label]="'WORKOUT_DETAIL.LOADING_WORKOUT' | translate"
+            >
+              <span class="skeleton skeleton-block--md wd-skeleton-stats"></span>
+              <span class="skeleton skeleton-block--md wd-skeleton-chart"></span>
+              <span class="skeleton skeleton-block--md wd-skeleton-set"></span>
+              <span class="skeleton skeleton-block--md wd-skeleton-set"></span>
             </div>
           }
+          @case ('failed') {
+            <app-load-error
+              [bare]="true"
+              [title]="'WORKOUT_DETAIL.ERROR_LOAD_FAILED' | translate"
+              (retry)="retry$.next()"
+            />
+          }
+          @case ('missing') {
+            <app-empty-state
+              glyph="workout"
+              [bare]="true"
+              [title]="'WORKOUT_DETAIL.MISSING_TITLE' | translate"
+              [caption]="'WORKOUT_DETAIL.MISSING_HINT' | translate"
+            />
+          }
+        }
 
+        @if (state.training; as training) {
           @if (state.sheet; as sheet) {
             <app-workout-sheet-summary
               [sheet]="sheet"
@@ -82,55 +112,37 @@
           }
 
           <app-workout-sync-actions [workout]="workout" />
+        }
+      </div>
 
-          @if (canGiveFeedback(workout) || workout.feedback) {
-            <app-workout-feedback
-              [workout]="workout"
-              [editable]="canGiveFeedback(workout)"
-              (saved)="onFeedbackSaved()"
-            />
+      @if (canComplete(workout) || canStart(workout, state.training)) {
+        <div modal-footer>
+          @if (canComplete(workout)) {
+            <button
+              type="button"
+              data-testid="detail-complete"
+              [class]="
+                isOpen(workout) && !canStart(workout, state.training)
+                  ? 'btn-primary'
+                  : 'btn-ghost-neutral'
+              "
+              [disabled]="!!busy()"
+              (click)="markComplete()"
+            >
+              @if (busy() === 'complete') {
+                <span class="btn-spinner" aria-hidden="true"></span>
+              }
+              {{ 'CALENDAR.ACTION_COMPLETE' | translate }}
+            </button>
           }
-        </div>
-      }
-
-      @if (state.error) {
-        <div modal-footer>
-          <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
-            {{ 'WORKOUT_DETAIL.BTN_CLOSE' | translate }}
-          </button>
-        </div>
-      } @else if (state.training && isOpen(workout)) {
-        <div modal-footer>
-          <button
-            type="button"
-            class="btn-ghost-neutral"
-            [disabled]="!!busy()"
-            (click)="markSkipped()"
-          >
-            @if (busy() === 'skip') {
-              <span class="btn-spinner" aria-hidden="true"></span>
-            }
-            {{ 'WORKOUT_DETAIL.BTN_SKIP' | translate }}
-          </button>
-          <span class="modal-footer-spacer"></span>
-          <button
-            type="button"
-            [class]="canStart(workout, state.training) ? 'btn-ghost-neutral' : 'btn-primary'"
-            [disabled]="!!busy() || isFutureDate(workout.scheduledDate)"
-            (click)="markComplete()"
-          >
-            @if (busy() === 'complete') {
-              <span class="btn-spinner" aria-hidden="true"></span>
-            }
-            {{ 'WORKOUT_DETAIL.BTN_MARK_COMPLETE' | translate }}
-          </button>
           @if (canStart(workout, state.training)) {
             <button
               type="button"
               class="btn-primary"
               [disabled]="!!busy()"
-              (click)="startTraining(state.training)"
+              (click)="startTraining(state.training!)"
             >
+              <svg appIcon="play" width="14" height="14" aria-hidden="true"></svg>
               {{ 'WORKOUT_DETAIL.BTN_START_TRAINING' | translate }}
             </button>
           }

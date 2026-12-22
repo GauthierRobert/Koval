@@ -1,81 +1,72 @@
-.feedback-panel {
-  margin-top: var(--space-md);
+:host {
+  display: block;
 }
 
-.feedback-empty {
-  padding: var(--space-sm) 0;
-  color: var(--text-muted);
-  font-size: var(--text-base);
+/* Nothing written about this session: no empty slot, no gap. */
+:host(:empty) {
+  display: none;
 }
 
-.feedback-empty.error {
-  color: var(--danger-color);
+.title {
+  margin-bottom: var(--space-md);
 }
 
-.feedback-list {
-  list-style: none;
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
   margin: 0;
   padding: 0;
+  list-style: none;
+}
+
+.item {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
 }
 
-.feedback-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  background: var(--overlay-5);
-  border-radius: var(--radius-md);
-  padding: var(--space-md);
+.item + .item {
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--overlay-5);
 }
 
-.card-header {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  font-size: var(--text-sm);
-}
-
-.card-kind {
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wider);
-  font-weight: var(--weight-semibold);
-  color: var(--text-muted);
-}
-
-.card-time {
-  margin-left: auto;
-  color: var(--text-dim);
-}
-
-.ai-badge {
-  background: var(--ai-subtle-strong);
-  color: var(--ai-color-strong);
-}
-
-.card-summary {
+.summary {
   margin: 0;
-  font-size: var(--text-lg);
+  max-width: 72ch;
+  font-size: var(--text-base);
   font-weight: var(--weight-semibold);
+  line-height: var(--leading-normal);
   color: var(--text-color);
 }
 
-.card-body {
+.highlights {
   margin: 0;
+  padding-left: var(--space-md);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--text-muted);
+}
+
+.highlights li + li {
+  margin-top: 2px;
+}
+
+.more {
+  padding-top: 0;
+}
+
+.body {
+  margin: 0;
+  max-width: 72ch;
   white-space: pre-wrap;
   font-size: var(--text-base);
   line-height: var(--leading-relaxed);
   color: var(--text-color);
 }
 
-.card-highlights {
+.source {
   margin: 0;
-  padding-left: var(--space-md);
-  font-size: var(--text-base);
-  color: var(--text-muted);
-}
-
-.card-highlights li {
-  margin: 2px 0;
+  font-size: var(--text-xs);
+  color: var(--text-dim);
 }

@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { firstValueFrom } from 'rxjs';
+import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
 import { ModalShellComponent } from './modal-shell.component';
 
 @Component({
@@ -16,10 +18,12 @@ import { ModalShellComponent } from './modal-shell.component';
           subtitle="Spring block"
           [dismissible]="!busy()"
           [closeOnBack]="false"
+          [unsaved]="unsaved()"
           (closed)="onClosed()"
         >
           <p class="body-text">Body</p>
-          <div modal-footer><button class="save">Save</button></div>
+          <input class="name" value="Spring" />
+          <div modal-footer><button class="save" [disabled]="busy()">Save</button></div>
         </app-modal-shell>
       }
     </div>
@@ -28,6 +32,7 @@ import { ModalShellComponent } from './modal-shell.component';
 class HostComponent {
   open = signal(true);
   busy = signal(false);
+  unsaved = signal<boolean | 'typed'>(false);
   closedCount = 0;
   onClosed(): void {
     this.closedCount++;
@@ -64,6 +69,27 @@ describe('ModalShellComponent', () => {
     expect(el.querySelector('.modal-shell-footer .save')).toBeTruthy();
     fixture.destroy();
     expect(dialog()).toBeNull();
+  });
+
+  it('gives the focus back to a button that was greyed out while saving', async () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.detectChanges();
+    const save = dialog()!.querySelector<HTMLButtonElement>('.save')!;
+    save.focus();
+
+    fixture.componentInstance.busy.set(true);
+    fixture.detectChanges();
+    // Browsers blur a focused button that becomes disabled; jsdom has to be told.
+    save.blur();
+    save.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(1);
+    expect(document.activeElement).toBe(dialog());
+
+    fixture.componentInstance.busy.set(false);
+    fixture.detectChanges();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(document.activeElement).toBe(save);
+    fixture.destroy();
   });
 
   it('the close button closes after the exit animation', () => {
@@ -107,5 +133,52 @@ describe('ModalShellComponent', () => {
     expect(fixture.componentInstance.closedCount).toBe(0);
     expect(dialog()!.getAttribute('aria-busy')).toBe('true');
     fixture.destroy();
+  });
+
+  describe('unsaved', () => {
+    async function setup(unsaved: boolean | 'typed') {
+      const fixture = TestBed.createComponent(HostComponent);
+      fixture.componentInstance.unsaved.set(unsaved);
+      fixture.detectChanges();
+      const confirm = TestBed.inject(ConfirmDialogService);
+      const close = (): void =>
+        dialog()!.querySelector<HTMLButtonElement>('.modal-shell-close')!.click();
+      return { fixture, confirm, close };
+    }
+
+    it('asks before closing, once, and stays open on "Keep editing"', async () => {
+      const { fixture, confirm, close } = await setup(true);
+      close();
+      close();
+      expect(await firstValueFrom(confirm.current$)).toBeTruthy();
+      confirm.answer(false);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(await firstValueFrom(confirm.current$)).toBeNull();
+      expect(fixture.componentInstance.closedCount).toBe(0);
+
+      close();
+      confirm.answer(true);
+      await vi.advanceTimersByTimeAsync(300);
+      expect(fixture.componentInstance.closedCount).toBe(1);
+      fixture.destroy();
+    });
+
+    it("'typed' asks only when a field changed", async () => {
+      const { fixture, confirm, close } = await setup('typed');
+      const field = dialog()!.querySelector<HTMLInputElement>('.name')!;
+      field.dispatchEvent(new Event('focusin', { bubbles: true }));
+      await Promise.resolve(); // a key press is always a later task than the focus
+      field.value = 'Summer';
+      close();
+      expect(await firstValueFrom(confirm.current$)).toBeTruthy();
+      confirm.answer(false);
+      await vi.advanceTimersByTimeAsync(0);
+      field.value = 'Spring';
+      close();
+      expect(await firstValueFrom(confirm.current$)).toBeNull();
+      await vi.advanceTimersByTimeAsync(300);
+      expect(fixture.componentInstance.closedCount).toBe(1);
+      fixture.destroy();
+    });
   });
 });

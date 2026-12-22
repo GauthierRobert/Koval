@@ -7,20 +7,20 @@ import {
   Output,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ScheduledWorkout } from '../../../../services/coach.service';
-import { sportMeta } from '../../../../models/sport.registry';
-import { formatTrainingDuration } from '../../../shared/format/format.utils';
-import { WeekItem, WeekView } from './week-strip.utils';
+import { sportColor } from '../../../../utils/sport-color.util';
+import { buildWeekProfile, WeekItem, WeekProfile, WeekView } from './week-strip.utils';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { DurationPipe } from '../../../shared/format/duration.pipe';
 
 /** Monday–Sunday strip of the current week: what's done, what's today, what's next. */
 @Component({
   selector: 'app-dashboard-week-strip',
   standalone: true,
-  imports: [IconComponent, DatePipe, TranslatePipe],
+  imports: [DurationPipe, IconComponent, DatePipe, RouterLink, TranslatePipe],
   templateUrl: './dashboard-week-strip.component.html',
   styleUrl: './dashboard-week-strip.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,7 +28,17 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 export class DashboardWeekStripComponent {
   private readonly router = inject(Router);
 
-  @Input({ required: true }) view!: WeekView;
+  private week!: WeekView;
+  profile!: WeekProfile;
+
+  @Input({ required: true })
+  set view(view: WeekView) {
+    this.week = view;
+    this.profile = buildWeekProfile(view.days);
+  }
+  get view(): WeekView {
+    return this.week;
+  }
   @Output() openWorkout = new EventEmitter<ScheduledWorkout>();
 
   readonly statusKeys: Record<WeekItem['kind'], string> = {
@@ -39,13 +49,12 @@ export class DashboardWeekStripComponent {
     unplanned: 'DASHBOARD.WEEK_STATUS_UNPLANNED',
   };
 
-  sportColor(sport: string): string {
-    return sportMeta(sport).color;
+  /** Nothing planned and nothing done: no "0m" and no empty bar. */
+  get hasTime(): boolean {
+    return this.view.progress.plannedSeconds + this.view.progress.doneSeconds > 0;
   }
 
-  duration(seconds: number): string {
-    return formatTrainingDuration(seconds);
-  }
+  readonly sportColor = sportColor;
 
   open(item: WeekItem): void {
     if (item.sessionId) this.router.navigate(['/history', item.sessionId]);

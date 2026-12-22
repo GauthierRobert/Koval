@@ -3,6 +3,14 @@ fieldset.modal-field > legend {
   margin-bottom: var(--space-xs);
 }
 
+.race-fields {
+  padding-top: 0;
+}
+
+.race-fields > summary {
+  color: var(--text-muted);
+}
+
 /* Focus lands here after picking a race; no ring on a container. */
 .goal-form:focus {
   outline: none;
@@ -80,7 +88,7 @@ fieldset.modal-field > legend {
 }
 
 .prio-option[data-priority='B'] {
-  --opt-color: var(--info-color);
+  --opt-color: var(--info-text);
 }
 
 .prio-option:hover {
@@ -92,14 +100,12 @@ fieldset.modal-field > legend {
   background: color-mix(in srgb, var(--opt-color) 10%, transparent);
 }
 
-.prio-option:has(input:focus-visible),
-.sport-option:has(input:focus-visible) {
+.prio-option:has(input:focus-visible) {
   outline: var(--focus-ring-width) solid var(--focus-ring-color);
   outline-offset: var(--focus-ring-offset);
 }
 
-.prio-option input,
-.sport-option input {
+.prio-option input {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -117,7 +123,7 @@ fieldset.modal-field > legend {
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
-  color: var(--opt-color);
+  color: color-mix(in srgb, var(--opt-color) 75%, var(--text-color));
   background: color-mix(in srgb, var(--opt-color) 14%, transparent);
 }
 
@@ -137,44 +143,6 @@ fieldset.modal-field > legend {
   font-size: var(--text-xs);
   line-height: var(--leading-normal);
   color: var(--text-muted);
-}
-
-/* Sport: icon chips. */
-.sport-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-}
-
-.sport-option {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  min-height: var(--touch-target-min);
-  padding: var(--space-xs) var(--space-md);
-  border: 1px solid transparent;
-  background: var(--overlay-5);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--text-muted);
-  cursor: pointer;
-  transition:
-    border-color var(--transition-fast),
-    background var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.sport-option:hover {
-  color: var(--text-color);
-  background: var(--surface-hover);
-}
-
-.sport-option:has(input:checked) {
-  color: var(--text-color);
-  border-color: var(--border-color-strong);
-  background: var(--overlay-8);
 }
 
 @media (max-width: 768px) {

@@ -1,55 +1,86 @@
-@if (plans$ | async; as plans) {
+@let phase = loaded.phase$ | async;
+@let plans = (loaded.value$ | async) ?? [];
+@if (phase === 'ready') {
   @if (plans.length > 0) {
     <section class="ui-panel plans-tab-panel">
       <header class="ui-panel__head">
-        <h2 class="section-label">{{ 'COACH_DASHBOARD.PLANS_TITLE' | translate }}</h2>
+        <h2 class="ui-head__title">{{ 'COACH_DASHBOARD.PLANS_TITLE' | translate }}</h2>
       </header>
       <div class="plans-list">
         @for (plan of plans; track trackByPlanId(plan)) {
-          <div
-            class="plan-row"
-            role="button"
-            tabindex="0"
-            (click)="openPlan(plan)"
-            (keydown.enter)="openPlan(plan)"
-            (keydown.space)="$event.preventDefault(); openPlan(plan)"
-          >
-            <div class="plan-left">
-              <app-sport-icon [sport]="$any(plan.sportType)" [size]="18" />
-              <div class="plan-info">
-                <span class="plan-title">{{ plan.planTitle }}</span>
-                <span class="plan-week-label">
-                  {{
-                    'COACH_DASHBOARD.PLANS_WEEK_OF'
-                      | translate: { current: plan.currentWeek, total: plan.durationWeeks }
-                  }}
+          @let isOpen = openPlan() === plan.planId;
+          <article class="plan">
+            <button
+              type="button"
+              class="plan-row"
+              [attr.aria-expanded]="isOpen"
+              (click)="openPlan.set(isOpen ? null : plan.planId)"
+            >
+              <span class="plan-left">
+                <app-sport-icon [sport]="$any(plan.sportType)" [size]="18" />
+                <span class="plan-info">
+                  <span class="plan-title">{{ plan.planTitle }}</span>
+                  <span class="plan-week-label">
+                    {{
+                      'COACH_DASHBOARD.PLANS_WEEK_OF'
+                        | translate: { current: plan.currentWeek, total: plan.durationWeeks }
+                    }}
+                  </span>
                 </span>
-              </div>
-            </div>
-            <div class="plan-right">
-              @if (adherencePercent(plan) !== null) {
-                <span class="ui-tag adherence-chip mono"
-                  >{{ adherencePercent(plan) | number: '1.0-0' }}%
-                  {{ 'COACH_DASHBOARD.PLANS_ADHERENCE' | translate }}</span
+              </span>
+              <span class="plan-right">
+                <span class="ui-tag adherence-chip">{{
+                  'COACH_DASHBOARD.PLANS_DONE'
+                    | translate
+                      : {
+                          done: plan.progress.completedWorkouts,
+                          total: plan.progress.totalWorkouts,
+                        }
+                }}</span>
+                <app-plan-status-tag [status]="plan.status" />
+                <svg
+                  appIcon="chevron-down"
+                  class="plan-chevron"
+                  width="16"
+                  height="16"
+                  aria-hidden="true"
+                ></svg>
+              </span>
+              <span class="plan-progress-bar" aria-hidden="true">
+                <span
+                  class="plan-progress-fill"
+                  [style.width.%]="plan.progress.completionPercent"
+                ></span>
+              </span>
+            </button>
+            @if (isOpen) {
+              @if (plan.analytics) {
+                <app-plan-analytics-panel
+                  [analytics]="plan.analytics"
+                  [runningWeek]="plan.status === 'ACTIVE' ? plan.currentWeek : null"
+                />
+              }
+              @if ((readable$ | async)?.has(plan.planId)) {
+                <a
+                  class="btn-ghost-neutral small plan-link"
+                  [routerLink]="['/plans', plan.planId]"
+                  >{{ 'COACH_DASHBOARD.PLANS_OPEN' | translate }}</a
                 >
               }
-              <span class="status-badge" [style.background]="statusColor(plan.status)">
-                {{ 'PLANS.STATUS_' + plan.status | translate }}
-              </span>
-            </div>
-            <div class="plan-progress-bar">
-              <div
-                class="plan-progress-fill"
-                [style.width.%]="plan.progress.completionPercent"
-              ></div>
-            </div>
-          </div>
+            }
+          </article>
         }
       </div>
     </section>
   } @else {
-    <div class="empty-state">{{ 'COACH_DASHBOARD.PLANS_EMPTY' | translate }}</div>
+    <app-empty-state
+      glyph="list"
+      [title]="'COACH_DASHBOARD.PLANS_EMPTY' | translate"
+      [caption]="'COACH_DASHBOARD.PLANS_EMPTY_CAPTION' | translate"
+    />
   }
+} @else if (phase === 'failed') {
+  <app-load-error [title]="'COACH_PAGE.PLANS_ERROR' | translate" (retry)="loadPlans()" />
 } @else {
   <div class="skeleton-stack skeleton-stack--tight" aria-busy="true" aria-hidden="true">
     @for (r of [0, 1, 2]; track r) {

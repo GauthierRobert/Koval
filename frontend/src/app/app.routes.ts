@@ -4,9 +4,11 @@ import { authGuard } from './guards/auth.guard';
 import { coachGuard } from './guards/coach.guard';
 import { confirmLeaveGuard } from './guards/confirm-leave.guard';
 
+/** `title` is a translation key: PageTitleService shows "Goals – Koval" in the browser tab. */
 export const routes: Routes = [
   {
     path: '',
+    title: 'PAGE_TITLES.HOME',
     loadComponent: () =>
       import('./components/pages/showcase/showcase.component').then((m) => m.ShowcaseComponent),
     pathMatch: 'full',
@@ -23,34 +25,39 @@ export const routes: Routes = [
   {
     // Public privacy policy: the stable URL given to third-party providers.
     path: 'privacy',
+    title: 'PAGE_TITLES.PRIVACY',
     loadComponent: () =>
       import('./components/pages/privacy-policy/privacy-policy.component').then(
         (m) => m.PrivacyPolicyComponent,
       ),
-    title: 'Privacy Policy — Koval',
   },
   { path: 'privacy-policy', redirectTo: '/privacy', pathMatch: 'full' },
   {
     path: 'discover',
+    title: 'NAV.DISCOVER',
     loadComponent: () =>
       import('./components/pages/showcase/showcase.component').then((m) => m.ShowcaseComponent),
   },
   {
     path: 'dashboard',
+    title: 'NAV.DASHBOARD',
     loadComponent: () =>
       import('./components/pages/dashboard/dashboard.component').then((m) => m.DashboardComponent),
     canActivate: [authGuard],
   },
   {
     path: 'context',
+    title: 'NAV.CONTEXT',
     loadComponent: () =>
       import('./components/pages/context-page/context-page.component').then(
         (m) => m.ContextPageComponent,
       ),
     canActivate: [authGuard],
+    canDeactivate: [confirmLeaveGuard],
   },
   {
     path: 'trainings',
+    title: 'NAV.WORKOUTS',
     loadComponent: () =>
       import('./components/pages/workout-selection/workout-selection.component').then(
         (m) => m.WorkoutSelectionComponent,
@@ -59,6 +66,7 @@ export const routes: Routes = [
   },
   {
     path: 'trainings/new',
+    title: 'NAV.ACTION_NEW_WORKOUT',
     loadComponent: () =>
       import('./components/pages/workout-builder/workout-builder.component').then(
         (m) => m.WorkoutBuilderComponent,
@@ -69,6 +77,7 @@ export const routes: Routes = [
   },
   {
     path: 'trainings/:id/edit',
+    title: 'BUILDER.EDIT_TITLE',
     loadComponent: () =>
       import('./components/pages/workout-builder/workout-builder.component').then(
         (m) => m.WorkoutBuilderComponent,
@@ -79,6 +88,7 @@ export const routes: Routes = [
   },
   {
     path: 'trainings/:id',
+    title: 'NAV.WORKOUTS',
     loadComponent: () =>
       import('./components/pages/workout-selection/workout-selection.component').then(
         (m) => m.WorkoutSelectionComponent,
@@ -93,6 +103,7 @@ export const routes: Routes = [
   },
   {
     path: 'active-session',
+    title: 'NAV.RIDE',
     loadComponent: () =>
       import('./components/pages/live-session/live-dashboard.component').then(
         (m) => m.LiveDashboardComponent,
@@ -101,6 +112,7 @@ export const routes: Routes = [
   },
   {
     path: 'history',
+    title: 'NAV.HISTORY',
     loadComponent: () =>
       import('./components/pages/workout-history/workout-history.component').then(
         (m) => m.WorkoutHistoryComponent,
@@ -109,6 +121,7 @@ export const routes: Routes = [
   },
   {
     path: 'history/:sessionId',
+    title: 'PAGE_TITLES.ACTIVITY',
     loadComponent: () =>
       import('./components/pages/workout-history/workout-history.component').then(
         (m) => m.WorkoutHistoryComponent,
@@ -117,12 +130,14 @@ export const routes: Routes = [
   },
   {
     path: 'calendar',
+    title: 'NAV.CALENDAR',
     loadComponent: () =>
       import('./components/pages/calendar/calendar.component').then((m) => m.CalendarComponent),
     canActivate: [authGuard],
   },
   {
     path: 'coach',
+    title: 'NAV.ATHLETES',
     loadComponent: () =>
       import('./components/pages/coach-dashboard/coach-dashboard.component').then(
         (m) => m.CoachDashboardComponent,
@@ -131,19 +146,23 @@ export const routes: Routes = [
   },
   {
     path: 'coach-context',
+    title: 'NAV.COACH_CONTEXT',
     loadComponent: () =>
       import('./components/pages/coach-context-page/coach-context-page.component').then(
         (m) => m.CoachContextPageComponent,
       ),
     canActivate: [authGuard, coachGuard],
+    canDeactivate: [confirmLeaveGuard],
   },
   {
     path: 'zones',
+    title: 'NAV.ZONES',
     loadComponent: () =>
       import('./components/pages/zone-manager/zone-manager.component').then(
         (m) => m.ZoneManagerComponent,
       ),
     canActivate: [authGuard, coachGuard],
+    canDeactivate: [confirmLeaveGuard],
   },
   {
     path: 'chat',
@@ -160,6 +179,7 @@ export const routes: Routes = [
   },
   {
     path: 'sessions/compare',
+    title: 'PAGE_TITLES.COMPARE',
     loadComponent: () =>
       import('./components/pages/session-comparison/session-comparison.page').then(
         (m) => m.SessionComparisonPageComponent,
@@ -168,6 +188,7 @@ export const routes: Routes = [
   },
   {
     path: 'pmc',
+    title: 'NAV.PMC',
     loadComponent: () =>
       import('./components/pages/pmc-page/pmc-page.component').then((m) => m.PmcPageComponent),
     canActivate: [authGuard],
@@ -179,6 +200,7 @@ export const routes: Routes = [
   },
   {
     path: 'analytics/power',
+    title: 'NAV.POWER',
     loadComponent: () =>
       import('./components/pages/analytics/power-page/power-page.component').then(
         (m) => m.PowerPageComponent,
@@ -187,6 +209,7 @@ export const routes: Routes = [
   },
   {
     path: 'analytics/running',
+    title: 'NAV.RUNNING',
     loadComponent: () =>
       import('./components/pages/analytics/running-page/running-page.component').then(
         (m) => m.RunningPageComponent,
@@ -195,6 +218,7 @@ export const routes: Routes = [
   },
   {
     path: 'analytics/explorer',
+    title: 'NAV.EXPLORER',
     loadComponent: () =>
       import('./components/pages/analytics/explorer-page/explorer-page.component').then(
         (m) => m.ExplorerPageComponent,
@@ -206,11 +230,13 @@ export const routes: Routes = [
   { path: 'analytics/records', redirectTo: 'analytics/power', pathMatch: 'full' },
   {
     path: 'thresholds',
+    title: 'NAV.THRESHOLDS',
     loadComponent: () =>
       import('./components/pages/thresholds-page/thresholds-page.component').then(
         (m) => m.ThresholdsPageComponent,
       ),
     canActivate: [authGuard],
+    canDeactivate: [confirmLeaveGuard],
   },
   // Reference values and physiology were merged into Thresholds & zones.
   { path: 'analytics/reference-values', redirectTo: 'thresholds', pathMatch: 'full' },
@@ -223,6 +249,7 @@ export const routes: Routes = [
   },
   {
     path: 'groups',
+    title: 'NAV.GROUPS',
     loadComponent: () =>
       import('./components/pages/group-management/group-management.component').then(
         (m) => m.GroupManagementComponent,
@@ -231,6 +258,7 @@ export const routes: Routes = [
   },
   {
     path: 'goals',
+    title: 'NAV.GOALS',
     loadComponent: () =>
       import('./components/pages/goals-page/goals-page.component').then(
         (m) => m.GoalsPageComponent,
@@ -239,6 +267,7 @@ export const routes: Routes = [
   },
   {
     path: 'races',
+    title: 'NAV.RACES',
     loadComponent: () =>
       import('./components/pages/races-page/races-page.component').then(
         (m) => m.RacesPageComponent,
@@ -247,6 +276,7 @@ export const routes: Routes = [
   },
   {
     path: 'races/:id/briefing',
+    title: 'PAGE_TITLES.BRIEFING',
     loadComponent: () =>
       import('./components/pages/race-briefing/race-briefing.component').then(
         (m) => m.RaceBriefingComponent,
@@ -255,12 +285,14 @@ export const routes: Routes = [
   },
   {
     path: 'pacing',
+    title: 'NAV.PACING',
     loadComponent: () =>
       import('./components/pages/pacing/pacing-page.component').then((m) => m.PacingPageComponent),
     canActivate: [authGuard],
   },
   {
     path: 'plans',
+    title: 'NAV.PLANS',
     loadComponent: () =>
       import('./components/pages/plans/plan-list-page/plan-list-page.component').then(
         (m) => m.PlanListPageComponent,
@@ -269,6 +301,7 @@ export const routes: Routes = [
   },
   {
     path: 'plans/:id',
+    title: 'PAGE_TITLES.PLAN',
     loadComponent: () =>
       import('./components/pages/plans/plan-detail-page/plan-detail-page.component').then(
         (m) => m.PlanDetailPageComponent,
@@ -277,6 +310,7 @@ export const routes: Routes = [
   },
   {
     path: 'onboarding',
+    title: 'PAGE_TITLES.WELCOME',
     loadComponent: () =>
       import('./components/pages/onboarding/onboarding.component').then(
         (m) => m.OnboardingComponent,
@@ -285,6 +319,7 @@ export const routes: Routes = [
   },
   {
     path: 'oauth-clients',
+    title: 'NAV.AI_ASSISTANTS',
     loadComponent: () =>
       import('./components/pages/oauth-clients/oauth-clients.component').then(
         (m) => m.OAuthClientsComponent,
@@ -293,6 +328,7 @@ export const routes: Routes = [
   },
   {
     path: 'clubs',
+    title: 'NAV.CLUBS',
     loadComponent: () =>
       import('./components/pages/clubs/clubs-list-page/clubs-list-page.component').then(
         (m) => m.ClubsListPageComponent,
@@ -301,12 +337,14 @@ export const routes: Routes = [
   },
   {
     path: 'join/:code',
+    title: 'PAGE_TITLES.INVITATION',
     loadComponent: () =>
       import('./components/pages/join-page/join-page.component').then((m) => m.JoinPageComponent),
     canActivate: [authGuard],
   },
   {
     path: 'clubs/join/:code',
+    title: 'PAGE_TITLES.INVITATION',
     loadComponent: () =>
       import('./components/pages/clubs/club-join-page/club-join-page.component').then(
         (m) => m.ClubJoinPageComponent,
@@ -320,6 +358,7 @@ export const routes: Routes = [
   },
   {
     path: 'clubs/:id/:tab',
+    title: 'PAGE_TITLES.CLUB',
     loadComponent: () =>
       import('./components/pages/clubs/club-detail-page/club-detail-page.component').then(
         (m) => m.ClubDetailPageComponent,
@@ -328,6 +367,7 @@ export const routes: Routes = [
   },
   {
     path: 'login',
+    title: 'PAGE_TITLES.LOGIN',
     loadComponent: () =>
       import('./components/pages/auth/login.component').then((m) => m.LoginComponent),
     canActivate: [
@@ -345,6 +385,7 @@ export const routes: Routes = [
     // (show consent) and logged-out (route through /login then return here) cases. A
     // logged-in→dashboard guard here would break the connect flow.
     path: 'oauth/authorize',
+    title: 'OAUTH_CONSENT.TITLE',
     loadComponent: () =>
       import('./components/pages/auth/oauth-consent/oauth-consent.component').then(
         (m) => m.OauthConsentComponent,
@@ -352,6 +393,7 @@ export const routes: Routes = [
   },
   {
     path: 'auth/callback',
+    title: 'PAGE_TITLES.LOGIN',
     loadComponent: () =>
       import('./components/pages/auth/auth-callback.component').then(
         (m) => m.AuthCallbackComponent,
@@ -359,6 +401,7 @@ export const routes: Routes = [
   },
   {
     path: 'auth/google/callback',
+    title: 'PAGE_TITLES.LOGIN',
     loadComponent: () =>
       import('./components/pages/auth/auth-callback.component').then(
         (m) => m.AuthCallbackComponent,
@@ -368,6 +411,7 @@ export const routes: Routes = [
   // (the opener's session; the backend checks the signed state).
   {
     path: 'auth/polar/callback',
+    title: 'PAGE_TITLES.LOGIN',
     loadComponent: () =>
       import('./components/pages/auth/polar-callback.component').then(
         (m) => m.PolarCallbackComponent,
@@ -375,15 +419,18 @@ export const routes: Routes = [
   },
   {
     path: 'auth/nolio/callback',
+    title: 'PAGE_TITLES.LOGIN',
     loadComponent: () =>
       import('./components/pages/auth/nolio-callback.component').then(
         (m) => m.NolioCallbackComponent,
       ),
   },
-  // Garmin, COROS and Wahoo callbacks only link an account to the signed-in user (popup from the
-  // connected-apps modal); the backend checks the signed state.
+  // The Garmin callback signs in or links an account, told apart by `state`. COROS and Wahoo only
+  // link one to the signed-in user (popup from the connected-apps modal). The backend checks the
+  // signed state of a link.
   {
     path: 'auth/garmin/callback',
+    title: 'PAGE_TITLES.LOGIN',
     loadComponent: () =>
       import('./components/pages/auth/garmin-callback.component').then(
         (m) => m.GarminCallbackComponent,
@@ -391,6 +438,7 @@ export const routes: Routes = [
   },
   {
     path: 'auth/coros/callback',
+    title: 'PAGE_TITLES.LOGIN',
     loadComponent: () =>
       import('./components/pages/auth/coros-callback.component').then(
         (m) => m.CorosCallbackComponent,
@@ -398,6 +446,7 @@ export const routes: Routes = [
   },
   {
     path: 'auth/wahoo/callback',
+    title: 'PAGE_TITLES.LOGIN',
     loadComponent: () =>
       import('./components/pages/auth/wahoo-callback.component').then(
         (m) => m.WahooCallbackComponent,
@@ -405,6 +454,7 @@ export const routes: Routes = [
   },
   {
     path: 'auth/suunto/callback',
+    title: 'PAGE_TITLES.LOGIN',
     loadComponent: () =>
       import('./components/pages/auth/suunto-callback.component').then(
         (m) => m.SuuntoCallbackComponent,

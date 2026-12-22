@@ -57,6 +57,20 @@ export class ThresholdEstimatorComponent {
     return isInRange(spec, value) ? value : null;
   });
 
+  /** The last field was left: only then is an unusable result worth saying. */
+  readonly left = signal(false);
+  readonly unusable = computed(() => {
+    if (!this.left() || this.result() !== null) return false;
+    switch (this.spec().key) {
+      case 'ftp':
+        return this.power20() !== null;
+      case 'functionalThresholdPace':
+        return this.raceTime().trim() !== '';
+      case 'criticalSwimSpeed':
+        return this.time400().trim() !== '' && this.time200().trim() !== '';
+    }
+  });
+
   readonly resultLabel = computed(() => {
     const v = this.result();
     if (v == null) return '';

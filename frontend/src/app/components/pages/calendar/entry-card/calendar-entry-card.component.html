@@ -1,4 +1,5 @@
 @let v = view();
+@let name = v.title || (v.titleKey ?? '' | translate);
 <article
   class="card"
   [class.workout-card]="density() === 'full'"
@@ -13,7 +14,12 @@
   (dragend)="onDragEnd()"
 >
   <button type="button" class="card-hit" (click)="open()">
-    <span class="sr-only">{{ v.title || (v.titleKey ?? '' | translate) }}</span>
+    <span class="sr-only"
+      >{{ name }}
+      @if (v.tagKey) {
+        , {{ v.tagKey | translate }}
+      }
+    </span>
   </button>
 
   @if (density() === 'compact') {
@@ -23,7 +29,7 @@
     @if (v.time) {
       <span class="mini-time">{{ v.time }}</span>
     }
-    <span class="mini-title">{{ v.title || (v.titleKey ?? '' | translate) }}</span>
+    <span class="mini-title">{{ name }}</span>
     @if (v.state === 'done') {
       <svg appIcon="check" width="11" height="11" class="mini-check" aria-hidden="true"></svg>
     } @else if (v.state === 'missed') {
@@ -34,7 +40,7 @@
   } @else {
     <div class="card-head">
       <span class="card-sport" aria-hidden="true"
-        ><app-sport-icon [sport]="$any(v.sport)" [size]="12" color="currentColor"
+        ><app-sport-icon [sport]="$any(v.sport)" [size]="14" color="currentColor"
       /></span>
       @if (v.time) {
         <span class="card-time">{{ v.time }}</span>
@@ -45,7 +51,7 @@
           {{ 'TRAINING_TYPE.' + v.trainingType | translate }}
         </span>
       } @else if (v.clubName) {
-        <span class="card-type">{{ v.clubName }}</span>
+        <span class="card-club-name">{{ v.clubName }}</span>
       }
       @if (v.state === 'done') {
         <span class="status-badge status-badge--done" [title]="v.tagKey ?? '' | translate">
@@ -55,7 +61,7 @@
       }
     </div>
 
-    <p class="card-title">{{ v.title || (v.titleKey ?? '' | translate) }}</p>
+    <p class="card-title">{{ name }}</p>
 
     @if (v.duration || v.tss || (v.tagKey && v.state !== 'done')) {
       <p class="card-meta">
@@ -96,86 +102,92 @@
       </div>
     }
 
-    @if (v.clubSession) {
+    @if (v.participants) {
       <div class="card-club">
         <span class="card-people">
-          <svg appIcon="users" width="12" height="12" aria-hidden="true"></svg>
+          <svg appIcon="users" width="13" height="12" aria-hidden="true"></svg>
           {{ v.participants }}
           @if (v.state === 'waitlist') {
-            · #{{ v.clubSession.waitingListPosition }}
+            · #{{ v.clubSession?.waitingListPosition }}
           }
         </span>
-        @if (v.state !== 'cancelled') {
+        @if (v.rsvp) {
+          @let rsvpKey =
+            v.state === 'open'
+              ? 'CALENDAR_WEEK.CLUB_SESSION_BTN_JOIN'
+              : v.state === 'waitlist'
+                ? 'CALENDAR_WEEK.CLUB_SESSION_BTN_LEAVE_WAITLIST'
+                : 'CALENDAR_WEEK.CLUB_SESSION_BTN_CANCEL';
           <button
             type="button"
             class="card-rsvp"
             [class.is-join]="v.state === 'open'"
             (click)="joinOrLeave($event)"
+            [attr.aria-label]="(rsvpKey | translate) + ' · ' + name"
             [attr.data-testid]="
               v.state === 'open' ? 'btn-join-club-session' : 'btn-cancel-club-session'
             "
           >
-            {{
-              (v.state === 'open'
-                ? 'CALENDAR_WEEK.CLUB_SESSION_BTN_JOIN'
-                : v.state === 'waitlist'
-                  ? 'CALENDAR_WEEK.CLUB_SESSION_BTN_LEAVE_WAITLIST'
-                  : 'CALENDAR_WEEK.CLUB_SESSION_BTN_CANCEL'
-              ) | translate
-            }}
+            {{ rsvpKey | translate }}
           </button>
         }
       </div>
-      @if (v.clubSession.cancelled && v.clubSession.cancellationReason) {
-        <p class="card-note">{{ v.clubSession.cancellationReason }}</p>
-      }
+    }
+    @if (v.state === 'cancelled' && v.clubSession?.cancellationReason; as reason) {
+      <p class="card-note">{{ reason }}</p>
     }
 
     @if (v.workout || v.menu.length) {
       <div class="card-actions">
-        @if (v.workout) {
+        @if (v.workout && !isAhead()) {
           <button
             type="button"
             class="icon-btn icon-btn--done"
-            [disabled]="completeDisabled()"
             (click)="complete($event)"
             [title]="'CALENDAR.ACTION_COMPLETE' | translate"
-            [attr.aria-label]="'CALENDAR.ACTION_COMPLETE' | translate"
+            [attr.aria-label]="'CALENDAR.ACTION_COMPLETE_ON' | translate: { title: name }"
             data-testid="btn-complete"
           >
-            <svg appIcon="check" width="14" height="14" aria-hidden="true"></svg>
+            <span class="done-ring"
+              ><svg appIcon="check" width="12" height="12" aria-hidden="true"></svg
+            ></span>
           </button>
         }
         @if (v.menu.length) {
           <button
             type="button"
             class="icon-btn"
-            (click)="toggleMenu($event)"
-            [attr.aria-expanded]="menuOpen()"
-            aria-haspopup="menu"
-            [attr.aria-label]="'CALENDAR.ACTION_MORE' | translate"
+            [cdkMenuTriggerFor]="cardMenu"
+            [cdkMenuPosition]="menuPositions"
+            (cdkMenuOpened)="menuOpen.set(true)"
+            (cdkMenuClosed)="menuOpen.set(false)"
+            [attr.aria-label]="'CALENDAR.ACTION_MORE_ON' | translate: { title: name }"
             [title]="'CALENDAR.ACTION_MORE' | translate"
             data-testid="btn-card-menu"
           >
-            <svg appIcon="more" width="14" height="14" aria-hidden="true"></svg>
+            <svg appIcon="more" width="16" height="16" aria-hidden="true"></svg>
           </button>
-        }
-      </div>
-    }
 
-    @if (menuOpen()) {
-      <div class="card-menu" role="menu">
-        @for (item of v.menu; track item.id) {
-          <button
-            type="button"
-            role="menuitem"
-            class="card-menu-item"
-            [class.is-danger]="item.danger"
-            (click)="runMenuItem(item, $event)"
-            [attr.data-testid]="item.testId"
-          >
-            {{ item.labelKey | translate: item.labelParams }}
-          </button>
+          <ng-template #cardMenu>
+            <div class="ui-menu" cdkMenu>
+              @for (item of v.menu; track item.testId) {
+                @if (item.danger) {
+                  <div class="ui-menu__sep" role="separator"></div>
+                }
+                <button
+                  type="button"
+                  cdkMenuItem
+                  class="ui-menu__item"
+                  [class.ui-menu__item--danger]="item.danger"
+                  (cdkMenuItemTriggered)="runMenuItem(item)"
+                  [attr.data-testid]="item.testId"
+                >
+                  <svg [appIcon]="item.icon" aria-hidden="true"></svg>
+                  {{ item.labelKey | translate: item.labelParams }}
+                </button>
+              }
+            </div>
+          </ng-template>
         }
       </div>
     }

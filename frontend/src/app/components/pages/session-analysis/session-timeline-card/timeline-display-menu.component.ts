@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
 import { TranslatePipe } from '@ngx-translate/core';
 import { IconComponent } from '../../../shared/icon/icon.component';
@@ -24,7 +25,7 @@ const RIBBON_LABEL: Record<RibbonSource, string> = {
 @Component({
   selector: 'app-timeline-display-menu',
   standalone: true,
-  imports: [CdkConnectedOverlay, CdkOverlayOrigin, TranslatePipe, IconComponent],
+  imports: [CdkConnectedOverlay, CdkOverlayOrigin, CdkTrapFocus, TranslatePipe, IconComponent],
   template: `
     <button
       type="button"
@@ -45,7 +46,7 @@ const RIBBON_LABEL: Record<RibbonSource, string> = {
             (xMode() === 'time' ? 'ANALYSIS.CHART.X_TIME' : 'ANALYSIS.CHART.X_DISTANCE') | translate
           }}
         }
-        @if (hasSections()) {
+        @if (hasSections() && ribbon() !== 'off') {
           · {{ ribbonLabel() | translate }}
         }
       </span>
@@ -65,6 +66,8 @@ const RIBBON_LABEL: Record<RibbonSource, string> = {
       <div
         class="ui-menu display-menu"
         role="dialog"
+        cdkTrapFocus
+        cdkTrapFocusAutoCapture
         [attr.aria-label]="'ANALYSIS.CHART.DISPLAY' | translate"
       >
         <div class="display-group">

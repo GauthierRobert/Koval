@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   EventEmitter,
   inject,
@@ -12,6 +13,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CalendarService } from '../../../services/calendar.service';
 import { ScheduledWorkout, WorkoutFeedback } from '../../../services/coach.service';
+import { RovingRadiosDirective } from '../roving-radios/roving-radios.directive';
+import { SaveErrorComponent } from '../save-error/save-error.component';
 
 export const FEEDBACK_COMMENT_MAX = 2000;
 
@@ -31,7 +34,7 @@ export function hasFeedbackContent(f: {
 @Component({
   selector: 'app-workout-feedback',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [RovingRadiosDirective, TranslatePipe, SaveErrorComponent],
   templateUrl: './workout-feedback.component.html',
   styleUrl: './workout-feedback.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,12 +54,34 @@ export class WorkoutFeedbackComponent {
   readonly rpe = signal<number | null>(null);
   readonly comment = signal('');
 
+  /** Save was pressed with nothing to save. */
+  readonly nothingToSave = signal(false);
+  readonly saveError = signal<unknown>(null);
+  /** Something was entered that is not saved: the dialog around asks before closing. */
+  readonly dirty = computed(() => {
+    const f = this.feedback();
+    return (
+      this.feeling() !== (f?.feeling ?? null) ||
+      this.rpe() !== (f?.rpe ?? null) ||
+      this.comment() !== (f?.comment ?? '')
+    );
+  });
+
+  private readonly status = signal<ScheduledWorkout['status']>('COMPLETED');
+  readonly done = computed(() => this.status() === 'COMPLETED');
+  readonly titleKey = computed(() =>
+    this.done() ? 'WORKOUT_FEEDBACK.TITLE' : 'WORKOUT_FEEDBACK.TITLE_NOT_DONE',
+  );
+
   private workoutId = '';
 
   @Input({ required: true }) set workout(value: ScheduledWorkout) {
+    // A comment being typed survives a change of the same workout (marked as done meanwhile).
+    const keepForm = value.id === this.workoutId && this.dirty();
     this.workoutId = value.id;
+    this.status.set(value.status);
     this.feedback.set(value.feedback ?? null);
-    this.resetForm();
+    if (!keepForm) this.resetForm();
   }
   /** The athlete may write; coaches only read. */
   @Input() editable = false;
@@ -76,8 +101,8 @@ export class WorkoutFeedbackComponent {
     this.feeling.set(this.feeling() === value ? null : value);
   }
 
-  setRpe(raw: string): void {
-    this.rpe.set(raw ? Number(raw) : null);
+  setRpe(value: number): void {
+    this.rpe.set(this.rpe() === value ? null : value);
   }
 
   setComment(raw: string): void {
@@ -92,7 +117,10 @@ export class WorkoutFeedbackComponent {
   }
 
   save(): void {
-    if (!this.canSave()) return;
+    if (this.saving()) return;
+    this.nothingToSave.set(!this.canSave());
+    if (this.nothingToSave()) return;
+    this.saveError.set(null);
     this.saving.set(true);
     this.calendarService
       .saveFeedback(this.workoutId, {
@@ -108,12 +136,17 @@ export class WorkoutFeedbackComponent {
           this.feedback.set(updated.feedback ?? null);
           this.saved.emit(updated);
         },
-        error: () => this.saving.set(false), // surfaced by the error interceptor
+        error: (error) => {
+          this.saving.set(false);
+          this.saveError.set(error);
+        },
       });
   }
 
   private resetForm(): void {
     const f = this.feedback();
+    this.nothingToSave.set(false);
+    this.saveError.set(null);
     this.feeling.set(f?.feeling ?? null);
     this.rpe.set(f?.rpe ?? null);
     this.comment.set(f?.comment ?? '');

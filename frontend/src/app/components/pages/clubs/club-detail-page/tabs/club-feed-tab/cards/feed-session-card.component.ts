@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ClubTrainingSession } from '../../../../../../../models/club.model';
 import { SportIconComponent } from '../../../../../../shared/sport-icon/sport-icon.component';
 import { SessionParticipation } from '../../../../../../../services/club/club-session-participation.service';
+import { formatTimeOfDay } from '../../../../../../../utils/date.utils';
 import { uiLocale } from '../../../../../../../utils/locale.util';
 
 import { IconComponent } from '../../../../../../shared/icon/icon.component';
@@ -150,8 +151,6 @@ import { IconComponent } from '../../../../../../shared/icon/icon.component';
       font-size: var(--text-xs);
       font-weight: var(--weight-semibold);
       color: var(--text-dim);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
     }
     .date-num {
       font-size: var(--text-lg);
@@ -196,7 +195,7 @@ import { IconComponent } from '../../../../../../shared/icon/icon.component';
       gap: var(--space-xs);
       font-size: var(--text-sm);
       font-weight: var(--weight-semibold);
-      color: var(--success-color);
+      color: var(--success-text);
       white-space: nowrap;
     }
     .details {
@@ -246,6 +245,6 @@ export class FeedSessionCardComponent {
   }
 
   get time(): string {
-    return this.date?.toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' }) ?? '';
+    return formatTimeOfDay(this.date);
   }
 }

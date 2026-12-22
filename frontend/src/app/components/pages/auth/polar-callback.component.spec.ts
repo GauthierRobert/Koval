@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
+import { provideTranslateService } from '@ngx-translate/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthService } from '../../../services/auth.service';
 import { PolarSyncService } from '../../../services/polar-sync.service';
+import { ErrorToastService } from '../../../services/error-toast.service';
 import { issueOAuthState } from '../../../utils/oauth-state';
 import { PolarCallbackComponent } from './polar-callback.component';
 
@@ -16,6 +18,7 @@ describe('PolarCallbackComponent', () => {
   function land(params: Record<string, string>): void {
     TestBed.configureTestingModule({
       providers: [
+        provideTranslateService(),
         { provide: ActivatedRoute, useValue: { queryParams: of(params) } },
         { provide: Router, useValue: { navigate } },
         { provide: AuthService, useValue: { handlePolarCallback } },
@@ -63,5 +66,33 @@ describe('PolarCallbackComponent', () => {
 
     expect(completeOAuth).toHaveBeenCalledWith('c2', 'user-1.1765000000.sig');
     expect(handlePolarCallback).not.toHaveBeenCalled();
+  });
+
+  it('says how a link ended when the tab lost its opener', () => {
+    completeOAuth.mockReturnValue(throwError(() => ({ status: 503 })));
+    const show = vi.spyOn(ErrorToastService.prototype, 'show');
+
+    land({ code: 'c2', state: 'user-1.1765000000.sig' });
+
+    expect(navigate).toHaveBeenCalledWith(['/']);
+    expect(show).toHaveBeenCalledWith('AUTH_CALLBACK.LINK_FAILED', 'error', expect.any(Number));
+    show.mockRestore();
+  });
+
+  it('never shows the text the provider put in the address', () => {
+    const show = vi.spyOn(ErrorToastService.prototype, 'show');
+
+    land({ error: 'Call 555 to unlock your account', state: 'user-1.1765000000.sig' });
+
+    expect(show).toHaveBeenCalledWith('AUTH_CALLBACK.LINK_CANCELLED', 'error', expect.any(Number));
+    show.mockRestore();
+  });
+
+  it('tells a sign-in that failed from a server that is down', () => {
+    handlePolarCallback.mockReturnValue(throwError(() => ({ status: 0 })));
+
+    land({ code: 'c1', state: issueOAuthState('login') });
+
+    expect(navigate).toHaveBeenCalledWith(['/login'], { queryParams: { error: 'unreachable' } });
   });
 });

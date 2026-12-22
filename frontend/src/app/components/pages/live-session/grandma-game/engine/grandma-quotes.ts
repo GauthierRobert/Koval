@@ -12,7 +12,7 @@ export const QUOTE_POOL_SIZES = {
   TOGETHER: 200,
   ENCOURAGING: 150,
   WAITING: 150,
-  BOOSTING: 110,
+  BOOSTING: 116,
   CLIMB: 140,
   DESCENT: 100,
   MOVIE: 330,
@@ -21,12 +21,12 @@ export const QUOTE_POOL_SIZES = {
   /** French cult comedy (Kaamelott, OSS 117, Les Visiteurs...), adapted for English players. */
   COMEDY: 150,
   /** Friendly roasts: only when the rider is below target, never while they are on it. */
-  ROAST: 280,
-  WELCOME: 24,
+  ROAST: 284,
+  WELCOME: 30,
   REGROUP: 24,
-  ATTACK: 24,
-  ATTACK_CAUGHT: 24,
-  ATTACK_ESCAPED: 24,
+  ATTACK: 32,
+  ATTACK_CAUGHT: 28,
+  ATTACK_ESCAPED: 28,
   OUTFIT: 24,
   /** A new best time up a climb. */
   CLIMB_RECORD: 12,
@@ -55,6 +55,15 @@ export const QUOTE_POOL_SIZES = {
   FINISH: 8,
   /** The ride comes back where it was after a reload. */
   RESUMED: 4,
+  /** A wonder of the road comes in sight (one pool per `WonderId`). */
+  WONDER_ISLES: 3,
+  WONDER_COLOSSUS: 3,
+  WONDER_AIRSHIP: 3,
+  WONDER_WHALES: 3,
+  WONDER_FOLK: 3,
+  WONDER_GREAT_TREE: 3,
+  WONDER_LANTERN_FISH: 3,
+  WONDER_MOON_HARE: 3,
   EVENT_COWS: 10,
   EVENT_SHEEP: 10,
   EVENT_GEESE: 10,

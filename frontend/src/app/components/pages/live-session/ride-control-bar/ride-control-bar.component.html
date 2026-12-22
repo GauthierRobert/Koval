@@ -52,7 +52,7 @@
           [class.adjusted]="state.intensityPercent !== 100"
           aria-live="polite"
         >
-          {{ state.intensityPercent }}%
+          {{ state.intensityPercent | pct }}
         </span>
         <button
           type="button"

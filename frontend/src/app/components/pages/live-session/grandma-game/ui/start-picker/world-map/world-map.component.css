@@ -5,7 +5,7 @@
 /* As wide as its place allows, never taller than most of the screen: the whole world shows
    when it is not zoomed in. */
 .frame {
-  --map-height: min(440px, 62dvh);
+  --map-height: var(--world-map-height, min(440px, 62dvh));
   position: relative;
   width: min(100%, calc(var(--map-height) * var(--aspect)));
   margin-inline: auto;
@@ -13,15 +13,19 @@
 
 .scroller {
   aspect-ratio: var(--aspect);
-  overflow: auto;
+  overflow: hidden;
   border-radius: var(--radius-lg);
-  border: 1px solid var(--glass-border);
-  background:
-    radial-gradient(ellipse at 50% 40%, var(--overlay-5), transparent 70%), var(--glass-bg);
+  /* On the wide page its edges melt into the sea around it. */
+  mask-image: var(--world-map-edge, none);
+  mask-composite: intersect;
+  /* The sea of the picture, until it is there. */
+  background: #21566f;
   scrollbar-width: thin;
 }
 
 .scroller.pannable {
+  overflow: auto;
+  scrollbar-color: color-mix(in srgb, #fffaf0 45%, transparent) transparent;
   cursor: grab;
 }
 
@@ -35,41 +39,43 @@
   user-select: none;
 }
 
-/* The ground of each region, one even tint under its places. */
-.area {
-  opacity: 0.2;
+.picture {
   pointer-events: none;
+}
+
+/* What lies on the picture keeps the picture's colours in both schemes. */
+.world {
+  --map-ink: #17303f;
+  --map-paper: #fffaf0;
+  --map-mark: #ffb02e;
 }
 
 .road {
   fill: none;
-  stroke: color-mix(in srgb, var(--text-color) 30%, transparent);
-  stroke-width: 1.4px;
+  stroke: var(--map-mark);
+  stroke-width: 3px;
+  opacity: 0.8;
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 
-.road.leaving {
-  stroke: color-mix(in srgb, var(--accent-color) 65%, transparent);
-  stroke-width: 2.2px;
-}
-
 .road.first {
-  stroke: var(--accent-color);
-  stroke-width: 3px;
+  stroke: var(--map-mark);
+  stroke-width: 5px;
+  opacity: 1;
 }
 
 .region-name,
 .place-name {
   paint-order: stroke;
-  stroke: var(--surface-color);
+  stroke: color-mix(in srgb, var(--map-ink) 82%, transparent);
   stroke-linejoin: round;
   pointer-events: none;
 }
 
 .region-name {
-  fill: var(--text-muted);
+  fill: var(--map-paper);
   font-size: calc(11px * var(--u));
   font-weight: 800;
   stroke-width: calc(3px * var(--u));
@@ -77,14 +83,14 @@
 }
 
 .place-name {
-  fill: var(--text-color);
+  fill: var(--map-paper);
   font-size: calc(10px * var(--u));
-  font-weight: 500;
+  font-weight: 600;
   stroke-width: calc(2.5px * var(--u));
 }
 
 .place-name.selected {
-  fill: var(--accent-color);
+  fill: var(--map-mark);
   font-weight: 700;
 }
 
@@ -103,12 +109,13 @@
 }
 
 .place:focus-visible .hit {
-  stroke: var(--text-color);
+  stroke: var(--map-paper);
 }
 
 .place .dot {
-  r: calc(4px * var(--u));
-  stroke: color-mix(in srgb, var(--text-color) 70%, var(--bg-color));
+  r: calc(3.4px * var(--u));
+  fill: var(--map-paper);
+  stroke: var(--map-ink);
   stroke-width: 1.2px;
   vector-effect: non-scaling-stroke;
   transition: r 0.15s;
@@ -117,12 +124,12 @@
 .place:hover .dot,
 .place:focus-visible .dot {
   r: calc(6px * var(--u));
-  stroke: var(--text-color);
+  fill: var(--map-mark);
 }
 
 .place.selected .dot {
   r: calc(7px * var(--u));
-  stroke: var(--accent-color);
+  fill: var(--map-mark);
   stroke-width: 2.5px;
 }
 

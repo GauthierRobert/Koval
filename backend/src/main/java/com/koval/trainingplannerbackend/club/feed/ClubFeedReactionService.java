@@ -3,6 +3,7 @@ package com.koval.trainingplannerbackend.club.feed;
 import com.koval.trainingplannerbackend.club.feed.dto.ReactionStateResponse;
 import com.koval.trainingplannerbackend.club.feed.dto.ReactionUpdatePayload;
 import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
+import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -46,7 +47,7 @@ public class ClubFeedReactionService {
         boolean added = afterRemove.isEmpty();
         Set<String> users = added
                 ? feedEventStore.addEventReaction(clubId, feedEventId, emoji, userId, now)
-                        .orElseThrow(() -> new IllegalArgumentException("Feed event not found"))
+                        .orElseThrow(() -> new ResourceNotFoundException("Feed event not found"))
                 : afterRemove.get();
 
         int count = users.size();

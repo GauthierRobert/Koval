@@ -1,0 +1,22 @@
+<app-training-action-modal
+  [isOpen]="!!assignment()"
+  mode="coach-assign"
+  [title]="assignment()?.title"
+  [preselectedDate]="assignment()?.date"
+  [preselectedTrainingId]="assignment()?.trainingId"
+  [preselectedAthletes]="assignees()"
+  (closed)="assignment.set(null)"
+  (completed)="onAssigned()"
+/>
+
+@if (opened(); as workout) {
+  <app-coach-workout-modal
+    [workout]="workout"
+    [athleteName]="athleteName(workout.athleteId)"
+    (closed)="opened.set(null)"
+    (replace)="replace(workout)"
+    (planAgain)="planAgain(workout)"
+    (messageAthlete)="onMessage(workout)"
+    (openSession)="onOpenSession($event)"
+  />
+}

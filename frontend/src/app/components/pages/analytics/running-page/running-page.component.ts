@@ -3,44 +3,40 @@ import { AsyncPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
-import { catchError, map, shareReplay, startWith, switchMap, tap } from 'rxjs/operators';
+import { BehaviorSubject, combineLatest, Observable, of, Subject } from 'rxjs';
+import { map, shareReplay, switchMap, tap } from 'rxjs/operators';
 import {
   AerobicTrend,
   PaceProfile,
+  PaceRecord,
   RunningAnalyticsService,
 } from '../../../../services/running-analytics.service';
 import { AuthService } from '../../../../services/auth.service';
-import { toDateKey } from '../../../../utils/date.utils';
+import { LoadState, loadState } from '../../../../utils/load-state.util';
 import { ChartPanelSkeletonComponent } from '../../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
 import { PaceCurvePlotComponent } from './pace-curve-plot/pace-curve-plot.component';
 import { ApplyState, PaceInsightsComponent } from './pace-insights/pace-insights.component';
 import { AerobicTrendChartComponent } from './aerobic-trend-chart/aerobic-trend-chart.component';
 import { AerobicSummaryComponent } from './aerobic-summary/aerobic-summary.component';
-import { aerobicHeadline, paceHeadline, paceRows } from './running.utils';
+import { aerobicHeadline, formatPace, Headline, paceHeadline, paceRows } from './running.utils';
 
-import { IconComponent } from '../../../shared/icon/icon.component';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
+import { LoadErrorLineComponent } from '../load-error-line/load-error-line.component';
+import { PeriodPickerComponent } from '../period-picker/period-picker.component';
+import { PERIOD_LAST_KEYS, PeriodDays, periodRange } from '../period-picker/period';
+import {
+  COMPARE_KEYS,
+  compareList,
+  ComparePeriod,
+  compareRange,
+} from '../compare-select/compare-period';
+import { CompareSelectComponent } from '../compare-select/compare-select.component';
 import { ExplorerLinkComponent } from '../explorer-link/explorer-link.component';
+import { formatEffortDuration } from '../../../../utils/effort-duration.util';
 
-type Period = 'W6' | 'W12' | 'W24';
-
-const WEEKS: Record<Period, number> = { W6: 6, W12: 12, W24: 24 };
-
-const rangeOf = (p: Period) => {
-  const from = new Date();
-  from.setDate(from.getDate() - WEEKS[p] * 7 + 1);
-  return { from: toDateKey(from), to: toDateKey(new Date()) };
-};
-
-/** `null` while loading, `'error'` when the request failed (the interceptor shows a toast). */
-type Load<T> = T | null | 'error';
-
-function load<T>(source: Observable<T>): Observable<Load<T>> {
-  return source.pipe(
-    catchError(() => of('error' as const)),
-    startWith(null),
-  );
-}
+/** The window ending today, today included. */
+const rangeOf = (days: PeriodDays) => periodRange(days - 1);
 
 /**
  * Running: two sections on one scrolling page. Pace — best efforts of the period against the
@@ -51,7 +47,11 @@ function load<T>(source: Observable<T>): Observable<Load<T>> {
   selector: 'app-running-page',
   standalone: true,
   imports: [
-    IconComponent,
+    EmptyStateComponent,
+    LoadErrorComponent,
+    LoadErrorLineComponent,
+    PeriodPickerComponent,
+    CompareSelectComponent,
     AsyncPipe,
     RouterLink,
     TranslatePipe,
@@ -71,14 +71,13 @@ export class RunningPageComponent {
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly periods: { id: Period; key: string }[] = [
-    { id: 'W6', key: 'RUNNING.PERIOD_W6' },
-    { id: 'W12', key: 'RUNNING.PERIOD_W12' },
-    { id: 'W24', key: 'RUNNING.PERIOD_W24' },
-  ];
+  readonly periods: readonly PeriodDays[] = [42, 90, 182];
 
-  private readonly period$ = new BehaviorSubject<Period>('W12');
-  private readonly reload$ = new BehaviorSubject<void>(undefined);
+  private readonly period$ = new BehaviorSubject<PeriodDays>(90);
+  private readonly compare$ = new BehaviorSubject<ComparePeriod>('NONE');
+  readonly reloadPace$ = new Subject<void>();
+  readonly retryAerobic$ = new Subject<void>();
+  readonly retryCompare$ = new Subject<void>();
   private readonly selected$ = new BehaviorSubject<number>(1200);
   private readonly applyState$ = new BehaviorSubject<ApplyState>('idle');
 
@@ -88,50 +87,104 @@ export class RunningPageComponent {
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  private readonly pace$: Observable<Load<PaceProfile>> = combineLatest([
-    this.range$,
-    this.reload$,
-  ]).pipe(switchMap(([r]) => load(this.running.getPaceProfile(r.from, r.to))));
+  private readonly pace$: Observable<LoadState<PaceProfile>> = this.range$.pipe(
+    switchMap((r) => loadState(() => this.running.getPaceProfile(r.from, r.to), this.reloadPace$)),
+  );
 
-  private readonly aerobic$: Observable<Load<AerobicTrend>> = this.range$.pipe(
-    switchMap((r) => load(this.running.getAerobicTrend(r.from, r.to))),
+  /** Bests of the comparison period (empty without one). */
+  private readonly compareRecords$: Observable<LoadState<PaceRecord[]>> = combineLatest([
+    this.range$,
+    this.compare$,
+  ]).pipe(
+    switchMap(([r, mode]) => {
+      const range = compareRange(r.from, r.to, mode);
+      if (!range) return of<LoadState<PaceRecord[]>>({ status: 'ready', data: [] });
+      return loadState(
+        () => this.running.getPaceProfile(range.from, range.to).pipe(map((p) => p.period)),
+        this.retryCompare$,
+      );
+    }),
+  );
+
+  private readonly aerobic$: Observable<LoadState<AerobicTrend>> = this.range$.pipe(
+    switchMap((r) =>
+      loadState(() => this.running.getAerobicTrend(r.from, r.to), this.retryAerobic$),
+    ),
   );
 
   readonly vm$ = combineLatest({
     pace: this.pace$,
     aerobic: this.aerobic$,
+    compareState: this.compareRecords$,
+    compareMode: this.compare$,
     periodId: this.period$,
     selected: this.selected$,
     applyState: this.applyState$,
   }).pipe(
-    map(({ pace, aerobic, periodId, selected, applyState }) => {
-      const paceData = pace && pace !== 'error' ? pace : null;
+    map(({ pace, aerobic, compareState, compareMode, periodId, selected, applyState }) => {
+      const paceData = pace.data;
+      const compare = compareState.data ?? [];
       const rows = paceData ? paceRows(paceData.allTime, paceData.period) : [];
       return {
         periodId,
-        periodKey: this.periods.find((p) => p.id === periodId)!.key,
-        paceLoading: pace === null,
-        aerobicLoading: aerobic === null,
+        periodKey: PERIOD_LAST_KEYS[periodId],
+        paceStatus: pace.status,
+        aerobicStatus: aerobic.status,
+        /** Nothing at all could be loaded: said once for the whole page. */
+        failed: pace.status === 'failed' && aerobic.status === 'failed',
         // No run with a usable file at all: one empty state for the whole page.
         empty: !!paceData && !paceData.allTime.length,
         pace: paceData,
-        paceHeadline: paceData ? paceHeadline(rows, paceData.runCount) : null,
+        compare,
+        compareFailed: compareState.status === 'failed',
+        compareMode,
+        compareKey: COMPARE_KEYS[compareMode],
+        paceHeadline: paceData
+          ? (this.compareHeadline(compareMode, compare, paceData.period) ??
+            paceHeadline(rows, paceData.runCount))
+          : null,
         selected: paceData?.allTime.some((r) => r.durationSeconds === selected)
           ? selected
           : (paceData?.allTime[paceData.allTime.length - 1]?.durationSeconds ?? null),
-        aerobic: aerobic && aerobic !== 'error' ? aerobic : null,
-        aerobicHeadline: aerobic && aerobic !== 'error' ? aerobicHeadline(aerobic) : null,
+        aerobic: aerobic.data,
+        aerobicHeadline: aerobic.data ? aerobicHeadline(aerobic.data) : null,
         applyState,
       };
     }),
   );
 
-  selectPeriod(p: Period): void {
+  retryAll(): void {
+    this.reloadPace$.next();
+    this.retryAerobic$.next();
+  }
+
+  selectPeriod(p: PeriodDays): void {
     this.period$.next(p);
+  }
+
+  selectCompare(mode: ComparePeriod): void {
+    this.compare$.next(mode);
   }
 
   selectDuration(d: number): void {
     this.selected$.next(d);
+  }
+
+  /** Faster or slower than the compared period; null without one to compare with. */
+  private compareHeadline(
+    mode: ComparePeriod,
+    before: PaceRecord[],
+    now: PaceRecord[],
+  ): Headline | null {
+    if (mode === 'NONE') return null;
+    const list = compareList(
+      before,
+      now,
+      formatEffortDuration,
+      (r) => formatPace(r.paceSecondsPerKm),
+      '/km',
+    );
+    return list ? { key: `POWER.HEADLINE_VS_${mode}`, params: { list } } : null;
   }
 
   /** Save the period's critical-speed pace as threshold pace, then refresh what depends on it. */
@@ -145,7 +198,7 @@ export class RunningPageComponent {
         next: () => {
           this.applyState$.next('saved');
           this.auth.refreshUser();
-          this.reload$.next();
+          this.reloadPace$.next();
         },
         error: () => this.applyState$.next('error'),
       });

@@ -1,0 +1,109 @@
+:host {
+  position: relative;
+  display: flex;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--type-color) 10%, var(--surface-color));
+  cursor: grab;
+}
+
+.workout-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-xs) var(--space-sm);
+  border: none;
+  background: transparent;
+  color: var(--text-color);
+  text-align: left;
+  cursor: pointer;
+}
+
+.workout-main:disabled {
+  cursor: default;
+}
+
+.workout-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.workout-title app-sport-icon {
+  flex: none;
+}
+
+.workout-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workout-status {
+  font-family: var(--font-body);
+  font-weight: var(--weight-semibold);
+}
+
+:host([data-status='COMPLETED']) .workout-status {
+  color: var(--success-text);
+}
+
+:host([data-status='MISSED']) .workout-status {
+  color: var(--danger-text);
+}
+
+.workout-meta {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.workout-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  flex: none;
+  width: 24px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.workout-more:hover,
+.workout-more[aria-expanded='true'] {
+  background: var(--overlay-10);
+  color: var(--text-color);
+}
+
+@media (max-width: 900px) {
+  .workout-title {
+    font-size: var(--text-sm);
+  }
+
+  .workout-main {
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .workout-more {
+    width: 44px;
+  }
+}
+
+@media (max-width: 600px) {
+  .workout-name {
+    white-space: normal;
+  }
+
+  .workout-meta {
+    font-family: inherit;
+  }
+}

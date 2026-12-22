@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { firstValueFrom, of, throwError } from 'rxjs';
+import { firstValueFrom, of, Subject, throwError } from 'rxjs';
 
 import { CoachAthleteDetailStore } from './coach-athlete-detail.store';
 import { CoachService } from '../../../services/coach.service';
@@ -44,7 +44,7 @@ describe('CoachAthleteDetailStore', () => {
     expect(store.selectedAthlete).toBe(athlete);
     const monday = toDateKey(getMondayOfWeek(new Date()));
     expect(coach['getAthleteSchedule'].mock.calls[0][1]).toBe(monday);
-    expect(coach['getAthleteSessions']).toHaveBeenCalledWith('ath-1');
+    expect(coach['getAthleteSessions'].mock.calls[0][0]).toBe('ath-1');
     expect(coach['getAthletePmc']).toHaveBeenCalled();
     expect(coach['getAthleteVolume']).toHaveBeenCalled();
     expect(await firstValueFrom(store.sessions$)).toHaveLength(1);
@@ -65,8 +65,40 @@ describe('CoachAthleteDetailStore', () => {
   it('flags a session load failure', async () => {
     coach['getAthleteSessions'].mockReturnValue(throwError(() => new Error('x')));
     store.select(athlete);
-    expect(await firstValueFrom(store.sessionsError$)).toBe(true);
+    expect(await firstValueFrom(store.sessionsPhase$)).toBe('failed');
     expect(await firstValueFrom(store.sessions$)).toEqual([]);
+
+    coach['getAthleteSessions'].mockReturnValue(of([{ id: 's1' }]));
+    store.loadSessions();
+    expect(await firstValueFrom(store.sessionsPhase$)).toBe('ready');
+  });
+
+  it('drops the data of the previous athlete even when the next one fails to load', async () => {
+    store.select(athlete);
+    expect(await firstValueFrom(store.sessions$)).toHaveLength(1);
+    coach['getAthleteSessions'].mockReturnValue(throwError(() => new Error('x')));
+    store.select({ id: 'ath-2' } as unknown as User);
+    expect(await firstValueFrom(store.sessions$)).toEqual([]);
+    expect(await firstValueFrom(store.sessionsPhase$)).toBe('failed');
+  });
+
+  it('keeps the week on screen when refreshing it fails', async () => {
+    coach['getAthleteSchedule'].mockReturnValue(of([{ id: 'w1' }]));
+    store.select(athlete);
+    coach['getAthleteSchedule'].mockReturnValue(throwError(() => new Error('x')));
+    store.reloadSchedule();
+    expect(await firstValueFrom(store.schedule$)).toHaveLength(1);
+    expect(await firstValueFrom(store.schedulePhase$)).toBe('ready');
+  });
+
+  it('says when a picked session is on its way, and goes back to the list on failure', async () => {
+    const answer = new Subject<unknown>();
+    coach['getSessionById'].mockReturnValue(answer);
+    store.openSession({ id: 's1' });
+    expect(await firstValueFrom(store.openingSession$)).toBe(true);
+    answer.error(new Error('x'));
+    expect(await firstValueFrom(store.openingSession$)).toBe(false);
+    expect(await firstValueFrom(store.openedSession$)).toBeNull();
   });
 
   it('a new selection closes the opened session', async () => {

@@ -10,24 +10,15 @@
 .link-option-title {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .link-option-when {
   flex-shrink: 0;
   font-size: var(--text-xs);
   color: var(--text-muted);
-}
-
-.link-empty {
-  margin: 0;
-  padding: var(--space-md) 0;
-  font-size: var(--text-sm);
-  color: var(--text-dim);
 }
 
 .link-skeleton {

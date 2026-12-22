@@ -11,9 +11,9 @@
   min-height: 38px;
   min-width: 38px;
   padding: 0 var(--space-md);
-  border: 1px solid var(--hud-edge, var(--glass-border));
+  border: 0;
   border-radius: var(--radius-pill);
-  background: var(--overlay-5);
+  background: none;
   color: var(--text-color);
   font: inherit;
   font-size: var(--text-sm);
@@ -35,12 +35,12 @@
 }
 
 .game-action.end {
-  border-color: color-mix(in srgb, var(--danger-color) 45%, transparent);
-  color: var(--danger-color);
+  background: color-mix(in srgb, var(--danger-color) 16%, transparent);
+  color: var(--danger-text);
 }
 
 .game-action.end:hover {
-  background: color-mix(in srgb, var(--danger-color) 18%, transparent);
+  background: color-mix(in srgb, var(--danger-color) 28%, transparent);
 }
 
 .game-action:focus-visible {

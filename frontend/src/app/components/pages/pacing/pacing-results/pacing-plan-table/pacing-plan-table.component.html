@@ -1,6 +1,6 @@
 <header class="ui-panel__head plan-head">
   <div class="plan-title">
-    <h2 class="section-label">{{ 'PACING.RACE_PLAN_TITLE' | translate }}</h2>
+    <h2 class="ui-head__title">{{ 'PACING.RACE_PLAN_TITLE' | translate }}</h2>
     <span class="plan-sub">{{
       'PACING.RESULTS.SECTION_COUNT' | translate: { count: sections().length }
     }}</span>
@@ -32,7 +32,7 @@
         <th scope="col" class="col-optional">{{ 'PACING.RESULTS.COL_KM' | translate }}</th>
         <th scope="col" class="num">{{ heads().target | translate }}</th>
         <th scope="col" class="num col-optional">{{ heads().second | translate }}</th>
-        <th scope="col" class="num">{{ 'PACING.RESULTS.COL_SPLIT' | translate }}</th>
+        <th scope="col" class="num col-split">{{ 'PACING.RESULTS.COL_SPLIT' | translate }}</th>
         <th scope="col" class="num">{{ 'PACING.RESULTS.COL_CLOCK' | translate }}</th>
       </tr>
     </thead>
@@ -45,30 +45,38 @@
           (mouseleave)="sectionHover.emit(null)"
         >
           <td>
-            <div class="section-cell">
-              <span class="kind" [class]="'kind kind-' + r.kindKey">{{ r.kind | translate }}</span>
-              <span class="desc">{{
-                'PACING.RESULTS.SECTION_DESC'
-                  | translate: { km: r.lengthKm, grade: r.grade, elevation: r.elevation }
-              }}</span>
+            <div class="section">
+              <div class="section-cell">
+                <span class="kind" [class]="'kind kind-' + r.kindKey">{{
+                  r.kind | translate
+                }}</span>
+                <span class="desc">{{
+                  'PACING.RESULTS.SECTION_DESC'
+                    | translate: { km: r.lengthKm, grade: r.grade, elevation: r.elevation }
+                }}</span>
+              </div>
+              @if (r.feeds) {
+                <div class="feed-line" [attr.title]="r.feedSuggestion">
+                  <svg
+                    appIcon="bottle"
+                    width="12"
+                    height="12"
+                    stroke-width="2"
+                    aria-hidden="true"
+                  ></svg>
+                  <span>{{ 'PACING.RESULTS.FUEL_LINE' | translate: { where: r.feeds } }}</span>
+                </div>
+              }
+              @if (r.wind; as w) {
+                <div
+                  class="wind-line"
+                  [class]="'wind-line wind-' + w.effect"
+                  data-testid="plan-wind"
+                >
+                  {{ 'PACING.RESULTS.WIND_' + w.effect.toUpperCase() | translate: { kmh: w.kmh } }}
+                </div>
+              }
             </div>
-            @if (r.feeds) {
-              <div class="feed-line" [attr.title]="r.feedSuggestion">
-                <svg
-                  appIcon="bottle"
-                  width="12"
-                  height="12"
-                  stroke-width="2"
-                  aria-hidden="true"
-                ></svg>
-                <span>{{ 'PACING.RESULTS.FUEL_LINE' | translate: { where: r.feeds } }}</span>
-              </div>
-            }
-            @if (r.wind; as w) {
-              <div class="wind-line" [class]="'wind-line wind-' + w.effect" data-testid="plan-wind">
-                {{ 'PACING.RESULTS.WIND_' + w.effect.toUpperCase() | translate: { kmh: w.kmh } }}
-              </div>
-            }
           </td>
           <td class="muted nowrap col-optional">{{ r.range }}</td>
           <td class="num nowrap">
@@ -78,8 +86,11 @@
             }
           </td>
           <td class="num muted nowrap col-optional">{{ r.second }}</td>
-          <td class="num nowrap">{{ r.split }}</td>
-          <td class="num muted nowrap">{{ r.clock }}</td>
+          <td class="num nowrap col-split">{{ r.split }}</td>
+          <td class="num muted nowrap">
+            {{ r.clock }}
+            <span class="split-under">+{{ r.split }}</span>
+          </td>
         </tr>
       }
     </tbody>

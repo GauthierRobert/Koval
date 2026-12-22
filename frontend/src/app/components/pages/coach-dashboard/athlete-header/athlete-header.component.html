@@ -1,36 +1,23 @@
-<button type="button" class="back mobile-only" data-testid="back-to-roster" (click)="back.emit()">
-  <svg appIcon="chevron-left" width="18" height="18" aria-hidden="true"></svg>
-  {{ 'COACH_ROSTER.TITLE' | translate }}
-</button>
-
 <div class="identity-row">
   <div class="identity">
-    <app-coach-avatar size="lg" [name]="name" [picture]="athlete.profilePicture" />
+    <button
+      type="button"
+      class="back mobile-only"
+      data-testid="back-to-roster"
+      [attr.aria-label]="'COACH_PAGE.BACK_ARIA' | translate"
+      (click)="back.emit()"
+    >
+      <svg appIcon="chevron-left" width="18" height="18" aria-hidden="true"></svg>
+    </button>
+    <app-coach-avatar class="avatar" size="lg" [name]="name" [picture]="athlete.profilePicture" />
     <div class="identity-text">
-      <h1 class="page-title name">{{ name }}</h1>
+      <h1 class="page-title name" data-athlete-name>{{ name }}</h1>
       <div class="meta">
         @if (athlete.alias && athlete.alias !== athlete.displayName) {
           <span class="alias">&#64;{{ athlete.alias }}</span>
         }
         @for (group of athlete.groups || []; track group) {
-          <span class="group">
-            {{ group }}
-            <button
-              type="button"
-              class="group-remove"
-              [attr.aria-label]="'COACH_PAGE.REMOVE_GROUP' | translate: { group: group }"
-              [title]="'COACH_PAGE.REMOVE_GROUP' | translate: { group: group }"
-              (click)="removeGroup.emit(group)"
-            >
-              <svg
-                appIcon="close"
-                width="10"
-                height="10"
-                stroke-width="2.5"
-                aria-hidden="true"
-              ></svg>
-            </button>
-          </span>
+          <span class="group">{{ group }}</span>
         }
       </div>
     </div>
@@ -39,87 +26,121 @@
   <div class="actions">
     <button
       type="button"
-      class="btn-ghost-neutral"
+      class="btn-ghost-neutral message"
       data-testid="message-btn"
+      [attr.aria-label]="'COACH_PAGE.MESSAGE_ARIA' | translate: { name }"
       (click)="messageAthlete.emit()"
     >
       <svg appIcon="message" width="15" height="15" aria-hidden="true"></svg>
       <span class="action-label">{{ 'COACH_DASHBOARD.MESSAGE_BTN' | translate }}</span>
     </button>
-    <button type="button" class="btn-primary" data-testid="assign-btn" (click)="assign.emit()">
+    <button
+      type="button"
+      class="btn-primary assign"
+      data-testid="assign-btn"
+      (click)="assign.emit()"
+    >
       <svg appIcon="plus" width="15" height="15" stroke-width="2.5" aria-hidden="true"></svg>
       {{ 'COACH_PAGE.ASSIGN_WORKOUT' | translate }}
     </button>
-    <div class="more">
-      <button
-        type="button"
-        class="btn-icon"
-        data-testid="more-actions-btn"
-        aria-haspopup="menu"
-        [attr.aria-expanded]="menuOpen()"
-        [attr.aria-label]="'COACH_PAGE.MORE_ACTIONS' | translate"
-        [title]="'COACH_PAGE.MORE_ACTIONS' | translate"
-        (click)="toggleMenu()"
-      >
-        <svg appIcon="more-vertical" width="18" height="18" aria-hidden="true"></svg>
-      </button>
-      @if (menuOpen()) {
-        <div class="menu" role="menu" (appCloseOnEscape)="menuOpen.set(false)">
-          <button
-            type="button"
-            role="menuitem"
-            class="menu-item"
-            data-testid="copy-week-btn"
-            (click)="pick('copyWeek')"
-          >
-            <svg appIcon="copy" width="15" height="15" aria-hidden="true"></svg>
-            <span>
-              <span class="menu-label">{{ 'COACH_BULK.COPY_WEEK_BTN_OPEN' | translate }}</span>
-              <span class="menu-hint">{{ 'COACH_PAGE.COPY_WEEK_HINT' | translate }}</span>
-            </span>
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            class="menu-item"
-            data-testid="share-btn"
-            (click)="pick('share')"
-          >
-            <svg appIcon="send" width="15" height="15" aria-hidden="true"></svg>
-            <span>
-              <span class="menu-label">{{ 'COACH_PAGE.SHARE_WORKOUT' | translate }}</span>
-              <span class="menu-hint">{{ 'COACH_PAGE.SHARE_WORKOUT_HINT' | translate }}</span>
-            </span>
-          </button>
-        </div>
-      }
-    </div>
+    <button
+      type="button"
+      class="btn-icon"
+      data-testid="more-actions-btn"
+      [cdkMenuTriggerFor]="moreMenu"
+      [cdkMenuPosition]="menuPositions"
+      [attr.aria-label]="'GROUP_MANAGEMENT.MORE_ARIA' | translate: { name }"
+    >
+      <svg appIcon="more" width="18" height="18" aria-hidden="true"></svg>
+    </button>
   </div>
 </div>
 
-<dl class="kpis" data-testid="athlete-kpis">
-  <div class="kpi">
+<ng-template #moreMenu>
+  <div class="ui-menu more-menu" cdkMenu>
+    <button
+      type="button"
+      class="ui-menu__item menu-item"
+      cdkMenuItem
+      data-testid="copy-week-btn"
+      (cdkMenuItemTriggered)="copyWeek.emit()"
+    >
+      <svg appIcon="copy" aria-hidden="true"></svg>
+      <span>
+        <span class="menu-label">{{ 'COACH_BULK.COPY_WEEK_BTN_OPEN' | translate }}</span>
+        <span class="menu-hint">{{ 'COACH_PAGE.COPY_WEEK_HINT' | translate }}</span>
+      </span>
+    </button>
+    <button
+      type="button"
+      class="ui-menu__item menu-item"
+      cdkMenuItem
+      data-testid="share-btn"
+      (cdkMenuItemTriggered)="share.emit()"
+    >
+      <svg appIcon="send" aria-hidden="true"></svg>
+      <span>
+        <span class="menu-label">{{ 'COACH_PAGE.SHARE_WORKOUT' | translate }}</span>
+        <span class="menu-hint">{{ 'COACH_PAGE.SHARE_WORKOUT_HINT' | translate }}</span>
+      </span>
+    </button>
+    @for (group of athlete.groups || []; track group) {
+      <button
+        type="button"
+        class="ui-menu__item menu-item"
+        cdkMenuItem
+        data-testid="remove-group-btn"
+        (cdkMenuItemTriggered)="removeGroup.emit(group)"
+      >
+        <svg appIcon="close" aria-hidden="true"></svg>
+        <span class="menu-label">{{
+          'COACH_PAGE.REMOVE_GROUP' | translate: { group: group }
+        }}</span>
+      </button>
+    }
+  </div>
+</ng-template>
+
+<dl
+  class="kpis"
+  [class.desktop-only]="compact"
+  data-testid="athlete-kpis"
+  [attr.aria-busy]="metricsLoading"
+>
+  <div class="kpi desktop-only">
     <dt>{{ 'COACH_PAGE.KPI_FITNESS' | translate }}</dt>
     <dd>
-      <span class="kpi-value">{{ metrics ? (metrics.ctl | number: '1.0-0') : '–' }}</span>
+      @if (metrics) {
+        <span class="kpi-value">{{ metrics.ctl | number: '1.0-0' }}</span>
+      } @else if (metricsLoading) {
+        <span class="skeleton kpi-skeleton" aria-hidden="true"></span>
+      } @else {
+        <span class="kpi-value">–</span>
+      }
       @if (metrics && metrics.ctlTrend !== 0) {
         <span
           class="kpi-trend"
           [class.up]="metrics.ctlTrend > 0"
           [class.down]="metrics.ctlTrend < 0"
         >
-          {{ metrics.ctlTrend > 0 ? '+' : '' }}{{ metrics.ctlTrend | number: '1.0-1' }}
+          {{ 'FORM.FITNESS_DELTA' | translate: { delta: metrics.ctlTrend | signed: 1 } }}
         </span>
       }
     </dd>
   </div>
-  <div class="kpi">
+  <div class="kpi desktop-only">
     <dt>{{ 'COACH_PAGE.KPI_FATIGUE' | translate }}</dt>
     <dd>
-      <span class="kpi-value">{{ metrics ? (metrics.atl | number: '1.0-0') : '–' }}</span>
+      @if (metrics) {
+        <span class="kpi-value">{{ metrics.atl | number: '1.0-0' }}</span>
+      } @else if (metricsLoading) {
+        <span class="skeleton kpi-skeleton" aria-hidden="true"></span>
+      } @else {
+        <span class="kpi-value">–</span>
+      }
       @if (metrics && metrics.atlTrend !== 0) {
         <span class="kpi-trend kpi-trend--neutral">
-          {{ metrics.atlTrend > 0 ? '+' : '' }}{{ metrics.atlTrend | number: '1.0-1' }}
+          {{ 'FORM.FITNESS_DELTA' | translate: { delta: metrics.atlTrend | signed: 1 } }}
         </span>
       }
     </dd>
@@ -128,12 +149,12 @@
     <dt>{{ 'COACH_PAGE.KPI_FORM' | translate }}</dt>
     <dd>
       @if (metrics) {
-        <span class="kpi-value"
-          >{{ metrics.tsb > 0 ? '+' : '' }}{{ metrics.tsb | number: '1.0-0' }}</span
-        >
-        <span class="form-tag" [attr.data-state]="formState(metrics.tsb)">
-          {{ formLabelKey[formState(metrics.tsb)] | translate }}
+        <span class="kpi-value">{{ metrics.tsb | signed }}</span>
+        <span class="form-tag" [attr.data-zone]="formZone(metrics.tsb)">
+          {{ 'FORM.ZONE_' + formZone(metrics.tsb).toUpperCase() | translate }}
         </span>
+      } @else if (metricsLoading) {
+        <span class="skeleton kpi-skeleton" aria-hidden="true"></span>
       } @else {
         <span class="kpi-value">–</span>
       }
@@ -154,16 +175,15 @@
   <div class="kpi kpi--week">
     <dt>{{ 'COACH_PAGE.KPI_THIS_WEEK' | translate }}</dt>
     <dd>
-      @if (compliance && compliance.planned > 0) {
+      @if (compliance && compliance.due > 0) {
         <app-compliance-ring [percent]="compliance.compliancePercent" />
-        <span class="kpi-value">{{ compliance.completed }}/{{ compliance.planned }}</span>
-        <span class="kpi-sub">
-          {{
-            compliance.compliancePercent === null
-              ? ('COACH_COMPLIANCE.NOTHING_DUE' | translate)
-              : compliance.compliancePercent + '%'
-          }}
-        </span>
+        <span class="kpi-value">{{ compliance.completed }}/{{ compliance.due }}</span>
+        <span class="kpi-sub">{{ 'COACH_PAGE.DUE_DONE' | translate }}</span>
+      } @else if (compliance && compliance.planned > 0) {
+        <span class="kpi-value">{{ compliance.planned }}</span>
+        <span class="kpi-sub">{{ 'COACH_PAGE.ALL_TO_COME' | translate }}</span>
+      } @else if (!compliance) {
+        <span class="kpi-value">–</span>
       } @else {
         <span class="kpi-value kpi-value--muted">{{
           'COACH_ROSTER.NOTHING_PLANNED_SHORT' | translate

@@ -3,37 +3,7 @@
 }
 
 /* Page frame and header come from the global .page / .page-header: .page scrolls, so the map
-   and the detail panel stick inside it. */
-
-/* ── Map: stays at the top while the race list scrolls (desktop) ── */
-@media (min-width: 1024px) and (min-height: 700px) {
-  .races {
-    --race-map-height: clamp(300px, 46vh, 480px);
-    /* Gap kept above and below the stuck map. */
-    --race-map-gap: var(--space-sm);
-  }
-
-  app-race-map {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    /* The band of page background hides the list scrolling under the map; the negative margin
-       keeps the resting layout unchanged. */
-    margin-block: calc(-1 * var(--race-map-gap));
-    padding-block: var(--race-map-gap);
-    background: var(--bg-color);
-  }
-
-  /* The detail panel sticks just below the map. */
-  .panel {
-    top: calc(var(--race-map-height) + 2 * var(--race-map-gap) + var(--space-sm));
-    max-height: calc(
-      var(--app-content-height) - var(--race-map-height) - 2 * var(--race-map-gap) - var(--space-md)
-    );
-  }
-}
-
-/* ── Layout ── */
+   and the open race stick inside it while the list scrolls. */
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
@@ -41,29 +11,55 @@
   align-items: start;
 }
 
-.panel {
+/* ── Map, and the open race under it ── */
+.side {
+  --race-map-height: calc(var(--app-content-height) - 96px);
+
   position: sticky;
   top: var(--space-md);
-  max-height: calc(var(--app-content-height) - var(--space-xl));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  max-height: calc(var(--app-content-height) - 2 * var(--space-md));
+}
+
+/* An open race takes the room: the map becomes a strip that still shows where it is. */
+.side.has-race {
+  --race-map-height: clamp(150px, 24vh, 220px);
+}
+
+.side__hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.panel {
+  position: relative;
+  min-height: 0;
   overflow-y: auto;
   padding: var(--card-padding);
   border: var(--card-border);
   border-radius: var(--card-radius);
   background: var(--card-bg);
-  backdrop-filter: var(--card-backdrop-filter);
-  -webkit-backdrop-filter: var(--card-backdrop-filter);
-  box-shadow: var(--shadow-glass);
 }
 
-.panel__empty {
-  margin: 0;
-  padding: var(--space-xl) 0;
-  text-align: center;
-  color: var(--text-muted);
+.panel__close {
+  position: absolute;
+  top: var(--space-sm);
+  right: var(--space-sm);
 }
 
 @media (max-width: 1023px) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    --race-map-height: clamp(320px, 62vh, 640px);
+
+    position: static;
+    max-height: none;
   }
 }

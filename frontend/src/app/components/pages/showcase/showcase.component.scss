@@ -6,6 +6,7 @@
   background: var(--bg-color);
   color: var(--text-color);
   min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: clip;
   scroll-behavior: smooth;
 }
@@ -21,7 +22,7 @@
   padding-inline: var(--gutter);
 }
 
-a {
+a:where(:not(.btn-primary)) {
   color: inherit;
 }
 
@@ -35,6 +36,7 @@ a {
 }
 
 .text-link {
+  padding-block: 10px;
   font-size: var(--text-base);
   font-weight: 600;
   text-decoration: underline;
@@ -99,6 +101,8 @@ a {
   font-size: var(--text-base);
   font-weight: 500;
   text-decoration: none;
+  // Room to tap
+  padding-block: 12px;
 }
 
 // ── Hero ───────────────────────────────────────────────────────
@@ -114,20 +118,18 @@ a {
   margin: 0 0 var(--space-lg);
   padding-bottom: var(--space-sm);
   border-bottom: 1px solid var(--border-color);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-xs);
   color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
 }
 
 .hero__title {
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(2.5rem, 7vw, 6rem);
-  font-weight: 600;
+  font-weight: 750;
   line-height: 0.92;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
 
   span {
     display: block;
@@ -135,7 +137,7 @@ a {
 
   em {
     font-style: normal;
-    color: var(--accent-color);
+    color: var(--accent-text);
   }
 }
 
@@ -175,11 +177,9 @@ a {
   }
 
   dt {
-    font-family: var(--font-mono);
+    font-family: var(--font-figures);
     font-size: var(--text-xs);
     color: var(--text-dim);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
     padding-top: 2px;
   }
 
@@ -238,11 +238,9 @@ a {
   padding-top: var(--space-sm);
   border-top: 2px solid var(--text-color);
   align-self: start;
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-xs);
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
 
   span {
     color: var(--accent-text);
@@ -288,11 +286,9 @@ a {
 .step .step__label {
   display: flex;
   gap: var(--space-sm);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-xs);
   color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
 
   span {
     color: var(--accent-text);
@@ -397,7 +393,7 @@ a {
   gap: var(--space-md);
   padding-block: var(--space-xl);
   font-size: var(--text-sm);
-  color: var(--text-dim);
+  color: var(--text-muted);
 
   nav {
     display: flex;
@@ -406,6 +402,7 @@ a {
   }
 
   a {
+    padding-block: 8px;
     text-decoration: none;
 
     &:hover {
@@ -473,19 +470,25 @@ a {
 
   .top {
     padding-block: var(--space-md);
+    gap: var(--space-md);
   }
 
-  .top__login {
-    display: none;
+  .top__actions {
+    gap: var(--space-md);
+    white-space: nowrap;
   }
 
   .hero {
     padding-top: 40px;
-    padding-bottom: 72px;
+    padding-bottom: var(--space-2xl);
   }
 
   .hero__kicker span:last-child {
     display: none;
+  }
+
+  .sec-head {
+    margin-bottom: var(--space-xl);
   }
 
   .hero__row {
@@ -493,12 +496,12 @@ a {
   }
 
   .hero__profile {
-    margin-top: 56px;
+    margin-top: 40px;
   }
 
   .section,
   .band {
-    padding-block: 80px;
+    padding-block: var(--space-2xl);
   }
 
   .fit__row dd {
@@ -506,6 +509,13 @@ a {
   }
 
   .final__inner {
-    padding-block: 72px;
+    padding-block: var(--space-2xl);
+  }
+}
+
+// The mark alone names the app when the two actions need the width.
+@media (max-width: 380px) {
+  .brand span {
+    display: none;
   }
 }

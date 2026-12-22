@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, signal } from '@angular/core';
+import { RaceTextPipe } from '../../../shared/format/server-text.pipes';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BriefingGearGroup } from '../../../../services/race.service';
 import { gearItemId } from '../briefing-utils';
@@ -11,7 +12,7 @@ const STORAGE_PREFIX = 'koval.briefing.gear.';
 @Component({
   selector: 'app-briefing-gear',
   standalone: true,
-  imports: [IconComponent, TranslatePipe],
+  imports: [IconComponent, TranslatePipe, RaceTextPipe],
   templateUrl: './briefing-gear.component.html',
   styleUrl: './briefing-gear.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

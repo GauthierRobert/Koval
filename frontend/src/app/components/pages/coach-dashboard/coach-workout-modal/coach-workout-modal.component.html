@@ -1,0 +1,135 @@
+@let w = workout();
+<app-modal-shell
+  #modal
+  size="sm"
+  [title]="title()"
+  [subtitle]="subtitle()"
+  [dismissible]="!busy()"
+  (closed)="closed.emit()"
+>
+  <div class="modal-stack">
+    <p class="facts">
+      <span
+        class="ui-tag"
+        [class.ui-tag--danger]="w.status === 'MISSED'"
+        [class.ui-tag--success]="w.status === 'COMPLETED'"
+        >{{ 'CALENDAR_WEEK.STATUS_' + w.status | translate }}</span
+      >
+      @if (duration()) {
+        <span>{{ duration() }}</span>
+      }
+      @if (w.tss) {
+        <span>{{ w.tss | number: '1.0-0' }} TSS</span>
+      }
+      @if (w.trainingType) {
+        <span>{{ 'TRAINING_TYPE.' + w.trainingType | translate }}</span>
+      }
+    </p>
+
+    @if (w.feedback; as fb) {
+      <div class="ui-callout" data-testid="coach-workout-feedback">
+        <div class="ui-callout__body">
+          @if (fb.comment) {
+            <p class="said">“{{ fb.comment }}”</p>
+          }
+          <p>
+            @if (fb.feeling) {
+              {{ 'WORKOUT_FEEDBACK.FEELING_' + fb.feeling | translate }}
+            }
+            @if (fb.rpe) {
+              @if (fb.feeling) {
+                ·
+              }
+              {{ 'WORKOUT_FEEDBACK.RPE_VALUE' | translate: { rpe: fb.rpe } }}
+            }
+          </p>
+        </div>
+      </div>
+    }
+
+    @if (w.notes) {
+      <p class="modal-hint notes">{{ w.notes }}</p>
+    }
+
+    <div class="rows">
+      @if (isOpen()) {
+        <button
+          type="button"
+          class="ui-row"
+          data-testid="coach-workout-move"
+          [disabled]="busy()"
+          (click)="moving.set(true)"
+        >
+          <svg appIcon="calendar" width="18" height="18" aria-hidden="true"></svg>
+          <span class="ui-row__title">{{ 'CALENDAR.ACTION_MOVE' | translate }}</span>
+        </button>
+        <button
+          type="button"
+          class="ui-row"
+          data-testid="coach-workout-replace"
+          [disabled]="busy()"
+          (click)="replace.emit()"
+        >
+          <svg appIcon="repeat" width="18" height="18" aria-hidden="true"></svg>
+          <span class="ui-row__title">{{ 'COACH_WORKOUT.REPLACE' | translate }}</span>
+        </button>
+      } @else if (editable() && w.status === 'SKIPPED') {
+        <button
+          type="button"
+          class="ui-row"
+          data-testid="coach-workout-again"
+          [disabled]="busy()"
+          (click)="planAgain.emit()"
+        >
+          <svg appIcon="calendar" width="18" height="18" aria-hidden="true"></svg>
+          <span class="ui-row__title">{{ 'COACH_WORKOUT.PLAN_AGAIN' | translate }}</span>
+        </button>
+      }
+      @if (w.status === 'COMPLETED' && w.sessionId; as sessionId) {
+        <button
+          type="button"
+          class="ui-row"
+          data-testid="coach-workout-session"
+          (click)="openSession.emit(sessionId)"
+        >
+          <svg appIcon="activity" width="18" height="18" aria-hidden="true"></svg>
+          <span class="ui-row__title">{{ 'COACH_WORKOUT.SEE_SESSION' | translate }}</span>
+        </button>
+      }
+      @if (w.trainingId) {
+        <a class="ui-row" [routerLink]="['/trainings', w.trainingId]">
+          <svg appIcon="external-link" width="18" height="18" aria-hidden="true"></svg>
+          <span class="ui-row__title">{{ 'COACH_WORKOUT.OPEN' | translate }}</span>
+        </a>
+      }
+      <button type="button" class="ui-row" (click)="messageAthlete.emit()">
+        <svg appIcon="message" width="18" height="18" aria-hidden="true"></svg>
+        <span class="ui-row__title">{{
+          'COACH_PAGE.MESSAGE_ARIA' | translate: { name: athleteName() }
+        }}</span>
+      </button>
+      @if (isOpen()) {
+        <button
+          type="button"
+          class="ui-row is-danger"
+          data-testid="coach-workout-remove"
+          [disabled]="busy()"
+          (click)="remove()"
+        >
+          <svg appIcon="trash" width="18" height="18" aria-hidden="true"></svg>
+          <span class="ui-row__title">{{ 'COACH_WORKOUT.REMOVE' | translate }}</span>
+        </button>
+      }
+    </div>
+    <app-save-error [error]="failure()" />
+  </div>
+</app-modal-shell>
+
+@if (moving()) {
+  <app-calendar-reschedule-modal
+    [workout]="w"
+    [dragTip]="false"
+    [save]="moveTo"
+    (closed)="moving.set(false)"
+  />
+}

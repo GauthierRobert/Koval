@@ -5,9 +5,10 @@ import {
   ChangeDetectorRef,
   Component,
   EventEmitter,
-  HostListener,
   Input,
+  OnChanges,
   Output,
+  SimpleChanges,
   ViewChild,
   inject,
 } from '@angular/core';
@@ -17,8 +18,19 @@ import { ScrollingModule as ExperimentalScrollingModule } from '@angular/cdk-exp
 import { ChatMessage, ChatRoomDetail, ChatRoomScope } from '../../../models/chat.models';
 import { isGroupStart, isNewDay, formatChatDate } from '../../../utils/chat-message.utils';
 
+import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
+import { KeepFocusDirective } from '../keep-focus/keep-focus.directive';
 import { IconComponent } from '../icon/icon.component';
+import { ChatRoomHeaderComponent } from './chat-room-header/chat-room-header.component';
 import { ChatComposerComponent, ChatMessageEdit } from './chat-composer/chat-composer.component';
+import { TimeOfDayPipe } from '../format/when.pipes';
+
+/** A message on its way, and the messages that were there before it. */
+interface SentMessage {
+  text: string;
+  roomId: string | undefined;
+  known: Set<string>;
+}
 
 /**
  * Pure presentational component that renders a chat message list with composer.
@@ -33,17 +45,20 @@ import { ChatComposerComponent, ChatMessageEdit } from './chat-composer/chat-com
   standalone: true,
   imports: [
     IconComponent,
+    KeepFocusDirective,
     TranslatePipe,
     CommonModule,
     ChatComposerComponent,
+    ChatRoomHeaderComponent,
     ScrollingModule,
     ExperimentalScrollingModule,
+    TimeOfDayPipe,
   ],
   templateUrl: './chat-message-list.component.html',
   styleUrl: './chat-message-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ChatMessageListComponent {
+export class ChatMessageListComponent implements OnChanges {
   @Input() messages: ChatMessage[] = [];
   @Input() roomDetail: ChatRoomDetail | null = null;
   @Input() showHeader = true;
@@ -64,15 +79,17 @@ export class ChatMessageListComponent {
   @Output() toggleMute = new EventEmitter<void>();
   @Output() backClick = new EventEmitter<void>();
 
+  @ViewChild(ChatComposerComponent) private composer?: ChatComposerComponent;
   @ViewChild('viewport') private viewport?: CdkVirtualScrollViewport;
 
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly translate = inject(TranslateService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   /** Own message being edited in the composer, if any. */
   editing: ChatMessage | null = null;
-  menuOpen = false;
   private nearBottom = true;
+  private sent: SentMessage | null = null;
   private prevScrollTop = 0;
 
   private static readonly SCROLL_BOTTOM_THRESHOLD = 80;
@@ -99,10 +116,55 @@ export class ChatMessageListComponent {
     return msg.senderId === this.currentUserId;
   }
 
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['sending'] && !this.sending && this.sent) this.checkArrived(this.sent);
+  }
+
+  /** The parent only says that sending is over. No new message with that text: it failed. */
+  private checkArrived({ text, roomId, known }: SentMessage): void {
+    this.sent = null;
+    if (this.roomDetail?.id !== roomId) return;
+    const arrived = this.messages.some(
+      (m) => this.isOwn(m) && m.content === text && !known.has(m.id),
+    );
+    if (!arrived) this.composer?.giveBack(text);
+  }
+
   onSend(text: string): void {
+    this.sent = {
+      text,
+      roomId: this.roomDetail?.id,
+      known: new Set(this.messages.map((m) => m.id)),
+    };
     this.sendMessage.emit(text);
     this.nearBottom = true;
     requestAnimationFrame(() => this.scrollToBottom());
+  }
+
+  /** Names the message in the labels of its buttons. */
+  excerpt(msg: ChatMessage): string {
+    return msg.content.length > 40 ? `${msg.content.slice(0, 40)}…` : msg.content;
+  }
+
+  /** The bin sits next to "edit" and a deleted message does not come back. */
+  async askDelete(msg: ChatMessage): Promise<void> {
+    const confirmed = await this.confirmDialog.ask({
+      title: this.translate.instant('CHAT.DELETE_CONFIRM_TITLE'),
+      message: this.translate.instant('CHAT.DELETE_CONFIRM_TEXT'),
+      confirmLabel: this.translate.instant('CHAT.DELETE_TITLE'),
+      danger: true,
+    });
+    if (confirmed) this.deleteMsg.emit(msg.id);
+  }
+
+  async askLeave(): Promise<void> {
+    const confirmed = await this.confirmDialog.ask({
+      title: this.translate.instant('CHAT.LEAVE_CONFIRM_TITLE'),
+      message: this.translate.instant('CHAT.LEAVE_CONFIRM_TEXT'),
+      confirmLabel: this.translate.instant('CHAT.LEAVE'),
+      danger: true,
+    });
+    if (confirmed) this.leaveRoom.emit();
   }
 
   startEdit(msg: ChatMessage): void {
@@ -178,48 +240,5 @@ export class ChatMessageListComponent {
     requestAnimationFrame(() => {
       this.prevScrollTop = viewport.measureScrollOffset('top');
     });
-  }
-
-  // --- Header: scope icon + overflow menu ---
-
-  get scopeIconName(): 'club' | 'group' | 'objective' {
-    if (this.scope === 'GROUP') return 'group';
-    if (this.scope === 'OBJECTIVE') return 'objective';
-    return 'club';
-  }
-
-  /** Group and race-goal rooms show their scope icon; only the club-wide room uses the club mark. */
-  get clubInitial(): string {
-    if (this.scope && this.scope !== 'CLUB') return '';
-    return (this.clubName ?? '').trim().charAt(0).toUpperCase();
-  }
-
-  get showClubLogo(): boolean {
-    return !!this.clubLogoUrl && (!this.scope || this.scope === 'CLUB');
-  }
-
-  toggleMenu(event: Event): void {
-    event.stopPropagation();
-    this.menuOpen = !this.menuOpen;
-    this.cdr.markForCheck();
-  }
-
-  closeMenu(): void {
-    if (!this.menuOpen) return;
-    this.menuOpen = false;
-    this.cdr.markForCheck();
-  }
-
-  runMenuAction(action: 'join' | 'mute' | 'leave'): void {
-    this.menuOpen = false;
-    if (action === 'join') this.joinRoom.emit();
-    else if (action === 'mute') this.toggleMute.emit();
-    else this.leaveRoom.emit();
-    this.cdr.markForCheck();
-  }
-
-  @HostListener('document:click')
-  onDocumentClick(): void {
-    this.closeMenu();
   }
 }

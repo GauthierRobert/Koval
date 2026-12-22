@@ -39,8 +39,8 @@ import { IconComponent } from '../../../shared/icon/icon.component';
       border-radius: var(--radius-md);
       background: var(--overlay-5);
       color: var(--text-color);
-      font-size: var(--text-xs);
-      font-weight: 600;
+      font-size: var(--text-sm);
+      font-weight: var(--weight-semibold);
       text-decoration: none;
       transition: background var(--transition-fast);
     }
@@ -48,9 +48,17 @@ import { IconComponent } from '../../../shared/icon/icon.component';
       background: var(--overlay-10);
     }
     .race-chip.is-compact {
+      font-size: var(--text-xs);
       padding: 0 6px;
       height: 22px;
       border-radius: var(--radius-sm);
+    }
+    @media (max-width: 768px) {
+      .race-chip {
+        min-height: 44px;
+        background: var(--surface-card);
+        box-sizing: border-box;
+      }
     }
     svg {
       flex-shrink: 0;
@@ -81,11 +89,11 @@ import { IconComponent } from '../../../shared/icon/icon.component';
       border-radius: 4px;
       background: var(--overlay-10);
       color: var(--text-muted);
-      font-size: 10px;
+      font-size: var(--text-xs);
     }
     .is-a .race-priority {
       background: var(--accent-color);
-      color: var(--on-accent-color, #000);
+      color: var(--on-primary-color);
     }
   `,
 })

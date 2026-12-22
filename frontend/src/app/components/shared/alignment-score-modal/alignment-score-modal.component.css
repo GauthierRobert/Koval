@@ -88,7 +88,7 @@
 }
 
 .score-number {
-  width: 4.5rem;
+  flex: 0 0 5rem;
   text-align: center;
 }
 
@@ -100,4 +100,11 @@ textarea {
   min-height: 32px;
   padding: var(--space-xs) var(--space-sm);
   font-size: var(--text-xs);
+}
+
+.estimate-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
 }

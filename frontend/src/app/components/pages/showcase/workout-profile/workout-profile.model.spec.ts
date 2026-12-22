@@ -11,7 +11,7 @@ import {
 } from './workout-profile.model';
 import {
   describeElement,
-  formatShortDuration,
+  formatDuration,
 } from '../../../shared/workout-visualization/set-brackets.util';
 
 describe('workout-profile model', () => {
@@ -64,7 +64,7 @@ describe('workout-profile model', () => {
   });
 
   it('formats workout shorthand', () => {
-    expect([10, 120, 140].map(formatShortDuration)).toEqual(['10″', '2′', '2′20″']);
+    expect([10, 120, 140].map(formatDuration)).toEqual(['10″', '2′', '2′20″']);
     expect(describeElement({ type: 'FREE', label: 'Free', durationSeconds: 360 })).toBe('6′ free');
   });
 

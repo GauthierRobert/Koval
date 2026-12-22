@@ -4,202 +4,11 @@
   gap: var(--space-md);
 }
 
-.sessions-head {
-  margin-bottom: 0;
-}
-
-.sessions-head .ui-head__title {
-  font-size: var(--text-xl);
-}
-
-/* ── Week navigation (prev · today · next) ──────────── */
-.week-nav {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid transparent;
-  background: var(--overlay-5);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-
-.week-nav__btn {
-  display: inline-grid;
-  place-items: center;
-  min-width: 36px;
-  height: 36px;
-  padding: 0 var(--space-sm);
-  background: none;
-  border: none;
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--text-muted);
-  cursor: pointer;
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.week-nav__btn:hover:not(:disabled) {
-  background: var(--surface-hover);
-  color: var(--text-color);
-}
-
-.week-nav__btn:disabled {
-  color: var(--text-dim);
-  cursor: default;
-}
-
-/* ── Create menu ────────────────────────────────────── */
-.create-menu {
-  position: relative;
-}
-
-.create-menu__dropdown {
-  position: absolute;
-  top: calc(100% + var(--space-sm));
-  right: 0;
-  z-index: 100;
-  width: 280px;
-  padding: var(--space-xs);
-  background: var(--surface-color);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-}
-
-.create-menu__item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 100%;
-  padding: var(--space-sm) var(--space-md);
-  background: none;
-  border: none;
-  border-radius: var(--radius-sm);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.create-menu__item:hover:not(:disabled) {
-  background: var(--surface-hover);
-}
-
-.create-menu__item:disabled {
-  cursor: not-allowed;
-}
-
-.create-menu__item:disabled .create-menu__title {
-  color: var(--text-dim);
-}
-
-.create-menu__title {
-  font-size: var(--text-base);
-  font-weight: var(--weight-semibold);
-  color: var(--text-color);
-}
-
-.create-menu__hint {
-  font-size: var(--text-sm);
-  line-height: var(--leading-snug);
-  color: var(--text-muted);
-}
-
 /* ── Week strip ─────────────────────────────────────── */
 .week-bar {
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-}
-
-.day-strip {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--space-xs);
-  padding: var(--space-xs);
-  background: var(--overlay-3);
-  border-radius: var(--radius-lg);
-}
-
-.day-cell {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: var(--space-sm) 0 var(--space-sm);
-  background: none;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md);
-  font: inherit;
-  cursor: pointer;
-  transition:
-    background var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.day-cell:hover {
-  background: var(--surface-hover);
-}
-
-.day-cell__weekday {
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  color: var(--text-dim);
-}
-
-.day-cell__num {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-  color: var(--text-color);
-  font-variant-numeric: tabular-nums;
-}
-
-.day-cell.is-empty .day-cell__num {
-  color: var(--text-muted);
-  font-weight: var(--weight-medium);
-}
-
-.day-cell.is-past .day-cell__num,
-.day-cell.is-past .day-cell__weekday {
-  color: var(--text-dim);
-}
-
-.day-cell.is-today .day-cell__num {
-  background: var(--accent-color);
-  color: var(--on-accent-color);
-}
-
-.day-cell.is-today .day-cell__weekday {
-  color: var(--accent-text);
-}
-
-.day-cell.is-selected {
-  background: var(--surface-color);
-  border-color: transparent;
-  box-shadow: var(--shadow-sm);
-}
-
-.day-cell__dots {
-  display: flex;
-  gap: 3px;
-  height: 6px;
-  align-items: center;
-}
-
-.dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-}
-
-.dot--cancelled {
-  opacity: 0.35;
 }
 
 .other-groups {
@@ -223,6 +32,15 @@
   flex-direction: column;
   gap: var(--space-lg);
   margin-top: var(--space-sm);
+}
+
+/* Past days of the week, folded under the days still to come. */
+.earlier {
+  padding-top: 0;
+}
+
+.earlier > summary {
+  color: var(--text-muted);
 }
 
 .agenda-skeleton__label {
@@ -252,11 +70,6 @@
 
 .agenda-day__label .ui-tag {
   align-self: center;
-}
-
-.agenda-day__date {
-  font-weight: var(--weight-regular);
-  color: var(--text-dim);
 }
 
 .agenda-day__list {
@@ -293,86 +106,10 @@
   text-decoration: underline;
 }
 
-.week-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-xs);
-  margin-top: var(--space-sm);
-  padding: var(--space-xl) var(--space-lg);
-  text-align: center;
-  color: var(--text-dim);
-  background: var(--card-bg);
-  border: var(--card-border);
-  border-radius: var(--card-radius);
-  backdrop-filter: var(--card-backdrop-filter);
-  -webkit-backdrop-filter: var(--card-backdrop-filter);
-  box-shadow: var(--shadow-glass);
-}
-
-.week-empty__title {
-  margin: var(--space-xs) 0 0;
-  font-size: var(--text-base);
-  font-weight: var(--weight-semibold);
-  color: var(--text-color);
-}
-
-.week-empty__text {
-  margin: 0 0 var(--space-sm);
-  max-width: 44ch;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
-/* ── Recurring edit choice ──────────────────────────── */
-.choice-intro {
-  margin: 0;
-  font-size: var(--text-base);
-  color: var(--text-muted);
-}
-
-.choice-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-}
-
-.choice {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-}
-
-.choice__title {
-  font-size: var(--text-base);
-  font-weight: var(--weight-semibold);
-  color: var(--text-color);
-}
-
-.choice__hint {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
 /* ── Responsive ─────────────────────────────────────── */
 @media (max-width: 768px) {
-  .sessions-head .ui-head__actions {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .day-strip {
-    gap: 2px;
-    padding: 3px;
-  }
-
-  .day-cell__num {
-    width: 28px;
-    height: 28px;
-    font-size: var(--text-base);
-  }
-
-  .create-menu__dropdown {
-    width: min(280px, calc(100vw - 32px));
+  .other-groups {
+    align-self: flex-start;
+    min-height: 32px;
   }
 }

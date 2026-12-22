@@ -1,9 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, of } from 'rxjs';
-import { catchError, tap } from 'rxjs/operators';
+import { Observable } from 'rxjs';
+import { tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { ClubGroup } from '../../models/club.model';
+import { Loadable } from '../../utils/loadable.util';
 import { ClubMembershipService } from './club-membership.service';
 
 @Injectable({ providedIn: 'root' })
@@ -12,20 +13,19 @@ export class ClubGroupService {
   private http = inject(HttpClient);
   private membership = inject(ClubMembershipService);
 
-  private groupsSubject = new BehaviorSubject<ClubGroup[]>([]);
-  groups$ = this.groupsSubject.asObservable();
+  private readonly groups = new Loadable<ClubGroup[]>([]);
+  readonly groups$ = this.groups.value$;
+  readonly groupsPhase$ = this.groups.phase$;
 
   getClubGroups(clubId: string): Observable<ClubGroup[]> {
-    return this.http
-      .get<ClubGroup[]>(`${this.apiUrl}/${clubId}/groups`)
-      .pipe(catchError(() => of([] as ClubGroup[])));
+    return this.http.get<ClubGroup[]>(`${this.apiUrl}/${clubId}/groups`);
   }
 
   loadGroups(clubId: string): void {
-    this.http
-      .get<ClubGroup[]>(`${this.apiUrl}/${clubId}/groups`)
-      .pipe(catchError(() => of([] as ClubGroup[])))
-      .subscribe((groups) => this.groupsSubject.next(groups));
+    this.groups.load(
+      (context) => this.http.get<ClubGroup[]>(`${this.apiUrl}/${clubId}/groups`, { context }),
+      clubId,
+    );
   }
 
   createGroup(clubId: string, name: string): Observable<ClubGroup> {
@@ -74,6 +74,6 @@ export class ClubGroupService {
   }
 
   reset(): void {
-    this.groupsSubject.next([]);
+    this.groups.reset();
   }
 }

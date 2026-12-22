@@ -6,7 +6,9 @@ import { ClubFeedService } from '../../../../../../../services/club-feed.service
 import { MemberEngagement } from '../../../../../../../models/club.model';
 import { uiLocale } from '../../../../../../../utils/locale.util';
 
+import { LoadErrorComponent } from '../../../../../../shared/load-error/load-error.component';
 import { IconComponent } from '../../../../../../shared/icon/icon.component';
+import { SegmentedComponent } from '../../../../../../shared/segmented/segmented.component';
 
 type SortColumn = 'name' | 'comments' | 'reactions' | 'sessions' | 'lastActive';
 interface SortState {
@@ -18,7 +20,7 @@ interface SortState {
 @Component({
   selector: 'app-engagement-insights-panel',
   standalone: true,
-  imports: [IconComponent, CommonModule, TranslatePipe],
+  imports: [SegmentedComponent, IconComponent, CommonModule, LoadErrorComponent, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './engagement-insights-panel.component.html',
   styleUrl: './engagement-insights-panel.component.css',
@@ -28,7 +30,10 @@ export class EngagementInsightsPanelComponent implements OnInit {
 
   private feedService = inject(ClubFeedService);
 
-  readonly periods = [7, 30, 90];
+  readonly periods = [7, 30, 90].map((days) => ({
+    value: days,
+    label: `CLUB_MEMBERS.PERIOD_${days}`,
+  }));
   days = 30;
   readonly sort$ = new BehaviorSubject<SortState>({ col: 'comments', dir: 'desc' });
 
@@ -42,14 +47,14 @@ export class EngagementInsightsPanelComponent implements OnInit {
 
   readonly vm$ = combineLatest([
     this.feedService.engagementInsights$,
-    this.feedService.engagementInsightsLoading$,
+    this.feedService.engagementInsightsPhase$,
     this.sort$,
   ]).pipe(
-    map(([insights, loading, sort]) => {
+    map(([insights, phase, sort]) => {
       // The API always sends `members`, but guard against partial payloads.
       const members = insights?.members ?? [];
       return {
-        loading: loading && !insights,
+        phase,
         sort,
         rows: this.sortRows(members, sort).map((m) => ({
           ...m,

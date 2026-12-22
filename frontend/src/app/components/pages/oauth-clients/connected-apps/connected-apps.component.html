@@ -1,11 +1,6 @@
 @let list = rows();
 <section class="ui-panel" aria-labelledby="apps-title">
-  <div class="section-head">
-    <h2 id="apps-title" class="section-label">{{ 'OAUTH_CLIENTS.SECTION_CLIENTS' | translate }}</h2>
-    @if (list && list.length > 0) {
-      <span class="count">{{ list.length }}</span>
-    }
-  </div>
+  <h2 id="apps-title" class="section-label">{{ 'OAUTH_CLIENTS.SECTION_CLIENTS' | translate }}</h2>
 
   @if (list === null) {
     <ul class="app-list" aria-busy="true">
@@ -19,28 +14,19 @@
         </li>
       }
     </ul>
-  } @else if (list.length === 0) {
-    <div class="empty">
-      <span class="empty-icon" aria-hidden="true">
-        <svg appIcon="plug" width="20" height="20"></svg>
-      </span>
-      <p class="empty-title">{{ 'OAUTH_CLIENTS.EMPTY_TITLE' | translate }}</p>
-      <p class="empty-text">{{ 'OAUTH_CLIENTS.EMPTY_STATE' | translate }}</p>
-    </div>
   } @else {
-    <ul class="app-list">
+    <ul class="app-list" appKeepFocus>
       @for (row of list; track row.client.id) {
         <li class="app-row">
           <span class="avatar" aria-hidden="true">{{ row.initial }}</span>
           <div class="app-info">
             <span class="app-name">{{ row.client.clientName }}</span>
             <span class="app-meta">
-              {{ 'OAUTH_CLIENTS.CREATED' | translate }} {{ row.connectedOn }}
-              <span class="sep" aria-hidden="true">·</span>
+              <span>{{ 'OAUTH_CLIENTS.CREATED' | translate }} {{ row.connectedOn }}</span>
               @if (row.lastUsedOn) {
-                {{ 'OAUTH_CLIENTS.LAST_USED' | translate }} {{ row.lastUsedOn }}
+                <span>{{ 'OAUTH_CLIENTS.LAST_USED' | translate }} {{ row.lastUsedOn }}</span>
               } @else {
-                {{ 'OAUTH_CLIENTS.NEVER_USED' | translate }}
+                <span>{{ 'OAUTH_CLIENTS.NEVER_USED' | translate }}</span>
               }
             </span>
           </div>
@@ -57,16 +43,11 @@
               <span class="btn-spinner" aria-hidden="true"></span>
               {{ 'OAUTH_CLIENTS.BTN_REVOKING' | translate }}
             } @else {
-              <svg appIcon="close" width="14" height="14" aria-hidden="true"></svg>
               {{ 'OAUTH_CLIENTS.BTN_REVOKE' | translate }}
             }
           </button>
         </li>
       }
     </ul>
-    <p class="footnote">
-      <svg appIcon="lock" width="12" height="12" aria-hidden="true"></svg>
-      {{ 'OAUTH_CLIENTS.REVOKE_HINT' | translate }}
-    </p>
   }
 </section>

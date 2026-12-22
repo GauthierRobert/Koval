@@ -1,0 +1,45 @@
+@let current = iteration();
+@if (dialog(); as open) {
+  @if (open.kind === 'period') {
+    <app-new-period-modal
+      [saving]="saving()"
+      [saveError]="saveError()"
+      [current]="current?.status === 'OPEN' ? current!.label : null"
+      [taken]="iterations()"
+      (closed)="close()"
+      (start)="startPeriod($event)"
+    />
+  } @else if (open.kind === 'edit') {
+    <app-test-form-modal
+      [club]="club()"
+      [test]="test()"
+      [saving]="saving()"
+      [saveError]="saveError()"
+      (cancelled)="close()"
+      (save)="saveEdited($event)"
+    />
+  } @else if (open.kind === 'result' && current) {
+    <app-result-entry-modal
+      [iteration]="current"
+      [existing]="open.result"
+      [recorded]="results()"
+      [coachMode]="isCoach()"
+      [currentUserId]="currentUserId()"
+      [saving]="saving()"
+      [saveError]="saveError()"
+      [members]="(members$ | async) ?? []"
+      (cancelled)="close()"
+      (save)="saveResult($event, current.id)"
+    />
+  } @else if (open.kind === 'apply' && current) {
+    <app-apply-references-confirm-modal
+      [iteration]="current"
+      [result]="open.result"
+      [own]="open.result.athleteId === currentUserId()"
+      [saving]="saving()"
+      [saveError]="saveError()"
+      (cancelled)="close()"
+      (confirm)="applyReferences($event, current.id, open.result)"
+    />
+  }
+}

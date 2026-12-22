@@ -1,26 +1,35 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { AsyncPipe } from '@angular/common';
+import { AsyncPipe, DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest, of } from 'rxjs';
-import { catchError, map, startWith, switchMap } from 'rxjs/operators';
-import {
-  CriticalPowerHistory,
-  Durability,
-  PerformanceAnalyticsService,
-} from '../../../../../services/performance-analytics.service';
+import { BehaviorSubject, combineLatest, Subject } from 'rxjs';
+import { map, switchMap } from 'rxjs/operators';
+import { PerformanceAnalyticsService } from '../../../../../services/performance-analytics.service';
+import { loadState } from '../../../../../utils/load-state.util';
+import { LoadErrorComponent } from '../../../../shared/load-error/load-error.component';
 import { toDateKey } from '../../../../../utils/date.utils';
 import { pollWhileRidesPending } from '../../poll-pending.util';
+import { PeriodPickerComponent } from '../../period-picker/period-picker.component';
+import { PeriodDays } from '../../period-picker/period';
 import { CpHistoryChartComponent } from './cp-history-chart/cp-history-chart.component';
 import { DurabilityPanelComponent } from './durability-panel/durability-panel.component';
-import { cpChange } from './power-trends.utils';
+import { cpChange, durabilityDrop } from './power-trends.utils';
 
-type Months = 6 | 12 | 24;
+/** Calendar months drawn for each window. */
+const MONTHS: Partial<Record<PeriodDays, number>> = { 182: 6, 365: 12, 730: 24 };
 
 /** Power over time: monthly critical power and W′, and durability, over 6 to 24 months. */
 @Component({
   selector: 'app-power-trends',
   standalone: true,
-  imports: [AsyncPipe, TranslatePipe, CpHistoryChartComponent, DurabilityPanelComponent],
+  imports: [
+    AsyncPipe,
+    DecimalPipe,
+    TranslatePipe,
+    CpHistoryChartComponent,
+    DurabilityPanelComponent,
+    LoadErrorComponent,
+    PeriodPickerComponent,
+  ],
   templateUrl: './power-trends.component.html',
   styleUrl: './power-trends.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,49 +40,45 @@ export class PowerTrendsComponent {
   /** The saved FTP, to say how CP compares with it. */
   readonly ftp = input<number | null>(null);
 
-  readonly spans: { months: Months; key: string }[] = [
-    { months: 6, key: 'POWER_TRENDS.SPAN_6' },
-    { months: 12, key: 'POWER_TRENDS.SPAN_12' },
-    { months: 24, key: 'POWER_TRENDS.SPAN_24' },
-  ];
-  readonly span$ = new BehaviorSubject<Months>(12);
+  readonly spans: readonly PeriodDays[] = [182, 365, 730];
+  readonly span$ = new BehaviorSubject<PeriodDays>(365);
+
+  readonly retryCp$ = new Subject<void>();
+  readonly retryDurability$ = new Subject<void>();
 
   readonly vm$ = this.span$.pipe(
-    switchMap((months) => {
+    switchMap((span) => {
+      const months = MONTHS[span] ?? 12;
       const to = new Date();
       const from = new Date(to.getFullYear(), to.getMonth() - (months - 1), 1);
       const range = [toDateKey(from), toDateKey(to)] as const;
       return combineLatest({
-        cp: pollWhileRidesPending(() => this.analytics.getCriticalPowerHistory(...range)).pipe(
-          catchError(() => of(null as CriticalPowerHistory | null)),
+        cp: loadState(
+          () => pollWhileRidesPending(() => this.analytics.getCriticalPowerHistory(...range)),
+          this.retryCp$,
         ),
-        durability: pollWhileRidesPending(() => this.analytics.getDurability(...range)).pipe(
-          catchError(() => of(null as Durability | null)),
+        durability: loadState(
+          () => pollWhileRidesPending(() => this.analytics.getDurability(...range)),
+          this.retryDurability$,
         ),
       }).pipe(
         map(({ cp, durability }) => ({
-          months,
-          loading: false,
-          cp,
-          durability,
-          change: cp ? cpChange(cp.months) : null,
-          latestCp: cp ? ([...cp.months].reverse().find((p) => p.cp !== null)?.cp ?? null) : null,
-          pending: Math.max(cp?.pendingRides ?? 0, durability?.pendingRides ?? 0),
+          cpStatus: cp.status,
+          cp: cp.data,
+          durabilityStatus: durability.status,
+          durability: durability.data,
+          change: cp.data ? cpChange(cp.data.months) : null,
+          drop: durability.data ? durabilityDrop(durability.data.levels) : null,
+          latestCp: cp.data
+            ? ([...cp.data.months].reverse().find((p) => p.cp !== null)?.cp ?? null)
+            : null,
+          pending: Math.max(cp.data?.pendingRides ?? 0, durability.data?.pendingRides ?? 0),
         })),
-        startWith({
-          months,
-          loading: true,
-          cp: null,
-          durability: null,
-          change: null,
-          latestCp: null,
-          pending: 0,
-        }),
       );
     }),
   );
 
-  setSpan(months: Months): void {
-    this.span$.next(months);
+  setSpan(span: PeriodDays): void {
+    this.span$.next(span);
   }
 }

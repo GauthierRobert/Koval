@@ -33,6 +33,11 @@ describe('ErrorToastService', () => {
     expect((await toasts()).map((t) => t.message)).toEqual(['b', 'c', 'd']);
   });
 
+  it('replaces a message already on screen instead of stacking it', async () => {
+    ['same', 'other', 'same'].forEach((m) => service.show(m));
+    expect((await toasts()).map((t) => t.message)).toEqual(['other', 'same']);
+  });
+
   it('auto-dismisses after the requested duration', async () => {
     service.show('short', 'info', 1000);
     service.show('default');
@@ -63,10 +68,33 @@ describe('ErrorToastService', () => {
     expect(await toasts()).toEqual([]);
   });
 
+  it('takes back the last thing that can be undone', async () => {
+    const undo = vi.fn();
+    const show = vi.fn();
+    service.showWithAction('Moved', { label: 'Undo', onClick: undo, undo: true });
+    service.showWithAction('Copied', { label: 'Show', onClick: show });
+
+    expect(service.undoLast()).toBe(true);
+    expect(service.undoLast()).toBe(false);
+
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(show).not.toHaveBeenCalled();
+    expect((await toasts()).map((t) => t.message)).toEqual(['Copied']);
+  });
+
   it('dismisses a toast without an action when runAction is called', async () => {
     service.show('plain');
     const [toast] = await toasts();
     expect(() => service.runAction(toast.id)).not.toThrow();
     expect(await toasts()).toEqual([]);
+  });
+
+  it('stays while someone is on it, then leaves', async () => {
+    service.show('read me', 'info', 1000);
+    service.hold(true);
+    vi.advanceTimersByTime(60_000);
+    expect(await toasts()).toHaveLength(1);
+    service.hold(false);
+    expect(await toasts()).toHaveLength(0);
   });
 });

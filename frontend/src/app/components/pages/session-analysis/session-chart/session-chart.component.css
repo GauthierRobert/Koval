@@ -32,6 +32,9 @@
   padding-top: var(--space-sm);
   /* Room under the x axis, so the lane does not touch what scrolls under the block. */
   padding-bottom: var(--space-md);
+  box-shadow:
+    var(--tl-sides, 0 0 transparent),
+    4px 0 0 var(--tl-cast, transparent);
   transition:
     box-shadow var(--transition-fast),
     border-radius var(--transition-fast);
@@ -68,6 +71,7 @@
 .tl-rest {
   padding-bottom: var(--tl-pad, var(--space-lg));
   border-radius: 0 0 var(--tl-radius, var(--radius-xl)) var(--tl-radius, var(--radius-xl));
+  box-shadow: var(--tl-sides, 0 0 transparent), var(--tl-bottom, 0 0 transparent);
 }
 
 .hint {
@@ -78,6 +82,15 @@
 
 .hint-touch {
   display: none;
+}
+
+/* A phone has no room for a chart that never leaves: it is pinned only while it shows a selection
+   (a lap, an effort or a climb picked further down). */
+@media (max-width: 768px) {
+  .tl-pin:not(.has-selection) {
+    position: relative;
+    top: auto;
+  }
 }
 
 @media (hover: none) {

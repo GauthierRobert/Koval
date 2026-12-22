@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
+import { TranslateService } from '@ngx-translate/core';
 import { PacingSegment, RouteCoordinate, SegmentRange } from '../../../../services/pacing.service';
 import { ThemeService } from '../../../../services/theme.service';
 import { createBaseLayer } from '../../../shared/leaflet/tile-themes';
@@ -73,6 +74,7 @@ export class RouteMapComponent implements AfterViewInit, OnChanges, OnDestroy {
   @ViewChild('mapContainer', { static: true }) mapContainer!: ElementRef<HTMLDivElement>;
 
   private themeService = inject(ThemeService);
+  private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);
 
   private map: L.Map | null = null;
@@ -225,7 +227,7 @@ export class RouteMapComponent implements AfterViewInit, OnChanges, OnDestroy {
       fillOpacity: 1,
       weight: 2,
     })
-      .bindTooltip('Start', { permanent: false })
+      .bindTooltip(this.translate.instant('PACING.MAP_START'), { permanent: false })
       .addTo(this.map);
 
     // Finish marker (red circle)
@@ -237,7 +239,7 @@ export class RouteMapComponent implements AfterViewInit, OnChanges, OnDestroy {
       fillOpacity: 1,
       weight: 2,
     })
-      .bindTooltip('Finish', { permanent: false })
+      .bindTooltip(this.translate.instant('PACING.MAP_FINISH'), { permanent: false })
       .addTo(this.map);
 
     if (fitToRoute) {
@@ -245,7 +247,11 @@ export class RouteMapComponent implements AfterViewInit, OnChanges, OnDestroy {
       const allLatLngs: L.LatLngExpression[] = coords.map((c) => [c.lat, c.lon] as L.LatLngTuple);
       this.map.fitBounds(L.latLngBounds(allLatLngs), { padding: [30, 30] });
     }
-    // After the view is set: a highlight added to a map without a view has no SVG path yet.
+    // After the view is set: a layer added to a map without a view has no SVG path yet.
+    // Leaflet listens for focus on layers with a tooltip, which makes them Tab stops without a name.
+    for (const marker of [this.startMarker, this.finishMarker]) {
+      marker.getElement()?.setAttribute('tabindex', '-1');
+    }
     this.updateHighlight();
   }
 

@@ -2,13 +2,14 @@
   @let club = club$ | async;
   <div class="chat" appFitRemainingHeight [class.is-chat-view]="view() === 'chat'">
     <nav class="rooms" [attr.aria-label]="'CLUB_DETAIL.CHAT_ROOMS' | translate">
-      <h3 class="rooms__title">{{ 'CLUB_DETAIL.CHAT_ROOMS' | translate }}</h3>
+      <h2 class="rooms__title">{{ 'CLUB_DETAIL.CHAT_ROOMS' | translate }}</h2>
       <ul class="rooms__list" role="list">
         @for (target of targets; track trackByKey($index, target)) {
           <li>
             <button
               type="button"
               class="room-row"
+              [attr.data-room]="target.key"
               [class.is-active]="selected()?.key === target.key"
               [attr.aria-current]="selected()?.key === target.key ? 'true' : null"
               (click)="selectTarget(target)"
@@ -64,13 +65,25 @@
           </li>
         }
       </ul>
-      @if (targets.length === 1) {
+      @if (roomsMissing$ | async) {
+        <app-load-error
+          bare
+          [title]="'CLUB_DETAIL.CHAT_ROOMS_ERROR' | translate"
+          (retry)="loadTargets()"
+        />
+      } @else if (targets.length === 1 && (roomsReady$ | async)) {
         <p class="rooms__hint">{{ 'CLUB_DETAIL.CHAT_ROOMS_HINT' | translate }}</p>
       }
     </nav>
 
     @if (selected(); as selected) {
-      <section class="conversation">
+      <section
+        class="conversation"
+        tabindex="-1"
+        [attr.aria-label]="
+          selected.badge === 'CLUB' ? (club?.name ?? selected.title) : selected.title
+        "
+      >
         <app-embedded-chat
           [scope]="selected.scope"
           [clubId]="clubId"
@@ -83,6 +96,10 @@
           (backClick)="backToList()"
         />
       </section>
+    } @else if (leftRoom(); as name) {
+      <p class="conversation conversation--left">
+        {{ 'CHAT.LEFT_NOTE' | translate: { name } }}
+      </p>
     }
   </div>
 }

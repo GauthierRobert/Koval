@@ -1,11 +1,13 @@
 .skills-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-md);
 }
 
 .skills-intro {
+  flex: 1 1 16rem;
   min-width: 0;
 }
 
@@ -22,7 +24,6 @@
   background: var(--overlay-5);
   color: var(--text-dim);
   font-weight: var(--weight-semibold);
-  letter-spacing: 0.05em;
 }
 
 .skills-description {
@@ -34,7 +35,8 @@
 }
 
 .download-all {
-  flex-shrink: 0;
+  max-width: 100%;
+  white-space: normal;
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
@@ -87,7 +89,7 @@
   height: 28px;
   border-radius: var(--radius-sm);
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .skill-name {
@@ -108,7 +110,7 @@
 }
 
 .skill-tile--link:hover .skill-dl {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .skill-description {
@@ -129,10 +131,4 @@
   margin: 0;
   font-size: var(--text-sm);
   color: var(--text-muted);
-}
-
-@media (max-width: 768px) {
-  .skills-head {
-    flex-direction: column;
-  }
 }

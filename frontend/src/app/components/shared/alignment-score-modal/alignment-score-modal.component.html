@@ -1,5 +1,6 @@
 <app-modal-shell
   #modal
+  unsaved="typed"
   [title]="title | translate"
   size="md"
   [dismissible]="!saving()"
@@ -8,9 +9,16 @@
   <div class="modal-stack">
     <!-- Deterministic estimate / planned-vs-actual suggestion -->
     @let estimateState = estimateState$ | async;
-    @if (!estimateState || estimateState.loading) {
+    @if (!estimateState || estimateState.status === 'loading') {
       <div class="skeleton skeleton-block skeleton-block--md"></div>
-    } @else if (estimateState?.estimate; as estimate) {
+    } @else if (estimateState.status === 'failed') {
+      <p class="modal-hint estimate-failed" role="status">
+        {{ 'ALIGNMENT.ESTIMATE_FAILED' | translate }}
+        <button type="button" class="btn-ghost-neutral small" (click)="retryEstimate$.next()">
+          {{ 'COMMON.RETRY' | translate }}
+        </button>
+      </p>
+    } @else if (estimateState?.data; as estimate) {
       <div class="suggestion">
         <div class="suggestion-head">
           <div>
@@ -26,7 +34,7 @@
             @for (f of estimate.factors; track f.name) {
               <li>
                 <span class="factor-name">{{ factorLabel(f.name) | translate }}</span>
-                <span class="factor-val">{{ f.ratioPercent }}%</span>
+                <span class="factor-val">{{ f.ratioPercent | pct }}</span>
               </li>
             }
           </ul>
@@ -72,6 +80,7 @@
           type="number"
           inputmode="numeric"
           class="score-number"
+          [attr.aria-label]="'ALIGNMENT.SCORE_LABEL' | translate"
           [min]="minScore"
           [max]="maxScore"
           [ngModel]="score()"
@@ -91,11 +100,7 @@
       ></textarea>
     </label>
 
-    @if (error()) {
-      <p class="modal-notice modal-notice--danger" role="alert">
-        {{ 'ALIGNMENT.SAVE_ERROR' | translate }}
-      </p>
-    }
+    <app-save-error [error]="saveError()" />
   </div>
 
   <div modal-footer>

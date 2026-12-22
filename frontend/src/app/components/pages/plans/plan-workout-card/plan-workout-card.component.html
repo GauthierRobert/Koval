@@ -1,0 +1,91 @@
+@let t = training();
+@let cal = scheduled();
+@let name = t?.title ?? cal?.trainingTitle ?? (unknownName() | translate);
+<button
+  type="button"
+  class="workout-main"
+  [disabled]="!t && !cal"
+  (click)="opened.emit()"
+  [title]="t?.title ?? ''"
+>
+  <span class="workout-title">
+    @if (t) {
+      <app-sport-icon [sport]="t.sportType" [size]="12" />
+    }
+    <span class="workout-name">{{ name }}</span>
+  </span>
+  <span class="workout-meta">
+    @if (status(); as state) {
+      <span class="workout-status">
+        @if (state === 'COMPLETED') {
+          <svg appIcon="check" width="12" height="12" aria-hidden="true"></svg>
+        }
+        {{ 'CALENDAR_WEEK.STATUS_' + state | translate }}
+      </span>
+      ·
+    }
+    @if (t?.estimatedDurationSeconds ?? cal?.totalDurationSeconds; as seconds) {
+      {{ seconds | duration }}
+    }
+    @if (t?.estimatedTss) {
+      · {{ t!.estimatedTss }} TSS
+    }
+  </span>
+</button>
+@if (editable()) {
+  <button
+    type="button"
+    class="workout-more"
+    data-testid="plan-workout-menu"
+    [cdkMenuTriggerFor]="workoutMenu"
+    [cdkMenuPosition]="menuPositions"
+    [attr.aria-label]="'PLANS.WORKOUT_ACTIONS' | translate: { title: name }"
+  >
+    <svg appIcon="more-vertical" width="16" height="16" aria-hidden="true"></svg>
+  </button>
+  <ng-template #workoutMenu>
+    <div class="ui-menu" cdkMenu>
+      <button
+        type="button"
+        class="ui-menu__item"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="changed.emit()"
+      >
+        <svg appIcon="repeat" aria-hidden="true"></svg>
+        {{ 'PLANS.CHANGE_WORKOUT' | translate }}
+      </button>
+      @if (canMoveBefore()) {
+        <button
+          type="button"
+          class="ui-menu__item"
+          cdkMenuItem
+          (cdkMenuItemTriggered)="shifted.emit(-1)"
+        >
+          <svg appIcon="arrow-left" aria-hidden="true"></svg>
+          {{ 'PLANS.MOVE_DAY_BEFORE' | translate }}
+        </button>
+      }
+      @if (canMoveAfter()) {
+        <button
+          type="button"
+          class="ui-menu__item"
+          cdkMenuItem
+          (cdkMenuItemTriggered)="shifted.emit(1)"
+          data-testid="plan-move-after"
+        >
+          <svg appIcon="arrow-right" aria-hidden="true"></svg>
+          {{ 'PLANS.MOVE_DAY_AFTER' | translate }}
+        </button>
+      }
+      <button
+        type="button"
+        class="ui-menu__item ui-menu__item--danger"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="removed.emit()"
+      >
+        <svg appIcon="trash" aria-hidden="true"></svg>
+        {{ 'PLANS.REMOVE_WORKOUT' | translate }}
+      </button>
+    </div>
+  </ng-template>
+}

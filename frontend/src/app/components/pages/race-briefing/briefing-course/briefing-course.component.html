@@ -13,16 +13,18 @@
         <span class="leg__distance">{{ formatDistance(v.course.distanceM) }}</span>
       </header>
 
-      <dl class="leg__stats">
-        <div>
-          <dt>{{ 'RACE_BRIEFING.STAT_GAIN' | translate }}</dt>
-          <dd>{{ v.course.elevationGainM | number: '1.0-0' }} m</dd>
-        </div>
-        <div>
-          <dt>{{ 'RACE_BRIEFING.STAT_MAX_GRADE' | translate }}</dt>
-          <dd>{{ formatGradient(v.course.maxGradientPercent) }}</dd>
-        </div>
-      </dl>
+      @if (v.course.discipline !== 'swim') {
+        <dl class="leg__stats">
+          <div>
+            <dt>{{ 'RACE_BRIEFING.STAT_GAIN' | translate }}</dt>
+            <dd>{{ v.course.elevationGainM | number: '1.0-0' }} m</dd>
+          </div>
+          <div>
+            <dt>{{ 'RACE_BRIEFING.STAT_MAX_GRADE' | translate }}</dt>
+            <dd>{{ formatGradient(v.course.maxGradientPercent) }}</dd>
+          </div>
+        </dl>
+      }
 
       @if (v.markers.length) {
         <div class="track" aria-hidden="true">
@@ -41,7 +43,7 @@
           @for (m of v.markers; track m.segment.startDistanceM; let i = $index) {
             <li class="segment">
               <span class="segment__num" aria-hidden="true">{{ i + 1 }}</span>
-              <span class="segment__label">{{ m.segment.label }}</span>
+              <span class="segment__label">{{ m.segment.label | raceText }}</span>
               <span class="segment__meta">
                 {{ 'RACE_BRIEFING.SEGMENT_AT' | translate: { km: km(m.segment.startDistanceM) } }}
                 · {{ formatGradient(m.segment.gradientPercent) }} ·

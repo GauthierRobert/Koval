@@ -1,0 +1,124 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.club-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  height: 100%;
+  box-sizing: border-box;
+  padding: var(--card-padding);
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
+  transition: box-shadow var(--transition-fast);
+}
+
+@media (hover: hover) {
+  .club-card:hover {
+    box-shadow: var(--shadow-elevated);
+  }
+}
+
+/* The whole card opens the club; its menu sits above the link. */
+.club-card__link {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.club-card__top {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+}
+
+.club-mark {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  background: var(--overlay-5);
+}
+
+.club-mark--initial {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  color: var(--accent-text);
+  background: var(--accent-subtle);
+}
+
+.club-card__identity {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.club-card__name {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
+  overflow-wrap: anywhere;
+}
+
+.is-pending {
+  color: var(--accent-text);
+}
+
+.club-card__more {
+  z-index: 1;
+  margin: -6px -6px 0 0;
+}
+
+/* ── What happens next ──────────────────────────────── */
+.next {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: auto 0 0;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--overlay-3);
+  font-size: var(--text-base);
+}
+
+.next > svg {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.next__text {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 var(--space-sm);
+  min-width: 0;
+}
+
+.next__title {
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
+}
+
+.next__when,
+.next--none {
+  color: var(--text-muted);
+}
+
+.next-skeleton {
+  height: 36px;
+  border-radius: var(--radius-md);
+}

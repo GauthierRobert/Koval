@@ -4,7 +4,7 @@
   [attr.aria-label]="'COACH_ROSTER.TITLE' | translate"
 >
   <header class="roster-head">
-    <h2 class="section-label roster-title">
+    <h2 class="roster-title">
       {{ 'COACH_ROSTER.TITLE' | translate }}
       @if (!loading) {
         <span class="roster-count">{{ allAthletes.length }}</span>
@@ -53,7 +53,12 @@
   }
 
   @if (hasFilters && allAthletes.length > 0) {
-    <div class="roster-filters" role="group" [attr.aria-label]="'COACH_ROSTER.FILTERS' | translate">
+    <div
+      class="roster-filters"
+      (focusin)="showChip($event)"
+      role="group"
+      [attr.aria-label]="'COACH_ROSTER.FILTERS' | translate"
+    >
       <button
         type="button"
         class="filter-chip"
@@ -91,6 +96,15 @@
     </div>
   }
 
+  @if (groupsFailed && allAthletes.length > 0) {
+    <p class="roster-notice" role="alert">
+      {{ 'COACH_ROSTER.GROUPS_ERROR' | translate }}
+      <button type="button" class="btn-ghost-neutral small" (click)="retryGroups.emit()">
+        {{ 'COMMON.RETRY' | translate }}
+      </button>
+    </p>
+  }
+
   <div class="roster-list">
     @if (loading && allAthletes.length === 0) {
       <div class="roster-rows" aria-busy="true" aria-hidden="true">
@@ -104,18 +118,6 @@
           </div>
         }
       </div>
-    } @else if (allAthletes.length === 0) {
-      <!-- Desktop shows the big empty state in the main area instead. -->
-      <div class="roster-empty mobile-only">
-        <span class="roster-empty-icon" aria-hidden="true">
-          <svg appIcon="users" width="22" height="22"></svg>
-        </span>
-        <p class="roster-empty-title">{{ 'COACH_DASHBOARD.NO_ATHLETES_YET' | translate }}</p>
-        <p class="roster-empty-hint">{{ 'COACH_DASHBOARD.EMPTY_ROSTER_HINT' | translate }}</p>
-        <button type="button" class="btn-primary" (click)="addAthlete.emit()">
-          {{ 'COACH_DASHBOARD.BTN_INVITE_ATHLETES' | translate }}
-        </button>
-      </div>
     } @else {
       <ul class="roster-rows" role="list">
         @for (athlete of athletes; track athlete.id) {
@@ -127,6 +129,7 @@
               type="button"
               class="row"
               data-testid="athlete-row"
+              [attr.data-athlete]="athlete.id"
               [class.is-selected]="selected"
               [class.is-checked]="checked"
               [attr.aria-current]="selected ? 'true' : null"
@@ -146,20 +149,24 @@
               />
               <span class="row-text">
                 <span class="row-name">{{ athlete.displayName || athlete.alias }}</span>
-                @if (rowMeta(athlete); as meta) {
+                @if (c && c.missed > 0) {
+                  <span class="row-meta row-meta--missed">{{
+                    (c.missed === 1 ? 'COACH_PAGE.MISSED_COUNT_ONE' : 'COACH_PAGE.MISSED_COUNT')
+                      | translate: { count: c.missed }
+                  }}</span>
+                } @else if (rowMeta(athlete); as meta) {
                   <span class="row-meta">{{ meta }}</span>
                 }
               </span>
               @if (c && c.planned > 0) {
-                <span
-                  class="row-week"
-                  [title]="
-                    'COACH_ROSTER.WEEK_STATUS'
-                      | translate: { done: c.completed, planned: c.planned }
-                  "
-                >
-                  <span class="row-week-count">{{ c.completed }}/{{ c.planned }}</span>
-                  <app-compliance-ring [percent]="c.compliancePercent" />
+                @let p = progress(c);
+                <span class="row-week" [title]="p.key | translate: p.params">
+                  @if (c.due > 0) {
+                    <span class="row-week-count">{{ c.completed }}/{{ c.due }}</span>
+                    <app-compliance-ring [percent]="c.compliancePercent" />
+                  } @else {
+                    {{ p.key | translate: p.params }}
+                  }
                 </span>
               } @else if (c) {
                 <span

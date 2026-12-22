@@ -34,7 +34,7 @@
                   <span class="race__title">{{ r.goal.title }}</span>
                   <span class="race__meta">
                     @if (r.iconSport) {
-                      <app-sport-icon [sport]="r.iconSport" [size]="12" color="currentColor" />
+                      <app-sport-icon [sport]="r.iconSport" [size]="12" />
                     }
                     @if (r.goal.distance) {
                       {{ r.goal.distance }}
@@ -54,7 +54,9 @@
           }
         </ul>
       } @else {
-        <p class="month__empty">{{ 'CLUB_RACE_GOALS.MONTH_EMPTY' | translate }}</p>
+        <p class="month__empty" [class.is-quiet]="!m.isCurrent">
+          {{ 'CLUB_RACE_GOALS.MONTH_EMPTY' | translate }}
+        </p>
       }
     </li>
   }

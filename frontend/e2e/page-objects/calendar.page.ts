@@ -58,12 +58,11 @@ export class CalendarPage {
     await this.page.waitForTimeout(300);
   }
 
-  // Workout actions (complete sits on the card; the rest live in its "⋯" menu)
+  // Workout actions (complete sits on the card; the rest live in its "⋯" menu, an overlay)
   async openCardMenu(title: string) {
     const card = this.getWorkoutCard(title);
     await card.hover();
     await card.locator('[data-testid="btn-card-menu"]').click();
-    return card;
   }
 
   async completeWorkout(title: string) {
@@ -73,14 +72,15 @@ export class CalendarPage {
   }
 
   async skipWorkout(title: string) {
-    const card = await this.openCardMenu(title);
-    await card.locator('[data-testid="btn-skip"]').click();
+    await this.openCardMenu(title);
+    await this.page.locator('[data-testid="btn-skip"]').click();
     await this.page.waitForTimeout(300);
   }
 
   async deleteWorkout(title: string) {
-    const card = await this.openCardMenu(title);
-    await card.locator('[data-testid="btn-delete"]').click();
+    await this.openCardMenu(title);
+    await this.page.locator('[data-testid="btn-delete"]').click();
+    await this.page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
     await this.page.waitForTimeout(300);
   }
 
@@ -112,6 +112,10 @@ export class CalendarPage {
   }
 
   getClubVisibilityToggle(clubName: string) {
-    return this.page.locator('[data-testid="prefs-dropdown"]').locator('.prefs-club-row').filter({ hasText: clubName }).locator('input');
+    return this.page
+      .locator('[data-testid="prefs-dropdown"]')
+      .locator('.prefs-club-row')
+      .filter({ hasText: clubName })
+      .locator('input');
   }
 }

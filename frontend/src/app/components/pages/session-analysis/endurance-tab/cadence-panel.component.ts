@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { TranslatePipe } from '@ngx-translate/core';
 import { AnalysisPanelComponent } from '../analysis-panel/analysis-panel.component';
 import { CadenceDistribution } from '../analysis/power';
+import { PercentTextPipe } from '../../../../utils/percent.pipe';
 
 /** Time spent in each cadence band, with the average, the most-used band and coasting share. */
 @Component({
   selector: 'app-cadence-panel',
   standalone: true,
-  imports: [TranslatePipe, AnalysisPanelComponent],
+  imports: [PercentTextPipe, TranslatePipe, AnalysisPanelComponent],
   template: `
     <app-analysis-panel
       [heading]="'ANALYSIS.ENDURANCE.CADENCE_TITLE' | translate"
@@ -29,7 +30,7 @@ import { CadenceDistribution } from '../analysis/power';
         @if (data().unit === 'rpm') {
           <div class="stat">
             <dt>{{ 'ANALYSIS.ENDURANCE.COASTING' | translate }}</dt>
-            <dd>{{ data().coastingPct }}<small>%</small></dd>
+            <dd>{{ data().coastingPct | pct }}</dd>
           </div>
         }
       </dl>
@@ -39,9 +40,7 @@ import { CadenceDistribution } from '../analysis/power';
             class="bin"
             role="listitem"
             [class.peak]="b.from === data().peak.from"
-            [attr.aria-label]="
-              b.from + '–' + b.to + ' ' + data().unit + ': ' + b.pct.toFixed(0) + '%'
-            "
+            [attr.aria-label]="b.from + '–' + b.to + ' ' + data().unit + ': ' + (b.pct | pct)"
           >
             <span class="bar" [style.height.%]="b.h"></span>
           </div>

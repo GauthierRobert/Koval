@@ -1,4 +1,4 @@
-<div class="notes-tab" role="tabpanel" aria-labelledby="coach-tab-notes">
+<div appKeepFocus class="notes-tab">
   <div class="note-compose glass">
     <label class="section-label" for="coach-note-draft">{{
       'COACH_NOTES.NEW_NOTE' | translate
@@ -11,83 +11,108 @@
       [maxLength]="maxLength"
       [placeholder]="'COACH_NOTES.PLACEHOLDER' | translate"
       [value]="draft()"
+      [attr.aria-invalid]="draftMissing() ? 'true' : null"
+      [attr.aria-describedby]="draftMissing() ? 'coach-note-error' : null"
       (input)="setDraft($any($event.target).value)"
     ></textarea>
+    @if (draftMissing()) {
+      <p id="coach-note-error" class="modal-error" role="alert">
+        {{ 'COACH_NOTES.EMPTY_DRAFT' | translate }}
+      </p>
+    }
+    @if (editingId() === null) {
+      <app-save-error [error]="failure()" />
+    }
     <div class="note-compose-actions">
       <span class="note-hint">{{ 'COACH_NOTES.HINT' | translate }}</span>
       <button
         type="button"
         class="btn-primary small"
         data-testid="coach-note-add"
-        [disabled]="busy() || !draft().trim()"
+        [disabled]="busy()"
         (click)="add()"
       >
+        @if (busy() && editingId() === null) {
+          <span class="btn-spinner"></span>
+        }
         {{ 'COACH_NOTES.BTN_ADD' | translate }}
       </button>
     </div>
   </div>
 
-  @if (state$ | async; as state) {
-    @if (state.loading) {
-      @for (r of [0, 1]; track r) {
-        <div class="note-card glass note-skeleton" aria-hidden="true">
-          <span class="skeleton skeleton-cell skeleton-cell--sm"></span>
-          <span class="skeleton skeleton-cell"></span>
-        </div>
-      }
-    } @else if (state.notes.length === 0) {
-      <div class="empty-state">
-        <span aria-hidden="true">📝</span>
-        <span>{{ 'COACH_NOTES.EMPTY' | translate }}</span>
+  @let phase = notes.phase$ | async;
+  @let list = (notes.value$ | async) ?? [];
+  @if (phase === 'loading') {
+    @for (r of [0, 1]; track r) {
+      <div class="note-card glass note-skeleton" aria-hidden="true">
+        <span class="skeleton skeleton-cell skeleton-cell--sm"></span>
+        <span class="skeleton skeleton-cell"></span>
       </div>
-    } @else {
-      <ul class="note-list">
-        @for (note of state.notes; track note.id) {
-          <li class="note-card glass" data-testid="coach-note">
-            <div class="note-meta">
-              <span>{{ note.createdAt | date: 'medium' }}</span>
-              @if (note.updatedAt && note.updatedAt !== note.createdAt) {
-                <span>· {{ 'COACH_NOTES.EDITED' | translate }}</span>
-              }
-              @if (isMine(note) && editingId() !== note.id) {
-                <span class="note-actions">
-                  <button type="button" class="btn-ghost-neutral small" (click)="startEdit(note)">
-                    {{ 'COMMON.EDIT' | translate }}
-                  </button>
-                  <button type="button" class="btn-ghost small" (click)="remove(note)">
-                    {{ 'COMMON.DELETE' | translate }}
-                  </button>
-                </span>
-              }
-            </div>
-            @if (editingId() === note.id) {
-              <textarea
-                class="note-input"
-                rows="4"
-                [attr.aria-label]="'COACH_NOTES.EDIT_LABEL' | translate"
-                [maxLength]="maxLength"
-                [value]="editDraft()"
-                (input)="setEditDraft($any($event.target).value)"
-              ></textarea>
-              <div class="note-compose-actions note-compose-actions--end">
-                <button type="button" class="btn-ghost-neutral small" (click)="cancelEdit()">
-                  {{ 'COMMON.CANCEL' | translate }}
+    }
+  } @else if (phase === 'failed') {
+    <app-load-error [title]="'COACH_NOTES.LOAD_ERROR' | translate" (retry)="load()" />
+  } @else if (list.length === 0) {
+    <p class="notes-empty">{{ 'COACH_NOTES.EMPTY' | translate }}</p>
+  } @else {
+    <ul class="note-list">
+      @for (note of list; track note.id) {
+        <li class="note-card glass" data-testid="coach-note">
+          <div class="note-meta">
+            <span>{{ note.createdAt | day: 'dateYear' }} · {{ note.createdAt | timeOfDay }}</span>
+            @if (note.updatedAt && note.updatedAt !== note.createdAt) {
+              <span>· {{ 'COACH_NOTES.EDITED' | translate }}</span>
+            }
+            @if (isMine(note) && editingId() !== note.id) {
+              <span class="note-actions">
+                <button
+                  type="button"
+                  class="btn-ghost-neutral small"
+                  [attr.data-edit-note]="note.id"
+                  [attr.aria-label]="'COACH_NOTES.EDIT_ARIA' | translate: { text: excerpt(note) }"
+                  (click)="startEdit(note)"
+                >
+                  {{ 'COMMON.EDIT' | translate }}
                 </button>
                 <button
                   type="button"
-                  class="btn-primary small"
-                  [disabled]="busy() || !editDraft().trim()"
-                  (click)="saveEdit(note)"
+                  class="btn-ghost small"
+                  [attr.aria-label]="'COACH_NOTES.DELETE_ARIA' | translate: { text: excerpt(note) }"
+                  (click)="remove(note)"
                 >
-                  {{ 'COMMON.SAVE' | translate }}
+                  {{ 'COMMON.DELETE' | translate }}
                 </button>
-              </div>
-            } @else {
-              <p class="note-body">{{ note.body }}</p>
+              </span>
             }
-          </li>
-        }
-      </ul>
-    }
+          </div>
+          @if (editingId() === note.id) {
+            <textarea
+              class="note-input"
+              rows="4"
+              data-testid="coach-note-edit"
+              [attr.aria-label]="'COACH_NOTES.EDIT_LABEL' | translate"
+              [maxLength]="maxLength"
+              [value]="editDraft()"
+              (input)="setEditDraft($any($event.target).value)"
+            ></textarea>
+            <app-save-error [error]="failure()" />
+            <div class="note-compose-actions note-compose-actions--end">
+              <button type="button" class="btn-ghost-neutral small" (click)="cancelEdit(note)">
+                {{ 'COMMON.CANCEL' | translate }}
+              </button>
+              <button
+                type="button"
+                class="btn-primary small"
+                [disabled]="busy() || !editDraft().trim()"
+                (click)="saveEdit(note)"
+              >
+                {{ 'COMMON.SAVE' | translate }}
+              </button>
+            </div>
+          } @else {
+            <p class="note-body">{{ note.body }}</p>
+          }
+        </li>
+      }
+    </ul>
   }
 </div>

@@ -1,14 +1,19 @@
-@let rows = rows$ | async;
-@if (rows === null) {
+@let clubs = rows$ | async;
+@if (clubs?.status === 'failed') {
+  <app-load-error [title]="'DASHBOARD.FAILED_CLUBS' | translate" (retry)="load()" />
+} @else if (!clubs?.data) {
   <app-dashboard-card-skeleton variant="clubs" />
 } @else {
+  @let rows = clubs.data;
   @if (rows.length > 0) {
     <section class="cc glass" aria-labelledby="cc-title">
       <header class="ui-head cc-head">
         <h2 id="cc-title" class="section-label">
           {{ 'DASHBOARD.MY_CLUBS_TITLE' | translate }} · {{ rows.length }}
         </h2>
-        <a class="cc-link" routerLink="/clubs">{{ 'DASHBOARD.CLUBS_VIEW_ALL' | translate }} →</a>
+        <a class="ui-panel__link" routerLink="/clubs"
+          >{{ 'DASHBOARD.CLUBS_VIEW_ALL' | translate }} →</a
+        >
       </header>
       <ul class="cc-list">
         @for (item of rows; track item.club.id) {
@@ -28,7 +33,12 @@
                   {{ 'DASHBOARD.CLUBS_NEXT' | translate }} · {{ formatNextSession(next) }}
                 </span>
               } @else {
-                <span class="cc-quiet">{{ 'DASHBOARD.CLUBS_NO_UPCOMING' | translate }}</span>
+                <span class="cc-quiet">{{
+                  (item.sessionsFailed
+                    ? 'DASHBOARD.CLUBS_SESSIONS_FAILED'
+                    : 'DASHBOARD.CLUBS_NO_UPCOMING'
+                  ) | translate
+                }}</span>
               }
               <svg
                 appIcon="chevron-right"

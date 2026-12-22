@@ -7,7 +7,7 @@ import {
   TestSegment,
 } from '../../../../../../../../services/club-test.service';
 import { sportLabelKey, unitLabelKey } from '../../test-display.utils';
-import { newTestItemId, segmentVariable } from '../test-form.utils';
+import { newTestItemId, segmentVariable, TestFormProblems } from '../test-form.utils';
 
 const SPORTS: SportType[] = ['CYCLING', 'RUNNING', 'SWIMMING', 'BRICK'];
 const UNITS: SegmentResultUnit[] = [
@@ -33,6 +33,8 @@ export class TestSegmentsEditorComponent {
   @Input() locked = false;
   /** Show each segment's formula variable (when advanced settings are open). */
   @Input() showVariables = false;
+  /** What a refused save found missing. */
+  @Input() problems: TestFormProblems | null = null;
   @Output() segmentsChange = new EventEmitter<TestSegment[]>();
 
   readonly sports = SPORTS;

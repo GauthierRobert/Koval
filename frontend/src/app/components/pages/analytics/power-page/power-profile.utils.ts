@@ -1,4 +1,5 @@
-import { DURATION_LABELS, PowerRecord } from '../../../../services/analytics.service';
+import { PowerRecord } from '../../../../services/analytics.service';
+import { formatEffortDuration } from '../../../../utils/effort-duration.util';
 
 export interface RecordRow {
   duration: number;
@@ -18,7 +19,7 @@ export function recordRows(allTime: PowerRecord[], period: PowerRecord[]): Recor
     const p = byDuration.get(best.durationSeconds) ?? null;
     return {
       duration: best.durationSeconds,
-      label: DURATION_LABELS[best.durationSeconds] ?? `${best.durationSeconds}s`,
+      label: formatEffortDuration(best.durationSeconds),
       best,
       period: p,
       ratio: p ? Math.min(1, p.watts / best.watts) : null,

@@ -1,8 +1,8 @@
-import { ThemeColors } from './fit-timeseries-chart.utils';
+import { ThemeColors } from './fit-timeseries-chart-theme';
 
 /** Canvas font for tick labels and lane titles (the canvas can't read CSS variables). */
-export const AXIS_FONT = '500 10px Inter, system-ui, -apple-system, "Segoe UI", sans-serif';
-export const TITLE_FONT = '600 10px Inter, system-ui, -apple-system, "Segoe UI", sans-serif';
+export const AXIS_FONT = '500 12px Archivo, system-ui, -apple-system, "Segoe UI", sans-serif';
+export const TITLE_FONT = '600 12px Archivo, system-ui, -apple-system, "Segoe UI", sans-serif';
 
 /** Room above each lane's plot for its title, so the title never covers the data. */
 export const LANE_TOP_MARGIN = 18;
@@ -53,7 +53,7 @@ export function drawGrid(
 ): void {
   const { ctx, W, mL, mR } = s;
   ctx.save();
-  ctx.strokeStyle = theme.gridAlpha12;
+  ctx.strokeStyle = theme.grid;
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (const t of ticks) {
@@ -75,7 +75,7 @@ export function drawYLabels(
 ): void {
   const { ctx, mL } = s;
   ctx.save();
-  ctx.fillStyle = theme.textAlpha40;
+  ctx.fillStyle = theme.axisText;
   ctx.font = AXIS_FONT;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
@@ -101,12 +101,12 @@ export function drawLaneTitle(
   ctx.font = TITLE_FONT;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = theme.textAlpha40.replace(/[\d.]+\)$/, '0.85)');
+  ctx.fillStyle = theme.titleText;
   ctx.fillText(title, mL + 11, y);
   if (unit) {
     const w = ctx.measureText(title).width;
     ctx.font = AXIS_FONT;
-    ctx.fillStyle = theme.textAlpha40;
+    ctx.fillStyle = theme.axisText;
     ctx.fillText(`· ${unit}`, mL + 15 + w, y);
   }
   ctx.restore();

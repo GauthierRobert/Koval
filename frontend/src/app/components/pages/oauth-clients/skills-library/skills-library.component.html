@@ -16,7 +16,13 @@
     }
   </div>
 
-  @if (list === null) {
+  @if (failed()) {
+    <app-load-error
+      line
+      [title]="'OAUTH_CLIENTS.SKILLS_LOAD_FAILED' | translate"
+      (retry)="retry.emit()"
+    />
+  } @else if (list === null) {
     <div class="skills-grid" aria-busy="true">
       @for (i of [0, 1]; track i) {
         <div class="skill-tile" aria-hidden="true">

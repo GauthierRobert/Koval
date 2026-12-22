@@ -30,6 +30,7 @@
             type="date"
             [max]="f.to || null"
             [ngModel]="f.from"
+            [attr.aria-invalid]="reversed(f.from, f.to) || null"
             (ngModelChange)="setText('from', $event)"
           />
         </label>
@@ -40,10 +41,16 @@
             type="date"
             [min]="f.from || null"
             [ngModel]="f.to"
+            [attr.aria-invalid]="reversed(f.from, f.to) || null"
             (ngModelChange)="setText('to', $event)"
           />
         </label>
       </div>
+      @if (reversed(f.from, f.to)) {
+        <p class="modal-error" role="alert">
+          {{ 'WORKOUT_HISTORY.FILTERS_ERR_DATES' | translate }}
+        </p>
+      }
     </fieldset>
 
     <fieldset class="modal-section filter-group">
@@ -58,6 +65,7 @@
             min="0"
             inputmode="numeric"
             [ngModel]="f.durationMin"
+            [attr.aria-invalid]="reversed(f.durationMin, f.durationMax) || null"
             (ngModelChange)="setNumber('durationMin', $event)"
           />
         </label>
@@ -68,10 +76,16 @@
             min="0"
             inputmode="numeric"
             [ngModel]="f.durationMax"
+            [attr.aria-invalid]="reversed(f.durationMin, f.durationMax) || null"
             (ngModelChange)="setNumber('durationMax', $event)"
           />
         </label>
       </div>
+      @if (reversed(f.durationMin, f.durationMax)) {
+        <p class="modal-error" role="alert">
+          {{ 'WORKOUT_HISTORY.FILTERS_ERR_RANGE' | translate }}
+        </p>
+      }
     </fieldset>
 
     <fieldset class="modal-section filter-group">
@@ -86,6 +100,7 @@
             min="0"
             inputmode="numeric"
             [ngModel]="f.tssMin"
+            [attr.aria-invalid]="reversed(f.tssMin, f.tssMax) || null"
             (ngModelChange)="setNumber('tssMin', $event)"
           />
         </label>
@@ -96,11 +111,29 @@
             min="0"
             inputmode="numeric"
             [ngModel]="f.tssMax"
+            [attr.aria-invalid]="reversed(f.tssMin, f.tssMax) || null"
             (ngModelChange)="setNumber('tssMax', $event)"
           />
         </label>
       </div>
+      @if (reversed(f.tssMin, f.tssMax)) {
+        <p class="modal-error" role="alert">
+          {{ 'WORKOUT_HISTORY.FILTERS_ERR_RANGE' | translate }}
+        </p>
+      }
     </fieldset>
+
+    @let found = found$ | async;
+    @if (failed$ | async) {
+      <p class="outcome" role="alert">
+        {{ 'WORKOUT_HISTORY.LOAD_FAILED' | translate }}
+        <button type="button" class="btn-ghost-neutral small" (click)="retry()">
+          {{ 'COMMON.RETRY' | translate }}
+        </button>
+      </p>
+    } @else if (found && found.count === 0 && !found.more && (store.advancedCount$ | async)) {
+      <p class="outcome" role="status">{{ 'WORKOUT_HISTORY.EMPTY_FILTERED' | translate }}</p>
+    }
 
     <div modal-footer>
       <button
@@ -113,7 +146,16 @@
       </button>
       <span class="modal-footer-spacer"></span>
       <button type="button" class="btn-primary" (click)="modal.dismiss()">
-        {{ 'WORKOUT_HISTORY.FILTERS_DONE' | translate }}
+        @if ((store.advancedCount$ | async) === 0 || !found || found.count === 0) {
+          {{ 'WORKOUT_HISTORY.FILTERS_DONE' | translate }}
+        } @else if (found.count === 1 && !found.more) {
+          {{ 'WORKOUT_HISTORY.FILTERS_SHOW_ONE' | translate }}
+        } @else {
+          {{
+            'WORKOUT_HISTORY.FILTERS_SHOW'
+              | translate: { count: found.count + (found.more ? '+' : '') }
+          }}
+        }
       </button>
     </div>
   </app-modal-shell>

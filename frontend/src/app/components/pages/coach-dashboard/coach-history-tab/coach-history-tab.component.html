@@ -1,17 +1,32 @@
-@if (selectedAthleteSession$ | async; as analysisSession) {
+@let analysisSession = selectedAthleteSession$ | async;
+@if (analysisSession || opening) {
   <div class="analysis-back-row">
-    <button type="button" class="btn-ghost-neutral small" (click)="closeSessionAnalysis.emit()">
+    <button
+      #back
+      type="button"
+      class="btn-ghost-neutral small"
+      (click)="closeSessionAnalysis.emit()"
+    >
       {{ 'COACH_DASHBOARD.BACK_TO_HISTORY' | translate }}
     </button>
   </div>
-  <app-session-analysis [session]="analysisSession" [coachAthleteId]="selectedAthlete.id" />
+  @if (analysisSession) {
+    <app-session-analysis [session]="analysisSession" [coachAthleteId]="selectedAthlete.id" />
+  } @else {
+    <app-chart-panel-skeleton height="320px" />
+  }
 } @else {
-  @if (athleteSessions$ | async; as sessions) {
+  @let sessions = (athleteSessions$ | async) ?? [];
+  @if (phase === 'ready') {
     @if (sessions.length > 0) {
       <div class="history-table">
         <div class="hist-header">
           <span>{{ 'COACH_DASHBOARD.HISTORY_COL_DATE' | translate }}</span>
-          <span>{{ 'COACH_DASHBOARD.HISTORY_COL_SPORT' | translate }}</span>
+          <span
+            ><span class="sr-only">{{
+              'COACH_DASHBOARD.HISTORY_COL_SPORT' | translate
+            }}</span></span
+          >
           <span>{{ 'COACH_DASHBOARD.HISTORY_COL_TITLE' | translate }}</span>
           <span>{{ 'COACH_DASHBOARD.HISTORY_COL_DUR' | translate }}</span>
           <span>{{ 'COACH_DASHBOARD.HISTORY_COL_PWR' | translate }}</span>
@@ -22,34 +37,39 @@
         @for (s of sessions; track trackSessionById(s)) {
           <div
             class="hist-row clickable"
+            [attr.data-session]="s.id"
             role="button"
             tabindex="0"
-            (click)="openSessionAnalysis.emit(s)"
-            (keydown.enter)="openSessionAnalysis.emit(s)"
-            (keydown.space)="$event.preventDefault(); openSessionAnalysis.emit(s)"
+            (click)="open(s)"
+            (keydown.enter)="open(s)"
+            (keydown.space)="$event.preventDefault(); open(s)"
           >
-            <span class="mono">{{ s.completedAt | date: 'MMM d' }}</span>
+            <span class="mono hist-date">{{ s.completedAt | day: 'date' }}</span>
             <span><app-sport-icon [sport]="$any(s.sportType)" [size]="12" /></span>
             <span class="hist-title">{{ s.title }}</span>
-            <span>{{ formatSessionDur(s.totalDurationSeconds) }}</span>
-            <span>{{ s.avgPower | number: '1.0-0' }}W</span>
-            <span>{{ s.tss | number: '1.0-0' }}</span>
+            <span class="hist-duration">{{ duration(s) }}</span>
+            <span>{{ s.avgPower ? (s.avgPower | number: '1.0-0') + ' W' : '–' }}</span>
+            <span
+              >{{ s.tss | number: '1.0-0'
+              }}<span class="hist-unit" aria-hidden="true"> TSS</span></span
+            >
             <span>{{ s.intensityFactor | number: '1.2-2' }}</span>
             <span><app-alignment-badge [score]="alignmentScore(s)" /></span>
           </div>
         }
       </div>
+    } @else {
+      <app-empty-state
+        glyph="activity"
+        [title]="'COACH_DASHBOARD.NO_RECORDED_SESSIONS' | translate"
+        [caption]="'COACH_DASHBOARD.NO_RECORDED_SESSIONS_CAPTION' | translate"
+      />
     }
-    @if (athleteSessionsError$ | async; as hasError) {
-      @if (hasError) {
-        <div class="empty-state" role="alert">
-          {{ 'COACH_DASHBOARD.FAILED_LOAD_SESSIONS' | translate }}
-        </div>
-      }
-    }
-    @if (sessions.length === 0 && (athleteSessionsError$ | async) !== true) {
-      <div class="empty-state">{{ 'COACH_DASHBOARD.NO_RECORDED_SESSIONS' | translate }}</div>
-    }
+  } @else if (phase === 'failed') {
+    <app-load-error
+      [title]="'COACH_DASHBOARD.FAILED_LOAD_SESSIONS' | translate"
+      (retry)="retry.emit()"
+    />
   } @else {
     <div class="history-skeleton" aria-busy="true" aria-hidden="true">
       @for (r of [0, 1, 2, 3, 4, 5]; track r) {

@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, HostBinding, Input, OnChanges } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { formatTimeHMS } from '../../format/format.utils';
+import { formatDuration, formatFixed } from '../../format/format.utils';
+import { sportColor } from '../../../../utils/sport-color.util';
 import { WorkoutSheet } from '../workout-sheet.model';
-import { formatKm, formatMeters, formatMinutes, SPORT_COLORS } from '../workout-sheet-format';
+import { formatKm, formatMeters } from '../workout-sheet-format';
 
 interface SummaryStat {
   value: string;
@@ -32,14 +33,17 @@ export class WorkoutSheetSummaryComponent implements OnChanges {
   /** Denser figures and a thinner split bar, for a header card. */
   @HostBinding('class.compact') @Input() compact = false;
 
+  /** False when the page already shows the same split elsewhere. */
+  @Input() showSplit = true;
+
   stats: SummaryStat[] = [];
   heroColor = '';
 
   ngOnChanges(): void {
     const s = this.sheet;
-    this.heroColor = s.sport === 'BRICK' ? 'var(--text-color)' : SPORT_COLORS[s.sport];
+    this.heroColor = s.sport === 'BRICK' ? 'var(--text-color)' : sportColor(s.sport);
     const duration: SummaryStat = {
-      value: formatTimeHMS(s.totalSeconds),
+      value: formatDuration(s.totalSeconds),
       labelKey: 'WORKOUT_SHEET.STAT_DURATION',
       estimated: this.durationEstimated,
     };
@@ -55,17 +59,23 @@ export class WorkoutSheetSummaryComponent implements OnChanges {
     const intensity: SummaryStat[] = this.intensityFactor
       ? [
           {
-            value: this.intensityFactor.toFixed(2),
+            value: formatFixed(this.intensityFactor, 2),
             labelKey: 'WORKOUT_SHEET.STAT_IF',
             estimated: false,
           },
         ]
       : [];
-    const mainTime: SummaryStat = {
-      value: formatMinutes(s.mainSeconds),
-      labelKey: 'WORKOUT_SHEET.STAT_MAIN_SET',
-      estimated: false,
-    };
+    // Without a warm-up or cool-down it would repeat the duration.
+    const mainTime: SummaryStat[] =
+      s.mainSeconds < s.totalSeconds
+        ? [
+            {
+              value: formatDuration(s.mainSeconds),
+              labelKey: 'WORKOUT_SHEET.STAT_MAIN_SET',
+              estimated: false,
+            },
+          ]
+        : [];
 
     if (s.sport === 'SWIMMING') {
       this.stats = [
@@ -92,7 +102,7 @@ export class WorkoutSheetSummaryComponent implements OnChanges {
         s.heroMode === 'DISTANCE'
           ? [distance, { ...duration, estimated: true }]
           : [duration, distance];
-      this.stats = [...pair.filter((p) => p.value && p.value !== '0 m'), ...tss, mainTime];
+      this.stats = [...pair.filter((p) => p.value && p.value !== '0 m'), ...tss, ...mainTime];
     } else if (s.sport === 'BRICK') {
       this.stats = [
         duration,
@@ -100,14 +110,14 @@ export class WorkoutSheetSummaryComponent implements OnChanges {
         ...s.legs.map((l) => ({
           value:
             l.sport === 'CYCLING'
-              ? formatMinutes(l.seconds)
-              : `${formatMinutes(l.seconds)} · ${formatKm(l.meters)}`,
+              ? formatDuration(l.seconds)
+              : `${formatDuration(l.seconds)} · ${formatKm(l.meters)}`,
           labelKey: `SPORT.${l.sport}`,
           estimated: false,
         })),
       ];
     } else {
-      this.stats = [duration, ...tss, ...intensity, mainTime];
+      this.stats = [duration, ...tss, ...intensity, ...mainTime];
     }
     this.stats = this.stats.slice(0, 4);
   }

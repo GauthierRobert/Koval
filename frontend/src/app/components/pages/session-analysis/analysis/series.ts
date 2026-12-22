@@ -243,21 +243,11 @@ const TIME_STEPS = [15, 30, 60, 120, 300, 600, 900, 1200, 1800, 3600, 7200, 1080
 export function timeTicks(x0: number, x1: number, widthPx: number, minGapPx = 64): number[] {
   const span = x1 - x0;
   if (span <= 0 || widthPx <= 0) return [];
-  const maxTicks = Math.max(2, Math.floor(widthPx / minGapPx));
-  const step = TIME_STEPS.find((s) => span / s <= maxTicks) ?? TIME_STEPS[TIME_STEPS.length - 1];
+  const step =
+    TIME_STEPS.find((s) => (s / span) * widthPx >= minGapPx) ?? TIME_STEPS[TIME_STEPS.length - 1];
   const ticks: number[] = [];
   for (let v = Math.ceil(x0 / step) * step; v <= x1; v += step) ticks.push(v);
   return ticks;
-}
-
-/** Elapsed-time label for an axis tick: `45m`, `1h`, `1h30`. */
-export function formatAxisTime(sec: number): string {
-  if (sec < 60 && sec > 0) return `${Math.round(sec)}s`;
-  const total = Math.round(sec / 60);
-  const h = Math.floor(total / 60);
-  const m = total % 60;
-  if (h === 0) return `${m}m`;
-  return m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, '0')}`;
 }
 
 /** Elapsed clock for readouts: `0:45`, `12:05`, `1:02:09`. */

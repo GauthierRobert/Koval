@@ -2,24 +2,12 @@
   display: block;
 }
 
-.tid-head {
-  align-items: flex-start;
-}
-
 .tid-head__text {
   display: flex;
+  flex: 1 1 320px;
   flex-direction: column;
   gap: var(--space-xs);
   min-width: 0;
-}
-
-.tid-head h2 {
-  margin: 0;
-}
-
-.tid-head .ui-meta {
-  margin: 0;
-  max-width: 40em;
 }
 
 .tid-skeleton {
@@ -27,110 +15,86 @@
   border-radius: var(--radius-lg);
 }
 
-.tid-empty {
-  margin: 0;
-  padding: var(--space-lg) 0;
-  color: var(--text-muted);
-}
-
-/* Zone colours: easy (info), between thresholds (accent), above threshold (danger). */
 .z1 {
-  background: color-mix(in oklch, var(--info-color) 70%, transparent);
+  background: var(--intensity-easy);
 }
 
 .z2 {
-  background: color-mix(in oklch, var(--accent-color) 75%, transparent);
+  background: var(--intensity-moderate);
 }
 
 .z3 {
-  background: color-mix(in oklch, var(--danger-color) 75%, transparent);
+  background: var(--intensity-hard);
 }
 
 .stack {
   display: flex;
-  height: 36px;
+  gap: 2px;
+  height: 20px;
   overflow: hidden;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
 }
 
-.seg {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
+.stack span {
   flex-basis: 0;
-  overflow: hidden;
-  font-size: var(--text-xs);
-  font-weight: 700;
-  color: var(--bg-color);
-  white-space: nowrap;
 }
 
-.verdict {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-sm);
-  margin: var(--space-sm) 0 0;
+/* The three shares stay side by side, also on a phone. */
+.shares {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.model {
-  color: var(--accent-text);
-  background: var(--accent-subtle);
-}
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm) var(--space-md);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
-.legend li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-}
-
-.legend .key {
+.key {
+  display: inline-block;
   width: 10px;
   height: 10px;
+  margin-right: 6px;
   border-radius: 2px;
-}
-
-.legend .ref {
-  margin-left: auto;
-  color: var(--text-dim);
 }
 
 .weeks {
   display: flex;
-  gap: var(--space-xs);
-  overflow-x: auto;
-  padding-bottom: var(--space-xs);
+  gap: 4px;
 }
 
 .week {
   display: flex;
-  flex: 1 0 28px;
+  flex: 1 1 0;
   flex-direction: column;
   align-items: center;
   gap: var(--space-xs);
-  max-width: 56px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
 }
 
 .col {
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 140px;
+  height: 120px;
   overflow: hidden;
   border-radius: var(--radius-sm);
   background: var(--overlay-5);
+  opacity: 0.7;
+  transition: opacity var(--transition-fast);
+}
+
+.week[aria-pressed='true'] .col {
+  opacity: 1;
+}
+
+.week[aria-pressed='true'] .week-label {
+  color: var(--text-color);
+}
+
+.week:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }
 
 .col span {
@@ -138,20 +102,16 @@
   width: 100%;
 }
 
-.week-model {
-  font-size: var(--text-xs);
-  color: var(--text-dim);
-}
-
-.week-model.named {
-  color: var(--text-color);
-  font-weight: 700;
-}
-
 .week-label {
   font-size: var(--text-xs);
-  color: var(--text-dim);
+  color: var(--text-muted);
   white-space: nowrap;
+}
+
+.week-readout {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-color);
 }
 
 .tid .ui-meta {
@@ -159,11 +119,13 @@
 }
 
 .warn {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
-@media (max-width: 768px) {
-  .col {
-    height: 110px;
+/* Every third date on narrow screens: the others would run into each other. */
+@media (max-width: 1100px) {
+  .week-label.minor {
+    visibility: hidden;
+    width: 0;
   }
 }

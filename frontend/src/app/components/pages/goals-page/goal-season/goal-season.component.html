@@ -4,7 +4,12 @@
   <div class="strip__track">
     @for (m of s.months; track m.key) {
       <span class="strip__month" [class.is-current]="m.isCurrent">
-        <span class="strip__label">{{ m.date | date: 'MMM' : undefined : locale }}</span>
+        <span class="strip__label desktop-only">{{
+          m.date | date: 'MMM' : undefined : locale
+        }}</span>
+        <span class="strip__label mobile-only">{{
+          m.date | date: 'MMMMM' : undefined : locale
+        }}</span>
       </span>
     }
     <span class="strip__today" [style.left.%]="s.todayX"></span>
@@ -62,8 +67,6 @@
             </li>
           }
         </ul>
-      } @else {
-        <p class="month__empty">—</p>
       }
     </li>
   }

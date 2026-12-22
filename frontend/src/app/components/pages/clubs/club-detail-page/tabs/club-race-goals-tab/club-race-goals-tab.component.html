@@ -1,6 +1,6 @@
 @let view = view$ | async;
 @let userId = currentUserId$ | async;
-@let loading = loading$ | async;
+@let phase = phase$ | async;
 
 @if (vm$ | async; as vm) {
   <div class="ui-head">
@@ -59,28 +59,16 @@
           {{ 'CLUB_RACE_GOALS.SEASON_CURRENT' | translate }}
         </button>
       }
-      <div class="ui-seg" role="group" [attr.aria-label]="'CLUB_RACE_GOALS.VIEW_ARIA' | translate">
-        <button
-          type="button"
-          class="ui-seg__btn"
-          [attr.aria-pressed]="view === 'timeline'"
-          (click)="view$.next('timeline')"
-        >
-          {{ 'CLUB_RACE_GOALS.VIEW_TIMELINE' | translate }}
-        </button>
-        <button
-          type="button"
-          class="ui-seg__btn"
-          [attr.aria-pressed]="view === 'list'"
-          (click)="view$.next('list')"
-        >
-          {{ 'CLUB_RACE_GOALS.VIEW_LIST' | translate }}
-        </button>
-      </div>
+      <app-segmented
+        label="CLUB_RACE_GOALS.VIEW_ARIA"
+        [options]="viewOptions"
+        [value]="view ?? 'timeline'"
+        (valueChange)="view$.next($event)"
+      />
     </div>
   </div>
 
-  @if (loading) {
+  @if (phase === 'loading') {
     <ul class="ui-list races" aria-busy="true">
       @for (i of [0, 1, 2, 3]; track i) {
         <li class="race-row" aria-hidden="true">
@@ -92,6 +80,8 @@
         </li>
       }
     </ul>
+  } @else if (phase === 'failed') {
+    <app-load-error [title]="'CLUB_RACE_GOALS.LOAD_FAILED' | translate" (retry)="reload()" />
   } @else if (vm.rows.length === 0) {
     <app-empty-state
       [title]="'CLUB_RACE_GOALS.EMPTY_TITLE' | translate: { season: seasonLabel(vm.season) }"
@@ -128,7 +118,7 @@
             <span class="ui-meta">
               <span>
                 @if (r.iconSport) {
-                  <app-sport-icon [sport]="r.iconSport" [size]="13" color="currentColor" />
+                  <app-sport-icon [sport]="r.iconSport" [size]="13" />
                 }
                 {{ 'SPORT.' + r.goal.sport | translate }}
               </span>
@@ -182,7 +172,7 @@
     <div class="modal-stack">
       <p class="sheet-meta ui-meta">
         @if (sel.date) {
-          <span>{{ sel.date | date: 'EEE d MMM y' : undefined : locale }}</span>
+          <span>{{ sel.date | day: 'year' }}</span>
         }
         @if (sel.goal.distance) {
           <span>{{ sel.goal.distance }}</span>
@@ -211,7 +201,7 @@
             }
             <span class="sheet-name">{{ p.displayName }}</span>
             @if (p.targetTime) {
-              <span class="sheet-target">{{ p.targetTime }}</span>
+              <span class="sheet-target">{{ p.targetTime | targetTime }}</span>
             }
             <span
               class="ui-tag"
@@ -237,6 +227,7 @@
   <app-add-race-goal-modal
     [goal]="goal"
     [saving]="(saving$ | async) ?? false"
+    [saveError]="saveError$ | async"
     (cancelled)="adding$.next(null)"
     (confirmed)="confirmAdd(goal, $event)"
   />

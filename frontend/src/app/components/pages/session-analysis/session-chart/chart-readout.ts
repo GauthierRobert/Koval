@@ -1,5 +1,6 @@
 import { formatPaceValue, MetricKey, SessionSeries } from '../analysis/series';
 import { RangeStats } from '../analysis/range-stats';
+import { formatFixed } from '../../../shared/format/format.utils';
 
 /** One value in the readout strip above the chart. */
 export interface ReadoutItem {
@@ -41,7 +42,7 @@ export function metricUnit(key: MetricKey, series: SessionSeries, sport: string)
 
 function formatValue(key: MetricKey, v: number, paceMode: SessionSeries['paceMode']): string {
   if (Number.isNaN(v)) return '—';
-  if (key === 'speed') return paceMode !== 'none' ? formatPaceValue(v) : v.toFixed(1);
+  if (key === 'speed') return paceMode !== 'none' ? formatPaceValue(v) : formatFixed(v, 1);
   return Math.round(v).toString();
 }
 
@@ -91,7 +92,7 @@ export function rangeItems(
         if (s.avgSpeed == null) continue;
         const value =
           series.paceMode === 'none'
-            ? (s.avgSpeed * 3.6).toFixed(1)
+            ? formatFixed(s.avgSpeed * 3.6, 1)
             : formatPaceValue((series.paceMode === 'km' ? 1000 : 100) / s.avgSpeed);
         out.push({ ...base, value });
         break;

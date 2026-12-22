@@ -6,6 +6,7 @@ import { formatKm, formatPacingClock, formatPacingSplit } from '../pacing-result
 import { WindEffect, windEffect } from '../../../../../utils/wind.util';
 
 import { IconComponent } from '../../../../shared/icon/icon.component';
+import { formatFixed, formatSigned } from '../../../../shared/format/format.utils';
 
 interface PlanRow {
   index: number;
@@ -60,7 +61,7 @@ export class PacingPlanTableComponent {
     const metric = this.metric();
     return this.sections().map((s) => {
       const climbing = s.kind !== 'descent';
-      const speed = `${s.meanSpeedKmh.toFixed(1)} km/h`;
+      const speed = `${formatFixed(s.meanSpeedKmh, 1)} km/h`;
       let target = speed;
       let targetRange = '';
       let second = speed;
@@ -78,7 +79,7 @@ export class PacingPlanTableComponent {
         kindKey: s.kind,
         kind: kindLabelKey(s),
         lengthKm: formatKm(s.distance),
-        grade: `${s.meanGradient > 0 ? '+' : ''}${s.meanGradient.toFixed(1)}%`,
+        grade: `${formatSigned(s.meanGradient, 1)}%`,
         elevation: climbing ? `+${s.elevationGain} m` : `−${s.elevationLoss} m`,
         range: `${formatKm(s.startDistance)} → ${formatKm(s.endDistance)}`,
         target,

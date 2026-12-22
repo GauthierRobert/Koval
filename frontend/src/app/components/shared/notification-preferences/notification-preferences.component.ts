@@ -1,19 +1,21 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  EventEmitter,
+  computed,
   inject,
   isDevMode,
-  NgZone,
   OnInit,
-  Output,
+  output,
+  signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject } from 'rxjs';
-import { environment } from '../../../../environments/environment';
+import { finalize } from 'rxjs';
 import { TranslatePipe } from '@ngx-translate/core';
+import { environment } from '../../../../environments/environment';
+import { AuthService } from '../../../services/auth.service';
+import { LoadErrorComponent } from '../load-error/load-error.component';
+import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 
 export interface NotificationPreferences {
   workoutAssigned: boolean;
@@ -26,286 +28,159 @@ export interface NotificationPreferences {
   sessionImported: boolean;
 }
 
+type PreferenceKey = keyof NotificationPreferences;
+
+interface PreferenceGroup {
+  titleKey: string;
+  coachOnly?: boolean;
+  items: readonly { key: PreferenceKey; labelKey: string }[];
+}
+
+const GROUPS: readonly PreferenceGroup[] = [
+  {
+    titleKey: 'NOTIFICATIONS.GROUP_TRAINING',
+    items: [
+      { key: 'workoutReminder', labelKey: 'NOTIFICATIONS.WORKOUT_REMINDER' },
+      { key: 'workoutAssigned', labelKey: 'NOTIFICATIONS.WORKOUT_ASSIGNED' },
+      { key: 'planActivated', labelKey: 'NOTIFICATIONS.PLAN_ACTIVATED' },
+      { key: 'sessionImported', labelKey: 'NOTIFICATIONS.SESSION_IMPORTED' },
+    ],
+  },
+  {
+    titleKey: 'NOTIFICATIONS.GROUP_CLUBS',
+    items: [
+      { key: 'clubSessionCreated', labelKey: 'NOTIFICATIONS.CLUB_SESSION_CREATED' },
+      { key: 'clubSessionCancelled', labelKey: 'NOTIFICATIONS.CLUB_SESSION_CANCELLED' },
+      { key: 'waitingListPromoted', labelKey: 'NOTIFICATIONS.WAITING_LIST_PROMOTED' },
+    ],
+  },
+  {
+    titleKey: 'NOTIFICATIONS.GROUP_COACHING',
+    coachOnly: true,
+    items: [{ key: 'workoutCompletedCoach', labelKey: 'NOTIFICATIONS.WORKOUT_COMPLETED_COACH' }],
+  },
+];
+
+/** Which events notify the user. Each switch is saved at once, and goes back if the save fails. */
 @Component({
   selector: 'app-notification-preferences',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe],
+  imports: [TranslatePipe, ModalShellComponent, LoadErrorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="notif-prefs-overlay" (click)="closed.emit()">
-      <div class="notif-prefs-panel glass" (click)="$event.stopPropagation()">
-        <div class="notif-prefs-header">
-          <h3>{{ 'NOTIFICATIONS.TITLE' | translate }}</h3>
-          <button class="close-btn" (click)="closed.emit()">&times;</button>
+    <app-modal-shell
+      [title]="'NOTIFICATIONS.TITLE' | translate"
+      [subtitle]="'NOTIFICATIONS.SUBTITLE' | translate"
+      size="md"
+      (closed)="closed.emit()"
+    >
+      @if (prefs(); as current) {
+        @for (group of groups(); track group.titleKey) {
+          <section class="modal-section">
+            <h3 class="modal-section-title">{{ group.titleKey | translate }}</h3>
+            <div class="ui-list">
+              @for (item of group.items; track item.key) {
+                <label class="ui-row">
+                  <span class="ui-row__body pref-label">{{ item.labelKey | translate }}</span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    class="ui-switch"
+                    [checked]="current[item.key]"
+                    (change)="toggle(item.key, $any($event.target).checked)"
+                  />
+                </label>
+              }
+            </div>
+          </section>
+        }
+      } @else if (failed()) {
+        <app-load-error
+          [bare]="true"
+          [title]="'NOTIFICATIONS.LOAD_FAILED' | translate"
+          (retry)="load()"
+        />
+      } @else {
+        <div
+          class="skeleton-stack skeleton-stack--tight"
+          role="status"
+          [attr.aria-label]="'NOTIFICATIONS.LOADING' | translate"
+        >
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="skeleton skeleton-block--md pref-skeleton"></div>
+          }
         </div>
+      }
 
-        @if (prefs$ | async; as prefs) {
-          <div class="notif-prefs-list">
-            <label class="notif-toggle">
-              <span class="notif-label">{{ 'NOTIFICATIONS.WORKOUT_ASSIGNED' | translate }}</span>
-              <input
-                type="checkbox"
-                [(ngModel)]="prefs.workoutAssigned"
-                (ngModelChange)="save(prefs)"
-              />
-              <span class="toggle-track"></span>
-            </label>
-            <label class="notif-toggle">
-              <span class="notif-label">{{ 'NOTIFICATIONS.WORKOUT_REMINDER' | translate }}</span>
-              <input
-                type="checkbox"
-                [(ngModel)]="prefs.workoutReminder"
-                (ngModelChange)="save(prefs)"
-              />
-              <span class="toggle-track"></span>
-            </label>
-            <label class="notif-toggle">
-              <span class="notif-label">{{
-                'NOTIFICATIONS.WORKOUT_COMPLETED_COACH' | translate
-              }}</span>
-              <input
-                type="checkbox"
-                [(ngModel)]="prefs.workoutCompletedCoach"
-                (ngModelChange)="save(prefs)"
-              />
-              <span class="toggle-track"></span>
-            </label>
-            <label class="notif-toggle">
-              <span class="notif-label">{{
-                'NOTIFICATIONS.CLUB_SESSION_CREATED' | translate
-              }}</span>
-              <input
-                type="checkbox"
-                [(ngModel)]="prefs.clubSessionCreated"
-                (ngModelChange)="save(prefs)"
-              />
-              <span class="toggle-track"></span>
-            </label>
-            <label class="notif-toggle">
-              <span class="notif-label">{{
-                'NOTIFICATIONS.CLUB_SESSION_CANCELLED' | translate
-              }}</span>
-              <input
-                type="checkbox"
-                [(ngModel)]="prefs.clubSessionCancelled"
-                (ngModelChange)="save(prefs)"
-              />
-              <span class="toggle-track"></span>
-            </label>
-            <label class="notif-toggle">
-              <span class="notif-label">{{
-                'NOTIFICATIONS.WAITING_LIST_PROMOTED' | translate
-              }}</span>
-              <input
-                type="checkbox"
-                [(ngModel)]="prefs.waitingListPromoted"
-                (ngModelChange)="save(prefs)"
-              />
-              <span class="toggle-track"></span>
-            </label>
-            <label class="notif-toggle">
-              <span class="notif-label">{{ 'NOTIFICATIONS.PLAN_ACTIVATED' | translate }}</span>
-              <input
-                type="checkbox"
-                [(ngModel)]="prefs.planActivated"
-                (ngModelChange)="save(prefs)"
-              />
-              <span class="toggle-track"></span>
-            </label>
-            <label class="notif-toggle">
-              <span class="notif-label">{{ 'NOTIFICATIONS.SESSION_IMPORTED' | translate }}</span>
-              <input
-                type="checkbox"
-                [(ngModel)]="prefs.sessionImported"
-                (ngModelChange)="save(prefs)"
-              />
-              <span class="toggle-track"></span>
-            </label>
-          </div>
-        } @else {
-          <div class="notif-loading">{{ 'NOTIFICATIONS.LOADING' | translate }}</div>
-        }
-
-        @if (isDev) {
-          <div class="test-section">
-            <button class="test-btn" (click)="sendTest()" [disabled]="testSending$ | async">
-              {{ (testSending$ | async) ? 'Sending...' : 'Send Test Notification' }}
-            </button>
-          </div>
-        }
-      </div>
-    </div>
+      @if (isDev) {
+        <!-- Development builds only. -->
+        <button
+          type="button"
+          class="btn-ghost-neutral small pref-test"
+          (click)="sendTest()"
+          [disabled]="testSending()"
+        >
+          Send test notification (dev)
+        </button>
+      }
+    </app-modal-shell>
   `,
-  styles: [
-    `
-      .notif-prefs-overlay {
-        position: fixed;
-        inset: 0;
-        background: var(--overlay-backdrop);
-        z-index: 1000;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .notif-prefs-panel {
-        width: 400px;
-        max-width: 90vw;
-        max-height: 80vh;
-        overflow-y: auto;
-        border-radius: var(--radius-lg);
-        padding: var(--card-padding);
-      }
-      .notif-prefs-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: var(--space-lg);
-      }
-      .notif-prefs-header h3 {
-        margin: 0;
-        font-size: var(--text-xl);
-        font-weight: var(--weight-bold);
-        color: var(--text-color);
-      }
-      .close-btn {
-        background: none;
-        border: none;
-        color: var(--text-muted);
-        font-size: var(--text-2xl);
-        cursor: pointer;
-        padding: 0 var(--space-xs);
-        line-height: 1;
-      }
-      .notif-prefs-list {
-        display: flex;
-        flex-direction: column;
-        gap: var(--space-sm);
-      }
-      .notif-toggle {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: var(--space-sm) var(--space-md);
-        border-radius: var(--radius-sm);
-        background: var(--surface-raised);
-        cursor: pointer;
-        transition: background 0.15s;
-      }
-      .notif-toggle:hover {
-        background: var(--surface-hover);
-      }
-      .notif-label {
-        font-size: var(--text-base);
-        color: var(--text-color);
-        flex: 1;
-      }
-      .notif-toggle input {
-        display: none;
-      }
-      .toggle-track {
-        width: 40px;
-        height: 22px;
-        border-radius: 11px;
-        background: var(--glass-border);
-        position: relative;
-        transition: background 0.2s;
-        flex-shrink: 0;
-      }
-      .toggle-track::after {
-        content: '';
-        position: absolute;
-        top: 2px;
-        left: 2px;
-        width: 18px;
-        height: 18px;
-        border-radius: 50%;
-        background: var(--text-muted);
-        transition:
-          transform 0.2s,
-          background 0.2s;
-      }
-      input:checked + .toggle-track {
-        background: var(--accent-color);
-      }
-      input:checked + .toggle-track::after {
-        transform: translateX(18px);
-        background: var(--on-primary-color);
-      }
-      .notif-loading {
-        text-align: center;
-        color: var(--text-muted);
-        padding: var(--space-xl);
-        font-size: var(--text-base);
-      }
-      .test-section {
-        margin-top: var(--space-lg);
-        padding-top: var(--space-md);
-        border-top: 1px solid var(--glass-border);
-      }
-      .test-btn {
-        width: 100%;
-        padding: var(--space-sm);
-        border: 1px dashed var(--accent-color);
-        border-radius: var(--radius-sm);
-        background: transparent;
-        color: var(--accent-text);
-        font-size: var(--text-base);
-        font-weight: var(--weight-semibold);
-        cursor: pointer;
-        transition:
-          background 0.15s,
-          color 0.15s;
-      }
-      .test-btn:hover:not(:disabled) {
-        background: var(--accent-color);
-        color: var(--on-primary-color);
-      }
-      .test-btn:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-      }
-    `,
-  ],
+  styles: `
+    .pref-label {
+      font-size: var(--text-base);
+      font-weight: var(--weight-medium);
+      color: var(--text-color);
+    }
+
+    .pref-skeleton {
+      height: 52px;
+    }
+
+    .pref-test {
+      margin-top: var(--space-lg);
+    }
+  `,
 })
 export class NotificationPreferencesComponent implements OnInit {
-  @Output() closed = new EventEmitter<void>();
-
   private readonly http = inject(HttpClient);
-  private readonly ngZone = inject(NgZone);
   private readonly apiUrl = `${environment.apiUrl}/api/notifications`;
+  private readonly isCoach = toSignal(inject(AuthService).isCoach$, { initialValue: false });
 
+  readonly closed = output<void>();
   readonly isDev = isDevMode();
-  testSending$ = new BehaviorSubject<boolean>(false);
-  prefs$ = new BehaviorSubject<NotificationPreferences | null>(null);
+  readonly testSending = signal(false);
+  readonly failed = signal(false);
+  readonly prefs = signal<NotificationPreferences | null>(null);
+  readonly groups = computed(() => GROUPS.filter((g) => !g.coachOnly || this.isCoach()));
 
   ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.failed.set(false);
     this.http.get<NotificationPreferences>(`${this.apiUrl}/preferences`).subscribe({
-      next: (prefs) => this.ngZone.run(() => this.prefs$.next(prefs)),
-      error: () =>
-        this.ngZone.run(() =>
-          this.prefs$.next({
-            workoutAssigned: true,
-            workoutReminder: true,
-            workoutCompletedCoach: false,
-            clubSessionCreated: true,
-            clubSessionCancelled: true,
-            waitingListPromoted: true,
-            planActivated: true,
-            sessionImported: true,
-          }),
-        ),
+      next: (prefs) => this.prefs.set(prefs),
+      error: () => this.failed.set(true),
     });
   }
 
-  save(prefs: NotificationPreferences): void {
-    this.http.put<NotificationPreferences>(`${this.apiUrl}/preferences`, prefs).subscribe();
+  toggle(key: PreferenceKey, on: boolean): void {
+    const before = this.prefs();
+    if (!before) return;
+    const wanted = { ...before, [key]: on };
+    this.prefs.set(wanted);
+    this.http.put<NotificationPreferences>(`${this.apiUrl}/preferences`, wanted).subscribe({
+      // Only this switch goes back: another one may have been changed since.
+      error: () => this.prefs.update((p) => (p ? { ...p, [key]: !on } : p)),
+    });
   }
 
   sendTest(): void {
-    this.testSending$.next(true);
-    this.http.post(`${this.apiUrl}/test`, {}).subscribe({
-      next: () => this.ngZone.run(() => this.testSending$.next(false)),
-      error: () => this.ngZone.run(() => this.testSending$.next(false)),
-    });
+    this.testSending.set(true);
+    this.http
+      .post(`${this.apiUrl}/test`, {})
+      .pipe(finalize(() => this.testSending.set(false)))
+      .subscribe({ error: () => undefined });
   }
 }

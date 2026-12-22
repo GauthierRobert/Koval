@@ -3,53 +3,50 @@
   type="button"
   class="add-btn btn-primary"
   data-testid="history-add-btn"
-  cdkOverlayOrigin
-  #origin="cdkOverlayOrigin"
-  [class.is-compact]="compact()"
-  aria-haspopup="menu"
-  [attr.aria-expanded]="open"
+  [cdkMenuTriggerFor]="addMenu"
+  [cdkMenuPosition]="positions"
   [attr.aria-label]="'WORKOUT_HISTORY.ADD_ACTIVITY' | translate"
   [title]="'WORKOUT_HISTORY.ADD_ACTIVITY' | translate"
-  (click)="open = !open"
 >
   @if (busy) {
     <span class="add-btn__spinner" aria-hidden="true"></span>
   } @else {
     <svg appIcon="plus" width="16" height="16" stroke-width="2.5" aria-hidden="true"></svg>
   }
-  @if (!compact()) {
-    <span>{{ 'WORKOUT_HISTORY.ADD_SHORT' | translate }}</span>
-  }
+  <span>{{ 'WORKOUT_HISTORY.ADD_SHORT' | translate }}</span>
 </button>
 
-<ng-template
-  cdkConnectedOverlay
-  [cdkConnectedOverlayOrigin]="origin"
-  [cdkConnectedOverlayOpen]="open"
-  [cdkConnectedOverlayPositions]="positions"
-  [cdkConnectedOverlayHasBackdrop]="true"
-  cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
-  (backdropClick)="close()"
-  (overlayKeydown)="$event.key === 'Escape' && close()"
-  (detach)="close()"
->
+<ng-template #addMenu>
   @let strava = stravaStatus$ | async;
   <div
     class="ui-menu add-menu"
-    role="menu"
+    cdkMenu
     [attr.aria-label]="'WORKOUT_HISTORY.ADD_ACTIVITY' | translate"
   >
     @if (strava) {
-      <app-strava-import (started)="close()" />
+      <app-strava-import #importer>
+        @for (range of importer.ranges; track range.days) {
+          <button
+            type="button"
+            class="strava__range"
+            data-testid="strava-sync-btn"
+            cdkMenuItem
+            [cdkMenuItemDisabled]="(syncing$ | async) === true"
+            (cdkMenuItemTriggered)="importer.import(range.days)"
+          >
+            {{ range.labelKey | translate }}
+          </button>
+        }
+      </app-strava-import>
       <div class="ui-menu__sep" role="separator"></div>
     }
 
     <button
       type="button"
-      role="menuitem"
       class="ui-menu__item add-item"
-      [disabled]="importing()"
-      (click)="pickFit()"
+      cdkMenuItem
+      [cdkMenuItemDisabled]="importing()"
+      (cdkMenuItemTriggered)="uploadFit.emit()"
     >
       <svg appIcon="upload" aria-hidden="true"></svg>
       <span class="add-item__text">
@@ -57,7 +54,12 @@
         <span class="add-item__hint">{{ 'WORKOUT_HISTORY.ADD_FIT_HINT' | translate }}</span>
       </span>
     </button>
-    <button type="button" role="menuitem" class="ui-menu__item add-item" (click)="pickManual()">
+    <button
+      type="button"
+      class="ui-menu__item add-item"
+      cdkMenuItem
+      (cdkMenuItemTriggered)="addManual.emit()"
+    >
       <svg appIcon="edit" aria-hidden="true"></svg>
       <span class="add-item__text">
         <span>{{ 'WORKOUT_HISTORY.BTN_MANUAL_ADD' | translate }}</span>
@@ -69,9 +71,9 @@
       <div class="ui-menu__sep" role="separator"></div>
       <button
         type="button"
-        role="menuitem"
         class="ui-menu__item add-item"
-        (click)="connectStrava()"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="connectStrava()"
       >
         <svg class="add-item__strava" viewBox="0 0 24 24" aria-hidden="true">
           <path

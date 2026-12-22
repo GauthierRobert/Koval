@@ -6,13 +6,18 @@ import { ZoneSystem } from '../../../services/zone';
 import { TrainingService } from '../../../services/training.service';
 import { Training, SportFilter } from '../../../models/training.model';
 import { User } from '../../../services/auth.service';
+import { LoadPhase } from '../../../utils/loadable.util';
 import { TrainingActionMode } from './training-action-mode.type';
 import { membersToAthletes } from './training-action-modal.helpers';
 
 /** Async data feeding the modal template, re-derived each time the modal opens. */
 export interface TrainingActionVm {
   trainings: Training[];
+  /** Where loading the library stands: an empty list only counts once it is `ready`. */
+  library: LoadPhase;
   groups: ClubGroup[];
+  /** A session links per club group: which are left needs the club's groups. */
+  groupsPhase: LoadPhase;
   athletes: User[];
   tags: string[];
   zoneSystems: ZoneSystem[];
@@ -41,6 +46,12 @@ export function createTrainingActionVm(
 
   const groups$: Observable<ClubGroup[]> = openContext$.pipe(
     switchMap((ctx) => (ctx?.clubId ? clubService.groups$ : of([] as ClubGroup[]))),
+  );
+
+  const groupsPhase$: Observable<LoadPhase> = openContext$.pipe(
+    switchMap((ctx) =>
+      ctx?.clubId && ctx.mode === 'session' ? clubService.groupsPhase$ : of<LoadPhase>('ready'),
+    ),
   );
 
   const athletes$: Observable<User[]> = openContext$.pipe(
@@ -85,7 +96,9 @@ export function createTrainingActionVm(
 
   return combineLatest({
     trainings: trainingService.trainings$,
+    library: trainingService.trainingsPhase$,
     groups: groups$,
+    groupsPhase: groupsPhase$,
     athletes: athletes$,
     tags: tags$,
     zone: zoneState$,

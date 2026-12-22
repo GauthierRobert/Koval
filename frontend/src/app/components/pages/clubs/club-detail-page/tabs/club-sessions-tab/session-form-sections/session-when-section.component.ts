@@ -12,7 +12,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { IconComponent } from '../../../../../../shared/icon/icon.component';
 import { toDateKey } from '../../../../../../../utils/date.utils';
 import { DAYS_OF_WEEK, SessionFormPayload } from '../session-form-mapper';
-import { DURATION_PRESETS, formatDuration } from './session-form-format';
+import { SessionFormProblems } from '../session-form-problems';
+import { DURATION_PRESETS, minutesLabel } from './session-form-format';
 
 interface DayOption {
   /** `YYYY-MM-DD` for a one-off session, `MONDAY`… for a weekly one. */
@@ -37,9 +38,10 @@ interface DayOption {
 export class SessionWhenSectionComponent implements OnInit, OnChanges {
   @Input({ required: true }) form!: SessionFormPayload;
   @Input() mode: 'once' | 'weekly' = 'once';
+  @Input() problems: SessionFormProblems = {};
 
   readonly durationPresets = DURATION_PRESETS;
-  readonly formatDuration = formatDuration;
+  readonly minutesLabel = minutesLabel;
 
   days: DayOption[] = [];
   todayKey = '';
@@ -94,6 +96,9 @@ export class SessionWhenSectionComponent implements OnInit, OnChanges {
   }
 
   private syncScheduledAt(): void {
+    // Kept in the form too, so that it can say which half is missing.
+    this.form['date'] = this.date;
+    this.form['startTime'] = this.time;
     this.form['scheduledAt'] = this.date && this.time ? `${this.date}T${this.time}` : '';
   }
 

@@ -7,8 +7,10 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { SegmentedComponent, SegmentedOption } from '../../../shared/segmented/segmented.component';
+import { PromptListComponent } from '../prompt-list/prompt-list.component';
 
 type ClientId = 'claude' | 'code' | 'other';
 
@@ -46,32 +48,30 @@ const CLIENT_GUIDES: readonly ClientGuide[] = [
   },
 ];
 
-const PROMPT_KEYS = [
-  'OAUTH_CLIENTS.PROMPT_ONBOARDING',
-  'OAUTH_CLIENTS.PROMPT_WEEK',
-  'OAUTH_CLIENTS.PROMPT_REVIEW',
-] as const;
-
 /** Step-by-step guide to connect an MCP client to Koval, per client type. */
 @Component({
   selector: 'app-connect-guide',
   standalone: true,
-  imports: [TranslatePipe, IconComponent],
+  imports: [TranslatePipe, IconComponent, SegmentedComponent, PromptListComponent],
   templateUrl: './connect-guide.component.html',
   styleUrl: './connect-guide.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConnectGuideComponent {
-  private readonly translate = inject(TranslateService);
   private copyTimer: ReturnType<typeof setTimeout> | undefined;
 
   readonly mcpUrl = input.required<string>();
+  /** Off when the page already shows the questions to ask. */
+  readonly withPrompts = input(true);
 
   readonly guides = CLIENT_GUIDES;
-  readonly promptKeys = PROMPT_KEYS;
+  readonly options: SegmentedOption<ClientId>[] = CLIENT_GUIDES.map((g) => ({
+    value: g.id,
+    label: g.labelKey,
+  }));
   readonly selectedId = signal<ClientId>('claude');
-  /** Key of the last copied item ('snippet' or a prompt key), cleared after a moment. */
-  readonly copiedKey = signal<string | null>(null);
+  /** The snippet was just copied, cleared after a moment. */
+  readonly copied = signal(false);
 
   readonly guide = computed(
     () => this.guides.find((g) => g.id === this.selectedId()) ?? this.guides[0],
@@ -84,26 +84,18 @@ export class ConnectGuideComponent {
 
   select(id: ClientId): void {
     this.selectedId.set(id);
-    this.copiedKey.set(null);
+    this.copied.set(false);
   }
 
   copySnippet(): void {
-    this.copy(this.snippet(), 'snippet');
-  }
-
-  copyPrompt(key: string): void {
-    this.copy(this.translate.instant(key), key);
-  }
-
-  private copy(text: string, key: string): void {
     if (typeof navigator === 'undefined' || !navigator.clipboard) return;
-    navigator.clipboard.writeText(text).then(
+    navigator.clipboard.writeText(this.snippet()).then(
       () => {
-        this.copiedKey.set(key);
+        this.copied.set(true);
         clearTimeout(this.copyTimer);
-        this.copyTimer = setTimeout(() => this.copiedKey.set(null), 1800);
+        this.copyTimer = setTimeout(() => this.copied.set(false), 1800);
       },
-      () => this.copiedKey.set(null),
+      () => this.copied.set(false),
     );
   }
 }

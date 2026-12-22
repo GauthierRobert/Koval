@@ -25,6 +25,16 @@ export interface StageBlock {
   intensityEnd?: number;
 }
 
+/** What a block asks for: how long and how hard. */
+export interface StageTarget {
+  /** Seconds; null: it has no set length (it lasts until skipped). */
+  seconds: number | null;
+  /** % of threshold, rounded (a ramp: where it ends); null: no target. */
+  percent: number | null;
+  /** A ramp: the % it starts from; null otherwise. */
+  from: number | null;
+}
+
 export interface RideStage {
   /** 1-based. */
   index: number;
@@ -34,6 +44,36 @@ export interface RideStage {
   next: StageKind | null;
   /** Seconds left in this block (Infinity: it has no set length and lasts until skipped). */
   remainingS: number;
+  /** What this block asks for. */
+  target: StageTarget;
+  /** What the block after asks for; null: this is the last. */
+  nextTarget: StageTarget | null;
+}
+
+/** A block of at least this % of threshold is a hard effort (the overlay steps aside for it). */
+export const HARD_EFFORT_PERCENT = 105;
+
+/**
+ * True while the block being ridden is a hard effort (see `HARD_EFFORT_PERCENT`); a ramp by
+ * its mean, so a warm-up ramp that ends hard does not count from its first second.
+ */
+export function isHardEffort(stage: RideStage | null): boolean {
+  const target = stage?.target;
+  if (!target || target.percent == null) return false;
+  const mean = target.from != null ? (target.from + target.percent) / 2 : target.percent;
+  return mean >= HARD_EFFORT_PERCENT;
+}
+
+export function stageTarget(block: StageBlock): StageTarget {
+  const seconds = (block.durationSeconds ?? 0) > 0 ? block.durationSeconds! : null;
+  const round = (v: number | undefined) => (v && v > 0 ? Math.round(v) : null);
+  if (block.type === 'FREE') return { seconds, percent: null, from: null };
+  if (block.type === 'RAMP' || (block.intensityTarget == null && block.intensityEnd != null)) {
+    const from = round(block.intensityStart);
+    const to = round(block.intensityEnd);
+    return { seconds, percent: to ?? from, from: to != null ? from : null };
+  }
+  return { seconds, percent: round(block.intensityTarget), from: null };
 }
 
 const HARD = 88;
@@ -69,6 +109,8 @@ export function rideStage(
     kind: stageKind(block),
     next: next ? stageKind(next) : null,
     remainingS: (block.durationSeconds ?? 0) > 0 ? Math.max(0, remainingS) : Infinity,
+    target: stageTarget(block),
+    nextTarget: next ? stageTarget(next) : null,
   };
 }
 

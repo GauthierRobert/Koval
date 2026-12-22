@@ -1,0 +1,57 @@
+@let u = usual();
+@if (u || insights().length > 0 || loading()) {
+  <section class="ui-panel" aria-labelledby="findings-title">
+    <h2 id="findings-title" class="ui-head__title title">
+      {{ 'ANALYSIS.FINDINGS.TITLE' | translate }}
+    </h2>
+
+    @if (u) {
+      <div class="usual" data-testid="session-usual">
+        <div>
+          @if (u.level) {
+            <p class="usual-verdict">
+              {{ 'ANALYSIS.FINDINGS.USUAL_' + u.level.toUpperCase() | translate }}
+            </p>
+          }
+          <p class="usual-note">
+            {{
+              'ANALYSIS.FINDINGS.USUAL_NOTE_' + session().sportType | translate: { count: u.count }
+            }}
+          </p>
+        </div>
+        <dl class="figures">
+          @for (f of u.figures; track f.labelKey) {
+            <div class="figure">
+              <dt>{{ f.labelKey | translate }}</dt>
+              <dd class="figure-delta">{{ f.delta }}</dd>
+              <dd class="figure-usual">
+                {{ 'ANALYSIS.FINDINGS.USUALLY' | translate: { value: f.usual } }}
+              </dd>
+            </div>
+          }
+        </dl>
+      </div>
+    }
+
+    @if (insights().length > 0) {
+      <ul class="finding-list" [class.ruled]="!!u">
+        @for (i of insights(); track i.id) {
+          <li>
+            <button type="button" class="finding" (click)="sectionRequested.emit(i.section)">
+              <span class="finding-icon" [attr.data-tone]="i.tone ?? null" aria-hidden="true">
+                <svg [appIcon]="insightIcons[i.icon]" aria-hidden="true"></svg>
+              </span>
+              <span class="finding-text">
+                <span class="finding-title">{{ i.titleKey | translate: i.titleParams }}</span>
+                <span class="finding-detail">{{ i.detailKey | translate: i.detailParams }}</span>
+              </span>
+              <svg appIcon="chevron-right" class="chevron" aria-hidden="true"></svg>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else if (loading()) {
+      <div class="skeleton findings-skeleton" aria-hidden="true"></div>
+    }
+  </section>
+}

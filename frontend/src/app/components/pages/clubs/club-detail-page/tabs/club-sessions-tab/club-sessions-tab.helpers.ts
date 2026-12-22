@@ -1,13 +1,11 @@
-import { ClubTrainingSession, GroupLinkedTraining } from '../../../../../../services/club.service';
+import { catchError, map, Observable, of, switchMap, tap } from 'rxjs';
+import { ClubTrainingSession } from '../../../../../../services/club.service';
 import { ClubSessionService } from '../../../../../../services/club-session.service';
-import { SessionFormSaveEvent } from './session-form-modal/session-form-modal.component';
-import { SingleSessionCreateEvent } from './create-single-session-modal/create-single-session-modal.component';
-import { RecurringTemplateCreateEvent } from './create-recurring-template-modal/create-recurring-template-modal.component';
 import {
-  toRecurringSessionDto,
-  toRecurringSessionDtoFromEdit,
-  toSessionDto,
-} from './session-form-mapper';
+  SessionFormKind,
+  SessionFormSaveEvent,
+} from './session-form-modal/session-form-modal.component';
+import { toRecurringSessionDto, toSessionDto } from './session-form-mapper';
 
 /** Triggers a browser download of the session's GPX file. */
 export function downloadSessionGpx(
@@ -51,141 +49,65 @@ export async function shareSessionGpx(
   });
 }
 
-export interface SessionSaveCallbacks {
-  setSaving: (saving: boolean) => void;
-  onDone: () => void;
-  reload: () => void;
+export interface SessionSaveResult {
+  /** The session is saved, but its route file was refused. */
+  routeError: unknown;
 }
 
-/**
- * Edit-form save flow: handles GPX removal, recurring-template edits, and single-session updates.
- */
-export function submitEditSession(
+/** Sends the session form: creates or updates one session, or the whole weekly series. */
+export function saveSessionForm(
   service: ClubSessionService,
   clubId: string,
-  event: SessionFormSaveEvent,
-  callbacks: SessionSaveCallbacks,
-): void {
-  if (!event.editingSession) return;
-  const { form, editingSession, editAllFutureMode, gpxFile } = event;
-  callbacks.setSaving(true);
-
-  if (form['__action'] === 'removeGpx') {
-    service.deleteSessionGpx(clubId, editingSession.id).subscribe({
-      next: () => {
-        callbacks.setSaving(false);
-        callbacks.reload();
-      },
-      error: () => callbacks.setSaving(false),
-    });
-    return;
+  kind: SessionFormKind,
+  { form, gpxFile }: SessionFormSaveEvent,
+  session: ClubTrainingSession | null,
+  category: 'SCHEDULED' | 'OPEN',
+): Observable<SessionSaveResult> {
+  if (kind === 'recurring' || (kind === 'series' && session?.recurringTemplateId)) {
+    const data = toRecurringSessionDto(form);
+    const request = session?.recurringTemplateId
+      ? service.updateRecurringTemplateWithInstances(clubId, session.recurringTemplateId, data)
+      : service.createRecurringTemplate(clubId, data);
+    return request.pipe(
+      tap(() => service.loadRecurringTemplates(clubId)),
+      map(() => ({ routeError: null })),
+    );
   }
-
-  if (editAllFutureMode && editingSession.recurringTemplateId) {
-    const data = toRecurringSessionDtoFromEdit(form);
-    service
-      .updateRecurringTemplateWithInstances(clubId, editingSession.recurringTemplateId, data)
-      .subscribe({
-        next: () => {
-          service.loadRecurringTemplates(clubId);
-          callbacks.onDone();
-        },
-        error: () => callbacks.setSaving(false),
-      });
-    return;
-  }
-
-  const data = toSessionDto(form, 'SCHEDULED');
-  const editId = editingSession.id;
-  service.updateSession(clubId, editId, data).subscribe({
-    next: () => uploadGpxThen(service, clubId, editId, gpxFile, callbacks.onDone),
-    error: () => callbacks.setSaving(false),
-  });
+  const data = toSessionDto(form, category);
+  const request = session
+    ? service.updateSession(clubId, session.id, data)
+    : service.createSession(clubId, data);
+  return request.pipe(
+    switchMap((saved) => uploadRoute(service, clubId, saved?.id ?? session?.id ?? '', gpxFile)),
+  );
 }
 
-export function submitCreateSingle(
-  service: ClubSessionService,
-  clubId: string,
-  event: SingleSessionCreateEvent,
-  canCreateRecurring: boolean,
-  callbacks: SessionSaveCallbacks,
-): void {
-  callbacks.setSaving(true);
-  const category: 'OPEN' | 'SCHEDULED' = canCreateRecurring ? 'SCHEDULED' : 'OPEN';
-  const data = toSessionDto(event.form, category);
-  service.createSession(clubId, data).subscribe({
-    next: (session) => uploadGpxThen(service, clubId, session.id, event.gpxFile, callbacks.onDone),
-    error: () => callbacks.setSaving(false),
-  });
-}
-
-export function submitCreateRecurring(
-  service: ClubSessionService,
-  clubId: string,
-  event: RecurringTemplateCreateEvent,
-  callbacks: SessionSaveCallbacks,
-): void {
-  callbacks.setSaving(true);
-  const data = toRecurringSessionDto(event.form);
-  service.createRecurringTemplate(clubId, data).subscribe({
-    next: () => {
-      service.loadRecurringTemplates(clubId);
-      callbacks.onDone();
-    },
-    error: () => callbacks.setSaving(false),
-  });
-}
-
-function uploadGpxThen(
+/** The session exists by now: a refused file must not look like a refused session. */
+function uploadRoute(
   service: ClubSessionService,
   clubId: string,
   sessionId: string,
   gpxFile: File | null,
-  done: () => void,
-): void {
-  if (!gpxFile) {
-    done();
-    return;
-  }
-  service.uploadSessionGpx(clubId, sessionId, gpxFile).subscribe({
-    next: () => done(),
-    error: () => done(),
-  });
+): Observable<SessionSaveResult> {
+  if (!gpxFile) return of({ routeError: null });
+  return service.uploadSessionGpx(clubId, sessionId, gpxFile).pipe(
+    map(() => ({ routeError: null })),
+    catchError((routeError: unknown) => of({ routeError })),
+  );
 }
 
 export interface SessionActionCallbacks {
   reload: () => void;
-  afterChange?: () => void;
+  /** The server refused. */
+  onError?: (err: unknown) => void;
 }
 
 /** Coalesces the join / leave / duplicate / unlink calls — each is a service call then reload. */
 export function runSessionAction(
   obs: { subscribe: (handlers: { next: () => void; error?: (err: unknown) => void }) => unknown },
   cb: SessionActionCallbacks,
-  errorLabel?: string,
 ): void {
-  obs.subscribe({
-    next: () => {
-      cb.reload();
-      cb.afterChange?.();
-    },
-    error: (err) => {
-      if (errorLabel) console.error(errorLabel, err);
-    },
-  });
-}
-
-export function unlinkSessionTraining(
-  service: ClubSessionService,
-  clubId: string,
-  session: ClubTrainingSession,
-  glt: GroupLinkedTraining,
-  cb: SessionActionCallbacks,
-): void {
-  runSessionAction(
-    service.unlinkTrainingFromSession(clubId, session.id, glt.clubGroupId || undefined),
-    cb,
-  );
+  obs.subscribe({ next: () => cb.reload(), error: (err: unknown) => cb.onError?.(err) });
 }
 
 /**
@@ -195,20 +117,19 @@ export function confirmSessionCancellation(
   service: ClubSessionService,
   clubId: string,
   target: ClubTrainingSession,
-  mode: 'single' | 'all',
+  mode: 'single' | 'series',
   cancelReason: string,
   cb: SessionActionCallbacks & { onClose: () => void },
 ): void {
   const reason = cancelReason || undefined;
-  if (mode === 'all' && target.recurringTemplateId) {
+  if (mode === 'series' && target.recurringTemplateId) {
     service.cancelRecurringSessions(clubId, target.recurringTemplateId, reason).subscribe({
       next: () => {
         service.loadRecurringTemplates(clubId);
         cb.onClose();
         cb.reload();
-        cb.afterChange?.();
       },
-      error: () => {},
+      error: (err: unknown) => cb.onError?.(err),
     });
     return;
   }
@@ -216,9 +137,8 @@ export function confirmSessionCancellation(
     next: () => {
       cb.onClose();
       cb.reload();
-      cb.afterChange?.();
     },
-    error: () => {},
+    error: (err: unknown) => cb.onError?.(err),
   });
 }
 
@@ -236,7 +156,6 @@ export function confirmSessionDeletion(
   const done = () => {
     cb.onClose();
     cb.reload();
-    cb.afterChange?.();
   };
   if (mode === 'series' && target.recurringTemplateId) {
     service.deleteRecurringTemplate(clubId, target.recurringTemplateId).subscribe({
@@ -244,12 +163,12 @@ export function confirmSessionDeletion(
         service.loadRecurringTemplates(clubId);
         done();
       },
-      error: () => {},
+      error: (err: unknown) => cb.onError?.(err),
     });
     return;
   }
   service.deleteSession(clubId, target.id).subscribe({
     next: done,
-    error: () => {},
+    error: (err: unknown) => cb.onError?.(err),
   });
 }

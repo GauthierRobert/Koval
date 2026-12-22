@@ -3,6 +3,7 @@ import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { combineLatest, map } from 'rxjs';
 import { StrokeType, SwimEquipment, WorkoutBlock } from '../../../../models/training.model';
+import { IconComponent } from '../../../shared/icon/icon.component';
 import { BuilderStateService } from '../builder-state.service';
 import { BuilderUnitsService } from '../builder-units.service';
 import { BuilderAmountComponent } from '../builder-amount/builder-amount.component';
@@ -28,6 +29,7 @@ import { isSet } from '../../../../models/training.model';
   selector: 'app-builder-inspector',
   standalone: true,
   imports: [
+    IconComponent,
     AsyncPipe,
     TranslatePipe,
     BuilderAmountComponent,
@@ -75,6 +77,25 @@ export class BuilderInspectorComponent {
       };
     }),
   );
+
+  /** Where a top-level block can go; null for a step inside a repeat or a lone block. */
+  readonly move$ = combineLatest([this.state.selection$, this.state.blocks$]).pipe(
+    map(([sel, blocks]) =>
+      !sel || sel.path.child >= 0 || blocks.length < 2
+        ? null
+        : { first: sel.path.index === 0, last: sel.path.index === blocks.length - 1 },
+    ),
+  );
+
+  move(by: -1 | 1): void {
+    const index = this.state.snapshot.selection?.index;
+    if (index != null) this.state.move(index, index + by);
+  }
+
+  /** Changes apply as they are made: this only closes the editor. */
+  done(): void {
+    this.state.select(null);
+  }
 
   apply(edit: BlockEdit): void {
     this.state.updateSelected(() => edit.block, edit.field);

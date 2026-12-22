@@ -1,0 +1,36 @@
+<h3 id="protocol-title" class="section-title">{{ 'CLUB_TESTS.SEGMENTS' | translate }}</h3>
+<ol class="steps">
+  @for (s of iteration().segments; track s.id) {
+    <li class="step">
+      <span class="step__n">{{ $index + 1 }}</span>
+      <span class="step__body">
+        <span class="step__label">{{ s.label }}</span>
+        <span class="ui-meta">
+          <span>{{ sportLabelKey(s.sportType) | translate }}</span>
+          @if (s.distanceMeters) {
+            <span>{{ s.distanceMeters }} m</span>
+          }
+          @if (s.durationSeconds) {
+            <span>{{ s.durationSeconds | duration }}</span>
+          }
+          <span>{{ unitLabelKey(s.resultUnit) | translate }}</span>
+        </span>
+      </span>
+    </li>
+  }
+</ol>
+@if (iteration().referenceUpdates.length > 0) {
+  <h3 class="section-title section-title--sub">
+    {{ 'CLUB_TESTS.UPDATES_PROFILE' | translate }}
+  </h3>
+  <ul class="refs">
+    @for (r of iteration().referenceUpdates; track r.id) {
+      <li>
+        <span>{{ r.label || (targetLabelKey(r.target) | translate) }}</span>
+        <span class="refs__formula">{{
+          readableFormula(r.formulaExpression, iteration().segments)
+        }}</span>
+      </li>
+    }
+  </ul>
+}

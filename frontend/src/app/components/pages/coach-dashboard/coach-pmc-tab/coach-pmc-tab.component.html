@@ -1,8 +1,9 @@
-@if (pmc$ | async; as pmcData) {
+@let pmcData = (pmc$ | async) ?? [];
+@if (phase === 'ready') {
   @if (pmcData.length > 0) {
     <section class="ui-panel">
       <header class="ui-panel__head">
-        <h2 class="section-label">{{ 'COACH_DASHBOARD.PMC_90_DAYS' | translate }}</h2>
+        <h2 class="ui-head__title">{{ 'COACH_DASHBOARD.PMC_90_DAYS' | translate }}</h2>
         <button type="button" class="ui-panel__link" (click)="viewFullPmc.emit()">
           {{ 'COACH_DASHBOARD.VIEW_FULL_PMC' | translate }}
         </button>
@@ -10,8 +11,14 @@
       <app-pmc-chart [data]="pmcData" [goals]="goals$ | async" />
     </section>
   } @else {
-    <div class="empty-state">{{ 'COACH_DASHBOARD.EMPTY_PMC' | translate }}</div>
+    <app-empty-state
+      glyph="trending-up"
+      [title]="'COACH_DASHBOARD.EMPTY_PMC' | translate"
+      [caption]="'COACH_DASHBOARD.EMPTY_PMC_CAPTION' | translate"
+    />
   }
+} @else if (phase === 'failed') {
+  <app-load-error [title]="'COACH_PAGE.PMC_ERROR' | translate" (retry)="retry.emit()" />
 } @else {
   <app-chart-panel-skeleton height="320px" />
 }

@@ -1,38 +1,58 @@
-@if (compact()) {
-  <div class="rail-head">
-    <app-history-add-menu
-      [compact]="true"
-      [importing]="importing()"
-      (uploadFit)="uploadFit.emit()"
-      (addManual)="addManual.emit()"
-    />
-  </div>
-} @else {
-  @let count = filters.advancedCount$ | async;
-  <div class="head">
+<div class="head">
+  @if (beside()) {
+    <h2 class="ui-head__title head__title">{{ 'WORKOUT_HISTORY.SIDEBAR_TITLE' | translate }}</h2>
+  } @else {
     <h1 class="ui-head__title head__title">{{ 'WORKOUT_HISTORY.SIDEBAR_TITLE' | translate }}</h1>
+  }
+  <button
+    type="button"
+    class="head__icon"
+    data-testid="history-list-menu"
+    [cdkMenuTriggerFor]="listMenu"
+    [cdkMenuPosition]="positions"
+    [attr.aria-label]="'WORKOUT_HISTORY.LIST_OPTIONS' | translate"
+    [title]="'WORKOUT_HISTORY.LIST_OPTIONS' | translate"
+  >
+    <svg appIcon="more" width="16" height="16" aria-hidden="true"></svg>
+  </button>
+  <app-history-add-menu
+    [importing]="importing()"
+    (uploadFit)="uploadFit.emit()"
+    (addManual)="addManual.emit()"
+  />
+</div>
+
+<ng-template #listMenu>
+  <div class="ui-menu" cdkMenu>
     <button
       type="button"
-      class="head__filters"
-      data-testid="history-filters-btn"
-      [class.is-active]="!!count"
-      [attr.aria-label]="'WORKOUT_HISTORY.BTN_FILTERS' | translate"
-      [title]="'WORKOUT_HISTORY.BTN_FILTERS' | translate"
-      (click)="openFilters.emit()"
+      class="ui-menu__item"
+      cdkMenuItem
+      [cdkMenuItemDisabled]="empty()"
+      [title]="'WORKOUT_HISTORY.EXPORT_CSV_TITLE' | translate"
+      (cdkMenuItemTriggered)="exportCsv.emit()"
     >
-      <svg appIcon="filter" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
-      @if (count) {
-        <span class="head__count">{{ count }}</span>
-      }
+      <svg appIcon="download" aria-hidden="true"></svg>
+      {{ 'WORKOUT_HISTORY.BTN_EXPORT_CSV' | translate }}
     </button>
-    <app-history-add-menu
-      [importing]="importing()"
-      (uploadFit)="uploadFit.emit()"
-      (addManual)="addManual.emit()"
-    />
+    @if (canHide()) {
+      <button
+        type="button"
+        class="ui-menu__item"
+        data-testid="history-hide-list"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="hideList.emit()"
+      >
+        <svg appIcon="chevron-left" aria-hidden="true"></svg>
+        {{ 'WORKOUT_HISTORY.SIDEBAR_HIDE' | translate }}
+      </button>
+    }
   </div>
+</ng-template>
 
-  @let state = filters.state$ | async;
+@let state = filters.state$ | async;
+@let count = filters.advancedCount$ | async;
+<div class="filter-row">
   <nav class="sports" [attr.aria-label]="'WORKOUT_HISTORY.FILTER_SPORT' | translate">
     @for (s of sports; track s.labelKey) {
       <button
@@ -49,4 +69,18 @@
       </button>
     }
   </nav>
-}
+  <button
+    type="button"
+    class="head__icon"
+    data-testid="history-filters-btn"
+    [class.is-active]="!!count"
+    [attr.aria-label]="'WORKOUT_HISTORY.BTN_FILTERS' | translate"
+    [title]="'WORKOUT_HISTORY.BTN_FILTERS' | translate"
+    (click)="openFilters.emit()"
+  >
+    <svg appIcon="filter" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
+    @if (count) {
+      <span class="head__count">{{ count }}</span>
+    }
+  </button>
+</div>

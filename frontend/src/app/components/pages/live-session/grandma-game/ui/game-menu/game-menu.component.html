@@ -12,7 +12,7 @@
         [title]="'GRANDMA_GAME.BTN_SETTINGS' | translate"
         [attr.aria-label]="'GRANDMA_GAME.BTN_SETTINGS' | translate"
       >
-        <svg appIcon="sliders" width="16" height="16" aria-hidden="true"></svg>
+        <svg appIcon="settings" width="16" height="16" aria-hidden="true"></svg>
       </button>
       <button
         type="button"
@@ -145,6 +145,19 @@
     </label>
     <label class="setting">
       <span class="setting-label">
+        <svg appIcon="volume" width="14" height="14" aria-hidden="true"></svg>
+        {{ 'GRANDMA_GAME.SOUNDSCAPE_LABEL' | translate }}
+      </span>
+      <select (change)="onSoundscape($event)">
+        @for (s of soundscapes; track s) {
+          <option [value]="s" [selected]="s === soundscape">
+            {{ 'GRANDMA_GAME.SOUNDSCAPE_' + s.toUpperCase() | translate }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="setting">
+      <span class="setting-label">
         <svg appIcon="columns" width="14" height="14" aria-hidden="true"></svg>
         {{ 'GRANDMA_GAME.HUD_LABEL' | translate }}
       </span>
@@ -154,6 +167,20 @@
             {{ 'GRANDMA_GAME.HUD_' + mode.toUpperCase() | translate }}
           </option>
         }
+      </select>
+    </label>
+    <label class="setting">
+      <span class="setting-label">
+        <svg appIcon="bolt" width="14" height="14" aria-hidden="true"></svg>
+        {{ 'GRANDMA_GAME.FOCUS_LABEL' | translate }}
+      </span>
+      <select (change)="onFocus($event)">
+        <option value="focus" [selected]="focus">
+          {{ 'GRANDMA_GAME.FOCUS_ON' | translate }}
+        </option>
+        <option value="keep" [selected]="!focus">
+          {{ 'GRANDMA_GAME.FOCUS_OFF' | translate }}
+        </option>
       </select>
     </label>
     <p class="setting-hint">{{ 'GRANDMA_GAME.SETTINGS_HINT' | translate }}</p>

@@ -35,8 +35,8 @@
   --surface-raised: rgba(255, 240, 180, 0.03);
 
   --text-color: #fbf7ea;
-  --text-muted: #b8b2a0;
-  --text-dim: #969080;
+  --text-muted: #c0bbab;
+  --text-dim: #a7a294;
 
   --border-color: rgba(255, 240, 180, 0.12);
   --border-color-strong: rgba(255, 212, 0, 0.4);
@@ -75,7 +75,9 @@
   }
 
   // Light variant — the yellow jersey itself
-  &[data-theme='light'] {
+  @at-root [data-theme-pack='maillot-jaune'][data-theme='light'] {
+    // Text in the accent or a status colour: dark enough to read on this pack's light surfaces.
+    --accent-text: color-mix(in srgb, var(--accent-color) 50%, black);
     --mj-polka: rgba(215, 38, 30, 0.08);
     --accent-color: #f2c200;
 

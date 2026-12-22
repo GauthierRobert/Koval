@@ -1,0 +1,66 @@
+/* A finger post: one line a road, the distance at the end of it. */
+.roads {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--border-color);
+}
+
+.road {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 44px;
+  padding: var(--space-xs) var(--space-sm);
+  border: 0;
+  border-bottom: 1px solid var(--border-color);
+  background: none;
+  color: var(--text-color);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The mark of the road taken: a disc, as on a map. */
+.road::before {
+  content: '';
+  flex: none;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--text-dim);
+  border-radius: 50%;
+}
+
+.road.on::before {
+  border: 4px solid var(--accent-color);
+  background: var(--bg-color);
+}
+
+.road:hover {
+  background: var(--surface-hover);
+}
+
+.road:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: -2px;
+}
+
+.to {
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.why {
+  font-size: 0.8125rem;
+  color: var(--accent-text);
+}
+
+.km {
+  margin-left: auto;
+  flex: none;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}

@@ -1,23 +1,67 @@
 {
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git branch *)",
+      "Bash(git ls-files *)",
+      "Bash(git merge-base *)",
+      "Bash(mvn -q -DskipTests compile *)",
+      "Bash(mvn test *)",
+      "Bash(mvn -B -ntp test *)",
+      "Bash(mvn test-compile *)",
+      "Bash(npm test *)",
+      "Bash(npm run lint *)",
+      "Bash(npm run lint:styles *)",
+      "Bash(npm run build *)",
+      "Bash(npm run e2e:smoke *)",
+      "Bash(npx ng test *)",
+      "Bash(npx tsc -p tsconfig.app.json --noEmit *)",
+      "Bash(npx playwright test *)",
+      "Bash(node skills/lint-skills.mjs *)",
+      "Bash(node skills/package-skills.mjs *)",
+      "Bash(node scripts/check-csp.mjs *)",
+      "Bash(python3 -m json.tool *)",
+      "Bash(gh run list *)",
+      "Bash(gh run view *)",
+      "Bash(gh run watch *)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./frontend/.env)",
+      "Read(./backend/.env)",
+      "Read(./**/service-account*.json)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git commit --no-verify *)",
+      "Bash(git commit -n *)"
+    ]
+  },
   "hooks": {
-    "PostToolUse": [
+    "PreToolUse": [
       {
-        "matcher": "Edit|Write|MultiEdit",
+        "matcher": "Edit|Write|NotebookEdit",
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/reflect-config-reminder.sh"
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-edits.mjs\"",
+            "timeout": 10
           }
         ]
       }
     ],
-    "PreToolUse": [
+    "PostToolUse": [
       {
-        "matcher": "Edit|Write|MultiEdit",
+        "matcher": "Edit|Write",
         "hooks": [
           {
             "type": "command",
-            "command": ".claude/hooks/disabled-feature-guard.sh"
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/post-edit-checks.mjs\"",
+            "timeout": 10
           }
         ]
       }

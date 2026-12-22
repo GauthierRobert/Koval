@@ -31,6 +31,14 @@
       "resources": {
         "files": ["/assets/**", "/media/**", "/i18n/**/*.json"]
       }
+    },
+    {
+      "name": "ride3d",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": ["/ride3d/**"]
+      }
     }
   ],
   "navigationUrls": [

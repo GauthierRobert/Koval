@@ -8,25 +8,55 @@
       rows="4"
       spellcheck="false"
       autocomplete="off"
-      [class.invalid]="vm.error"
+      [class.invalid]="vm.status.kind === 'mistake'"
       [value]="vm.text"
-      [attr.aria-invalid]="!!vm.error"
+      [attr.aria-invalid]="vm.status.kind === 'mistake'"
       aria-describedby="wb-notation-status"
-      (input)="onInput($any($event.target).value)"
-      (blur)="onBlur()"
+      (input)="typing.type($any($event.target).value)"
+      (blur)="typing.settle()"
       data-testid="builder-notation"
     ></textarea>
     <div id="wb-notation-status" class="status" aria-live="polite">
-      @if (vm.checking) {
-        <span>{{ 'WORKOUT_BUILDER.TEXT_CHECKING' | translate }}</span>
-      } @else if (vm.error) {
-        <span class="error">{{ 'WORKOUT_BUILDER.TEXT_ERROR' | translate }} — {{ vm.error }}</span>
-      } @else if (vm.dropsDetails) {
-        <span class="warn">{{ 'WORKOUT_BUILDER.TEXT_DROPS_DETAILS' | translate }}</span>
-      } @else {
-        <span>{{ 'WORKOUT_BUILDER.TEXT_SYNCED' | translate }}</span>
+      @switch (vm.status.kind) {
+        @case ('checking') {
+          <span>{{ 'WORKOUT_BUILDER.TEXT_CHECKING' | translate }}</span>
+        }
+        @case ('mistake') {
+          <span class="error"
+            >{{ 'WORKOUT_BUILDER.TEXT_ERROR' | translate }} —
+            {{ $any(vm.status).message | notationError }}</span
+          >
+        }
+        @case ('offline') {
+          <span class="error">{{ 'WORKOUT_BUILDER.TEXT_UNAVAILABLE' | translate }}</span>
+        }
+        @default {
+          <span>{{
+            (vm.dropsDetails ? 'WORKOUT_BUILDER.TEXT_DROPS_DETAILS' : 'WORKOUT_BUILDER.TEXT_SYNCED')
+              | translate
+          }}</span>
+        }
       }
     </div>
+    @if (vm.status.kind === 'offline' || (vm.status.kind === 'mistake' && vm.hasBlocks)) {
+      <div class="unread">
+        @if (vm.status.kind === 'offline') {
+          <button
+            type="button"
+            class="btn-ghost-neutral"
+            data-testid="builder-text-retry"
+            (click)="typing.retry()"
+          >
+            {{ 'COMMON.RETRY' | translate }}
+          </button>
+        }
+        @if (vm.hasBlocks) {
+          <button type="button" class="btn-ghost-neutral" (click)="typing.drop()">
+            {{ 'WORKOUT_BUILDER.TEXT_DROP' | translate }}
+          </button>
+        }
+      </div>
+    }
     <dl class="syntax">
       @for (s of syntax; track s.key) {
         <div>

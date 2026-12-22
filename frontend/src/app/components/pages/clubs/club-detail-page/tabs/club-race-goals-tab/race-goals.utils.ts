@@ -88,3 +88,8 @@ export function toSeasonMonths(
     };
   });
 }
+
+/** A finish time as `1:45:00` or `45:30`: hours optional, minutes and seconds below 60. */
+export function isTargetTime(text: string): boolean {
+  return /^(\d{1,2}:)?[0-5]?\d:[0-5]\d$/.test(text.trim());
+}

@@ -11,6 +11,8 @@
       @for (d of row.days; track d.day.key) {
         <div
           class="month-cell"
+          role="group"
+          [attr.aria-label]="d.day.date | date: 'fullDate'"
           [class.today]="d.day.isToday"
           [class.other-month]="!d.inPeriod"
           [class.is-selected]="selected()?.day?.key === d.day.key"
@@ -22,7 +24,7 @@
           <button
             type="button"
             class="cell-tap"
-            (click)="daySelected.emit(d.day.key)"
+            (click)="selectDay(d.day.key)"
             [attr.aria-label]="d.day.date | date: 'fullDate'"
             [attr.aria-pressed]="selected()?.day?.key === d.day.key"
           ></button>
@@ -32,6 +34,9 @@
               class="cell-num"
               (click)="focusDay(d.day.key, $event)"
               [title]="'CALENDAR.OPEN_WEEK' | translate"
+              [attr.aria-label]="
+                (d.day.date | date: 'd MMMM') + ', ' + ('CALENDAR.OPEN_WEEK' | translate)
+              "
               [attr.aria-current]="d.day.isToday ? 'date' : null"
             >
               {{ d.day.date | date: 'd' }}
@@ -41,7 +46,9 @@
               class="cell-add add-btn"
               (click)="action.emit({ type: 'add', dateKey: d.day.key })"
               [title]="'CALENDAR_WEEK.BTN_ADD_TRAINING_TITLE' | translate"
-              [attr.aria-label]="'CALENDAR_WEEK.BTN_ADD_TRAINING_TITLE' | translate"
+              [attr.aria-label]="
+                'CALENDAR.ADD_ON' | translate: { date: (d.day.date | date: 'd MMMM') }
+              "
             >
               <svg appIcon="plus" width="14" height="14" aria-hidden="true"></svg>
             </button>
@@ -63,7 +70,16 @@
               />
             }
             @if (d.entries.length > visible) {
-              <button type="button" class="cell-more" (click)="focusDay(d.day.key, $event)">
+              <button
+                type="button"
+                class="cell-more"
+                (click)="focusDay(d.day.key, $event)"
+                [attr.aria-label]="
+                  (d.day.date | date: 'd MMMM') +
+                  ': ' +
+                  ('CALENDAR.MORE' | translate: { count: d.entries.length - visible })
+                "
+              >
                 {{ 'CALENDAR.MORE' | translate: { count: d.entries.length - visible } }}
               </button>
             }
@@ -73,7 +89,7 @@
             @for (entry of d.entries.slice(0, 4); track trackEntry(entry)) {
               <span
                 class="dot"
-                [attr.data-sport]="sportOf(entry)"
+                [style.--dot]="sportColor(sportOf(entry))"
                 [class.is-done]="doneOf(entry)"
               ></span>
             }
@@ -88,9 +104,9 @@
         <span class="week-no">{{ 'CALENDAR.WEEK_SHORT' | translate: { n: row.isoWeek } }}</span>
         @if (row.summary.doneSec || row.summary.plannedSec) {
           <span class="week-time"
-            >{{ formatDuration(row.summary.doneSec) || '0m' }}
+            >{{ row.summary.doneSec | duration }}
             @if (row.summary.plannedSec) {
-              <span class="week-of">/ {{ formatDuration(row.summary.plannedSec) }}</span>
+              <span class="week-of">/ {{ row.summary.plannedSec | duration }}</span>
             }
           </span>
           <span class="week-tss"
@@ -105,7 +121,7 @@
           }
         }
         @if (row.sports.length) {
-          <app-calendar-sport-totals [sports]="row.sports" density="compact" />
+          <app-calendar-sport-totals [sports]="row.sports" />
         }
         @if (row.plan) {
           <a class="week-plan" [routerLink]="['/plans', row.plan.id]" [title]="row.plan.title">
@@ -118,9 +134,9 @@
 </div>
 
 @if (selected(); as d) {
-  <section class="agenda" [attr.aria-label]="d.day.date | date: 'fullDate'">
+  <section #agenda class="agenda" [attr.aria-label]="d.day.date | date: 'fullDate'">
     <header class="agenda-head">
-      <h2>{{ d.day.date | date: 'EEEE d MMMM' }}</h2>
+      <h2>{{ d.day.date | day: 'long' }}</h2>
       <button
         type="button"
         class="agenda-add"
@@ -142,7 +158,7 @@
     }
     @if (loading()) {
       <div class="skeleton skeleton-block--md agenda-skeleton" aria-hidden="true"></div>
-    } @else if (!d.entries.length && !d.goals.length) {
+    } @else if (!incomplete() && !d.entries.length && !d.goals.length) {
       <p class="agenda-empty">{{ 'CALENDAR.NOTHING_PLANNED' | translate }}</p>
     }
   </section>

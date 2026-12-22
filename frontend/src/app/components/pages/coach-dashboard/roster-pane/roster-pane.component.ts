@@ -6,6 +6,7 @@ import { MyClubRoleEntry } from '../../../../services/club.service';
 import { AthleteCompliance } from '../../../../services/coach-planning.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { CoachAvatarComponent } from '../coach-avatar/coach-avatar.component';
+import { weekProgress } from '../coach-compliance-overview/compliance.utils';
 import { ComplianceRingComponent } from '../compliance-ring/compliance-ring.component';
 
 /**
@@ -36,7 +37,9 @@ export class RosterPaneComponent {
   @Input() multiSelectedIds: ReadonlySet<string> = new Set();
   @Input() complianceById: ReadonlyMap<string, AthleteCompliance> = new Map();
   @Input() loading = false;
+  @Input() groupsFailed = false;
 
+  @Output() retryGroups = new EventEmitter<void>();
   @Output() selectAthlete = new EventEmitter<User>();
   @Output() toggleTagFilter = new EventEmitter<string>();
   @Output() toggleClubFilter = new EventEmitter<string>();
@@ -47,6 +50,7 @@ export class RosterPaneComponent {
   @Output() toggleAthleteSelection = new EventEmitter<User>();
   @Output() bulkAssign = new EventEmitter<void>();
 
+  readonly progress = weekProgress;
   readonly skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
 
   get hasFilters(): boolean {
@@ -55,6 +59,11 @@ export class RosterPaneComponent {
 
   get isFiltered(): boolean {
     return !!this.activeTagFilter || !!this.activeClubFilter || this.search.trim().length > 0;
+  }
+
+  /** A chip cut by the edge of the row counts as visible for the browser: bring all of it in. */
+  showChip(event: FocusEvent): void {
+    (event.target as HTMLElement).scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   onRowClick(athlete: User): void {

@@ -3,13 +3,13 @@ import { PmcDataPoint } from '../../../services/metrics.service';
 import { RaceGoal } from '../../../services/race-goal.service';
 import {
   daysBetween,
-  formZone,
-  gaugePercent,
   projectGoal,
   splitForecast,
   weeklyFitnessChange,
   weeklyLoad,
+  weekVsUsual,
 } from './form.utils';
+import { formZone, gaugePercent } from '../../../utils/form-zone.util';
 import { pmcParams } from '../../../services/metrics.service';
 
 describe('backend forecast', () => {
@@ -109,5 +109,27 @@ describe('projectGoal', () => {
 
   it('counts days', () => {
     expect(daysBetween(day(0), day(3))).toBe(3);
+  });
+});
+
+describe('weekVsUsual', () => {
+  const weeks = (...tss: number[]) => tss.map((t) => ({ tss: t, planned: false }));
+
+  it('compares the last 7 days with the 4 weeks before them', () => {
+    expect(weekVsUsual(weeks(900, 300, 300, 300, 300, 200))).toEqual({
+      verdict: 'LIGHT',
+      usual: 300,
+      pct: 33,
+    });
+    expect(weekVsUsual(weeks(300, 300, 300, 300, 330))?.verdict).toBe('USUAL');
+    expect(weekVsUsual(weeks(300, 300, 300, 300, 420))?.verdict).toBe('HARD');
+    expect(weekVsUsual(weeks(300, 300, 300, 300, 480))?.verdict).toBe('VERY_HARD');
+  });
+
+  it('ignores planned weeks and says nothing without earlier training', () => {
+    expect(
+      weekVsUsual([...weeks(300, 300, 300, 300, 300), { tss: 900, planned: true }])?.verdict,
+    ).toBe('USUAL');
+    expect(weekVsUsual(weeks(0, 0, 0, 0, 200))).toBeNull();
   });
 });

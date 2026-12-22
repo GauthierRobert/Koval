@@ -1,61 +1,62 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -108 132 118" data-height-m="9" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A serac: a leaning tower of glacier ice, cut in facets, blue in its shade and turquoise at its base, split by crevasses, snow on its top. -->
+  <!-- A serac: a leaning tower of glacier ice broken into teeth along its crest, cut in facets (white where the sun is, a deep cold blue turning away from it), split across by crevasses, streaked down by meltwater, glowing turquoise at its base, snow lying on its ledges. -->
   <ellipse data-role="shadow" cx="20" cy="1" rx="44" ry="7" fill="#77716a" fill-opacity="0.25" stroke="none"/>
   <!-- Meltwater at its foot. -->
   <ellipse cx="-50" cy="3.4" rx="9" ry="2.2" fill="#bfe6ea" stroke="#5f9fb8" stroke-width="0.8" data-double="false"/>
   <path d="M-56 3 C-53 2 -49 1.8 -46 2.4 C-49 2.8 -53 3 -56 3 Z" fill="#eefafa" stroke="none"/>
-  <!-- The whole block, lit. -->
-  <polygon points="-44,0 -41,-28 -33,-56 -25,-84 -12,-103 3,-97 9,-82 21,-71 27,-45 35,-21 46,0" fill="#e2f0f7" data-wash="true" stroke-width="2.2"/>
-  <!-- Facets: the top face white in the sun, the right faces blue. -->
-  <polygon points="-12,-101.6 1.6,-96 7.6,-81 19.6,-70 25.6,-45 33.6,-21 44,0 13,0 7,-31 -1,-63" fill="#66a5ce" data-wash="true" stroke="none"/>
-  <path d="M21 -71 L27 -45 L17 -41 L11 -63 Z" fill="#74aed2" stroke="none"/>
-  <path d="M27 -45 L35 -21 L45 -1 L28 -1 L22 -22 L17 -41 Z" fill="#8cbcd9" stroke="none"/>
-  <path d="M-24.6 -83 L-12 -102 L-1 -63 L-19 -60 Z" fill="#fdfeff" stroke="none"/>
-  <path d="M-32.6 -56 L-25 -83 L-19 -60 L-25 -36 Z" fill="#d3e8f3" stroke="none"/>
-  <path d="M-40.6 -28 L-33 -55 L-25 -36 L-30 -1 L-43 -1 Z" fill="#eef7fb" stroke="none"/>
+  <!-- The whole block: a crest of three teeth. -->
+  <polygon points="-44,0 -42,-26 -36,-50 -30,-74 -24,-86 -18,-80 -12,-104 -4,-92 2,-98 8,-84 16,-76 22,-66 27,-45 35,-21 46,0" fill="#dcebf4" data-wash="true" stroke-width="2.2"/>
+  <!-- Lit faces: white near the crest, cooler lower down (the light reflected from the snow). -->
+  <path d="M-30 -74 L-24 -86 L-18 -80 L-12 -104 L-8 -84 L-16 -60 L-28 -56 Z" fill="#fbfdff" stroke="none"/>
+  <path d="M-36 -50 L-30 -74 L-28 -56 L-16 -60 L-14 -36 L-32 -30 Z" fill="#eaf4fa" stroke="none"/>
+  <path d="M-42 -26 L-36 -50 L-32 -30 L-14 -36 L-10 -14 L-22 -1 L-43 -1 Z" fill="#d6e8f2" stroke="none"/>
+  <!-- The middle facet, half turned: pale blue. -->
+  <path d="M-12 -104 L-4 -92 L-2 -66 L2 -38 L4 -1 L-22 -1 L-10 -14 L-14 -36 L-16 -60 L-8 -84 Z" fill="#a9cfe5" stroke="none"/>
+  <!-- The shaded faces: a deep cold blue, deeper toward the foot. -->
+  <path d="M-4 -92 L2 -98 L8 -84 L16 -76 L22 -66 L27 -45 L35 -21 L46 0 L4 0 L2 -38 L-2 -66 Z" fill="#4f8dbd" data-wash="true" stroke="none"/>
+  <path d="M8 -84 L16 -76 L22 -66 L14 -50 L6 -62 Z" fill="#6aa2cb" stroke="none"/>
+  <path d="M22 -66 L27 -45 L35 -21 L46 -1 L30 -1 L24 -24 L14 -50 Z" fill="#3c78a8" stroke="none"/>
   <!-- Light through the ice at the base. -->
-  <path d="M-43.4 -0.6 L-43 -5 L-34 -3 L-26 -6 L-16 -3 L-6 -6.4 L4 -3.6 L13 -6 L13 -0.6 Z" fill="#b9e8e6" stroke="none"/>
-  <path d="M13 -0.6 L13 -6 L22 -3.6 L30 -7 L38 -4.4 L43 -6.6 L45.4 -0.6 Z" fill="#62b6ca" stroke="none"/>
+  <path d="M-43.4 -0.6 L-43 -6 L-34 -3 L-26 -7 L-16 -3 L-6 -7.4 L4 -3.6 L4 -0.6 Z" fill="#a8e6e2" stroke="none"/>
+  <path d="M4 -0.6 L4 -4 L13 -7 L22 -3.6 L30 -8 L38 -4.4 L43 -6.6 L45.4 -0.6 Z" fill="#3fa9bf" stroke="none"/>
   <!-- Facet edges. -->
-  <polyline points="-12,-103 -1,-63 7,-31 13,0" stroke-width="1.1" data-double="false"/>
-  <polyline points="-25,-84 -19,-60 -25,-36 -30,0" stroke="#5f8fb0" stroke-width="0.9" data-double="false"/>
-  <polyline points="21,-71 17,-41 11,-63" stroke="#2f6f98" stroke-width="0.8" data-double="false"/>
-  <polyline points="17,-41 22,-22 28,0" stroke="#2f6f98" stroke-width="0.8" data-double="false"/>
-  <polyline points="-19,-60 -1,-63" stroke="#8fb9d2" stroke-width="0.8" data-double="false"/>
-  <!-- Crevasses: deep blue wedges. -->
-  <polyline points="-37,-20 -26,-22.4 -16,-18 -5,-22" stroke="#3f7fa8" stroke-width="1.7" data-double="false"/>
-  <polyline points="-29,-48 -20,-50.4 -11,-46" stroke="#3f7fa8" stroke-width="1.5" data-double="false"/>
-  <polyline points="19,-30 28,-27.6 35,-32" stroke="#24506f" stroke-width="1.5" data-double="false"/>
-  <polyline points="6,-85 2,-74 6,-68" stroke="#2a5f88" stroke-width="1.3" data-double="false"/>
-  <polyline points="-16,-18 -12,-10" stroke="#3f7fa8" stroke-width="1.1" data-double="false"/>
-  <polyline points="-36,-18 -26,-20.4 -16,-16 -6,-20" stroke="#ffffff" stroke-width="0.9" data-double="false"/>
-  <polyline points="-28,-46 -20,-48.4 -12,-44" stroke="#ffffff" stroke-width="0.9" data-double="false"/>
+  <polyline points="-12,-104 -8,-84 -16,-60 -14,-36 -10,-14 -22,0" stroke="#7fa9c6" stroke-width="0.9" data-double="false"/>
+  <polyline points="-4,-92 -2,-66 2,-38 4,0" stroke-width="1.1" data-double="false"/>
+  <polyline points="-30,-74 -28,-56 -32,-30" stroke="#a9c9dc" stroke-width="0.8" data-double="false"/>
+  <polyline points="22,-66 14,-50 24,-24 30,0" stroke="#24506f" stroke-width="0.9" data-double="false"/>
+  <polyline points="8,-84 6,-62 14,-50" stroke="#2f6f98" stroke-width="0.8" data-double="false"/>
+  <!-- Crevasses across the block: deep wedges, a lit lip above each. -->
+  <path d="M-40 -19 C-33 -21.4 -26 -22.4 -18 -21 C-13 -20.2 -9 -20.6 -5 -22 C-10 -18.6 -16 -17.4 -23 -18 C-29 -18.4 -35 -18.4 -40 -19 Z" fill="#2f6f9e" stroke="none"/>
+  <path d="M-40 -19.4 C-33 -21.8 -26 -22.8 -18 -21.4 C-13 -20.6 -9 -21 -5 -22.4" stroke="#ffffff" stroke-width="0.9" data-double="false"/>
+  <path d="M-33 -45 C-28 -47.6 -22 -47.8 -16 -46.6 C-21 -44.2 -27 -44 -33 -45 Z" fill="#3a7aa8" stroke="none"/>
+  <path d="M-33 -45.4 C-28 -48 -22 -48.2 -16 -47" stroke="#ffffff" stroke-width="0.8" data-double="false"/>
+  <path d="M-21 -69 C-17 -70.6 -13 -70.6 -10 -69.6 C-13 -68 -17 -67.8 -21 -69 Z" fill="#4a88b4" stroke="none"/>
+  <path d="M7 -30 C13 -33.4 21 -33.8 31 -31 C23 -27.6 15 -27.4 7 -30 Z" fill="#1f4f78" stroke="none"/>
+  <path d="M10 -55 C14 -57 18 -57 21.6 -55.6 C18 -53.4 14 -53.4 10 -55 Z" fill="#24578a" stroke="none"/>
+  <!-- Meltwater streaks down the faces. -->
+  <polyline points="-26,-55 -26.6,-46 -25.6,-38" stroke="#b6d6e8" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-20,-15 -20.6,-8 -19.6,-3" stroke="#9fc7de" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="-36,-15 -36.4,-8" stroke="#a9cde2" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="14,-26 15,-16 14.4,-6" stroke="#2c6390" stroke-width="1" data-smooth="true" data-double="false"/>
+  <polyline points="22,-26 23.6,-14" stroke="#2c6390" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="34,-18 36,-8" stroke="#2c6390" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <line x1="13" y1="-48" x2="15" y2="-38" stroke="#9cc8e4" stroke-width="1.3" data-double="false"/>
+  <line x1="30" y1="-18" x2="34" y2="-8" stroke="#9cc8e4" stroke-width="1.2" data-double="false"/>
   <!-- Layers in the ice. -->
-  <polyline points="-40,-32 -30,-29 -20,-32 -8,-30" stroke="#9fcbe2" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="-34,-64 -26,-66 -18,-64" stroke="#9fcbe2" stroke-width="1" data-smooth="true" data-double="false"/>
-  <polyline points="-22,-76 -14,-73 -6,-76" stroke="#b9d9ea" stroke-width="0.9" data-smooth="true" data-double="false"/>
-  <polyline points="-38,-10 -28,-8 -18,-11" stroke="#9fcbe2" stroke-width="0.9" data-smooth="true" data-double="false"/>
-  <line x1="25.2" y1="-40.5" x2="30.9" y2="-29.1" stroke="#2f6f98" stroke-width="0.8" data-double="false"/>
-  <line x1="23" y1="-37.2" x2="37.5" y2="-8.7" stroke="#2f6f98" stroke-width="0.8" data-double="false"/>
-  <line x1="20" y1="-35.7" x2="33.7" y2="-8.7" stroke="#2f6f98" stroke-width="0.8" data-double="false"/>
-  <line x1="23.6" y1="-21" x2="29.9" y2="-8.7" stroke="#2f6f98" stroke-width="0.8" data-double="false"/>
-  <line x1="9.5" y1="-60.7" x2="11.2" y2="-57.4" stroke="#2f6f98" stroke-width="0.7" data-double="false"/>
-  <line x1="6.3" y1="-59.1" x2="15.3" y2="-41.3" stroke="#2f6f98" stroke-width="0.7" data-double="false"/>
-  <line x1="2.3" y1="-58.9" x2="12.9" y2="-38.1" stroke="#2f6f98" stroke-width="0.7" data-double="false"/>
-  <line x1="3.2" y1="-49.1" x2="10.4" y2="-35.1" stroke="#2f6f98" stroke-width="0.7" data-double="false"/>
-  <line x1="5.6" y1="-36.7" x2="7" y2="-33.9" stroke="#2f6f98" stroke-width="0.7" data-double="false"/>
-  <line x1="13" y1="-56" x2="15" y2="-46" stroke="#ffffff" stroke-width="1.5" data-double="false"/>
-  <line x1="30" y1="-18" x2="34" y2="-8" stroke="#ffffff" stroke-width="1.3" data-double="false"/>
-  <!-- Snow cap, icicles under the ledge. -->
-  <polygon points="-25,-84 -12,-104 4,-97 4,-92 -2,-96 -8,-91 -14,-94 -20,-83" fill="#ffffff" stroke-width="1" data-double="false"/>
-  <path d="M-11 -103 L3.4 -96.6 L3.4 -92.6 L-2 -96 L-7 -92 Z" fill="#c3dcec" stroke="none"/>
-  <polygon points="18,-72 24,-72 26,-66 20,-68" fill="#ffffff" stroke-width="0.9" data-double="false"/>
-  <polygon points="21,-68 22,-60 23.4,-67" fill="#dff0f7" stroke-width="0.8" data-double="false"/>
-  <polygon points="24,-66.6 25.4,-58 26.4,-65" fill="#dff0f7" stroke-width="0.8" data-double="false"/>
+  <polyline points="-40,-34 -30,-31 -20,-34 -8,-32" stroke="#b5d5e7" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <polyline points="-30,-62 -24,-64 -18,-62" stroke="#c7dfec" stroke-width="0.9" data-smooth="true" data-double="false"/>
+  <!-- Snow on the teeth and the ledges, icicles under them. -->
+  <polygon points="-13,-104 -4,-93 -6,-89 -9,-92 -11,-88 -14,-96" fill="#ffffff" stroke-width="1" data-double="false"/>
+  <polygon points="1,-98 8,-85 5,-84 2,-88 -2,-90" fill="#ffffff" stroke-width="1" data-double="false"/>
+  <polygon points="-25,-86 -18,-80 -21,-77 -24,-80 -28,-76" fill="#ffffff" stroke-width="1" data-double="false"/>
+  <polygon points="-15,-61 -28,-57 -26,-54 -22,-56 -16,-57" fill="#ffffff" stroke-width="0.9" data-double="false"/>
+  <polygon points="15,-76 21,-67 18,-66 15,-70 12,-71" fill="#f2f8fc" stroke-width="0.9" data-double="false"/>
+  <polygon points="16,-69 17,-62 18.4,-68.6" fill="#dff0f7" stroke-width="0.8" data-double="false"/>
+  <polygon points="-24,-55.6 -23,-49 -22,-55.8" fill="#dff0f7" stroke-width="0.8" data-double="false"/>
   <!-- Fallen blocks at the foot. -->
   <polygon points="40,0 44,-8 54,-10 60,-4 58,0" fill="#dcecf4" stroke-width="1.3"/>
   <path d="M44.4 -7.6 L54 -9.4 L53 -5 L46 -3.6 Z" fill="#ffffff" stroke="none"/>
-  <path d="M54 -9.4 L59.4 -4 L57.6 -0.6 L52 -0.6 L53 -5 Z" fill="#7fb3d4" stroke="none"/>
+  <path d="M54 -9.4 L59.4 -4 L57.6 -0.6 L52 -0.6 L53 -5 Z" fill="#4f8dbd" stroke="none"/>
   <polygon points="-56,0 -54,-6 -46,-6 -44,0" fill="#eef7fb" stroke-width="1.2"/>
-  <path d="M-46.4 -5.6 L-44.6 -0.6 L-48 -0.6 L-48.6 -3.6 Z" fill="#a9cfe3" stroke="none"/>
+  <path d="M-46.4 -5.6 L-44.6 -0.6 L-48 -0.6 L-48.6 -3.6 Z" fill="#6aa2cb" stroke="none"/>
 </svg>

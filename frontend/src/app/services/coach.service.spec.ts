@@ -36,19 +36,24 @@ describe('CoachService', () => {
     req.flush([]);
   });
 
-  it('degrades read endpoints to empty lists on failure', async () => {
+  it('lets a failed read through: an empty list would say "no athletes"', async () => {
     const cases: [() => Promise<unknown>, string][] = [
       [() => firstValueFrom(service.getAthletes()), `${base}/athletes`],
       [() => firstValueFrom(service.getAllGroups()), `${base}/athletes/groups`],
       [() => firstValueFrom(service.getInviteCodes()), `${base}/invite-codes`],
-      [() => firstValueFrom(service.getSessionReminders()), `${base}/session-reminders`],
       [() => firstValueFrom(service.getAthletePlans('a1')), `${base}/athlete/a1/plans`],
     ];
     for (const [call, url] of cases) {
       const result = call();
       http.expectOne(url).flush(null, { status: 500, statusText: 'x' });
-      expect(await result).toEqual([]);
+      await expect(result).rejects.toMatchObject({ status: 500 });
     }
+  });
+
+  it('shows no reminders when they cannot be read', async () => {
+    const result = firstValueFrom(service.getSessionReminders());
+    http.expectOne(`${base}/session-reminders`).flush(null, { status: 500, statusText: 'x' });
+    expect(await result).toEqual([]);
   });
 
   it('passes date range and paging params to athlete endpoints', () => {

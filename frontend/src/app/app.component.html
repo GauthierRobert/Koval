@@ -17,26 +17,43 @@
     @if (showChrome$ | async) {
       <app-install-banner />
     }
-    <div class="page-content">
+    <!-- No account, no page: every page waits for it, so say it once and offer to try again. -->
+    @let unreachable = (accountUnreachable$ | async) === true;
+    @if (unreachable) {
+      <div class="page-content app-unreachable">
+        <app-load-error
+          [level]="2"
+          [title]="'COMMON.APP_UNREACHABLE' | translate"
+          [caption]="'COMMON.APP_UNREACHABLE_HINT' | translate"
+          (retry)="retryAccount()"
+        />
+      </div>
+    }
+    <div class="page-content" [hidden]="unreachable">
       <router-outlet />
     </div>
   </main>
 
   <!-- Global Overlays -->
   @if (showDeviceManager$ | async) {
-    @defer {
+    <!-- Not "on idle": a ride drawing on the page can leave the browser no idle time. -->
+    @defer (on immediate) {
       <app-device-manager />
+    } @error {
+      <app-open-failed (closed)="closeDeviceManager()" />
     }
   }
   @if (showSettings$ | async) {
-    @defer {
+    @defer (on immediate) {
       <app-settings />
+    } @error {
+      <app-open-failed (closed)="closeSettings()" />
     }
   }
 
   <!-- Live Workout Overlay -->
   @if (liveOverlay) {
-    @defer {
+    @defer (on immediate) {
       <app-live-dashboard />
     }
   }
@@ -46,9 +63,12 @@
     <app-cgu-modal />
   }
 
-  <!-- In-app confirmations (replaces window.confirm); loaded on the first request -->
-  @defer (when confirmPending$ | async) {
+  <!-- In-app confirmations (replaces window.confirm). Fetched while idle: "Discard your changes?"
+       must be there even when the network is not. -->
+  @defer (when confirmPending$ | async; prefetch on idle) {
     <app-confirm-dialog-host />
+  } @error {
+    <app-open-failed (closed)="cancelConfirm()" />
   }
 
   <!-- Push Notification Toasts -->

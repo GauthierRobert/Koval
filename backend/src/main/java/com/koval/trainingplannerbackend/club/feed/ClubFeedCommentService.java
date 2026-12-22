@@ -6,6 +6,8 @@ import com.koval.trainingplannerbackend.club.feed.dto.CommentUpdatePayload;
 import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService;
 import com.koval.trainingplannerbackend.club.membership.ClubMemberRole;
 import com.koval.trainingplannerbackend.club.membership.ClubMembership;
+import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
+import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.notification.NotificationService;
 import org.springframework.stereotype.Service;
 
@@ -61,12 +63,12 @@ public class ClubFeedCommentService {
         if (parentCommentId != null) {
             parent = requireEventWithComment(clubId, feedEventId, parentCommentId).getComments().stream()
                     .findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("Parent comment not found"));
+                    .orElseThrow(() -> new ResourceNotFoundException("Parent comment not found"));
             if (parent.parentCommentId() != null) {
                 throw new IllegalStateException("Replies are limited to one level deep");
             }
         } else if (!feedEventStore.exists(clubId, feedEventId)) {
-            throw new IllegalArgumentException("Feed event not found");
+            throw new ResourceNotFoundException("Feed event not found");
         }
 
         User author = userService.findById(userId).orElseThrow();
@@ -112,7 +114,7 @@ public class ClubFeedCommentService {
         ClubFeedEvent.CommentEntry existing = findComment(clubId, feedEventId, commentId);
 
         if (!userId.equals(existing.userId())) {
-            throw new IllegalStateException("Only the author can edit this comment");
+            throw new ForbiddenOperationException("Only the author can edit this comment");
         }
 
         LocalDateTime now = LocalDateTime.now();
@@ -125,7 +127,7 @@ public class ClubFeedCommentService {
 
         // Positional $set of the edited fields only: reactions/replies added meanwhile are kept.
         if (!feedEventStore.editComment(clubId, feedEventId, commentId, content, now)) {
-            throw new IllegalArgumentException("Comment not found");
+            throw new ResourceNotFoundException("Comment not found");
         }
 
         broadcaster.broadcast(clubId, "comment_edited", new CommentUpdatePayload(feedEventId, updated));
@@ -145,7 +147,7 @@ public class ClubFeedCommentService {
         // Same as isAdminOrCoach on the (already ACTIVE) membership loaded above.
         boolean isAdmin = membership.getRole() != ClubMemberRole.MEMBER;
         if (!isAuthor && !isAdmin) {
-            throw new IllegalStateException("Only the author or an admin can delete this comment");
+            throw new ForbiddenOperationException("Only the author or an admin can delete this comment");
         }
 
         boolean isTopLevel = existing.parentCommentId() == null;
@@ -160,13 +162,13 @@ public class ClubFeedCommentService {
     /** The event with only the given comment loaded (partial document: never save it). */
     private ClubFeedEvent requireEventWithComment(String clubId, String feedEventId, String commentId) {
         return feedEventStore.findWithComment(clubId, feedEventId, commentId)
-                .orElseThrow(() -> new IllegalArgumentException("Feed event not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Feed event not found"));
     }
 
     private ClubFeedEvent.CommentEntry findComment(String clubId, String feedEventId, String commentId) {
         return requireEventWithComment(clubId, feedEventId, commentId).getComments().stream()
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Comment not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Comment not found"));
     }
 
     private void notifyParentAndMentions(String clubId, String feedEventId, String commentId,

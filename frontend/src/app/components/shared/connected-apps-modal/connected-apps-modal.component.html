@@ -3,17 +3,14 @@
   [subtitle]="'SETTINGS.CONNECTED_APPS_INTRO' | translate"
   size="lg"
   mobile="fullscreen"
+  [unsaved]="nolioForm()?.unsaved() ?? false"
   (closed)="closed.emit()"
 >
   @if (vm$ | async; as vm) {
     @let user = vm.user;
     @let apps = vm.apps;
 
-    <div class="apps">
-      <p class="apps-summary" role="status">
-        {{ 'SETTINGS.APPS_CONNECTED_SUMMARY' | translate: { count: vm.connectedCount } }}
-      </p>
-
+    <div class="apps" appKeepFocus>
       <!-- Sign-in methods -->
       <section class="apps-group" aria-labelledby="apps-group-signin">
         <h3 id="apps-group-signin" class="section-label">
@@ -25,19 +22,19 @@
             descriptionKey="SETTINGS.APP_DESC_STRAVA"
             [state]="apps.strava.state"
             [note]="apps.strava.noteKey ? (apps.strava.noteKey | translate) : ''"
-            [unlinkDisabled]="unlinking() || !!apps.strava.noteKey"
+            [unlinkDisabled]="actions.disconnecting() || !!apps.strava.noteKey"
             [reconnectable]="true"
-            (connect)="connectStrava()"
-            (unlink)="unlinkApp('strava')"
+            (connect)="actions.connect('strava')"
+            (unlink)="actions.disconnect('strava')"
           />
           <app-connected-app-row
             provider="google"
             descriptionKey="SETTINGS.APP_DESC_GOOGLE"
             [state]="apps.google.state"
             [note]="apps.google.noteKey ? (apps.google.noteKey | translate) : ''"
-            [unlinkDisabled]="unlinking() || !!apps.google.noteKey"
-            (connect)="connectGoogle()"
-            (unlink)="unlinkApp('google')"
+            [unlinkDisabled]="actions.disconnecting() || !!apps.google.noteKey"
+            (connect)="actions.connect('google')"
+            (unlink)="actions.disconnect('google')"
           />
         </div>
       </section>
@@ -47,114 +44,39 @@
         <h3 id="apps-group-devices" class="section-label">
           {{ 'SETTINGS.APPS_GROUP_DEVICES' | translate }}
         </h3>
-        <div class="ui-list" role="list">
-          <app-connected-app-row
-            provider="garmin"
-            descriptionKey="SETTINGS.APP_DESC_GARMIN"
-            [state]="apps.garmin.state"
-            [note]="apps.garmin.noteKey ? (apps.garmin.noteKey | translate) : ''"
-            [unlinkDisabled]="unlinking() || !!apps.garmin.noteKey"
-            (connect)="connectGarmin()"
-            (unlink)="unlinkApp('garmin')"
-          >
-            @if (apps.garmin.state === 'connected') {
-              <app-connected-app-switch
-                labelKey="SETTINGS.GARMIN_AUTO_PUSH_WORKOUTS"
-                hintKey="SETTINGS.GARMIN_AUTO_PUSH_HINT"
-                [checked]="!!user.garminAutoPushWorkouts"
-                [busy]="savingSwitch() === 'garminAutoPush'"
-                (toggled)="toggleGarminAutoPush($event)"
-              />
-            }
-          </app-connected-app-row>
-
-          <!-- Import-only: Polar AccessLink cannot create planned workouts. -->
-          <app-connected-app-row
-            provider="polar"
-            descriptionKey="SETTINGS.APP_DESC_POLAR"
-            [state]="apps.polar.state"
-            [unlinkDisabled]="unlinking()"
-            (connect)="connectPolar()"
-            (unlink)="unlinkApp('polar')"
-          >
-            @if (apps.polar.state === 'connected') {
-              <app-connected-app-import
-                buttonKey="SETTINGS.POLAR_IMPORT_HISTORY"
-                importingKey="SETTINGS.POLAR_IMPORTING"
-                [importing]="(polarImporting$ | async) === true"
-                (import)="importPolarHistory()"
-              />
-            }
-          </app-connected-app-row>
-
-          <!-- Import-only until COROS publishes its workout push format to partners. -->
-          <app-connected-app-row
-            provider="coros"
-            descriptionKey="SETTINGS.APP_DESC_COROS"
-            [state]="apps.coros.state"
-            [unlinkDisabled]="unlinking()"
-            (connect)="connectCoros()"
-            (unlink)="unlinkApp('coros')"
-          >
-            @if (apps.coros.state === 'connected') {
-              <app-connected-app-import
-                buttonKey="SETTINGS.COROS_IMPORT_HISTORY"
-                importingKey="SETTINGS.COROS_IMPORTING"
-                [importing]="(corosImporting$ | async) === true"
-                (import)="importCorosHistory()"
-              />
-            }
-          </app-connected-app-row>
-
-          <app-connected-app-row
-            provider="wahoo"
-            descriptionKey="SETTINGS.APP_DESC_WAHOO"
-            [state]="apps.wahoo.state"
-            [unlinkDisabled]="unlinking()"
-            (connect)="connectWahoo()"
-            (unlink)="unlinkApp('wahoo')"
-          >
-            @if (apps.wahoo.state === 'connected') {
-              <app-connected-app-switch
-                labelKey="SETTINGS.WAHOO_AUTO_PUSH_WORKOUTS"
-                hintKey="SETTINGS.WAHOO_AUTO_PUSH_HINT"
-                [checked]="!!user.wahooAutoPushWorkouts"
-                [busy]="savingSwitch() === 'wahooAutoPush'"
-                (toggled)="toggleWahooAutoPush($event)"
-              />
-              <app-connected-app-import
-                buttonKey="SETTINGS.WAHOO_IMPORT_HISTORY"
-                importingKey="SETTINGS.WAHOO_IMPORTING"
-                [importing]="(wahooImporting$ | async) === true"
-                (import)="importWahooHistory()"
-              />
-            }
-          </app-connected-app-row>
-
-          <app-connected-app-row
-            provider="suunto"
-            descriptionKey="SETTINGS.APP_DESC_SUUNTO"
-            [state]="apps.suunto.state"
-            [unlinkDisabled]="unlinking()"
-            (connect)="connectSuunto()"
-            (unlink)="unlinkApp('suunto')"
-          >
-            @if (apps.suunto.state === 'connected') {
-              <app-connected-app-switch
-                labelKey="SETTINGS.SUUNTO_AUTO_PUSH_WORKOUTS"
-                hintKey="SETTINGS.SUUNTO_AUTO_PUSH_HINT"
-                [checked]="!!user.suuntoAutoPushWorkouts"
-                [busy]="savingSwitch() === 'suuntoAutoPush'"
-                (toggled)="toggleSuuntoAutoPush($event)"
-              />
-              <app-connected-app-import
-                buttonKey="SETTINGS.SUUNTO_IMPORT_HISTORY"
-                importingKey="SETTINGS.SUUNTO_IMPORTING"
-                [importing]="(suuntoImporting$ | async) === true"
-                (import)="importSuuntoHistory()"
-              />
-            }
-          </app-connected-app-row>
+        <div class="ui-list apps-devices" role="list">
+          @for (device of devices; track device.provider) {
+            @let app = apps[device.provider];
+            <app-connected-app-row
+              [provider]="device.provider"
+              [descriptionKey]="device.descriptionKey"
+              [state]="app.state"
+              [note]="app.noteKey ? (app.noteKey | translate) : ''"
+              [unlinkDisabled]="actions.disconnecting() || !!app.noteKey"
+              (connect)="actions.connect(device.provider)"
+              (unlink)="actions.disconnect(device.provider)"
+            >
+              @if (app.state === 'connected') {
+                @if (device.switch; as send) {
+                  <app-connected-app-switch
+                    [labelKey]="send.labelKey"
+                    [hintKey]="send.hintKey"
+                    [checked]="send.isOn(user)"
+                    [busy]="actions.savingSwitch() === send.app"
+                    (toggled)="actions.setSwitch(send.app, $event)"
+                  />
+                }
+                @if (device.import; as past) {
+                  <app-connected-app-import
+                    [buttonKey]="past.buttonKey"
+                    [importingKey]="past.importingKey"
+                    [importing]="(actions.importing$[past.app] | async) === true"
+                    (import)="actions.importHistory(past.app)"
+                  />
+                }
+              }
+            </app-connected-app-row>
+          }
         </div>
       </section>
 
@@ -169,17 +91,17 @@
             descriptionKey="SETTINGS.APP_DESC_NOLIO"
             [state]="apps.nolio.state"
             [note]="apps.nolio.noteKey ? (apps.nolio.noteKey | translate) : ''"
-            [unlinkDisabled]="unlinking()"
-            (connect)="connectNolio()"
-            (unlink)="unlinkApp('nolioWrite')"
+            [unlinkDisabled]="actions.disconnecting()"
+            (connect)="actions.connect('nolio')"
+            (unlink)="actions.disconnect('nolio')"
           >
             @if (apps.nolio.state === 'connected') {
               <app-connected-app-switch
                 labelKey="SETTINGS.NOLIO_AUTO_SYNC_WORKOUTS"
                 hintKey="SETTINGS.NOLIO_AUTO_SYNC_HINT"
                 [checked]="!!user.nolioAutoSyncWorkouts"
-                [busy]="savingSwitch() === 'nolioAutoSync'"
-                (toggled)="toggleNolioAutoSync($event)"
+                [busy]="actions.savingSwitch() === 'nolio'"
+                (toggled)="actions.setSwitch('nolio', $event)"
               />
             }
             <app-nolio-personal-app />
@@ -191,8 +113,8 @@
             descriptionKey="SETTINGS.APP_DESC_ZWIFT"
             [state]="apps.zwift.state"
             [note]="apps.zwift.noteKey ? (apps.zwift.noteKey | translate) : ''"
-            [unlinkDisabled]="unlinking()"
-            (unlink)="unlinkApp('zwift')"
+            [unlinkDisabled]="actions.disconnecting()"
+            (unlink)="actions.disconnect('zwift')"
           >
             <app-zwift-guide />
           </app-connected-app-row>

@@ -50,6 +50,14 @@
   flex-shrink: 0;
 }
 
+/* Phone: the text gets the whole width, the button goes under it. */
+@media (max-width: 480px) {
+  .form-section__head {
+    flex-direction: column;
+    gap: var(--space-sm);
+  }
+}
+
 /* Remove (×) on a segment / rule card */
 .btn-remove {
   display: grid;
@@ -70,7 +78,7 @@
 }
 
 .btn-remove:hover:not(:disabled) {
-  color: var(--danger-color);
+  color: var(--danger-text);
   background: var(--danger-subtle);
 }
 

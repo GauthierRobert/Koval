@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { WEBGPU_ON_CPU } from './e2e-smoke/chromium-args';
 
 /**
  * UI smoke suite: runs the Angular app against the in-repo mock API
@@ -28,9 +29,14 @@ export default defineConfig({
     trace: 'off',
     screenshot: 'only-on-failure',
     // Optional: point at a pre-installed Chromium when it differs from Playwright's pinned build.
-    launchOptions: process.env['PW_CHROMIUM_PATH']
-      ? { executablePath: process.env['PW_CHROMIUM_PATH'] }
-      : {},
+    // The new headless mode: the old headless shell loses WebGPU once a canvas is shown.
+    channel: process.env['PW_CHROMIUM_PATH'] ? undefined : 'chromium',
+    launchOptions: {
+      executablePath: process.env['PW_CHROMIUM_PATH'] || undefined,
+      // On a machine without graphics card the game shows its map with these: quick, and enough
+      // for the rides that are not about the picture. painting.spec.ts has the picture drawn.
+      args: WEBGPU_ON_CPU,
+    },
   },
 
   projects: [

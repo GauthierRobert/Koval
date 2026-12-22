@@ -12,6 +12,7 @@ import {
   VIEW_H,
   VIEW_W,
 } from './course-profile.geometry';
+import { formatFixed, formatSigned } from '../../../../shared/format/format.utils';
 
 /**
  * Elevation profile coloured by terrain section, with the plan's target (power, speed or pace) drawn on top:
@@ -63,11 +64,11 @@ export class CourseProfileComponent {
     return {
       left,
       flip: left > 70,
-      km: (seg.startDistance / 1000).toFixed(1),
+      km: formatFixed(seg.startDistance / 1000, 1),
       clock: formatPacingClock(clock),
       target: value != null && metric !== 'speed' ? formatMetric(value, metric) : null,
       speed: speed != null ? formatMetric(speed, 'speed') : null,
-      grade: `${seg.gradient > 0 ? '+' : ''}${seg.gradient.toFixed(1)}%`,
+      grade: `${formatSigned(seg.gradient, 1)}%`,
       elevation: `${Math.round(seg.elevation)} m`,
       isPace: metric === 'pace',
     };

@@ -1,0 +1,136 @@
+@let p = plan();
+<app-modal-shell
+  #modal
+  [title]="(resuming() ? 'PLANS.BTN_RESUME' : 'PLANS.ACTIVATE_DIALOG_TITLE') | translate"
+  [subtitle]="p.title"
+  (closed)="closed.emit()"
+>
+  <div class="modal-stack">
+    <p class="intro">
+      {{ (resuming() ? 'PLANS.RESUME_DIALOG_BODY' : 'PLANS.ACTIVATE_DIALOG_BODY') | translate }}
+    </p>
+
+    @if (resuming() && p.weeks.length > 1) {
+      <div class="modal-field">
+        <label for="plan-resume-week">{{ 'PLANS.RESUME_WEEK' | translate }}</label>
+        <select
+          id="plan-resume-week"
+          data-testid="resume-week"
+          [value]="week()"
+          (change)="week.set(+$any($event.target).value)"
+        >
+          @for (w of p.weeks; track w.weekNumber) {
+            <option [value]="w.weekNumber" [selected]="w.weekNumber === week()">
+              {{ 'PLANS.WEEK_OF' | translate: { week: w.weekNumber, total: p.weeks.length } }}
+              @if (w.label) {
+                · {{ w.label }}
+              }
+              @if (w.weekNumber === stoppedWeek()) {
+                ({{ 'PLANS.RESUME_STOPPED_HERE' | translate }})
+              }
+            </option>
+          }
+        </select>
+      </div>
+    }
+
+    <div class="modal-field">
+      <label for="plan-activation-start">{{
+        (resuming() ? 'PLANS.RESUME_DATE' : 'PLANS.ACTIVATE_DIALOG_START_DATE') | translate
+      }}</label>
+      <input
+        #dateField
+        id="plan-activation-start"
+        type="date"
+        cdkFocusInitial
+        [min]="resuming() ? thisMonday : ''"
+        [value]="date()"
+        [attr.aria-invalid]="checked() && !date() ? 'true' : null"
+        [attr.aria-describedby]="checked() && !date() ? 'plan-start-error' : null"
+        (input)="date.set($any($event.target).value)"
+      />
+      @if (checked() && !date()) {
+        <p id="plan-start-error" class="modal-error" role="alert">
+          {{ 'PLANS.START_DATE_MISSING' | translate }}
+        </p>
+      }
+    </div>
+
+    @if (span(); as s) {
+      <p class="span" aria-live="polite" data-testid="plan-span">
+        {{
+          (week() > 1 ? 'PLANS.START_SPAN_WEEK' : 'PLANS.START_SPAN')
+            | translate: { week: week(), start: s.start, end: s.end }
+        }}
+        @if (s.before) {
+          <span class="before">{{
+            (s.before === 1 ? 'PLANS.RESUME_BEFORE_ONE' : 'PLANS.RESUME_BEFORE')
+              | translate: { count: s.before }
+          }}</span>
+        }
+      </p>
+    }
+
+    @if (athletes(); as list) {
+      @if (list.status === 'loading') {
+        <div class="skeleton skeleton-block skel-athletes" aria-busy="true"></div>
+      } @else if (list.status === 'failed') {
+        <app-load-error
+          bare
+          [title]="'PLANS.ATHLETES_FAILED' | translate"
+          [caption]="
+            (p.athleteIds.length ? 'PLANS.ATHLETES_FAILED_SAME' : 'PLANS.ATHLETES_FAILED_SELF')
+              | translate
+          "
+          (retry)="retryAthletes.emit()"
+        />
+      } @else if (list.data?.length) {
+        <fieldset class="modal-field">
+          <legend>{{ 'PLANS.ACTIVATE_DIALOG_ATHLETES' | translate }}</legend>
+          <div class="athlete-picker">
+            @for (athlete of list.data; track athlete.id) {
+              <label class="athlete">
+                <input
+                  type="checkbox"
+                  [checked]="selected().includes(athlete.id)"
+                  (change)="toggle(athlete.id)"
+                />
+                <span>{{ athlete.displayName || athlete.alias }}</span>
+              </label>
+            }
+          </div>
+          @if (checked() && missing() === 'athletes') {
+            <p class="modal-error" role="alert">{{ 'PLANS.START_ATHLETES_MISSING' | translate }}</p>
+          } @else if (!p.athleteIds.length && !selected().length) {
+            <p class="modal-hint" data-testid="plan-start-self">
+              {{ 'PLANS.START_SELF_HINT' | translate }}
+            </p>
+          }
+        </fieldset>
+      }
+    }
+
+    <app-save-error [error]="error()" />
+  </div>
+  <div modal-footer>
+    <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
+      {{ 'COMMON.CANCEL' | translate }}
+    </button>
+    <button
+      type="button"
+      class="btn-primary"
+      data-testid="plan-start-confirm"
+      [attr.aria-disabled]="saving()"
+      (click)="confirm(dateField)"
+    >
+      {{
+        (saving()
+          ? 'PLANS.SCHEDULING'
+          : resuming()
+            ? 'PLANS.BTN_RESUME'
+            : 'PLANS.ACTIVATE_DIALOG_TITLE'
+        ) | translate
+      }}
+    </button>
+  </div>
+</app-modal-shell>

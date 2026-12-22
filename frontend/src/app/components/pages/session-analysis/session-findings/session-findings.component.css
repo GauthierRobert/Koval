@@ -1,0 +1,187 @@
+:host {
+  display: block;
+  container: overview / inline-size;
+}
+
+/* Nothing to say (no file, no history): no gap either. */
+:host:not(:has(section)) {
+  display: none;
+}
+
+.title {
+  margin: 0;
+}
+
+/* ── Against the usual session ───────────────────────────── */
+
+.usual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md) var(--space-xl);
+}
+
+.usual-verdict {
+  margin: 0 0 var(--space-xs);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.usual-note {
+  margin: 0;
+  max-width: 44ch;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.figures {
+  display: grid;
+  grid-auto-flow: column;
+  gap: var(--space-md) var(--space-xl);
+  margin: 0;
+}
+
+.figure dt,
+.figure-usual {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.figure dd {
+  margin: 0;
+}
+
+.figure .figure-delta {
+  margin: 2px 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--text-color);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@container overview (max-width: 720px) {
+  .usual {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .figures {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ── Findings ────────────────────────────────────────────── */
+
+.findings-skeleton {
+  height: 120px;
+  border-radius: var(--radius-md);
+}
+
+.finding-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 var(--space-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@container overview (max-width: 720px) {
+  .finding-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.finding-list.ruled {
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--overlay-5);
+}
+
+.finding {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--space-sm) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.finding-icon {
+  --tone: var(--text-muted);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  background: var(--overlay-5);
+  color: var(--tone);
+}
+
+.finding-icon[data-tone='good'] {
+  --tone: var(--success-color);
+}
+
+.finding-icon[data-tone='watch'] {
+  --tone: var(--accent-color);
+}
+
+.finding-icon[data-tone='poor'] {
+  --tone: var(--danger-color);
+}
+
+.finding-icon svg,
+.chevron {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.finding-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.finding-title {
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.finding-detail {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.chevron {
+  flex: none;
+  color: var(--text-dim);
+  transition: transform var(--transition-fast);
+}
+
+.finding:hover .chevron {
+  transform: translateX(2px);
+  color: var(--text-color);
+}
+
+.finding:hover .finding-title {
+  color: var(--text-color);
+}

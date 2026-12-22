@@ -99,6 +99,7 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
+  flex: 1;
   min-width: 0;
 }
 
@@ -106,15 +107,12 @@
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);
   color: var(--text-color);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .row__sub {
   font-size: var(--text-sm);
-  color: var(--text-dim);
-  white-space: nowrap;
+  color: var(--text-muted);
 }
 
 .member-skeleton__avatar {
@@ -133,109 +131,15 @@
   width: 60%;
 }
 
-/* Member row: who | groups | role | remove */
-.member {
-  display: grid;
-  grid-template-columns: auto minmax(140px, 1.2fr) minmax(0, 2fr) 128px 76px;
-}
-
-.member__groups {
+.row__line {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-sm);
   min-width: 0;
 }
 
 .club-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  max-width: 100%;
-  padding: 2px var(--space-sm);
-  border-radius: var(--radius-sm);
-  background: var(--overlay-5);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
-.club-tag__remove {
-  display: inline-grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  margin-right: -4px;
-  padding: 0;
-  background: none;
-  border: none;
-  border-radius: var(--radius-sm);
-  color: var(--text-dim);
-  cursor: pointer;
-}
-
-.club-tag__remove:hover {
-  color: var(--danger-color);
-  background: var(--danger-subtle);
-}
-
-/* Compact selects (the global form floor is 44px tall). */
-.tag-select,
-.role-select {
-  min-height: 30px;
-  height: 30px;
-  padding: 0 26px 0 var(--space-sm);
-  font-size: var(--text-sm);
-  border-radius: var(--radius-sm);
-}
-
-.tag-select {
-  width: auto;
-  max-width: 132px;
-  color: var(--text-dim);
-  background-color: transparent;
-  border-style: dashed;
-}
-
-.tag-select:hover,
-.tag-select:focus {
   color: var(--text-color);
-}
-
-.role-select {
-  width: 100%;
-}
-
-.role-badge {
-  display: inline-block;
-  padding: 0 var(--space-sm);
-  font-size: var(--text-sm);
-  color: var(--text-dim);
-}
-
-.role-badge--lead {
-  color: var(--text-color);
-  font-weight: var(--weight-medium);
-}
-
-.member__remove {
-  display: flex;
-  justify-content: flex-end;
-}
-
-@media (hover: hover) and (min-width: 769px) {
-  .member__remove .btn-remove-member,
-  .member__groups .tag-select {
-    opacity: 0;
-    transition: opacity var(--transition-fast);
-  }
-
-  .member:hover .btn-remove-member,
-  .member:focus-within .btn-remove-member,
-  .member:hover .tag-select,
-  .member:focus-within .tag-select {
-    opacity: 1;
-  }
 }
 
 .quiet-empty {
@@ -281,60 +185,9 @@
   .search {
     width: 100%;
   }
-
-  .member {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    grid-template-areas:
-      'avatar who role'
-      'avatar groups remove';
-    row-gap: var(--space-sm);
-    align-items: center;
-  }
-
-  .member > .avatar {
-    grid-area: avatar;
-    align-self: start;
-  }
-
-  .member .row__who {
-    grid-area: who;
-  }
-
-  .member__groups {
-    grid-area: groups;
-  }
-
-  .member__groups:empty {
-    display: none;
-  }
-
-  .member__role {
-    grid-area: role;
-  }
-
-  .member__remove {
-    grid-area: remove;
-  }
-
-  .role-select {
-    width: 112px;
-  }
 }
 
 .load-more {
   display: block;
   margin: var(--space-md) auto 0;
-}
-
-/* Touch screens: the button stays small but its hit area grows to about 40px. */
-@media (pointer: coarse) {
-  .club-tag__remove {
-    position: relative;
-  }
-
-  .club-tag__remove::after {
-    content: '';
-    position: absolute;
-    inset: -8px;
-  }
 }

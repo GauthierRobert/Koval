@@ -2,14 +2,13 @@
   <label class="field-label" [for]="fieldId()">{{ labelKey() | translate }}</label>
   <div class="field-box">
     <input
+      type="text"
+      autocomplete="off"
       [id]="fieldId()"
-      [type]="kind() === 'number' ? 'number' : 'text'"
-      [attr.inputmode]="kind() === 'number' ? 'decimal' : 'text'"
-      [attr.min]="min()"
-      [attr.max]="max()"
+      [attr.inputmode]="kind() === 'number' ? 'numeric' : 'text'"
       [attr.placeholder]="kind() === 'pace' ? '0:00' : '—'"
-      [attr.aria-describedby]="hintKey() || invalid() ? hintId() : null"
-      [attr.aria-invalid]="invalid()"
+      [attr.aria-describedby]="describedBy()"
+      [attr.aria-invalid]="shownProblem() ? 'true' : 'false'"
       [value]="text()"
       (input)="onInput($any($event.target).value)"
       (blur)="onBlur($any($event.target).value)"
@@ -18,11 +17,14 @@
       <span class="unit" aria-hidden="true">{{ unit() }}</span>
     }
   </div>
-  @if (invalid()) {
-    <span class="field-hint error" [id]="hintId()" role="alert">{{
-      'THRESHOLDS.PACE_INVALID' | translate
+  @if (noteKey(); as note) {
+    <span class="field-hint note" [id]="fieldId() + '-note'">{{ note | translate }}</span>
+  }
+  @if (shownProblem(); as p) {
+    <span class="field-hint error" [id]="fieldId() + '-problem'" role="alert">{{
+      p.key | translate: p.params
     }}</span>
-  } @else if (hintKey()) {
-    <span class="field-hint" [id]="hintId()">{{ hintKey()! | translate }}</span>
+  } @else if (hintKey(); as hint) {
+    <span class="field-hint" [id]="fieldId() + '-hint'">{{ hint | translate }}</span>
   }
 </div>

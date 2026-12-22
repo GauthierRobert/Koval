@@ -12,13 +12,26 @@
   min-height: var(--touch-target-min);
 }
 
-.ws-name {
+.ws-name,
+.ws-failed {
   flex: 1;
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ws-name {
   font-weight: var(--weight-semibold);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.ws-failed {
+  color: var(--text-muted);
+}
+
+.ws-error {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  color: var(--text-muted);
 }
 
 .ws-send {

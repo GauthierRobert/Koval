@@ -1,10 +1,11 @@
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { BehaviorSubject, Observable, of } from 'rxjs';
-import { catchError, tap } from 'rxjs/operators';
+import { Observable } from 'rxjs';
+import { tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { SILENT_ERRORS } from '../../interceptors/error.interceptor';
 import { ClubInviteCode, ClubMembership } from '../../models/club.model';
+import { Loadable } from '../../utils/loadable.util';
 import { ClubCrudService } from './club-crud.service';
 
 @Injectable({ providedIn: 'root' })
@@ -13,14 +14,16 @@ export class ClubInviteService {
   private http = inject(HttpClient);
   private crud = inject(ClubCrudService);
 
-  private inviteCodesSubject = new BehaviorSubject<ClubInviteCode[]>([]);
-  inviteCodes$ = this.inviteCodesSubject.asObservable();
+  private readonly inviteCodes = new Loadable<ClubInviteCode[]>([]);
+  readonly inviteCodes$ = this.inviteCodes.value$;
+  readonly inviteCodesFailed$ = this.inviteCodes.failed$;
 
   loadInviteCodes(clubId: string): void {
-    this.http
-      .get<ClubInviteCode[]>(`${this.apiUrl}/${clubId}/invite-codes`)
-      .pipe(catchError(() => of([] as ClubInviteCode[])))
-      .subscribe((codes) => this.inviteCodesSubject.next(codes));
+    this.inviteCodes.load(
+      (context) =>
+        this.http.get<ClubInviteCode[]>(`${this.apiUrl}/${clubId}/invite-codes`, { context }),
+      clubId,
+    );
   }
 
   generateInviteCode(
@@ -44,7 +47,7 @@ export class ClubInviteService {
       .pipe(tap(() => this.loadInviteCodes(clubId)));
   }
 
-  /** Errors are silent: the join page shows them in place, a toast would repeat them. */
+  /** Errors are silent: the join page and dialog show them in place, a toast would repeat them. */
   redeemClubInviteCode(code: string): Observable<ClubMembership> {
     return this.http
       .post<ClubMembership>(
@@ -58,6 +61,6 @@ export class ClubInviteService {
   }
 
   reset(): void {
-    this.inviteCodesSubject.next([]);
+    this.inviteCodes.reset();
   }
 }

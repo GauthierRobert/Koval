@@ -1,4 +1,5 @@
 <app-analysis-panel
+  [alone]="true"
   [heading]="'ANALYSIS.TERRAIN.TITLE' | translate"
   [subtitle]="
     'ANALYSIS.TERRAIN.SUBTITLE'
@@ -72,7 +73,7 @@
           <span class="num-badge">{{ c.index }}</span>
           <span class="main">
             <span class="title">
-              {{ 'ANALYSIS.TERRAIN.CLIMB_AT' | translate: { km: c.startKm.toFixed(1) } }}
+              {{ 'ANALYSIS.TERRAIN.CLIMB_AT' | translate: { km: (c.startKm | number: '1.1-1') } }}
               @if (c.category) {
                 <span class="ui-tag">{{
                   c.category === 'HC'
@@ -82,14 +83,14 @@
               }
             </span>
             <span class="meta">
-              {{ (c.distanceM / 1000).toFixed(1) }} km · +{{ c.gainM }} m ·
+              {{ c.distanceM / 1000 | number: '1.1-1' }} km · +{{ c.gainM }} m ·
               {{ formatElapsed(c.durationSec) }}
             </span>
           </span>
           <span class="figure">
-            <span class="value">{{ c.gradePct.toFixed(1) }}<small>%</small></span>
+            <span class="value">{{ c.gradePct | pct: 1 }}</span>
             <span class="label">{{
-              'ANALYSIS.TERRAIN.MAX_GRADE' | translate: { pct: c.maxGradePct.toFixed(0) }
+              'ANALYSIS.TERRAIN.MAX_GRADE' | translate: { pct: (c.maxGradePct | number: '1.0-0') }
             }}</span>
           </span>
           <span class="figure hide-sm">

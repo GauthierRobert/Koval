@@ -1,0 +1,99 @@
+:host {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  /* Sticks to the top of the page while the agenda scrolls under it. */
+  :host {
+    position: sticky;
+    top: calc(-1 * var(--page-padding));
+    z-index: 20;
+    display: block;
+    margin: 0 calc(-1 * var(--page-padding));
+    background: var(--bg-color);
+    border-bottom: 1px solid var(--overlay-8);
+  }
+}
+
+.strip {
+  display: grid;
+  grid-template-columns: 32px repeat(7, minmax(0, 1fr)) 32px;
+  padding: var(--space-xs) var(--space-xs);
+}
+
+.strip-step,
+.strip-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.strip-day {
+  gap: 2px;
+  color: var(--text-color);
+}
+
+.strip-day:active,
+.strip-step:active {
+  background: var(--overlay-8);
+}
+
+.strip-dow {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.strip-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.is-past .strip-num {
+  color: var(--text-muted);
+}
+
+.is-today .strip-num {
+  background: var(--accent-color);
+  color: var(--on-primary-color);
+}
+
+.strip-marks {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+}
+
+/* Ring = planned, disc = done. */
+.mark {
+  box-sizing: border-box;
+  width: 6px;
+  height: 6px;
+  border: 1.5px solid var(--mark);
+  border-radius: 50%;
+}
+
+.mark.is-done {
+  background: var(--mark);
+}
+
+.mark.is-race {
+  border-radius: 1px;
+  transform: rotate(45deg);
+}

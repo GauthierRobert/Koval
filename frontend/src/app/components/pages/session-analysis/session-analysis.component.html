@@ -1,6 +1,6 @@
 @if (store.session$ | async; as session) {
   @let ftp = store.ftp$ | async;
-  <div class="analysis">
+  <div class="analysis" [class.in-coach-page]="!!coachAthleteId">
     <app-session-hero
       [session]="session"
       [ftp]="ftp"
@@ -8,8 +8,10 @@
       [overview]="store.overview$ | async"
       [linkedSessions]="linkedSessions"
       [coachAthleteId]="coachAthleteId"
+      [compact]="phone()"
       (rpeChanged)="selectRpe(session, $event)"
       (navTo)="navTo.emit($event)"
+      (planLinkClicked)="planLinkClicked.emit(session)"
       (linkClicked)="linkClicked.emit(session)"
       (downloadClicked)="downloadClicked.emit(session)"
       (compareClicked)="compareClicked.emit(session)"
@@ -29,12 +31,37 @@
     }
 
     @if (store.fitState$ | async; as fit) {
+      <app-session-findings
+        [session]="session"
+        [own]="!coachAthleteId"
+        [ftp]="ftp"
+        [loading]="fit.loading"
+        (sectionRequested)="openSection($event)"
+      />
+
+      @if (sections().length > 1) {
+        <nav class="jump" [attr.aria-label]="'ANALYSIS.JUMP_ARIA' | translate">
+          @for (s of sections(); track s.id) {
+            <button type="button" class="btn-ghost-neutral small" (click)="openSection(s.id)">
+              {{ s.labelKey | translate }}
+            </button>
+          }
+        </nav>
+      }
+
+      <!-- Analyses written by an external Claude client (MCP) -->
+      <app-ai-feedback-panel [sessionId]="session.id" />
+
       @let paint = zones.paint$ | async;
       @let recordColors = (zones.recordColors$ | async) ?? [];
       @let placement = fit.hasGps ? mapPlacement() : null;
       <!-- Timeline then sections in one column, so the chart's pinned block stays sticky over the
            sections; on wide layouts the route map sits beside them, sticky as well. -->
-      <div class="workspace" [class.has-side-map]="placement === 'side'">
+      <div
+        class="workspace"
+        [class.has-side-map]="placement === 'side'"
+        [class.has-selection]="hasSelection()"
+      >
         <div class="workspace-main">
           <app-session-timeline-card
             [fit]="fit"
@@ -51,6 +78,7 @@
             [hoverIdx]="hoverIdx()"
             (hoverIdxChange)="hoverIdx.set($event)"
             (selectionChange)="onSelection($event)"
+            (retry)="store.retryFit()"
           />
           @if (placement === 'inline') {
             <app-session-route-map
@@ -64,52 +92,54 @@
 
           <!-- Deep-dive sections, one under the other: only those this session has data for. -->
           @for (section of sections(); track section.id) {
+            @let open = openSections().has(section.id);
             <section
               class="deep-section"
               [id]="sectionId(section.id)"
               [attr.aria-labelledby]="sectionId(section.id) + '-title'"
             >
-              <h2 class="ui-head__title section-heading" [id]="sectionId(section.id) + '-title'">
-                {{ section.labelKey | translate }}
-                @if (section.count) {
-                  <span class="section-count">{{ section.count }}</span>
-                }
-              </h2>
-              @switch (section.id) {
-                @case ('overview') {
-                  <app-overview-tab
-                    [sport]="session.sportType"
-                    [ftp]="ftp"
-                    [activeKey]="activeKey()"
-                    (pinned)="pin($event.key, $event.range)"
-                    (sectionRequested)="openSection($event)"
-                    (zoneSystemChange)="onZoneSystemChange($event)"
-                  />
-                }
-                @case ('intervals') {
-                  <app-intervals-panel
-                    [laps]="(zones.laps$ | async) ?? []"
-                    [autoSegments]="(zones.autoSegments$ | async) ?? []"
-                    [sport]="session.sportType"
-                    [ftp]="ftp"
-                    [activeKey]="activeKey()"
-                    (pinned)="pin($event.key, $event)"
-                  />
-                }
-                @case ('power') {
-                  <app-power-tab [ftp]="ftp" (pinned)="pin($event.key, $event.range)" />
-                }
-                @case ('endurance') {
-                  <app-endurance-tab [sport]="session.sportType" />
-                }
-                @case ('terrain') {
-                  <app-climbs-panel
-                    [records]="fit.records"
-                    [climbs]="(store.climbs$ | async) ?? []"
-                    [sport]="session.sportType"
-                    [activeKey]="activeKey()"
-                    (pinned)="pin('climb-' + $event.index, $event)"
-                  />
+              <app-section-heading
+                [section]="section"
+                [titleId]="sectionId(section.id) + '-title'"
+                [open]="open"
+                (toggled)="toggleSection(section.id)"
+              />
+              @if (open) {
+                @switch (section.id) {
+                  @case ('overview') {
+                    <app-overview-tab
+                      [sport]="session.sportType"
+                      [ftp]="ftp"
+                      [activeKey]="activeKey()"
+                      (pinned)="pin($event.key, $event.range)"
+                      (zoneSystemChange)="onZoneSystemChange($event)"
+                    />
+                  }
+                  @case ('intervals') {
+                    <app-intervals-panel
+                      [laps]="(zones.laps$ | async) ?? []"
+                      [autoSegments]="(zones.autoSegments$ | async) ?? []"
+                      [sport]="session.sportType"
+                      [ftp]="ftp"
+                      [activeKey]="activeKey()"
+                      (pinned)="pin($event.key, $event)"
+                    />
+                  }
+                  @case ('power') {
+                    <app-power-tab [ftp]="ftp" (pinned)="pin($event.key, $event.range)" />
+                  }
+                  @case ('endurance') {
+                    <app-endurance-tab [sport]="session.sportType" />
+                  }
+                  @case ('terrain') {
+                    <app-climbs-panel
+                      [records]="fit.records"
+                      [climbs]="(store.climbs$ | async) ?? []"
+                      [sport]="session.sportType"
+                      [activeKey]="activeKey()"
+                      (pinned)="pin('climb-' + $event.index, $event)"
+                    />
+                  }
                 }
               }
             </section>
@@ -127,9 +157,6 @@
         }
       </div>
     }
-
-    <!-- Analyses written by an external Claude client (MCP) -->
-    <app-ai-feedback-panel [sessionId]="session.id" />
   </div>
 } @else {
   <div class="analysis" aria-busy="true" aria-hidden="true">

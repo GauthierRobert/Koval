@@ -2,8 +2,8 @@ import { describe, expect, it, beforeEach } from 'vitest';
 import { firstValueFrom } from 'rxjs';
 import {
   ACCOUNT_ITEMS,
-  MOBILE_TAB_IDS,
-  mobileTabIds,
+  isOnRoute,
+  mobileTabs,
   NAV_GROUPS,
   NAV_ITEMS,
   navItemsFor,
@@ -24,21 +24,29 @@ describe('nav-config', () => {
     expect(new Set(all.map((i) => i.route)).size).toBe(all.length);
   });
 
+  it('leads somebody who searches for help to a page', () => {
+    for (const word of ['help', 'aide', 'guide']) {
+      expect(PALETTE_ITEMS.some((i) => i.keywords?.includes(word))).toBe(true);
+    }
+  });
+
   it('assigns every item to a declared group', () => {
     const groups = new Set(NAV_GROUPS.map((g) => g.id));
     expect(NAV_ITEMS.every((i) => groups.has(i.group))).toBe(true);
   });
 
-  it('pins only athlete-visible destinations to the mobile tab bar', () => {
-    const athleteIds = new Set(navItemsFor(false).map((i) => i.id));
-    expect(MOBILE_TAB_IDS.every((id) => athleteIds.has(id))).toBe(true);
-    expect(mobileTabIds(false).every((id) => athleteIds.has(id))).toBe(true);
+  it('pins four daily destinations to the mobile tab bar, calendar included', () => {
+    const athlete = mobileTabs(false);
+    expect(athlete.map((i) => i.id)).toEqual(['dashboard', 'calendar', 'trainings', 'history']);
+    expect(athlete.some((i) => i.coachOnly)).toBe(false);
+    expect(mobileTabs(true).map((i) => i.id)).toContain('coach');
+    expect(mobileTabs(true)).toHaveLength(4);
   });
 
-  it('swaps the ride tab for the workout library without Web Bluetooth', () => {
-    expect(mobileTabIds(true)).toContain('ride');
-    expect(mobileTabIds(false)).not.toContain('ride');
-    expect(mobileTabIds(false)).toContain('trainings');
+  it('matches a page and the pages below it, not pages with a similar name', () => {
+    expect(isOnRoute('/trainings', '/trainings')).toBe(true);
+    expect(isOnRoute('/trainings/42/edit', '/trainings')).toBe(true);
+    expect(isOnRoute('/coach-context', '/coach')).toBe(false);
   });
 });
 

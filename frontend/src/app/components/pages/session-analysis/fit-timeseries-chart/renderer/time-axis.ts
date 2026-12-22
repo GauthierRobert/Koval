@@ -2,16 +2,7 @@ import { marginsForWidth, pickTickInterval } from '../fit-timeseries-chart.utils
 import { AXIS_FONT } from '../fit-timeseries-chart-axes';
 import { RenderInput } from './render-types';
 import { viewWindow } from './canvas-frame';
-
-/** Axis tick label: minutes (e.g. "12m") when on a whole minute, "m:ss" or
- * seconds for the finer ticks that appear when zoomed in. */
-export function fmtAxisLabel(sec: number): string {
-  const r = Math.round(sec);
-  if (r < 60) return `${r}s`;
-  const m = Math.floor(r / 60);
-  const s = r % 60;
-  return s === 0 ? `${m}m` : `${m}:${String(s).padStart(2, '0')}`;
-}
+import { formatEffortDuration } from '../../../../../utils/effort-duration.util';
 
 export function drawXAxis(canvas: HTMLCanvasElement | null | undefined, input: RenderInput): void {
   if (!canvas || !input.records.length) return;
@@ -36,19 +27,19 @@ export function drawXAxis(canvas: HTMLCanvasElement | null | undefined, input: R
   const span = vEnd - vStart || fullSec;
   const xOfT = (sec: number) => mL + ((sec - vStart) / span) * cW;
 
-  const tick = pickTickInterval(span);
-  ctx.fillStyle = input.theme.textAlpha40;
+  const tick = pickTickInterval(span, cW);
+  ctx.fillStyle = input.theme.axisText;
   ctx.font = AXIS_FONT;
   ctx.textAlign = 'center';
   const firstTick = Math.ceil(vStart / tick) * tick;
   for (let sec = firstTick; sec <= vEnd + 0.5; sec += tick) {
-    ctx.fillText(fmtAxisLabel(sec), xOfT(sec), 14);
+    ctx.fillText(formatEffortDuration(sec), xOfT(sec), 14);
   }
 
   if (input.hoverIdx !== null) {
     const hx = xOfT(records[input.hoverIdx].timestamp - t0);
     ctx.save();
-    ctx.strokeStyle = input.theme.crosshairAlpha;
+    ctx.strokeStyle = input.theme.crosshair;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(hx, 0);

@@ -1,4 +1,5 @@
 import { AthleteCompliance } from '../../../../services/coach-planning.service';
+import { ScheduledWorkout } from '../../../../services/coach.service';
 import { getMonday, toDateKey } from '../../../../utils/date.utils';
 
 export type ComplianceTone = 'good' | 'warn' | 'bad' | 'none';
@@ -23,10 +24,36 @@ export function complianceTone(percent: number | null | undefined): ComplianceTo
   return 'bad';
 }
 
-/** Hours with one decimal ("1.5 h"); 0 → "0 h". */
-export function formatHours(seconds: number): string {
-  const hours = Math.round((seconds / 3600) * 10) / 10;
-  return `${hours} h`;
+export interface WeekProgress {
+  key: string;
+  params: { done: number; due: number; planned: number; left: number };
+}
+
+/**
+ * How a week is going, in words that say what the numbers are out of: the workouts due so far
+ * while the week runs ("5 of 6 done so far · 2 to come"), the whole plan once it is over.
+ */
+export function weekProgress(c: { completed: number; due: number; planned: number }): WeekProgress {
+  const params = { done: c.completed, due: c.due, planned: c.planned, left: c.planned - c.due };
+  if (c.due === 0) return { key: 'COACH_PAGE.PLANNED_ONLY', params };
+  if (c.due >= c.planned) return { key: 'COACH_PAGE.DONE_OF', params };
+  return { key: 'COACH_PAGE.DONE_SO_FAR', params };
+}
+
+/** Workouts of the week that did not happen: missed, skipped, or planned on a day now past. */
+export function notDone(
+  workouts: readonly ScheduledWorkout[],
+  todayKey = toDateKey(new Date()),
+): ScheduledWorkout[] {
+  return workouts
+    .filter(
+      (w) =>
+        !w.isClubSession &&
+        (w.status === 'MISSED' ||
+          w.status === 'SKIPPED' ||
+          (w.status === 'PENDING' && w.scheduledDate < todayKey)),
+    )
+    .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate));
 }
 
 export interface ComplianceTotals {
@@ -34,6 +61,7 @@ export interface ComplianceTotals {
   completed: number;
   missed: number;
   skipped: number;
+  due: number;
   /** completed / due over the whole roster, null when nothing is due. */
   compliancePercent: number | null;
 }
@@ -57,6 +85,7 @@ export function rosterTotals(rows: AthleteCompliance[]): ComplianceTotals {
     completed,
     missed,
     skipped,
+    due,
     compliancePercent: due > 0 ? Math.round((completed * 100) / due) : null,
   };
 }
@@ -71,7 +100,7 @@ export function sortByAttention(rows: AthleteCompliance[]): AthleteCompliance[] 
   });
 }
 
-export type AttentionGroup = 'attention' | 'on-track' | 'idle';
+export type AttentionGroup = 'attention' | 'no-plan' | 'on-track' | 'idle';
 
 export interface ComplianceSection {
   key: AttentionGroup;
@@ -80,7 +109,8 @@ export interface ComplianceSection {
 
 /**
  * Splits the roster for the overview: below 80 % first ("needs attention", worst first), then
- * on track, then athletes with nothing due yet. Empty sections are left out.
+ * athletes without any workout this week (they need a plan), on track, and nothing due yet.
+ * Empty sections are left out.
  */
 export function groupByAttention(rows: AthleteCompliance[]): ComplianceSection[] {
   const sorted = sortByAttention(rows);
@@ -88,10 +118,13 @@ export function groupByAttention(rows: AthleteCompliance[]): ComplianceSection[]
     key,
     rows: sorted.filter((r) => attentionGroup(r) === key),
   });
-  return [pick('attention'), pick('on-track'), pick('idle')].filter((s) => s.rows.length > 0);
+  return [pick('attention'), pick('no-plan'), pick('on-track'), pick('idle')].filter(
+    (s) => s.rows.length > 0,
+  );
 }
 
 export function attentionGroup(row: AthleteCompliance): AttentionGroup {
+  if (row.planned === 0) return 'no-plan';
   const tone = complianceTone(row.compliancePercent);
   if (tone === 'none') return 'idle';
   return tone === 'good' ? 'on-track' : 'attention';

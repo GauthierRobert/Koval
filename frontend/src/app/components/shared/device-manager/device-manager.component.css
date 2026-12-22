@@ -27,7 +27,7 @@
 
 .device-item.is-linked .device-icon {
   background: var(--success-subtle);
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .device-info {
@@ -52,7 +52,7 @@
 
 .device-status.connected {
   font-weight: var(--weight-semibold);
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .device-status.warning {
@@ -61,7 +61,7 @@
 
 .device-status.error,
 .device-error {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .device-error {
@@ -239,4 +239,17 @@
   .device-hint {
     margin-top: var(--space-sm);
   }
+}
+
+.device-notice {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.device-notice svg {
+  flex: none;
+}
+
+.device-notice p {
+  margin: var(--space-xs) 0 0;
 }

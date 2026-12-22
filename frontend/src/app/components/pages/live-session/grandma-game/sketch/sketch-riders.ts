@@ -8,11 +8,12 @@
 import { Atlas, Slot } from './sketch-atlas';
 import { Ctx } from './sketch-ink';
 import type { Light } from './sketch-looks';
-import { paintRider } from './sketch-rider-art';
+import { RiderPose, paintRider, shadowFor } from './sketch-rider-art';
 import { resolutionTag, tintBaked } from './sketch-sprites';
 import { flames } from './sketch-rockets';
 
 export { OUTFIT } from './sketch-rider-art';
+export type { RiderPose } from './sketch-rider-art';
 
 const PHASES = 16;
 /** What a baked rider covers, in centimetres: left, top, right, bottom. */
@@ -24,6 +25,8 @@ const AHEAD = 3;
 const BAKES_PER_FRAME = 6;
 /** Pedal positions inked on a baking frame after the picture changed size, until all are. */
 const KEPT_PER_FRAME = 3;
+/** How far the bike rocks either way under a rider standing on the pedals, radians. */
+const STANDING_ROCK = 0.055;
 /** Share of the way to the smaller size past which it is laid over the drawing. */
 const BLEND_FROM = 0.55;
 
@@ -43,6 +46,8 @@ export interface RiderLook {
   outfits?: number;
   /** A see-through rider: your ghost. */
   ghost?: boolean;
+  /** Seated, standing on the pedals up a steep climb, or tucked low down a fast descent. */
+  pose?: RiderPose;
 }
 
 /** One pedal position of one rider at the player's size, and its name on the sheet. */
@@ -60,6 +65,7 @@ export class RiderStamps {
   private bakedThisFrame = 0;
   private light: Light | null = null;
   private res: string;
+  private tag = '';
   private outfits = 0;
   /** Every pedal position at the player's size: asked for on each frame, so a tidy-up keeps them. */
   private kept: Pose[] = [];
@@ -88,7 +94,7 @@ export class RiderStamps {
 
   /** Another sharpness (device px per CSS px): riders are inked for it from now on. */
   setResolution(dpr: number): void {
-    const res = resolutionTag(dpr);
+    const res = resolutionTag(dpr) + (this.tag ? `~${this.tag}` : '');
     if (res === this.res) return;
     this.remember();
     this.dpr = dpr;
@@ -96,9 +102,18 @@ export class RiderStamps {
     this.kept = this.poses();
   }
 
-  /** The light riders are baked in (the renderer wipes the sheet when it changes). */
-  setLight(light: Light): void {
+  /**
+   * The light riders are baked in, named by `tag`: a new one is inked as the riders are
+   * drawn, the light before standing in meanwhile (see `SpriteCache.setLight`).
+   */
+  setLight(light: Light, tag = ''): void {
     this.light = light;
+    const res = resolutionTag(this.dpr) + (tag ? `~${tag}` : '');
+    if (res === this.res) return;
+    this.remember();
+    this.res = res;
+    this.tag = tag;
+    this.kept = this.poses();
   }
 
   /** Call once per frame. */
@@ -149,28 +164,39 @@ export class RiderStamps {
     // Riding, the line holds still: a drawing re-traced as its legs turn reads as jitter.
     const variant = look.boil ?? 0;
     const outfits = look.grandma ? (look.outfits ?? 0) : 0;
-    const who = look.grandma ? `g${outfits}` : 'r';
+    const pose = look.pose ?? 'seated';
+    const who = (look.grandma ? `g${outfits}` : 'r') + pose;
     // A pedal position not on the sheet yet is asked for (it is there from the next frame)
     // and borrows the same one at the size before, or else the last one shown, meanwhile.
-    const key = this.key(look.grandma, level, phase, variant, outfits);
-    let slot = this.slot(look.grandma, level, phase, variant, outfits, this.atlas.open);
+    const key = this.key(look.grandma, level, phase, variant, outfits, pose);
+    let slot = this.slot(look.grandma, level, phase, variant, outfits, this.atlas.open, pose);
     if (slot) this.shown.set(who, key);
     else {
+      // Another pose not inked yet: the seated one meanwhile, then the last one shown.
+      const seated =
+        pose === 'seated' ? null : this.slot(look.grandma, level, phase, variant, outfits, false);
       const old = this.before.get(`${look.grandma}|${phase}`);
-      const last = this.shown.get(who);
-      slot = (old && this.atlas.get(old)) || (last && this.atlas.get(last)) || null;
+      const last =
+        this.shown.get(who) ?? this.shown.get(look.grandma ? `g${outfits}seated` : 'rseated');
+      slot = seated;
+      if (!slot) slot = (old && this.atlas.get(old)) || (last && this.atlas.get(last)) || null;
     }
     // The next pedal positions, and the smaller size when the rider is shrinking toward it.
     for (let i = 1; i <= AHEAD; i++)
-      this.slot(look.grandma, level, (phase + i) % PHASES, variant, outfits, this.mayBake());
+      this.slot(look.grandma, level, (phase + i) % PHASES, variant, outfits, this.mayBake(), pose);
     const frac = exact - level;
-    if (frac > 0.3) this.slot(look.grandma, level + 1, phase, variant, outfits, this.mayBake());
+    if (frac > 0.3)
+      this.slot(look.grandma, level + 1, phase, variant, outfits, this.mayBake(), pose);
     const over =
-      frac > BLEND_FROM ? this.slot(look.grandma, level + 1, phase, variant, outfits, false) : null;
+      frac > BLEND_FROM
+        ? this.slot(look.grandma, level + 1, phase, variant, outfits, false, pose)
+        : null;
     const k = pxPerM / 100;
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(look.lean ?? 0);
+    // Standing on the pedals, the bike rocks from side to side under the rider.
+    const rock = pose === 'standing' ? Math.sin(look.crank) * STANDING_ROCK : 0;
+    ctx.rotate((look.lean ?? 0) + rock);
     ctx.scale(k, k);
     if (look.ghost) ctx.globalAlpha *= 0.38;
     const copy = (from: Slot) =>
@@ -202,9 +228,16 @@ export class RiderStamps {
     return this.atlas.eager || (this.atlas.open && this.bakedThisFrame < BAKES_PER_FRAME);
   }
 
-  private key(grandma: boolean, level: number, phase: number, variant: number, outfits: number) {
+  private key(
+    grandma: boolean,
+    level: number,
+    phase: number,
+    variant: number,
+    outfits: number,
+    pose: RiderPose = 'seated',
+  ) {
     const baked = this.anchor / Math.SQRT2 ** level;
-    const who = grandma ? `g${outfits}` : 'r';
+    const who = (grandma ? `g${outfits}` : 'r') + (pose === 'seated' ? '' : pose);
     return `r${this.res}|${who}|${Math.round(baked * 10)}|${phase}|${variant}`;
   }
 
@@ -219,13 +252,14 @@ export class RiderStamps {
     variant: number,
     outfits: number,
     bake: boolean,
+    pose: RiderPose = 'seated',
   ): Slot | null {
-    const key = this.key(grandma, level, phase, variant, outfits);
+    const key = this.key(grandma, level, phase, variant, outfits, pose);
     const found = this.atlas.get(key);
     if (found || !bake || this.atlas.awaits(key)) return found ?? null;
     this.bakedThisFrame++;
     const baked = this.anchor / Math.SQRT2 ** level;
-    return this.bake(key, grandma, baked, phase, variant, outfits);
+    return this.bake(key, grandma, baked, phase, variant, outfits, pose);
   }
 
   private bake(
@@ -235,6 +269,7 @@ export class RiderStamps {
     phase: number,
     variant: number,
     outfits: number,
+    pose: RiderPose = 'seated',
   ) {
     const k = (pxPerM / 100) * this.dpr;
     const w = Math.max(1, Math.ceil((BOX[2] - BOX[0]) * k));
@@ -243,7 +278,7 @@ export class RiderStamps {
       ctx.transform(k, 0, 0, k, -BOX[0] * k, -BOX[1] * k);
       const crank = (phase / PHASES) * Math.PI * 2;
       ctx.save();
-      paintRider(ctx, pxPerM / 100, grandma, crank, variant, outfits);
+      paintRider(ctx, pxPerM / 100, grandma, crank, variant, outfits, pose, shadowFor(this.light));
       ctx.restore();
       tintBaked(ctx, this.light, 'rider', [BOX[0], BOX[1], BOX[2] - BOX[0], BOX[3] - BOX[1]]);
     });

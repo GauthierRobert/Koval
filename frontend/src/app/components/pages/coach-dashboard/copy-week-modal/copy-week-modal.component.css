@@ -9,7 +9,7 @@
 .check {
   width: 18px;
   flex-shrink: 0;
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-weight: 700;
   text-align: center;
 }

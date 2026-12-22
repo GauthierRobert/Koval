@@ -1,11 +1,13 @@
 @if (open && anchor) {
+  @let state = state$ | async;
+  @let candidates = state?.data ?? [];
   <app-modal-shell
     #modal
     [title]="'WORKOUT_HISTORY.LINK_DIALOG_TITLE' | translate"
     [subtitle]="anchor.title"
     size="md"
     [dismissible]="!submitting()"
-    (closed)="finish()"
+    (closed)="closed.emit()"
   >
     <div class="modal-stack">
       <p class="modal-hint desc">{{ 'WORKOUT_HISTORY.LINK_DIALOG_DESC' | translate }}</p>
@@ -17,13 +19,21 @@
         <span class="row-info">
           <span class="row-title">{{ anchor.title }}</span>
           <span class="row-meta">
-            {{ formatHourMinute(anchor.date) }} · {{ formatTime(anchor.totalDuration) }}
+            {{ formatTimeOfDay(anchor.date) }} · {{ duration(anchor) }}
           </span>
         </span>
         <span class="anchor-pin">{{ 'WORKOUT_HISTORY.LINK_DIALOG_GROUP_HEADER' | translate }}</span>
       </div>
 
-      @if (candidates.length === 0) {
+      @if (state?.status === 'failed') {
+        <app-load-error
+          [bare]="true"
+          [title]="'WORKOUT_HISTORY.LINK_DIALOG_FAILED' | translate"
+          (retry)="retry$.next()"
+        />
+      } @else if (state?.status !== 'ready') {
+        <div class="skeleton loading-row" aria-hidden="true"></div>
+      } @else if (candidates.length === 0) {
         <p class="empty">{{ 'WORKOUT_HISTORY.LINK_DIALOG_NO_CANDIDATES' | translate }}</p>
       } @else {
         <section class="modal-section">
@@ -56,7 +66,7 @@
                   <span class="row-info">
                     <span class="row-title">{{ c.title }}</span>
                     <span class="row-meta">
-                      {{ formatHourMinute(c.date) }} · {{ formatTime(c.totalDuration) }}
+                      {{ formatTimeOfDay(c.date) }} · {{ duration(c) }}
                     </span>
                   </span>
                 </button>
@@ -66,6 +76,7 @@
         </section>
       }
     </div>
+    <app-save-error [error]="saveError()" />
 
     <div modal-footer>
       <button
@@ -74,7 +85,7 @@
         [disabled]="submitting()"
         (click)="modal.dismiss()"
       >
-        {{ 'COMMON.CANCEL' | translate }}
+        {{ (candidates.length > 0 ? 'COMMON.CANCEL' : 'COMMON.CLOSE') | translate }}
       </button>
       @if (candidates.length > 0) {
         <button type="button" class="btn-primary" [disabled]="submitting()" (click)="onSubmit()">

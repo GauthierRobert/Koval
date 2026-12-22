@@ -26,6 +26,8 @@ export class MiniMapComponent {
   @Input() ghost: Point | null = null;
   /** Heading of the rider, radians (0 = east), drawn as a small arrow. */
   @Input() heading = 0;
+  /** The key to its marks and colours, under the map. */
+  @Input() legend = true;
 
   private boxOf = '';
   private box = { x: 0, y: 0, width: 0, height: 0 };

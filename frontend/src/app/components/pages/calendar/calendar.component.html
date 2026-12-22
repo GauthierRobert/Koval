@@ -13,73 +13,52 @@
       (exportIcs)="exportIcs(vm)"
     />
 
-    <app-calendar-summary [summary]="vm.summary" [plan]="vm.plan" [loading]="vm.loading" />
+    @if (vm.allFailed) {
+      <app-load-error
+        [level]="2"
+        [title]="'CALENDAR.LOAD_FAILED' | translate"
+        (retry)="retry(vm)"
+      />
+    } @else {
+      @if (vm.failed.length) {
+        <app-calendar-missing-notice [sources]="vm.failed" (retry)="retry(vm)" />
+      }
 
-    @if (vm.emptyAhead) {
-      <app-calendar-empty-hint />
-    }
-
-    <div class="body" [attr.aria-busy]="vm.loading">
-      @if (vm.range.mode === 'week') {
-        <app-calendar-week-view
-          [days]="vm.days"
+      @if (vm.hasTotals) {
+        <app-calendar-summary
+          [summary]="vm.summary"
+          [sports]="vm.sports"
+          [plan]="vm.plan"
           [loading]="vm.loading"
-          (action)="onAction($event)"
-        />
-      } @else {
-        <app-calendar-month-view
-          [rows]="vm.rows"
-          [loading]="vm.loading"
-          [selected]="vm.selected"
-          (daySelected)="selectDay($event)"
-          (action)="onAction($event)"
         />
       }
-    </div>
 
-    @if (vm.range.mode === 'week' && !vm.loading) {
-      <app-calendar-sport-totals [sports]="vm.sports" />
+      @if (vm.emptyAhead) {
+        <app-calendar-empty-hint />
+      }
+
+      <div class="body" appKeepFocus [attr.aria-busy]="vm.loading">
+        @if (vm.range.mode === 'week') {
+          <app-calendar-week-view
+            [days]="vm.days"
+            [loading]="vm.loading"
+            [incomplete]="vm.failed.length > 0"
+            (step)="step($event)"
+            (action)="onAction($event)"
+          />
+        } @else {
+          <app-calendar-month-view
+            [rows]="vm.rows"
+            [loading]="vm.loading"
+            [incomplete]="vm.failed.length > 0"
+            [selected]="vm.selected"
+            (daySelected)="selectDay($event)"
+            (action)="onAction($event)"
+          />
+        }
+      </div>
     }
   </div>
 }
 
-<app-training-action-modal
-  [isOpen]="!!addDate()"
-  mode="self-schedule"
-  [preselectedDate]="addDate() ?? undefined"
-  (closed)="addDate.set(null)"
-  (completed)="onScheduled()"
-/>
-
-<app-workout-detail-modal
-  [workout]="detailWorkout()"
-  (closed)="detailWorkout.set(null)"
-  (started)="detailWorkout.set(null)"
-  (statusChanged)="onDetailChanged()"
-/>
-
-@if (rescheduleTarget(); as workout) {
-  <app-calendar-reschedule-modal
-    [workout]="workout"
-    (picked)="moveWorkout(workout, $event)"
-    (closed)="rescheduleTarget.set(null)"
-  />
-}
-
-@if (copyTarget(); as workout) {
-  <app-calendar-reschedule-modal
-    [workout]="workout"
-    mode="copy"
-    (picked)="copyWorkout(workout, $event)"
-    (closed)="copyTarget.set(null)"
-  />
-}
-
-@if (linkRequest(); as req) {
-  <app-calendar-link-modal
-    [session]="req.session"
-    [target]="req.target"
-    (linked)="onLinked()"
-    (closed)="linkRequest.set(null)"
-  />
-}
+<app-calendar-dialogs />

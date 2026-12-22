@@ -1,32 +1,15 @@
-<section class="ui-panel connect" aria-labelledby="connect-title">
+<div class="connect">
   <div class="connect-head">
-    <div>
-      <h2 id="connect-title" class="section-label">
-        {{ 'OAUTH_CLIENTS.CONNECT_TITLE' | translate }}
-      </h2>
-      <p class="card-lead">{{ 'OAUTH_CLIENTS.CONNECT_LEAD' | translate }}</p>
-    </div>
-    <div
-      class="ui-seg segmented"
-      role="tablist"
-      [attr.aria-label]="'OAUTH_CLIENTS.CLIENT_PICKER' | translate"
-    >
-      @for (g of guides; track g.id) {
-        <button
-          type="button"
-          role="tab"
-          class="ui-seg__btn segment"
-          [class.is-active]="g.id === selectedId()"
-          [attr.aria-selected]="g.id === selectedId()"
-          (click)="select(g.id)"
-        >
-          {{ g.labelKey | translate }}
-        </button>
-      }
-    </div>
+    <p class="card-lead">{{ 'OAUTH_CLIENTS.CONNECT_LEAD' | translate }}</p>
+    <app-segmented
+      [options]="options"
+      [value]="selectedId()"
+      label="OAUTH_CLIENTS.CLIENT_PICKER"
+      (valueChange)="select($event)"
+    />
   </div>
 
-  <ol class="steps" role="tabpanel">
+  <ol class="steps">
     <li class="step">
       <span class="step-num" aria-hidden="true">1</span>
       <div class="step-body">
@@ -37,19 +20,16 @@
           <button
             type="button"
             class="btn-primary small copy-btn"
-            [class.copy-btn--done]="copiedKey() === 'snippet'"
+            [class.copy-btn--done]="copied()"
             (click)="copySnippet()"
           >
             <svg
-              [appIcon]="copiedKey() === 'snippet' ? 'check' : 'copy'"
+              [appIcon]="copied() ? 'check' : 'copy'"
               width="14"
               height="14"
               aria-hidden="true"
             ></svg>
-            {{
-              (copiedKey() === 'snippet' ? 'OAUTH_CLIENTS.COPIED' : 'OAUTH_CLIENTS.COPY')
-                | translate
-            }}
+            {{ (copied() ? 'OAUTH_CLIENTS.COPIED' : 'OAUTH_CLIENTS.COPY') | translate }}
           </button>
         </div>
       </div>
@@ -63,39 +43,20 @@
       </div>
     </li>
 
-    <li class="step">
-      <span class="step-num" aria-hidden="true">3</span>
-      <div class="step-body">
-        <h3 class="step-title">{{ 'OAUTH_CLIENTS.STEP_ASK_TITLE' | translate }}</h3>
-        <p class="step-text">{{ 'OAUTH_CLIENTS.STEP_ASK_TEXT' | translate }}</p>
-        <div class="prompts">
-          @for (key of promptKeys; track key) {
-            <button
-              type="button"
-              class="prompt-chip"
-              [attr.aria-label]="
-                ('OAUTH_CLIENTS.COPY_PROMPT' | translate) + ': ' + (key | translate)
-              "
-              (click)="copyPrompt(key)"
-            >
-              <span class="prompt-text">“{{ key | translate }}”</span>
-              <svg
-                [appIcon]="copiedKey() === key ? 'check' : 'copy'"
-                width="13"
-                height="13"
-                class="prompt-icon"
-                [class.prompt-icon--done]="copiedKey() === key"
-                aria-hidden="true"
-              ></svg>
-            </button>
-          }
+    @if (withPrompts()) {
+      <li class="step">
+        <span class="step-num" aria-hidden="true">3</span>
+        <div class="step-body">
+          <h3 class="step-title">{{ 'OAUTH_CLIENTS.STEP_ASK_TITLE' | translate }}</h3>
+          <p class="step-text">{{ 'OAUTH_CLIENTS.STEP_ASK_TEXT' | translate }}</p>
+          <app-prompt-list />
         </div>
-      </div>
-    </li>
+      </li>
+    }
   </ol>
   <p class="sr-only" role="status">
-    @if (copiedKey()) {
+    @if (copied()) {
       {{ 'OAUTH_CLIENTS.COPIED' | translate }}
     }
   </p>
-</section>
+</div>

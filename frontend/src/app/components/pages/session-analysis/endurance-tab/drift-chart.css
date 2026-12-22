@@ -130,11 +130,6 @@ svg {
   outline: none;
 }
 
-svg:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 2px;
-}
-
 .grid {
   stroke: var(--overlay-5);
   stroke-width: 1;
@@ -146,7 +141,7 @@ svg:focus-visible {
 
 .tick {
   fill: var(--text-dim);
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -156,7 +151,7 @@ svg:focus-visible {
 
 .zone-label {
   fill: var(--text-dim);
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
 .terrain-top {
@@ -182,7 +177,7 @@ svg:focus-visible {
 
 .half-chip text {
   fill: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 500;
 }
 

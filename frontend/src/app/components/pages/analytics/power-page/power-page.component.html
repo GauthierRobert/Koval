@@ -2,95 +2,71 @@
   @let vm = vm$ | async;
   <header class="page-header">
     <div class="page-header__text">
-      <span class="section-label">{{ 'POWER.SUBTITLE' | translate }}</span>
       <h1 class="page-title">{{ 'POWER.TITLE' | translate }}</h1>
+      <p class="page-subtitle">{{ 'POWER.SUBTITLE' | translate }}</p>
     </div>
-    @if (vm && !vm.loading && !vm.empty) {
+    @if (vm?.status !== 'empty' && vm?.status !== 'failed') {
       <div class="page-header__actions">
-        <div class="ui-seg" role="group" [attr.aria-label]="'POWER.PERIOD_LABEL' | translate">
-          @for (p of periods; track p.id) {
-            <button
-              type="button"
-              class="ui-seg__btn"
-              [attr.aria-pressed]="vm.periodId === p.id"
-              (click)="selectPeriod(p.id)"
-            >
-              {{ p.key | translate }}
-            </button>
-          }
-        </div>
-        <div class="ui-seg" role="group" [attr.aria-label]="'POWER.COMPARE_LABEL' | translate">
-          @for (m of compareModes; track m.id) {
-            <button
-              type="button"
-              class="ui-seg__btn"
-              [attr.aria-pressed]="vm.compareMode === m.id"
-              (click)="selectCompare(m.id)"
-            >
-              {{ m.key | translate }}
-            </button>
-          }
-        </div>
-        <div class="ui-seg" role="group" [attr.aria-label]="'POWER.UNIT_LABEL' | translate">
-          <button
-            type="button"
-            class="ui-seg__btn"
-            [attr.aria-pressed]="vm.unit === 'W'"
-            (click)="selectUnit('W')"
-          >
-            {{ 'POWER.UNIT_WATTS' | translate }}
-          </button>
-          <button
-            type="button"
-            class="ui-seg__btn"
-            [attr.aria-pressed]="vm.unit === 'WKG'"
-            [disabled]="!vm.weight"
-            [title]="vm.weight ? '' : ('POWER.UNIT_NEEDS_WEIGHT' | translate)"
-            (click)="selectUnit('WKG')"
-          >
-            W/kg
-          </button>
-        </div>
+        <app-period-picker [value]="(period$ | async) ?? 42" (valueChange)="selectPeriod($event)" />
       </div>
     }
   </header>
 
-  @if (!vm || vm.loading) {
+  @if (!vm || vm.status === 'loading') {
     <app-chart-panel-skeleton height="420px" [showHeader]="false" />
-  } @else if (vm.empty) {
-    <div class="empty-state ui-panel" data-testid="power-empty">
-      <svg
-        appIcon="bolt"
-        width="32"
-        height="32"
-        stroke-width="1.5"
-        class="empty-icon"
-        aria-hidden="true"
-      ></svg>
-      @if (vm.pending) {
-        <h2>{{ 'POWER.PENDING_TITLE' | translate }}</h2>
-        <p role="status">{{ 'POWER.PENDING_BODY' | translate: { count: vm.pending } }}</p>
-      } @else {
-        <h2>{{ 'POWER.EMPTY_TITLE' | translate }}</h2>
-        <p>{{ 'POWER.EMPTY_BODY' | translate }}</p>
-      }
-      <a class="btn-ghost-neutral" routerLink="/history">{{ 'POWER.EMPTY_CTA' | translate }}</a>
-    </div>
+  } @else if (vm.status === 'failed') {
+    <app-load-error [level]="2" [title]="'POWER.LOAD_FAILED' | translate" (retry)="retry$.next()" />
+  } @else if (vm.status === 'empty') {
+    <app-empty-state
+      data-testid="power-empty"
+      glyph="bolt"
+      [title]="(vm.pending ? 'POWER.PENDING_TITLE' : 'POWER.EMPTY_TITLE') | translate"
+      [caption]="
+        (vm.pending ? 'POWER.PENDING_BODY' : 'POWER.EMPTY_BODY') | translate: { count: vm.pending }
+      "
+    >
+      <a class="btn-primary" routerLink="/history">{{ 'POWER.EMPTY_CTA' | translate }}</a>
+    </app-empty-state>
   } @else {
-    <p class="headline" data-testid="power-headline">
-      @for (h of vm.headline; track h.key) {
-        {{ h.key | translate: h.params }}
-      }
-    </p>
     @if (vm.pending) {
-      <p class="pending-note ui-meta" role="status" data-testid="power-pending">
+      <p class="ui-meta" role="status" data-testid="power-pending">
         {{ 'POWER.PENDING_BODY' | translate: { count: vm.pending } }}
       </p>
     }
 
     <div class="main-grid">
-      <section class="curve-card ui-panel">
+      <section class="ui-panel" [attr.aria-label]="'POWER.CURVE_ARIA' | translate">
+        @if (vm.periodStatus === 'failed') {
+          <app-load-error-line [text]="'POWER.PERIOD_FAILED' | translate" (retry)="retry$.next()" />
+        } @else if (vm.periodStatus === 'loading') {
+          <div class="skeleton headline-skeleton" aria-hidden="true"></div>
+        } @else {
+          <p class="headline" data-testid="power-headline">
+            @for (h of vm.headline; track h.key) {
+              {{ h.key | translate: h.params }}
+            }
+          </p>
+        }
+        <div class="curve-options">
+          <app-compare-select [value]="vm.compareMode" (valueChange)="selectCompare($event)" />
+          @if (vm.weight) {
+            <app-segmented
+              label="POWER.UNIT_LABEL"
+              [options]="units"
+              [value]="vm.unit"
+              (valueChange)="selectUnit($event)"
+            />
+          } @else {
+            <a class="ui-panel__link" routerLink="/thresholds">{{
+              'POWER.UNIT_NEEDS_WEIGHT' | translate
+            }}</a>
+          }
+        </div>
+        @if (vm.compareFailed) {
+          <app-load-error-line [text]="'COMPARE.FAILED' | translate" (retry)="retry$.next()" />
+        }
         <app-power-curve-plot
+          class="curve"
           [allTime]="vm.all"
           [period]="vm.period"
           [perKg]="vm.perKg"
@@ -116,6 +92,7 @@
       [weightKg]="vm.weight"
       [selected]="vm.selected"
       [periodLabel]="vm.periodKey | translate"
+      [periodShort]="vm.periodShortKey | translate"
       (selectDuration)="selectDuration($event)"
     />
 

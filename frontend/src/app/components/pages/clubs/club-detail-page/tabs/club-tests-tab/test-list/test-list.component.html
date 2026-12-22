@@ -1,11 +1,11 @@
-@let isEmpty = !loading && tests.length === 0;
+@let isEmpty = phase === 'ready' && tests.length === 0;
 
 <div class="ui-head">
   <div class="ui-head__text">
     <h2 class="ui-head__title">{{ 'CLUB_TESTS.TITLE' | translate }}</h2>
     <p class="ui-head__sub">{{ 'CLUB_TESTS.SUBTITLE' | translate }}</p>
   </div>
-  @if (isCoach && !isEmpty) {
+  @if (isCoach && tests.length > 0) {
     <div class="ui-head__actions">
       <button
         type="button"
@@ -20,7 +20,7 @@
   }
 </div>
 
-@if (loading && tests.length === 0) {
+@if (phase === 'loading') {
   <div class="ui-list" aria-busy="true">
     @for (i of [0, 1, 2]; track i) {
       <div class="row row--skeleton">
@@ -29,6 +29,8 @@
       </div>
     }
   </div>
+} @else if (phase === 'failed') {
+  <app-load-error [title]="'CLUB_TESTS.LOAD_FAILED' | translate" (retry)="retry.emit()" />
 } @else if (isEmpty) {
   <app-empty-state
     [title]="'CLUB_TESTS.EMPTY' | translate"
@@ -120,6 +122,8 @@
   <app-test-form-modal
     [club]="club"
     [test]="null"
+    [saving]="creating()"
+    [saveError]="createError()"
     (cancelled)="cancelCreate()"
     (save)="saveCreated($event)"
   />

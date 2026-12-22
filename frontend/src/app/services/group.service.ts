@@ -1,7 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 export interface Group {
@@ -20,18 +19,16 @@ export class GroupService {
   private apiUrl = `${environment.apiUrl}/api/groups`;
   private http = inject(HttpClient);
 
-  getGroups(): Observable<Group[]> {
-    return this.http.get<Group[]>(this.apiUrl);
+  getGroups(context = new HttpContext()): Observable<Group[]> {
+    return this.http.get<Group[]>(this.apiUrl, { context });
   }
 
   createGroup(name: string, maxAthletes = 0): Observable<Group> {
     return this.http.post<Group>(this.apiUrl, { name, maxAthletes });
   }
 
-  renameGroup(id: string, name: string): Observable<Group | null> {
-    return this.http
-      .put<Group>(`${this.apiUrl}/${id}`, { name })
-      .pipe(catchError(() => of<Group | null>(null)));
+  renameGroup(id: string, name: string): Observable<Group> {
+    return this.http.put<Group>(`${this.apiUrl}/${id}`, { name });
   }
 
   deleteGroup(id: string): Observable<void> {

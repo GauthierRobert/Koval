@@ -83,10 +83,6 @@
   animation: fadeInUp 0.25s var(--ease-out-expo) backwards;
 }
 
-.ob-required {
-  color: var(--accent-text);
-}
-
 .ob-title:focus {
   outline: none;
 }
@@ -95,7 +91,7 @@
   margin: 0;
   text-align: center;
   font-size: var(--text-sm);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 /* Footer */
@@ -109,10 +105,6 @@
   margin-left: auto;
   min-height: 44px;
   padding-inline: var(--space-lg);
-}
-
-.ob-next.blocked {
-  opacity: 0.55;
 }
 
 .ob-back {

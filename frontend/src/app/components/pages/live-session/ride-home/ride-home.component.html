@@ -1,0 +1,105 @@
+@let plan = plan$ | async;
+@let planned = plan?.data;
+@let library = (library$ | async) ?? [];
+<section class="home" aria-labelledby="ride-home-title">
+  <img class="picture" src="assets/ride/home.webp" alt="" width="1920" height="1080" />
+  <div class="words">
+    <h1 id="ride-home-title">{{ 'LIVE_SESSION.SETUP_CHOOSE_TITLE' | translate }}</h1>
+    <p class="lead">{{ 'LIVE_SESSION.SETUP_CHOOSE_LEAD' | translate }}</p>
+  </div>
+  <div class="ways">
+    @if (planned) {
+      <button
+        type="button"
+        class="way"
+        data-testid="ride-planned"
+        (click)="ride.emit({ training: planned.training, scheduledWorkoutId: planned.workout.id })"
+      >
+        <span class="way-day">{{ dayLabel(planned.workout) }}</span>
+        <span class="way-title">{{ planned.training.title }}</span>
+        <span class="way-text">{{ meta(planned.training, planned.blocks) }}</span>
+        <span class="way-chart">
+          <app-ride-chart
+            [blocks]="planned.blocks"
+            [ftp]="ftp()"
+            variant="compact"
+            [ariaLabel]="'LIVE_SESSION.RIDE_CHART_LABEL' | translate"
+          />
+        </span>
+        <span class="way-go main">
+          <svg appIcon="play" width="18" height="18" aria-hidden="true"></svg>
+          {{ 'LIVE_SESSION.RIDE_PLANNED' | translate }}
+        </span>
+      </button>
+    } @else if (plan?.status === 'failed') {
+      <app-load-error
+        class="way"
+        [level]="2"
+        [title]="'LIVE_SESSION.PLANNED_FAILED' | translate"
+        [caption]="'LIVE_SESSION.PLANNED_FAILED_HINT' | translate"
+        (retry)="retryPlan$.next()"
+      />
+    } @else if (plan?.status !== 'ready') {
+      <div class="way skeleton" aria-hidden="true"></div>
+    }
+    <button type="button" class="way" data-testid="ride-free" (click)="freeRide.emit()">
+      <span class="way-title">{{ 'LIVE_SESSION.FREE_RIDE_TITLE' | translate }}</span>
+      <span class="way-text">{{ 'LIVE_SESSION.FREE_RIDE_DESC' | translate }}</span>
+      <span class="way-go" [class.main]="plan?.status === 'ready' && !planned">
+        <svg appIcon="bike" width="18" height="18" aria-hidden="true"></svg>
+        {{ 'LIVE_SESSION.BTN_CHOOSE_FREE' | translate }}
+      </span>
+    </button>
+    @if (plan?.status === 'ready' && !planned) {
+      <a class="way" routerLink="/trainings">
+        <span class="way-title">{{ 'LIVE_SESSION.WORKOUT_RIDE_TITLE' | translate }}</span>
+        <span class="way-text">{{ 'LIVE_SESSION.WORKOUT_RIDE_DESC' | translate }}</span>
+        <span class="way-go">
+          <svg appIcon="timer" width="18" height="18" aria-hidden="true"></svg>
+          {{ 'LIVE_SESSION.BTN_CHOOSE_WORKOUT' | translate }}
+        </span>
+      </a>
+    }
+  </div>
+</section>
+
+@if (library.length > 0) {
+  <section class="library" aria-labelledby="library-title">
+    <header class="library-head">
+      <div>
+        <h2 id="library-title">{{ 'LIVE_SESSION.LIBRARY_TITLE' | translate }}</h2>
+        <p>{{ 'LIVE_SESSION.LIBRARY_SUB' | translate }}</p>
+      </div>
+      <a class="btn-ghost-neutral" routerLink="/trainings">{{
+        'LIVE_SESSION.LIBRARY_ALL' | translate
+      }}</a>
+    </header>
+    <ul>
+      @for (t of library; track t.id) {
+        <li>
+          <button
+            type="button"
+            class="workout"
+            [attr.aria-busy]="opening() === t.id"
+            (click)="open(t)"
+          >
+            <span class="workout-title">{{ t.title }}</span>
+            <span class="workout-meta">{{ meta(t) }}</span>
+            @if (opening() === t.id) {
+              <span class="btn-spinner" aria-hidden="true"></span>
+            } @else {
+              <svg appIcon="chevron-right" width="16" height="16" aria-hidden="true"></svg>
+            }
+          </button>
+        </li>
+      }
+    </ul>
+  </section>
+} @else if (libraryFailed$ | async) {
+  <app-load-error
+    class="library"
+    [level]="2"
+    [title]="'LIVE_SESSION.LIBRARY_FAILED' | translate"
+    (retry)="loadLibrary()"
+  />
+}

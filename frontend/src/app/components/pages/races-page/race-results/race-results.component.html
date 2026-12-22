@@ -1,17 +1,6 @@
 <section class="list" [attr.aria-busy]="loading()">
-  <!-- Screen readers only: announces the number of results when filters change. -->
-  <p class="sr-only" aria-live="polite">
-    @if (!loading()) {
-      @if (races().length === 1) {
-        {{ 'RACES.RESULTS_COUNT_ONE' | translate }}
-      } @else {
-        {{ 'RACES.RESULTS_COUNT' | translate: { count: races().length } }}
-      }
-    }
-  </p>
-
   @if (loading()) {
-    <div class="ui-list list__skeleton" aria-hidden="true">
+    <div class="ui-list" aria-hidden="true">
       @for (i of [1, 2, 3, 4, 5, 6]; track i) {
         <div class="list__skeleton-item">
           <span class="skeleton skeleton-block--md list__skeleton-date"></span>
@@ -23,32 +12,44 @@
       }
     </div>
   } @else if (races().length === 0) {
-    <div class="list__empty">
-      <p>{{ 'RACES.BROWSE_EMPTY_RESULTS' | translate }}</p>
+    <app-empty-state
+      glyph="search"
+      [title]="'RACES.NO_MATCH_TITLE' | translate"
+      [caption]="'RACES.NO_MATCH_CAPTION' | translate"
+    >
       @if (canReset()) {
-        <button type="button" class="btn-ghost-neutral small" (click)="resetFilters.emit()">
+        <button type="button" class="btn-primary" (click)="resetFilters.emit()">
           {{ 'RACES.RESET_FILTERS' | translate }}
         </button>
       }
-    </div>
+      <button type="button" class="btn-ghost-neutral" (click)="addRace.emit()">
+        {{ 'RACES.BTN_CREATE' | translate }}
+      </button>
+    </app-empty-state>
   } @else {
-    <ul class="ui-list" role="list">
-      @for (r of races(); track r.id) {
-        <li>
-          <app-race-list-item
-            [race]="r"
-            [selected]="selectedId() === r.id"
-            [inGoals]="goalRaceIds().has(r.id)"
-            (pick)="pick.emit($event)"
-          />
-        </li>
-      }
-    </ul>
-  }
-
-  @if (hasMore()) {
-    <button type="button" class="btn-ghost-neutral load-more" (click)="loadMore.emit()">
-      {{ 'RACES.LOAD_MORE' | translate }}
-    </button>
+    @for (month of months(); track month.key) {
+      <section class="month" [attr.aria-labelledby]="'race-month-' + month.key">
+        <h2 class="month__title" [id]="'race-month-' + month.key">
+          {{ month.date | date: 'LLLL y' : undefined : locale }}
+        </h2>
+        <ul class="ui-list" role="list">
+          @for (r of month.races; track r.id) {
+            <li>
+              <app-race-list-item
+                [race]="r"
+                [selected]="selectedId() === r.id"
+                [inGoals]="goalRaceIds().has(r.id)"
+                (pick)="pick.emit($event)"
+              />
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    @if (hasMore()) {
+      <button type="button" class="btn-ghost-neutral load-more" (click)="showMore()">
+        {{ 'RACES.LOAD_MORE' | translate }}
+      </button>
+    }
   }
 </section>

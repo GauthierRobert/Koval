@@ -1,0 +1,70 @@
+<div class="ui-panel__head profile-chart-hd">
+  <div class="chart-heading">
+    <h2 class="section-label chart-title">
+      {{ 'WORKOUT_VIZ.CHART_TITLE_' + sportKey() | translate }}
+    </h2>
+    <span class="chart-subtitle">{{ 'WORKOUT_VIZ.CHART_SUBTITLE_' + sportKey() | translate }}</span>
+  </div>
+  @if (unit()) {
+    <div
+      class="ui-seg unit-switch"
+      role="group"
+      [attr.aria-label]="'WORKOUT_VIZ.CHART_UNIT_LABEL' | translate"
+    >
+      <button
+        type="button"
+        class="ui-seg__btn unit-switch__btn"
+        [class.active]="!absolute()"
+        [attr.aria-pressed]="!absolute()"
+        (click)="wantsAbsolute.set(false)"
+      >
+        %
+      </button>
+      <button
+        type="button"
+        class="ui-seg__btn unit-switch__btn"
+        [class.active]="absolute()"
+        [attr.aria-pressed]="absolute()"
+        (click)="wantsAbsolute.set(true)"
+      >
+        {{ unit() }}
+      </button>
+    </div>
+  }
+</div>
+
+<app-workout-chart-bar
+  [blocks]="training().blocks"
+  [displayUnit]="absolute() ? 'ABSOLUTE' : 'PERCENT'"
+  [ftp]="user()?.ftp ?? 0"
+  [sportType]="training().sportType"
+  [training]="training()"
+  [currentZoneSystem]="zoneSystem()"
+/>
+
+@if (zones().length) {
+  <section class="zone-dist">
+    <h3 class="section-label zone-dist__title">
+      {{ 'WORKOUT_VIZ.ZONE_DISTRIBUTION_HEADING' | translate }}
+    </h3>
+    <div class="zone-stack" aria-hidden="true">
+      @for (zone of zones(); track zone.label) {
+        <span
+          class="zone-stack__seg"
+          [style.flex-grow]="zone.seconds"
+          [style.background]="zone.color"
+        ></span>
+      }
+    </div>
+    <ul class="zone-legend">
+      @for (zone of zones(); track zone.label) {
+        <li class="zone-legend__item">
+          <span class="zone-legend__dot" [style.background]="zone.color"></span>
+          <span class="zone-legend__lbl">{{ zone.label }}</span>
+          <span class="zone-legend__tm">{{ formatDuration(zone.seconds) }}</span>
+          <span class="zone-legend__pc">{{ zone.percentage }}%</span>
+        </li>
+      }
+    </ul>
+  </section>
+}

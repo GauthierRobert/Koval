@@ -4,9 +4,13 @@
   mobile="fullscreen"
   [title]="(isEdit ? 'CLUB_TESTS.EDIT_TEST' : 'CLUB_TESTS.NEW_TEST') | translate"
   [subtitle]="club.name"
+  data-testid="test-form-modal"
   [closeOnBackdrop]="false"
+  [dismissible]="!saving"
+  [unsaved]="hasChanges()"
   (closed)="cancelled.emit()"
 >
+  @let wrong = problems;
   <div class="form-body">
     <!-- About this test -->
     <section class="form-section">
@@ -27,7 +31,16 @@
               <option [value]="p.id">{{ p.labelKey | translate }}</option>
             }
           </select>
-          <p class="modal-hint">{{ 'CLUB_TESTS.PRESET_HINT' | translate }}</p>
+          @if ((presetsPhase$ | async) === 'failed') {
+            <p class="modal-hint">
+              {{ 'CLUB_TESTS.PRESETS_LOAD_FAILED' | translate }}
+              <button type="button" class="btn-ghost small" (click)="loadPresets()">
+                {{ 'COMMON.RETRY' | translate }}
+              </button>
+            </p>
+          } @else {
+            <p class="modal-hint">{{ 'CLUB_TESTS.PRESET_HINT' | translate }}</p>
+          }
         </div>
       }
 
@@ -40,8 +53,13 @@
           [attr.cdkFocusInitial]="isEdit ? '' : null"
           [(ngModel)]="name"
           [placeholder]="'CLUB_TESTS.NAME_PLACEHOLDER' | translate"
+          [attr.aria-invalid]="wrong?.name ? 'true' : null"
+          [attr.aria-describedby]="wrong?.name ? 'test-name-error' : null"
           data-testid="input-test-name"
         />
+        @if (wrong?.name; as key) {
+          <p id="test-name-error" class="modal-error" role="alert">{{ key | translate }}</p>
+        }
       </div>
 
       <div class="modal-field">
@@ -60,6 +78,7 @@
       [(segments)]="segments"
       [locked]="hasResults"
       [showVariables]="showAdvanced"
+      [problems]="wrong"
     />
 
     <!-- Leaderboard -->
@@ -85,32 +104,51 @@
         <div class="ranking-grid">
           <div class="modal-field">
             <label for="test-form-metric">{{ 'CLUB_TESTS.RANKING_METRIC' | translate }}</label>
-            <select id="test-form-metric" [(ngModel)]="rankingMetric">
+            <select
+              id="test-form-metric"
+              [(ngModel)]="rankingMetric"
+              (ngModelChange)="rankingTarget = null"
+              [attr.aria-invalid]="wrong?.metric ? 'true' : null"
+              [attr.aria-describedby]="wrong?.metric ? 'test-metric-error' : null"
+            >
               <option [ngValue]="null">—</option>
               @for (m of metrics; track m) {
                 <option [ngValue]="m">{{ metricLabelKey(m) | translate }}</option>
               }
             </select>
+            @if (wrong?.metric; as key) {
+              <p id="test-metric-error" class="modal-error" role="alert">{{ key | translate }}</p>
+            }
           </div>
-          <div class="modal-field">
-            <label for="test-form-target">{{ 'CLUB_TESTS.RANKING_TARGET' | translate }}</label>
-            <select id="test-form-target" [(ngModel)]="rankingTarget">
-              <option [ngValue]="null">—</option>
-              @if (rankingMetric === 'TIME_OF_SEGMENT') {
-                @for (s of segments; track s.id) {
-                  <option [ngValue]="s.id">
-                    {{ s.label || ('CLUB_TESTS.SEGMENTS' | translate) }}
-                  </option>
+          @if (rankingMetric && rankingMetric !== 'SUM_OF_TIMES') {
+            <div class="modal-field">
+              <label for="test-form-target">{{ 'CLUB_TESTS.RANKING_TARGET' | translate }}</label>
+              <select
+                id="test-form-target"
+                [(ngModel)]="rankingTarget"
+                [attr.aria-invalid]="wrong?.target ? 'true' : null"
+                [attr.aria-describedby]="wrong?.target ? 'test-target-error' : null"
+              >
+                <option [ngValue]="null">—</option>
+                @if (rankingMetric === 'TIME_OF_SEGMENT') {
+                  @for (s of segments; track s.id) {
+                    <option [ngValue]="s.id">
+                      {{ s.label || ('CLUB_TESTS.SEGMENTS' | translate) }}
+                    </option>
+                  }
+                } @else if (rankingMetric === 'COMPUTED_REFERENCE') {
+                  @for (r of rules; track r.id) {
+                    <option [ngValue]="r.id">
+                      {{ r.label || (targetLabelKey(r.target) | translate) }}
+                    </option>
+                  }
                 }
-              } @else if (rankingMetric === 'COMPUTED_REFERENCE') {
-                @for (r of rules; track r.id) {
-                  <option [ngValue]="r.id">
-                    {{ r.label || (targetLabelKey(r.target) | translate) }}
-                  </option>
-                }
+              </select>
+              @if (wrong?.target; as key) {
+                <p id="test-target-error" class="modal-error" role="alert">{{ key | translate }}</p>
               }
-            </select>
-          </div>
+            </div>
+          }
           <div class="modal-field">
             <label for="test-form-direction">{{
               'CLUB_TESTS.RANKING_DIRECTION' | translate
@@ -143,26 +181,31 @@
       </button>
 
       @if (showAdvanced) {
-        <app-test-rules-editor [(rules)]="rules" [segments]="segments" [locked]="hasResults" />
+        <app-test-rules-editor
+          [(rules)]="rules"
+          [segments]="segments"
+          [locked]="hasResults"
+          [problems]="wrong"
+        />
       }
     </section>
+    <app-save-error [error]="saveError" />
   </div>
 
   <div modal-footer>
-    @if (saveHintKey; as hint) {
-      <span id="test-save-hint" class="save-hint">{{ hint | translate }}</span>
-    }
-    <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
+    <button type="button" class="btn-ghost-neutral" [disabled]="saving" (click)="modal.dismiss()">
       {{ 'CLUB_TESTS.CANCEL' | translate }}
     </button>
     <button
       type="button"
       class="btn-primary"
       (click)="submit()"
-      [disabled]="!!saveHintKey"
-      [attr.aria-describedby]="saveHintKey ? 'test-save-hint' : null"
+      [disabled]="saving"
       data-testid="btn-save-test"
     >
+      @if (saving) {
+        <span class="btn-spinner" aria-hidden="true"></span>
+      }
       {{ (isEdit ? 'CLUB_TESTS.SAVE_TEST' : 'CLUB_TESTS.CREATE_TEST') | translate }}
     </button>
   </div>

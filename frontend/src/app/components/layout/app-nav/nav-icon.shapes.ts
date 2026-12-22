@@ -36,6 +36,7 @@ const WHISTLE =
 const TAG =
   'M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4Z';
 const BOLT = 'M13.5 2.5 4.5 13.5h7l-1 8 9-11h-7l1-8Z';
+const BIKE_FRAME = 'M5.5 16 9 9.5h7L11 16Z';
 const BELL = 'M6 9a6 6 0 0 1 12 0c0 6.5 2.5 8.5 2.5 8.5h-17S6 15.5 6 9Z';
 const STAR = 'M11 3l1.9 5.6L18.5 10.5l-5.6 1.9L11 18l-1.9-5.6L3.5 10.5l5.6-1.9Z';
 const CUP = 'M7 3.5h10V9a5 5 0 0 1-10 0Z';
@@ -119,6 +120,18 @@ export const NAV_ICON_SHAPES: Record<NavIconName, IconShape> = {
   zap: {
     tint: [BOLT],
     stroke: [BOLT],
+  },
+  bike: {
+    tint: [BIKE_FRAME],
+    stroke: [
+      circle(5.5, 16, 3.5),
+      circle(18.5, 16, 3.5),
+      BIKE_FRAME,
+      'M11 16 8.2 7',
+      'M6.8 7h3',
+      'M18.5 16 15 7h2',
+    ],
+    solid: [circle(11, 16, 1)],
   },
   // Running analytics: a running shoe.
   shoe: {

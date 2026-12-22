@@ -26,7 +26,7 @@ test.describe('pacing plan', () => {
     // Header and inputs in words
     await expect(page.getByTestId('pacing-results-title')).toHaveText('IM 70.3 Nice Bike');
     await expect(page.locator('app-pacing-results-header .meta')).toContainText(
-      '91.6 km · +1458 m climbing',
+      '91.6 km · +1,458 m climbing',
     );
     const inputs = page.getByTestId('pacing-inputs');
     await expect(inputs).toContainText('FTP 265 W · 70 kg');
@@ -76,11 +76,18 @@ test.describe('pacing plan', () => {
       await expect(plot.getByRole('status')).toContainText('W');
     }
 
+    // On phones the map comes after the plan and loads once scrolled to
+    await page.locator('.map-box').scrollIntoViewIfNeeded();
     await expect(page.locator('app-route-map .leaflet-container')).toBeVisible();
     await expectNoHorizontalOverflow(page);
 
     // Back to the form
-    await page.getByRole('button', { name: 'New pacing plan' }).click();
+    if (isMobile) {
+      await page.getByTestId('pacing-more').click();
+      await page.getByRole('menuitem', { name: 'New pacing plan' }).click();
+    } else {
+      await page.getByRole('button', { name: 'New pacing plan' }).click();
+    }
     await expect(page.getByRole('button', { name: 'Generate pacing plan' })).toBeVisible();
     expect(problems.errors).toEqual([]);
   });
@@ -98,7 +105,9 @@ test.describe('pacing plan', () => {
 
     const generate = page.getByRole('button', { name: 'Generate pacing plan' });
     await expect(generate).toBeDisabled();
-    await expect(page.getByText('Upload the Bike GPX + Run GPX to generate a pacing plan')).toBeVisible();
+    await expect(
+      page.getByText('Upload the Bike GPX + Run GPX to generate a pacing plan'),
+    ).toBeVisible();
 
     // Shared from Drive / Messages: no extension, generic MIME type.
     await bikeInput.setInputFiles({
@@ -106,7 +115,7 @@ test.describe('pacing plan', () => {
       mimeType: 'application/octet-stream',
       buffer: readFileSync(NICE_GPX),
     });
-    await expect(bikeZone).toContainText('91.6 km · +1,442 m');
+    await expect(bikeZone).toContainText('91.6 km · +1,458 m');
     await expect(page.getByText('Upload the Run GPX to generate a pacing plan')).toBeVisible();
 
     // A file that is not a GPX is refused right away, whatever its name.

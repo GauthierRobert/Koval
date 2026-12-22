@@ -1,5 +1,5 @@
 import { flattenElements, WorkoutBlock } from '../../../../models/training.model';
-import { blockColor, intensityToColor } from '../../../../services/zone-classification.service';
+import { blockColor, zoneColorAt } from '../../../../services/zone-classification.service';
 import {
   SetSpan,
   computeSetSpans,
@@ -169,7 +169,7 @@ export function setBrackets(sets: WorkoutBlock[]): SetSpan[] {
 /** Legend swatches: each Coggan zone at its midpoint, coloured by the app's intensity palette. */
 export const ZONE_LEGEND = [30, 65, 83, 98, 113, 135, 160].map((pct, i) => ({
   zone: i + 1,
-  color: intensityToColor(pct, 'CYCLING'),
+  color: zoneColorAt(pct),
 }));
 
 export function timeTicks(blocks: WorkoutBlock[], everySeconds: number): ProfileTick[] {

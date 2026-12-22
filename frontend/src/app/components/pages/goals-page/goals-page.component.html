@@ -1,26 +1,36 @@
-<div class="page goals-page">
+@let status = status$ | async;
+@let vm = vm$ | async;
+<div class="page goals-page" appKeepFocus>
   <header class="page-header">
     <div class="page-header__text">
       <h1 class="page-title">{{ 'GOALS.PAGE_TITLE' | translate }}</h1>
       <p class="page-subtitle">{{ 'GOALS.PAGE_SUBTITLE' | translate }}</p>
     </div>
-    <div class="page-header__actions desktop-only">
-      <button type="button" class="btn-primary" (click)="openCreate()">
-        <svg appIcon="plus" width="14" height="14" stroke-width="2.5" aria-hidden="true"></svg>
-        {{ 'GOALS.BTN_NEW_GOAL' | translate }}
-      </button>
-    </div>
+    <!-- Without any goal, the page itself has the button. -->
+    @if (status !== 'ready' || vm?.total !== 0) {
+      <div class="page-header__actions">
+        <button type="button" class="btn-primary" (click)="openCreate()">
+          <svg appIcon="plus" width="16" height="16" stroke-width="2.4" aria-hidden="true"></svg>
+          {{ 'GOALS.BTN_NEW_GOAL' | translate }}
+        </button>
+      </div>
+    }
   </header>
 
-  @if (loading$ | async) {
-    <app-skeleton [rows]="5" />
-  } @else if (vm$ | async; as vm) {
+  @if (status === 'loading') {
+    <div class="goals-loading" data-testid="goals-loading" aria-hidden="true">
+      <div class="skeleton goals-loading__focus"></div>
+      <div class="ui-panel"><app-skeleton [rows]="4" /></div>
+    </div>
+  } @else if (status === 'failed') {
+    <app-load-error [level]="2" [title]="'GOALS.LOAD_FAILED' | translate" (retry)="retry()" />
+  } @else if (vm) {
     @if (vm.total === 0) {
       <app-empty-state
+        glyph="flag"
         [title]="'GOALS.EMPTY_TITLE' | translate"
         [caption]="'GOALS.EMPTY_CAPTION' | translate"
       >
-        <svg appIcon="flag" width="28" height="28" stroke-width="1.5" icon aria-hidden="true"></svg>
         <button type="button" class="btn-primary" (click)="openCreate()">
           {{ 'GOALS.BTN_FIRST_GOAL' | translate }}
         </button>
@@ -38,7 +48,12 @@
         }
       </ul>
     } @else {
-      <app-goal-focus-card [view]="vm.primary" (edit)="openEdit($event)" (create)="openCreate()" />
+      <app-goal-focus-card
+        [view]="vm.primary"
+        [planId]="vm.planId"
+        (edit)="openEdit($event)"
+        (create)="openCreate()"
+      />
 
       <section class="ui-panel goals-section" aria-labelledby="goals-upcoming-title">
         <header class="ui-panel__head">
@@ -71,31 +86,19 @@
                 </button>
               }
             </div>
-            <div class="ui-seg" role="group" [attr.aria-label]="'GOALS.VIEW_ARIA' | translate">
-              <button
-                type="button"
-                class="ui-seg__btn"
-                [attr.aria-pressed]="vm.view === 'list'"
-                (click)="setView('list')"
-              >
-                {{ 'GOALS.VIEW_LIST' | translate }}
-              </button>
-              <button
-                type="button"
-                class="ui-seg__btn"
-                [attr.aria-pressed]="vm.view === 'season'"
-                (click)="setView('season')"
-              >
-                {{ 'GOALS.VIEW_SEASON' | translate }}
-              </button>
-            </div>
+            <app-segmented
+              [options]="views"
+              [value]="vm.view"
+              label="GOALS.VIEW_ARIA"
+              (valueChange)="setView($event)"
+            />
           </div>
         </header>
 
         @if (vm.view === 'season') {
-          <app-goal-season [season]="vm.season" (open)="openEdit($event)" />
+          <app-goal-season [season]="vm.season" (open)="open($event)" />
         } @else if (vm.groups.length > 0) {
-          <app-goal-list [groups]="vm.groups" (open)="openEdit($event)" />
+          <app-goal-list [groups]="vm.groups" (open)="open($event)" />
         } @else {
           <p class="goals-section__empty">
             @if (vm.priority) {
@@ -117,15 +120,23 @@
   }
 </div>
 
-<button
-  type="button"
-  class="goals-fab mobile-only"
-  [attr.aria-label]="'GOALS.BTN_NEW_GOAL' | translate"
-  (click)="openCreate()"
->
-  <svg appIcon="plus" width="22" height="22" stroke-width="2.5" aria-hidden="true"></svg>
-</button>
+@if (detail$ | async; as d) {
+  <app-goal-detail-modal
+    [view]="d.view"
+    [planId]="d.planId"
+    [justSaved]="d.justSaved"
+    (edit)="openEdit($event)"
+    (closed)="opened$.next(null)"
+  />
+}
 
 @if (form$ | async; as state) {
-  <app-goal-form-modal [goal]="state.goal" [race]="state.race" (closed)="form$.next(null)" />
+  <app-goal-form-modal
+    [goal]="state.goal"
+    [race]="state.race"
+    [hasMainGoal]="(hasMainGoal$ | async) ?? false"
+    (saved)="onSaved($event)"
+    (existing)="openExisting($event)"
+    (closed)="form$.next(null)"
+  />
 }

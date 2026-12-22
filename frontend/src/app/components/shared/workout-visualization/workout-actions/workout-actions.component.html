@@ -1,0 +1,144 @@
+@let t = training();
+<button type="button" class="btn-primary" (click)="scheduling.set(true)" data-testid="viz-schedule">
+  {{ 'WORKOUT_VIZ.BTN_SCHEDULE' | translate }}
+</button>
+@if (t.sportType === 'CYCLING') {
+  <button
+    type="button"
+    class="btn-ghost-neutral"
+    (click)="startWorkout()"
+    [attr.aria-label]="'WORKOUT_VIZ.BTN_RIDE_ON_TRAINER' | translate"
+    data-testid="viz-ride"
+  >
+    <span class="label-full">{{ 'WORKOUT_VIZ.BTN_RIDE_ON_TRAINER' | translate }}</span>
+    <span class="label-short">{{ 'WORKOUT_VIZ.BTN_RIDE_SHORT' | translate }}</span>
+  </button>
+}
+@if (owner()) {
+  <button type="button" class="btn-ghost-neutral" (click)="edit()" data-testid="viz-edit">
+    {{ 'WORKOUT_VIZ.BTN_EDIT' | translate }}
+  </button>
+} @else {
+  <button
+    type="button"
+    class="btn-ghost-neutral"
+    (click)="duplicateAndEdit()"
+    [disabled]="duplicating()"
+    [title]="'WORKOUT_VIZ.DUPLICATE_HINT' | translate"
+    data-testid="viz-duplicate"
+  >
+    {{ 'WORKOUT_VIZ.BTN_DUPLICATE' | translate }}
+  </button>
+}
+<button
+  type="button"
+  class="btn-ghost-neutral more-btn"
+  [cdkMenuTriggerFor]="moreMenu"
+  [cdkMenuPosition]="menuPosition"
+  [attr.aria-label]="'WORKOUT_VIZ.MORE_ACTIONS' | translate"
+  data-testid="viz-more"
+>
+  <svg appIcon="more" width="18" height="18" aria-hidden="true"></svg>
+</button>
+
+<ng-template #moreMenu>
+  <div class="ui-menu" cdkMenu>
+    @if (canShare()) {
+      <button
+        type="button"
+        class="ui-menu__item"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="sharing.set(true)"
+        data-testid="viz-share"
+      >
+        <svg appIcon="users" aria-hidden="true"></svg>
+        {{ 'WORKOUT_VIZ.SHARE_WITH_GROUP' | translate }}
+      </button>
+    }
+    @if (owner()) {
+      <button
+        type="button"
+        class="ui-menu__item"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="duplicateAndEdit()"
+        [cdkMenuItemDisabled]="duplicating()"
+        data-testid="viz-duplicate"
+      >
+        <svg appIcon="copy" aria-hidden="true"></svg>
+        {{ 'WORKOUT_VIZ.BTN_DUPLICATE' | translate }}
+      </button>
+    }
+    @for (provider of sendProviders$ | async; track provider) {
+      <button
+        type="button"
+        class="ui-menu__item"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="sendToApp(provider)"
+        [cdkMenuItemDisabled]="sendingTo() !== null"
+        [attr.data-testid]="'viz-send-' + provider"
+      >
+        <svg appIcon="send" aria-hidden="true"></svg>
+        {{ 'WORKOUT_VIZ.SEND_TO_APP' | translate: { app: providerNames[provider] } }}
+      </button>
+    }
+    @if (canPushToNolio()) {
+      <button
+        type="button"
+        class="ui-menu__item"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="pushToNolio()"
+        [cdkMenuItemDisabled]="(nolioSync.pushing$ | async) === t.id"
+      >
+        <svg appIcon="send" aria-hidden="true"></svg>
+        {{ 'WORKOUT_VIZ.SEND_TO_APP' | translate: { app: 'Nolio' } }}
+      </button>
+    }
+    @if (t.sportType === 'CYCLING') {
+      <button
+        type="button"
+        class="ui-menu__item"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="exportToZwift()"
+      >
+        <svg appIcon="download" aria-hidden="true"></svg>
+        {{ 'WORKOUT_VIZ.EXPORT_ZWIFT' | translate }}
+      </button>
+    }
+    <button type="button" class="ui-menu__item" cdkMenuItem (cdkMenuItemTriggered)="exportToJSON()">
+      <svg appIcon="download" aria-hidden="true"></svg>
+      {{ 'WORKOUT_VIZ.EXPORT_JSON' | translate }}
+    </button>
+    @if (owner()) {
+      <button
+        type="button"
+        class="ui-menu__item ui-menu__item--danger"
+        cdkMenuItem
+        (cdkMenuItemTriggered)="deleteTraining()"
+      >
+        <svg appIcon="trash" aria-hidden="true"></svg>
+        {{ 'WORKOUT_VIZ.BTN_DELETE' | translate }}
+      </button>
+    }
+  </div>
+</ng-template>
+
+<app-training-action-modal
+  [isOpen]="scheduling()"
+  mode="self-schedule"
+  [preselectedTrainingId]="t.id"
+  (closed)="scheduling.set(false)"
+  (completed)="scheduling.set(false)"
+/>
+@if (sharing()) {
+  @let groups = shareGroups$ | async;
+  <app-share-training-modal
+    [isOpen]="true"
+    [training]="shareable()"
+    [choose]="false"
+    [availableTags]="groups?.data ?? []"
+    [groupsPhase]="groups?.status ?? 'loading'"
+    (retryGroups)="retryGroups$.next()"
+    (shared)="shareable.set($event)"
+    (closed)="sharing.set(false)"
+  />
+}

@@ -1,12 +1,12 @@
 <div class="page">
-  @if (myContext$ | async; as myContext) {
-    <header class="page-header">
-      <div class="page-header__text">
-        <h1 class="page-title">{{ 'CONTEXT_PAGE.TITLE_ATHLETE' | translate }}</h1>
-        <p class="page-subtitle">{{ 'CONTEXT_PAGE.SUBTITLE_ATHLETE' | translate }}</p>
-      </div>
-    </header>
+  <header class="page-header">
+    <div class="page-header__text">
+      <h1 class="page-title">{{ 'CONTEXT_PAGE.TITLE_ATHLETE' | translate }}</h1>
+      <p class="page-subtitle">{{ 'CONTEXT_PAGE.SUBTITLE_ATHLETE' | translate }}</p>
+    </div>
+  </header>
 
+  @if (myContext$ | async; as myContext) {
     <section class="ui-panel context-card">
       <app-context-editor
         [sections]="myContext.sections"
@@ -17,10 +17,9 @@
         (save)="onSaveContext($event)"
       />
     </section>
+  } @else if ((loading$ | async) === false) {
+    <app-load-error [title]="'CONTEXT_PAGE.LOAD_FAILED' | translate" (retry)="load()" />
   } @else {
-    <header class="page-header">
-      <div class="skeleton skeleton-block skeleton-title"></div>
-    </header>
     <div class="skeleton skeleton-block skeleton-card" aria-busy="true" aria-hidden="true"></div>
   }
 </div>

@@ -27,6 +27,25 @@
   align-items: center;
   gap: var(--space-sm);
   min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.week-chevron {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transform: rotate(-90deg);
+  transition: transform var(--transition-fast);
+}
+
+.week-title[aria-expanded='true'] .week-chevron {
+  transform: none;
 }
 
 .week-number {
@@ -47,44 +66,10 @@
 }
 
 .week-load {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  margin: 0 0 0 auto;
+  font-size: var(--text-sm);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
-}
-
-.week-load strong {
-  color: var(--text-color);
-}
-
-.load-bar {
-  position: relative;
-  width: 90px;
-  height: 6px;
-  border-radius: var(--radius-pill);
-  background: var(--overlay-10);
-}
-
-.load-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: var(--radius-pill);
-  background: var(--accent-color);
-  transition: width 0.2s;
-}
-
-.load-target {
-  position: absolute;
-  top: -3px;
-  width: 2px;
-  height: 12px;
-  margin-left: -1px;
-  background: var(--text-color);
-  opacity: 0.6;
 }
 
 .week-menu {
@@ -110,60 +95,8 @@
   color: var(--text-color);
 }
 
-.menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 100;
-  display: flex;
-  flex-direction: column;
-  min-width: 230px;
-  padding: var(--space-xs);
-  border-radius: var(--radius-md);
-  background: var(--surface-color);
-  box-shadow: var(--shadow-md);
-}
-
-.menu button {
-  padding: var(--space-sm) var(--space-md);
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-color);
-  font-size: var(--text-sm);
-  text-align: left;
-  cursor: pointer;
-}
-
-.menu button:hover {
-  background: var(--surface-hover);
-}
-
-.menu button.danger {
-  color: var(--danger-color);
-}
-
-.meta-edit {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  flex-wrap: wrap;
+.week-edit {
   width: 100%;
-}
-
-.meta-edit input {
-  min-height: 32px;
-  padding: 0 var(--space-sm);
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radius-sm);
-  background: var(--overlay-5);
-  color: var(--text-color);
-  font: inherit;
-  font-size: var(--text-sm);
-}
-
-.meta-edit .tss-input {
-  width: 110px;
 }
 
 /* ─── Days ────────────────────────────────────────────────── */
@@ -176,7 +109,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
-  min-height: 112px;
+  min-height: 92px;
   padding: var(--space-sm);
 }
 
@@ -190,13 +123,11 @@
 .day-label {
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-widest);
-  color: var(--text-dim);
+  color: var(--text-muted);
 }
 
 .day-date {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-xs);
   color: var(--text-dim);
 }
@@ -216,82 +147,8 @@
   outline-offset: 2px;
 }
 
-.workout-card {
-  position: relative;
-  display: flex;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--type-color) 10%, var(--surface-color));
-  cursor: grab;
-}
-
-.workout-main {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-  min-width: 0;
-  padding: var(--space-xs) var(--space-sm);
-  border: none;
-  background: transparent;
-  color: var(--text-color);
-  text-align: left;
-  cursor: inherit;
-}
-
-.workout-main:disabled {
-  cursor: default;
-}
-
-.workout-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.workout-meta {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.workout-remove {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 20px;
-  height: 20px;
-  border: none;
-  border-radius: var(--radius-circle);
-  background: var(--surface-color);
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  line-height: 1;
-  cursor: pointer;
-}
-
-.workout-remove:hover {
-  color: var(--danger-color);
-}
-
-@media (hover: hover) {
-  .workout-remove {
-    opacity: 0;
-  }
-
-  .workout-card:hover .workout-remove,
-  .workout-remove:focus-visible {
-    opacity: 1;
-  }
-}
-
 .day-notes {
-  font-size: 10px;
+  font-size: var(--text-xs);
   font-style: italic;
   color: var(--text-muted);
 }
@@ -320,7 +177,7 @@
 }
 
 .day-slot.has-workout .day-add {
-  min-height: 22px;
+  min-height: 28px;
   opacity: 0.6;
 }
 
@@ -352,6 +209,7 @@
   transition: transform 200ms ease;
 }
 
+/* One column: a row per day, so an empty day is one line and never a tall blank. */
 @media (max-width: 900px) {
   .week-days {
     grid-template-columns: 1fr;
@@ -359,45 +217,78 @@
 
   .day-slot {
     display: grid;
-    grid-template-columns: 56px 1fr auto;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
     align-items: center;
+    column-gap: var(--space-sm);
     min-height: 0;
+    padding: 2px var(--space-sm);
   }
 
   .day-head {
     flex-direction: column;
     align-items: flex-start;
+    gap: 0;
   }
 
-  .day-add {
+  .day-add,
+  .day-slot.has-workout .day-add {
+    min-width: 44px;
+    min-height: 40px;
     margin-top: 0;
-    min-width: 32px;
+    background: none;
+    opacity: 1;
   }
 
   .day-add-text {
     display: none;
   }
 
+  .day-rest {
+    margin-top: 0;
+    text-align: left;
+  }
+
   .day-notes {
     grid-column: 2 / -1;
   }
-
-  .load-bar {
-    display: none;
-  }
 }
 
-@media (max-width: 480px) {
+/* Phones: the title and the menu on one line, the week's volume under them. */
+@media (max-width: 600px) {
+  .week-row {
+    padding: var(--space-xs) var(--space-sm);
+  }
+
   .week-header {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--space-sm);
+    padding: var(--space-xs) 0 var(--space-xs) var(--space-sm);
+  }
+
+  .week-title {
+    min-height: 32px;
+  }
+
+  .week-load {
+    grid-row: 2;
+    margin: 0 0 0 calc(16px + var(--space-sm));
+  }
+
+  .week-menu {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    align-self: center;
+  }
+
+  .week-edit {
+    grid-column: 1 / -1;
   }
 }
 
-/* Touch screens: the button stays small but its hit area grows to about 40px. */
 @media (pointer: coarse) {
-  .workout-remove::after {
-    content: '';
-    position: absolute;
-    inset: -10px;
+  .menu-trigger {
+    width: 44px;
+    height: 44px;
   }
 }

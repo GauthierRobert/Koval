@@ -16,38 +16,14 @@
     </div>
   </figure>
 
-  <div class="connect">
-    <p class="mono-label">{{ 'SHOWCASE.MCP_ENDPOINT_LABEL' | translate }}</p>
-    <div class="connect__endpoint">
-      <code>{{ endpoint }}</code>
-      <button type="button" class="connect__copy" (click)="copyEndpoint()">
-        {{ (copied() ? 'SHOWCASE.COPIED' : 'SHOWCASE.COPY') | translate }}
-      </button>
-    </div>
-    <p class="connect__hint">{{ 'SHOWCASE.MCP_ENDPOINT_HINT' | translate }}</p>
-    <p class="connect__clients">
-      @for (client of clients; track client.name; let last = $last) {
-        <span>{{ client.translate ? (client.name | translate) : client.name }}</span>
-        @if (!last) {
-          <span class="connect__sep" aria-hidden="true">/</span>
-        }
-      }
-    </p>
-
-    <p class="mono-label connect__setup-label">{{ 'SHOWCASE.SETUP_TITLE' | translate }}</p>
-    <ol class="setup">
-      @for (step of setupSteps; track step.title; let i = $index) {
-        <li class="setup__step">
-          <span class="setup__num">{{ i + 1 }}</span>
-          <div>
-            <h4>{{ step.title | translate }}</h4>
-            <p>{{ step.copy | translate }}</p>
-            <p class="setup__hint">{{ step.hint | translate }}</p>
-          </div>
-        </li>
-      }
-    </ol>
-  </div>
+  @if (phone$ | async) {
+    <details class="ui-fold">
+      <summary>{{ 'SHOWCASE.CONNECT_FOLD' | translate }}</summary>
+      <ng-container [ngTemplateOutlet]="connect" />
+    </details>
+  } @else {
+    <ng-container [ngTemplateOutlet]="connect" />
+  }
 </div>
 
 <div class="shots">
@@ -76,7 +52,63 @@
 </div>
 
 <div class="caps">
-  <p class="mono-label">{{ 'SHOWCASE.CAPS_LABEL' | translate }}</p>
+  @if (phone$ | async) {
+    <details class="ui-fold">
+      <summary>{{ 'SHOWCASE.CAPS_LABEL' | translate }}</summary>
+      <ng-container [ngTemplateOutlet]="capabilityList" />
+    </details>
+  } @else {
+    <p class="mono-label">{{ 'SHOWCASE.CAPS_LABEL' | translate }}</p>
+    <ng-container [ngTemplateOutlet]="capabilityList" />
+  }
+</div>
+
+<div class="prompts">
+  <p class="mono-label">{{ 'SHOWCASE.PROMPTS_LABEL' | translate }}</p>
+  <ul>
+    @for (prompt of prompts; track prompt) {
+      <li>{{ 'SHOWCASE.PROMPT_QUOTED' | translate: { prompt: (prompt | translate) } }}</li>
+    }
+  </ul>
+</div>
+
+<!-- Folded on phones, where the page is long enough without them -->
+<ng-template #connect>
+  <div class="connect">
+    <p class="mono-label">{{ 'SHOWCASE.MCP_ENDPOINT_LABEL' | translate }}</p>
+    <div class="connect__endpoint">
+      <code>{{ endpoint }}</code>
+      <button type="button" class="connect__copy" (click)="copyEndpoint()">
+        {{ (copied() ? 'SHOWCASE.COPIED' : 'SHOWCASE.COPY') | translate }}
+      </button>
+    </div>
+    <p class="connect__hint">{{ 'SHOWCASE.MCP_ENDPOINT_HINT' | translate }}</p>
+    <p class="connect__clients">
+      @for (client of clients; track client.name; let last = $last) {
+        <span>{{ client.translate ? (client.name | translate) : client.name }}</span>
+        @if (!last) {
+          <span class="connect__sep" aria-hidden="true">/</span>
+        }
+      }
+    </p>
+
+    <p class="mono-label connect__setup-label">{{ 'SHOWCASE.SETUP_TITLE' | translate }}</p>
+    <ol class="setup">
+      @for (step of setupSteps; track step.title; let i = $index) {
+        <li class="setup__step">
+          <span class="setup__num">{{ i + 1 }}</span>
+          <div>
+            <h3>{{ step.title | translate }}</h3>
+            <p>{{ step.copy | translate }}</p>
+            <p class="setup__hint">{{ step.hint | translate }}</p>
+          </div>
+        </li>
+      }
+    </ol>
+  </div>
+</ng-template>
+
+<ng-template #capabilityList>
   <dl class="caps__list">
     @for (cap of capabilities; track cap.label) {
       <div class="caps__row">
@@ -90,13 +122,4 @@
       </div>
     }
   </dl>
-</div>
-
-<div class="prompts">
-  <p class="mono-label">{{ 'SHOWCASE.PROMPTS_LABEL' | translate }}</p>
-  <ul>
-    @for (prompt of prompts; track prompt) {
-      <li>{{ 'SHOWCASE.PROMPT_QUOTED' | translate: { prompt: (prompt | translate) } }}</li>
-    }
-  </ul>
-</div>
+</ng-template>

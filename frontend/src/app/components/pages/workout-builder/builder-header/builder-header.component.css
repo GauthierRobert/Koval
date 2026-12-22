@@ -3,6 +3,7 @@
   flex-direction: column;
   /* The global .header centres its children; this header is a left-aligned column. */
   align-items: stretch;
+  padding: 0;
   gap: var(--space-md);
 }
 
@@ -16,6 +17,10 @@
 .back {
   flex: none;
   text-decoration: none;
+}
+
+.title-block h1 {
+  margin: 0;
 }
 
 .title-block {
@@ -33,6 +38,10 @@
   border: none;
   border-bottom: 1px solid var(--glass-border);
   background: transparent;
+  color: var(--text-color);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
 }
 
 .title-input:focus {
@@ -89,6 +98,7 @@
 }
 
 .link-btn {
+  min-height: 34px;
   padding: 0;
   border: none;
   background: none;
@@ -99,6 +109,14 @@
 
 .save-hint {
   color: var(--text-muted);
+}
+
+.save-hint.is-missing {
+  color: var(--danger-text);
+}
+
+.title-input[aria-invalid='true'] {
+  border-bottom-color: var(--danger-color);
 }
 
 .description {
@@ -113,26 +131,64 @@
   resize: vertical;
 }
 
+/* Phones: back, name and save stay on one line; sport and type follow. */
 @media (max-width: 768px) {
-  .meta,
-  .description {
+  .header {
+    gap: var(--space-sm);
+  }
+
+  .meta {
     padding-left: 0;
+  }
+
+  .description {
     margin-left: 0;
+  }
+
+  .title-block {
+    flex: 1 1 0;
+    gap: 2px;
+  }
+
+  .title-input {
+    font-size: var(--text-lg);
   }
 
   .sports {
     order: 3;
     width: 100%;
+    flex-wrap: nowrap;
   }
 
   .sports .ui-seg__btn {
-    flex: 1;
+    flex: 1 1 0;
+    min-width: 0;
     justify-content: center;
+    min-height: 40px;
+    padding-inline: var(--space-xs);
+  }
+
+  .sport-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .save-hint {
+    width: 100%;
   }
 }
 
-@media (max-width: 480px) {
-  .sports .ui-seg__btn span {
+/* Very narrow: the icon goes, the name of the sport stays. */
+@media (max-width: 360px) {
+  .sports app-sport-icon {
     display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .type select,
+  .link-btn {
+    min-height: 44px;
   }
 }

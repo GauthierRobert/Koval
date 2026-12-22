@@ -1,76 +1,77 @@
 <div class="page form-page">
-  @if (athleteId) {
-    <div class="coach-banner" role="status">
-      <a class="btn-ghost-neutral" routerLink="/coach">← {{ 'PMC.BACK_TO_COACH' | translate }}</a>
-      <span>{{ 'PMC.ATHLETE_PMC_LABEL' | translate }}</span>
-    </div>
-  }
-
   @let vm = vm$ | async;
   <header class="page-header">
     <div class="page-header__text">
-      <span class="section-label">{{ todayLabel }}</span>
-      <h1 class="page-title">{{ 'FORM.TITLE' | translate }}</h1>
-    </div>
-    <div class="page-header__actions form-filters">
-      <div class="ui-seg" role="group" [attr.aria-label]="'FORM.SPORT_LABEL' | translate">
-        @let sport = selectedSport$ | async;
-        @for (s of sports; track s.sport) {
-          <button
-            type="button"
-            class="ui-seg__btn"
-            [attr.aria-pressed]="sport === s.sport"
-            (click)="selectSport(s.sport)"
-          >
-            {{ s.key | translate }}
-          </button>
-        }
-      </div>
-      @if (!vm?.empty) {
-        <div class="ui-seg" role="group" [attr.aria-label]="'FORM.RANGE_LABEL' | translate">
-          @let selected = selectedRange$ | async;
-          @for (r of ranges; track r.days) {
-            <button
-              type="button"
-              class="ui-seg__btn"
-              [attr.aria-pressed]="selected === r.days"
-              (click)="selectRange(r.days)"
-            >
-              {{ r.key | translate }}
-            </button>
-          }
-        </div>
+      @if (athleteId) {
+        <a class="back-link" routerLink="/coach" [queryParams]="{ athleteId, tab: 'pmc' }">
+          <svg appIcon="chevron-left" width="16" height="16" aria-hidden="true"></svg>
+          {{ 'FORM.BACK_TO_ATHLETE' | translate }}
+        </a>
       }
+      <h1 class="page-title">
+        @if (athleteName$ | async; as name) {
+          {{ 'FORM.TITLE_ATHLETE' | translate: { name } }}
+        } @else {
+          {{ 'FORM.TITLE' | translate }}
+        }
+      </h1>
+    </div>
+    <div class="page-header__actions">
+      <app-segmented
+        label="FORM.SPORT_LABEL"
+        [options]="sports"
+        [value]="(selectedSport$ | async) ?? 'ALL'"
+        (valueChange)="selectSport($event)"
+      />
     </div>
   </header>
 
   @if (vm) {
-    @if (vm.loading) {
+    @if (vm.status === 'loading') {
       <div class="stack" aria-busy="true">
         <div class="skeleton skeleton-block skeleton-block--md status-skeleton"></div>
         <app-chart-panel-skeleton height="440px" [showHeader]="false" />
       </div>
-    } @else if (vm.empty) {
-      <div class="empty-state ui-panel">
-        <svg
-          appIcon="trending-up"
-          width="32"
-          height="32"
-          stroke-width="1.5"
-          class="empty-icon"
-          aria-hidden="true"
-        ></svg>
-        <h2>{{ 'FORM.EMPTY_TITLE' | translate }}</h2>
-        <p>{{ 'FORM.EMPTY_BODY' | translate }}</p>
+    } @else if (vm.status === 'failed') {
+      <app-load-error [level]="2" [title]="'FORM.LOAD_FAILED' | translate" (retry)="retryAll()" />
+    } @else if (vm.status === 'empty') {
+      <app-empty-state
+        glyph="trending-up"
+        [title]="'FORM.EMPTY_TITLE' | translate"
+        [caption]="'FORM.EMPTY_BODY' | translate"
+      >
         @if (!athleteId) {
-          <a class="btn-ghost-neutral" routerLink="/history">{{ 'FORM.EMPTY_CTA' | translate }}</a>
+          <a class="btn-primary" routerLink="/history">{{ 'FORM.EMPTY_CTA' | translate }}</a>
         }
-      </div>
+      </app-empty-state>
     } @else {
       <div class="stack">
-        <app-form-status [today]="vm.today" [weekAgo]="vm.weekAgo" />
+        <app-form-status [today]="vm.today" />
 
-        <section class="chart-card ui-panel" data-testid="pmc-chart">
+        <section class="chart-panel ui-panel" data-testid="pmc-chart">
+          <div class="chart-head ui-panel__head">
+            <h2 class="chart-story">
+              @if (vm.story; as story) {
+                {{ 'FORM.STORY_' + story.trend | translate: { points: story.points } }}
+                @if (vm.raceOutlook; as race) {
+                  {{ race.key | translate: { date: dayLabel(race.date) } }}
+                } @else if (story.planned; as planned) {
+                  {{
+                    'FORM.STORY_PLANNED'
+                      | translate
+                        : {
+                            ctl: (planned.ctl | number: '1.0-0'),
+                            date: dayLabel(planned.date),
+                          }
+                  }}
+                }
+              }
+            </h2>
+            <app-period-picker
+              [value]="(selectedRange$ | async) ?? 90"
+              (valueChange)="selectRange($event)"
+            />
+          </div>
           <app-form-chart [points]="vm.visible" [markers]="vm.markers" />
         </section>
 
@@ -80,6 +81,8 @@
           [scheduledCount]="vm.scheduledCount"
           [rampWeeks]="vm.ramp"
           [loadWeeks]="vm.load"
+          [goalsFailed]="vm.goalsFailed"
+          (retryGoals)="retryGoals()"
           [ownData]="!athleteId"
         />
       </div>

@@ -9,6 +9,8 @@
       class="btn-secondary"
       (click)="add()"
       [disabled]="locked"
+      [attr.aria-invalid]="problems?.segments ? 'true' : null"
+      [attr.aria-describedby]="problems?.segments ? 'test-segments-error' : null"
       data-testid="btn-add-segment"
     >
       + {{ 'CLUB_TESTS.ADD_SEGMENT' | translate }}
@@ -20,16 +22,34 @@
   }
 
   @if (segments.length === 0) {
-    <p class="form-section__empty">{{ 'CLUB_TESTS.SEGMENTS_SUBTITLE' | translate }}</p>
+    @if (problems?.segments; as key) {
+      <p id="test-segments-error" class="modal-error" role="alert">{{ key | translate }}</p>
+    } @else {
+      <p class="form-section__empty">{{ 'CLUB_TESTS.SEGMENTS_EMPTY' | translate }}</p>
+    }
   }
 
   @for (s of segments; track s) {
+    @let noName = problems?.segmentName?.has(s.id);
+    @let noLength = problems?.segmentLength?.has(s.id);
     <div class="card segment">
       <div class="segment__head">
         <span class="segment__index mono">{{ $index + 1 }}</span>
         <label class="modal-field segment__label">
           <span class="modal-label">{{ 'CLUB_TESTS.SEGMENT_LABEL' | translate }}</span>
-          <input type="text" autocomplete="off" [(ngModel)]="s.label" />
+          <input
+            type="text"
+            autocomplete="off"
+            [(ngModel)]="s.label"
+            [placeholder]="'CLUB_TESTS.SEGMENT_LABEL_PLACEHOLDER' | translate"
+            [attr.aria-invalid]="noName ? 'true' : null"
+            data-testid="input-segment-label"
+          />
+          @if (noName) {
+            <span class="modal-error" role="alert">{{
+              'CLUB_TESTS.SEGMENT_NAME_REQUIRED' | translate
+            }}</span>
+          }
         </label>
         <button
           type="button"
@@ -55,8 +75,11 @@
           <input
             type="number"
             inputmode="numeric"
+            min="0"
             [(ngModel)]="s.distanceMeters"
-            [placeholder]="'CLUB_TESTS.DISTANCE_M' | translate"
+            [placeholder]="'CLUB_TESTS.DISTANCE_PLACEHOLDER' | translate"
+            [attr.aria-invalid]="noLength ? 'true' : null"
+            data-testid="input-segment-distance"
             [disabled]="locked"
           />
         </label>
@@ -65,8 +88,10 @@
           <input
             type="number"
             inputmode="numeric"
+            min="0"
             [(ngModel)]="s.durationSeconds"
-            [placeholder]="'CLUB_TESTS.DURATION_S' | translate"
+            [placeholder]="'CLUB_TESTS.DURATION_PLACEHOLDER' | translate"
+            [attr.aria-invalid]="noLength ? 'true' : null"
             [disabled]="locked"
           />
         </label>
@@ -79,6 +104,11 @@
           </select>
         </label>
       </div>
+      @if (noLength) {
+        <p class="modal-error" role="alert">
+          {{ 'CLUB_TESTS.SEGMENT_LENGTH_REQUIRED' | translate }}
+        </p>
+      }
       @if (showVariables && s.id) {
         <code class="segment__variable" [title]="'CLUB_TESTS.SEGMENT_VARIABLE_HINT' | translate">
           {{ variable(s) }}

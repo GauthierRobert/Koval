@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthService } from './auth.service';
+import { ModalStackService } from '../components/shared/modal-shell/modal-stack.service';
 import { NotificationService } from './notification.service';
 import { SILENT_ERRORS } from '../interceptors/error.interceptor';
 import { User } from '../models/user.model';
@@ -29,6 +30,7 @@ describe('AuthService', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: Router, useValue: { navigate } },
+        { provide: ModalStackService, useValue: { whenSettled: () => Promise.resolve() } },
         { provide: NotificationService, useValue: notifications },
       ],
     });
@@ -53,6 +55,32 @@ describe('AuthService', () => {
       http.expectNone(`${base}/me`);
       expect(await firstValueFrom(service.user$)).toBeNull();
       expect(service.isAuthenticated()).toBe(false);
+    });
+
+    it('says the account could not be loaded when the server is down, then retries', async () => {
+      localStorage.setItem('token', 'jwt1');
+      create();
+      http.expectOne(`${base}/me`).flush(null, { status: 503, statusText: 'Down' });
+      expect(await firstValueFrom(service.userFailed$)).toBe(true);
+      expect(localStorage.getItem('token')).toBe('jwt1');
+
+      service.retryUser();
+      expect(await firstValueFrom(service.userFailed$)).toBe(false);
+      http.expectOne(`${base}/me`).flush(null, { status: 0, statusText: 'Offline' });
+      expect(await firstValueFrom(service.userFailed$)).toBe(true);
+
+      service.retryUser();
+      http.expectOne(`${base}/me`).flush(ATHLETE);
+      expect(await firstValueFrom(service.userFailed$)).toBe(false);
+      expect(await firstValueFrom(service.user$)).toEqual(ATHLETE);
+    });
+
+    it('sends a refused session to the login page, not to a retry', async () => {
+      localStorage.setItem('token', 'old');
+      create();
+      http.expectOne(`${base}/me`).flush(null, { status: 401, statusText: 'Unauthorized' });
+      expect(await firstValueFrom(service.userFailed$)).toBe(false);
+      expect(navigate).toHaveBeenCalledWith(['/login']);
     });
 
     it('loads /me with the token and publishes the user', async () => {
@@ -91,8 +119,8 @@ describe('AuthService', () => {
     beforeEach(() => create());
 
     it('stores the token, user and ui mode after an OAuth callback', async () => {
-      const done = firstValueFrom(service.handleGoogleCallback('a b&c'));
-      const req = http.expectOne(`${base}/google/callback?code=a%20b%26c`);
+      const done = firstValueFrom(service.handleGoogleCallback('a b&c+d'));
+      const req = http.expectOne(`${base}/google/callback?code=a%20b%26c%2Bd`);
       req.flush({ token: 'jwt-g', user: ATHLETE });
       await done;
 

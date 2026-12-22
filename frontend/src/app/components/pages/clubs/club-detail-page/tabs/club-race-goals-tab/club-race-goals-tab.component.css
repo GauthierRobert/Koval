@@ -47,7 +47,7 @@
 
 .race-row {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto auto;
+  grid-template-columns: 3rem minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--space-md);
   padding: var(--space-md) var(--card-padding);
@@ -186,7 +186,7 @@
 }
 
 .sheet-target {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
@@ -197,12 +197,12 @@
     width: 100%;
   }
 
-  .ui-head__actions .ui-seg {
+  .ui-head__actions app-segmented {
     margin-left: auto;
   }
 
   .race-row {
-    grid-template-columns: 44px minmax(0, 1fr);
+    grid-template-columns: 2.75rem minmax(0, 1fr);
     row-gap: var(--space-sm);
   }
 

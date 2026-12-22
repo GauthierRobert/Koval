@@ -1,7 +1,8 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { catchError, map, take } from 'rxjs/operators';
+import { SILENT_ERRORS } from '../interceptors/error.interceptor';
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
 
@@ -53,7 +54,13 @@ export class StravaUploadService {
   }
 
   uploadSession(sessionId: string): Observable<StravaUploadResult> {
-    return this.http.post<StravaUploadResult>(`${this.apiUrl}/${sessionId}/upload`, {});
+    // The ride summary shows a failure itself, with a retry.
+    const context = new HttpContext().set(SILENT_ERRORS, true);
+    return this.http.post<StravaUploadResult>(
+      `${this.apiUrl}/${sessionId}/upload`,
+      {},
+      { context },
+    );
   }
 
   /** Uploads a just-saved ride when Strava is linked; progress is published on `status$`. */
@@ -68,7 +75,6 @@ export class StravaUploadService {
       .pipe(
         take(1),
         map((result) => STATUS_BY_OUTCOME[result.status] ?? 'failed'),
-        // The error interceptor reports the HTTP failure; the summary offers a retry.
         catchError(() => of<StravaShareStatus>('failed')),
       )
       .subscribe((status) => {

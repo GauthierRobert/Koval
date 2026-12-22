@@ -1,228 +1,114 @@
 ---
 name: angular-development
-description: Use when writing or modifying Angular components, services, or templates in the frontend. Enforces RxJS-first reactive patterns, global style reuse, file size limits, and single responsibility principle.
+description: Use when writing or modifying Angular components, directives, services, guards, interceptors or templates in frontend/src/app. Enforces the project's reactive patterns (service observables + async pipe, signals for local state), zoneless OnPush components, global style reuse, file size limits and single responsibility.
+paths:
+  - "frontend/src/app/**/*.ts"
+  - "frontend/src/app/**/*.html"
 ---
 
-# Angular Development Standards
+# Angular development standards
 
-## Overview
+Angular 22, **zoneless** (no zone.js), standalone components only, TypeScript 6, Vitest, Prettier
+(100 columns, single quotes). ESLint (`frontend/eslint.config.mjs`) enforces OnPush, `inject()`,
+control flow and template a11y: `npm run lint` must stay clean.
 
-This project uses Angular 21 with standalone components, OnPush change detection, and RxJS-driven reactive state. Every component and service must follow these rules — no exceptions.
+For styling rules use the `ui-ux-design` skill; for strings the `i18n-keys` skill; for tests
+`testing-standards`.
 
-## RxJS-First: Push Over Pull
+## Reactive state: what goes where
 
-State flows through Observables. Components subscribe in templates via `| async`. Never pull state into plain properties for template binding.
+| State | Pattern |
+|---|---|
+| Server/shared state owned by a service | private `BehaviorSubject`, exposed as `readonly foo$ = subject.asObservable()` |
+| Rendering a service stream | `| async` in the template (`@if (vm$ | async; as vm)`) — never `.subscribe()` to copy it into a field |
+| Derived view data | RxJS operators (`map`, `combineLatest`) or `computed()` — never a method called from the template |
+| Local UI state (open, selected tab, hover) | `signal()` / `computed()` |
+| Component inputs / outputs in new code | `input()`, `input.required()`, `output()`, `model()` |
+| A stream needed as a signal (rare, e.g. inside `computed`) | `toSignal(stream$)` once, in the field initializer |
 
-### Required Pattern
+Because the app is zoneless, only signals, `| async`, template events and input changes schedule
+rendering. A field assigned in a `subscribe` callback does **not** re-render — another reason not to do it.
+
+### `subscribe()` is for side effects only
+
+User-triggered API calls (save, join, delete), navigation, writing to storage. Always end the
+subscription: `takeUntilDestroyed(this.destroyRef)` (or `takeUntilDestroyed()` in an injection context).
 
 ```typescript
-// Service: expose state as Observable
-private itemsSubject = new BehaviorSubject<Item[]>([]);
-items$ = this.itemsSubject.asObservable();
+@Component({
+  selector: 'app-club-sessions',
+  imports: [AsyncPipe, TranslatePipe, SessionCardComponent],
+  templateUrl: './club-sessions.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ClubSessionsComponent {
+  private readonly sessions = inject(ClubSessionService);
+  private readonly destroyRef = inject(DestroyRef);
 
-// Component: expose Observables for template
-items$ = this.myService.items$;
-vm$ = combineLatest({ items: this.items$, user: this.auth.user$ });
-```
+  readonly clubId = input.required<string>();
+  readonly joined = output<string>();
+  readonly showPast = signal(false);
 
-```html
-<!-- Template: always use async pipe -->
-@if (vm$ | async; as vm) {
-  @for (item of vm.items; track item.id) { ... }
+  readonly sessions$ = toObservable(this.clubId).pipe(
+    switchMap((id) => this.sessions.list$(id)),
+  );
+
+  join(sessionId: string): void {
+    this.sessions
+      .join(sessionId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.joined.emit(sessionId));
+  }
 }
 ```
 
-### Forbidden
+## Component conventions
 
-- **No manual `.subscribe()` to set plain properties** for template binding. Use `| async` instead.
-- **No imperative state** like `this.items = []` that templates read directly — use `BehaviorSubject` + `| async`.
-- Exception: simple local UI state (e.g. `isOpen = false`, `selectedTab = 'details'`) that doesn't come from a service.
+- Standalone is the default: don't write `standalone: true` in new code, never create an `NgModule`.
+- `changeDetection: ChangeDetectionStrategy.OnPush` on every component.
+- `inject()` instead of constructor parameters.
+- Control flow `@if` / `@for` (with `track`) / `@switch`; never `*ngIf` / `*ngFor`.
+- Text through the standalone `TranslatePipe` (`| translate`); there is no `TranslateModule`.
+  `TranslateService.currentLang` is a signal; use `getCurrentLang()` for a plain value.
+- Routes are lazy (`loadComponent`) and guarded (`authGuard`, `coachGuard`) in `app.routes.ts`. New
+  destinations are declared once in `components/layout/app-nav/nav-config.ts`.
+- Dialogs use `<app-modal-shell>`; confirmations use `ConfirmDialogService.ask()`, never `window.confirm()`.
+- Full-height pages use `var(--app-content-height)`.
 
-### Derived State
+## Errors: no fake data
 
-Use RxJS operators, not methods called from templates:
+Requests fail through `interceptors/error.interceptor.ts` → `ErrorToastService`; the UI renders its
+empty state. Never `catchError(() => of(MOCK_DATA))`. The only acceptable `catchError` maps to an empty
+value **after** the error has been surfaced.
 
-```typescript
-// Good: derived once
-filteredItems$ = this.items$.pipe(
-  map(items => items.filter(i => !i.archived))
-);
+## Size and responsibility
 
-// Bad: recomputed every change detection cycle
-getFilteredItems() { return this.items.filter(i => !i.archived); }
+- Component ≤ 400 lines (TS + HTML), template ≤ 250 lines, service ≤ 400 lines. Extract a child
+  component into a sub-folder of the parent, or a focused service, before going over.
+- A page component loads and orchestrates; cards, forms and dialogs render one thing each and talk
+  through inputs/outputs. A service owns one domain; utilities go in `utils/` as pure functions with specs.
+- Pure logic (math, parsing, protocol code) lives outside components so it can be unit-tested — see the
+  home-trainer and grandma-game layering in CLAUDE.md.
+
+## Don't
+
+| Don't | Do instead |
+|---|---|
+| `this.items = data` in `subscribe` for the template | `items$` + `| async` |
+| Method calls in templates for derived data | `computed()` / piped observable |
+| `@Input()` / `@Output()` in new code | `input()` / `output()` |
+| Constructor injection | `inject()` |
+| Hardcoded English in templates | `{{ 'KEY' | translate }}` |
+| `calc(100vh - 64px)` | `var(--app-content-height)` |
+| A new page linked only from a template | `nav-config.ts` entry |
+| A new backend call without a mock route | Add it to `e2e-smoke/mock-api/server.mjs` |
+
+## Before you finish
+
+```bash
+cd frontend
+npx tsc -p tsconfig.app.json --noEmit
+npm run lint
+npx ng test --watch=false --include="src/app/<area>/**/*.spec.ts"
+npm run e2e:smoke      # when a page, route or API call changed
 ```
-
-### When to Use `subscribe()`
-
-Only for **side effects** that don't feed templates:
-- API calls triggered by user actions (join, leave, save)
-- Navigation (`router.navigate`)
-- One-time initialization in `ngOnInit` for non-template state
-
-Always clean up with `takeUntilDestroyed(this.destroyRef)` or use `DestroyRef`.
-
-## Reuse Global Styles
-
-`styles.scss` provides a full design system. **Use it instead of rewriting CSS per component.**
-
-### Available Global Classes
-
-| Class | Purpose |
-|-------|---------|
-| `.glass` | Glass-morphism card (bg + border + radius) |
-| `.card` | Standard card (bg + border + radius + padding) |
-| `.page` | Page container with padding and scrolling |
-| `.page-header` | Flex header with space-between |
-| `.page-title` / `.page-subtitle` | Page-level typography |
-| `.section-label` | Uppercase small label (e.g. "MY CLUBS") |
-| `.empty-state` | Centered empty content message |
-| `.stat-value` / `.stat-label` | Big number + small label pair |
-| `.skeleton` | Shimmer loading placeholder |
-| `.btn-primary` / `.btn-ghost` / `.btn-danger` / `.btn-info` / `.btn-success` | Button variants |
-| `.btn-ghost-neutral` | Ghost button without danger hover |
-| `.btn-spinner` | Loading spinner inside buttons |
-| `.premium-button` | Gradient accent button |
-| `.desktop-only` / `.mobile-only` | Responsive visibility |
-| `.icon-inline` | Inline SVG vertical alignment |
-| `.table-scroll-wrapper` | Horizontal scroll on mobile |
-
-### Available CSS Variables
-
-Use these instead of hardcoding colors, spacing, or sizes:
-
-- **Colors:** `--accent-color`, `--success-color`, `--danger-color`, `--info-color`, `--text-color`, `--text-muted`, `--text-dim`
-- **Semantic tints:** `--accent-subtle`, `--accent-border`, `--accent-hover` (same for success/danger/info)
-- **Surfaces:** `--bg-color`, `--surface-color`, `--surface-hover`, `--surface-elevated`, `--glass-bg`, `--glass-border`
-- **Overlays:** `--overlay-5` through `--overlay-30`, `--overlay-backdrop`
-- **Spacing:** `--space-xs` (4px) to `--space-2xl` (48px)
-- **Typography:** `--text-xs` (0.625rem) to `--text-2xl` (1.5rem)
-- **Radius:** `--radius-sm` (6px), `--radius-md` (10px), `--radius-lg` (14px), `--radius-xl` (20px)
-- **Shadows:** `--shadow-sm`, `--shadow-md`, `--shadow-lg`
-- **Layout:** `--page-padding`, `--sidebar-width`, `--app-content-height` (full-height pages), `--card-padding`
-
-### Component CSS Rules
-
-- **Never redefine** `.glass`, `.btn-*`, `.card`, `.skeleton` or other global classes in component CSS
-- **Never hardcode** colors — always use CSS variables
-- Component CSS should only contain **layout-specific styles** (grid, flex, positioning) and component-unique elements
-- **SCSS mixins** `btn-colors($prefix)` and `%btn-base` extend are available for custom buttons
-
-### Responsive Breakpoints
-
-Follow the global breakpoint system:
-- `768px` — tablets and large phones
-- `480px` — small phones
-- Desktop-first: use `max-width` queries
-
-## File Size Limit: 400 Lines
-
-**No component or service may exceed 400 lines** (TS + HTML combined for components, TS alone for services).
-
-### When Approaching the Limit
-
-1. **Components > 400 lines:** Extract sub-components into a subdirectory of the parent
-2. **Services > 400 lines:** Extract domain-specific logic into focused services
-3. **Templates > 250 lines:** Extract template sections into child components
-
-### How to Extract
-
-```
-parent-component/
-  parent.component.ts          # Orchestration, data loading, routing
-  parent.component.html        # Layout shell using sub-components
-  sub-feature/
-    sub-feature.component.ts   # Focused on one section
-    sub-feature.component.html
-    sub-feature.component.css
-```
-
-Sub-components communicate via `@Input()` / `@Output()`. Parent owns the data; children render and emit events.
-
-## Single Responsibility Principle
-
-### Components
-
-Each component does **one thing**:
-- A **page component** loads data and orchestrates layout
-- A **card component** displays one entity
-- A **form component** manages one form
-- A **modal component** wraps one dialog
-
-If a component has multiple unrelated `@Input` groups or multiple independent `ngOnInit` chains, split it.
-
-### Services
-
-Each service owns **one domain**:
-- `ClubService` — club CRUD and membership
-- `ClubSessionService` — session CRUD and participation
-- `AuthService` — authentication and user state
-
-Never add methods to a service that don't belong to its domain. Create a new service instead.
-
-## Error Handling — No Mock Fallbacks
-
-There is **no fake/mock data** when the backend is unreachable. The pattern:
-
-1. Services issue real HTTP via `HttpClient`.
-2. Failures bubble through `interceptors/error.interceptor.ts`.
-3. `ErrorToastService` surfaces them to the user.
-4. The UI renders the **empty state** for the affected list/card — never invented placeholder data.
-
-```typescript
-// Good — fail through to the interceptor; render empty when no data
-this.trainings$ = this.trainingService.list();
-// template: @if (trainings$ | async; as list) { ... } @else { <empty-state /> }
-```
-
-```typescript
-// Wrong — silently hides backend issues and shows fake data
-this.trainings$ = this.trainingService.list().pipe(
-  catchError(() => of(FAKE_TRAININGS))
-);
-```
-
-The only legitimate `catchError` is one that maps the error to `EMPTY` / empty list **and** emits to `ErrorToastService`. Do not wrap calls in try/catch just to silence errors.
-
-## Component Conventions
-
-### Always Use
-
-- `standalone: true` — no NgModules
-- `changeDetection: ChangeDetectionStrategy.OnPush`
-- `@if` / `@for` / `@switch` control flow (not `*ngIf` / `*ngFor`)
-- `inject()` function (not constructor injection)
-- `track` expression in all `@for` loops
-- `TranslateModule` + `| translate` pipe for all user-facing text
-- `| async` pipe for all Observable bindings
-
-### Never Use
-
-- `*ngIf`, `*ngFor`, `*ngSwitch` (use new control flow)
-- `NgModule` declarations
-- Manual `subscribe()` for template data
-- `Default` change detection strategy
-- Hardcoded English strings in templates
-
-## i18n
-
-All user-facing strings go through `@ngx-translate`:
-- Keys in `public/i18n/en.json` and `public/i18n/fr.json`
-- Use `{{ 'SECTION.KEY' | translate }}` in templates
-- Group keys by feature: `DASHBOARD.`, `CALENDAR_WEEK.`, `SETTINGS.`, etc.
-- When adding keys to `en.json`, always add the French equivalent to `fr.json`
-
-## OnPush + Change Detection
-
-With `OnPush`, Angular only re-renders when:
-1. An `@Input()` reference changes
-2. An event handler fires in the template
-3. An `| async` pipe receives a new value
-4. `ChangeDetectorRef.markForCheck()` is called manually
-
-If data changes outside these paths (e.g. in a `subscribe()` callback), call `this.cdr.markForCheck()`.
-
-## Testing
-
-- Use **Vitest** (not Karma/Jasmine)
-- Test files: `*.spec.ts` next to the source file
-- Run: `npm test` from `frontend/`

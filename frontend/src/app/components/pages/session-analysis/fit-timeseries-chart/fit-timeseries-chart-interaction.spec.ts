@@ -148,6 +148,7 @@ describe('ChartInteractionController', () => {
       stack: () => stackEl,
       redraw: vi.fn(),
       hoverAt: vi.fn(),
+      readAt: vi.fn(),
       clearHover: vi.fn(),
       selectionChanged: vi.fn(),
       selectionStatsChanged: vi.fn(),
@@ -172,6 +173,26 @@ describe('ChartInteractionController', () => {
     ctrl.onKeyDown(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(host.selectionChanged).toHaveBeenCalledTimes(1);
     expect(host.selectionChanged).toHaveBeenCalledWith(null);
+  });
+
+  it('reads, selects and zooms with the keyboard', () => {
+    const press = (key: string, init: KeyboardEventInit = {}) =>
+      ctrl.onChartKey(new KeyboardEvent('keydown', { key, cancelable: true, ...init }));
+    press('End');
+    expect(host.readAt).toHaveBeenLastCalledWith(600);
+    ctrl.hover.idx.set(300);
+    press('ArrowRight', { shiftKey: true });
+    const range = ctrl.brush.range;
+    expect(range?.startIdx).toBe(300);
+    expect(range?.endIdx).toBeGreaterThan(300);
+    expect(host.selectionChanged).toHaveBeenLastCalledWith(range);
+    press('+');
+    expect(ctrl.view.isZoomed()).toBe(true);
+    press('0');
+    expect(ctrl.view.isZoomed()).toBe(false);
+    press('Escape');
+    expect(ctrl.brush.active).toBe(false);
+    expect(host.clearHover).toHaveBeenCalled();
   });
 
   it('mouseup after a pan only ends the pan', () => {

@@ -1,8 +1,11 @@
 import { CalendarClubSession } from '../../../../services/calendar.service';
 import { ScheduledWorkout } from '../../../../services/coach.service';
 import { SYNC_PROVIDER_NAMES, SyncProviderId } from '../../../../services/workout-sync.service';
-import { SavedSession } from '../../../../services/history.service';
-import { CalendarEntry, formatDurationShort } from '../calendar.utils';
+import { SavedSession, sessionMovingSeconds } from '../../../../services/history.service';
+import { UiIconName } from '../../../shared/icon/ui-icon.shapes';
+import { formatTimeOfDay } from '../../../../utils/date.utils';
+import { CalendarEntry } from '../calendar.utils';
+import { formatDuration } from '../../../shared/format/format.utils';
 
 /** What the card tells at a glance. Each state maps to one tag (or none) and one surface. */
 export type CardState =
@@ -17,11 +20,20 @@ export type CardState =
   | 'cancelled';
 
 export type CardMenuId =
-  'skip' | 'reschedule' | 'send' | 'copy' | 'delete' | 'link-plan' | 'link-club';
+  | 'complete'
+  | 'skip'
+  | 'unskip'
+  | 'reschedule'
+  | 'send'
+  | 'copy'
+  | 'delete'
+  | 'link-plan'
+  | 'link-club';
 
 export interface CardMenuItem {
   id: CardMenuId;
   labelKey: string;
+  icon: UiIconName;
   testId: string;
   danger?: boolean;
   /** Translation parameters of the label. */
@@ -55,6 +67,8 @@ export interface CardView {
   /** The recorded activity this card can link to a plan or club session. */
   session: SavedSession | null;
   clubSession: CalendarClubSession | null;
+  /** The athlete can still join or leave the club session: it is on and has not started. */
+  rsvp: boolean;
   draggable: boolean;
   menu: CardMenuItem[];
 }
@@ -70,6 +84,7 @@ const TAGS: Partial<Record<CardState, string>> = {
 const MENU_DELETE: CardMenuItem = {
   id: 'delete',
   labelKey: 'CALENDAR.ACTION_REMOVE',
+  icon: 'trash',
   testId: 'btn-delete',
   danger: true,
 };
@@ -77,8 +92,34 @@ const MENU_DELETE: CardMenuItem = {
 const MENU_COPY: CardMenuItem = {
   id: 'copy',
   labelKey: 'CALENDAR.ACTION_COPY',
+  icon: 'copy',
   testId: 'btn-copy',
 };
+
+/** Skipped by mistake, or done after all. */
+const MENU_COMPLETE: CardMenuItem = {
+  id: 'complete',
+  labelKey: 'CALENDAR.ACTION_COMPLETE',
+  icon: 'check',
+  testId: 'btn-complete-skipped',
+};
+
+const MENU_UNSKIP: CardMenuItem = {
+  id: 'unskip',
+  labelKey: 'CALENDAR.ACTION_UNSKIP',
+  icon: 'undo',
+  testId: 'btn-unskip',
+};
+
+const PENDING_MENU: CardMenuItem[] = [
+  {
+    id: 'reschedule',
+    labelKey: 'CALENDAR.ACTION_MOVE',
+    icon: 'calendar',
+    testId: 'btn-reschedule',
+  },
+  { id: 'skip', labelKey: 'CALENDAR.ACTION_SKIP', icon: 'skip-forward', testId: 'btn-skip' },
+];
 
 function tss(value: number | undefined | null): number | null {
   return value ? Math.round(value) : null;
@@ -99,6 +140,7 @@ function base(state: CardState): Omit<CardView, 'sport' | 'title' | 'duration' |
     removable: null,
     session: null,
     clubSession: null,
+    rsvp: false,
     draggable: false,
     menu: [],
   };
@@ -109,6 +151,7 @@ function sendItems(providers: SyncProviderId[]): CardMenuItem[] {
   return providers.map((providerId) => ({
     id: 'send',
     labelKey: 'CALENDAR.ACTION_SEND_TO_APP',
+    icon: 'send',
     labelParams: { app: SYNC_PROVIDER_NAMES[providerId] },
     testId: `btn-send-${providerId}`,
     providerId,
@@ -132,22 +175,26 @@ function scheduledView(sw: ScheduledWorkout, past: boolean, sendTo: SyncProvider
     title,
     titleKey: title ? null : 'CALENDAR_WEEK.WORKOUT_FALLBACK_TITLE',
     trainingType: sw.trainingType ?? null,
-    duration: formatDurationShort(sw.totalDurationSeconds) || sw.duration || '',
+    duration: durationText(sw.totalDurationSeconds) || sw.duration || '',
     tss: tss(sw.tss),
     workout: pending ? sw : null,
     removable: sw,
     draggable: pending,
     menu: pending
       ? [
-          { id: 'skip', labelKey: 'CALENDAR.ACTION_SKIP', testId: 'btn-skip' },
-          { id: 'reschedule', labelKey: 'CALENDAR.ACTION_MOVE', testId: 'btn-reschedule' },
+          ...PENDING_MENU,
           // Apps only take upcoming workouts: not a missed one.
           ...(state === 'planned' ? sendItems(sendTo) : []),
           MENU_COPY,
           MENU_DELETE,
         ]
-      : [MENU_COPY, MENU_DELETE],
+      : [...(state === 'skipped' ? [MENU_UNSKIP, MENU_COMPLETE] : []), MENU_COPY, MENU_DELETE],
   };
+}
+
+/** Nothing on the card when the time is not known (never "0 min"). */
+function durationText(seconds: number | null | undefined): string {
+  return seconds ? formatDuration(seconds) : '';
 }
 
 function participantsLabel(cs: CalendarClubSession): string {
@@ -168,12 +215,13 @@ function clubView(cs: CalendarClubSession, linked: SavedSession | undefined): Ca
     ...base(state),
     sport: cs.sport ?? 'CYCLING',
     title: cs.title,
-    time: cs.scheduledAt?.slice(11, 16) || null,
-    duration: linked ? formatDurationShort(linked.totalDuration) : formatDurationShort(minutes),
+    time: formatTimeOfDay(cs.scheduledAt) || null,
+    duration: linked ? durationText(sessionMovingSeconds(linked)) : durationText(minutes),
     tss: linked ? tss(linked.tss) : null,
     clubName: cs.clubName,
-    participants: participantsLabel(cs),
+    participants: cs.cancelled ? null : participantsLabel(cs),
     clubSession: cs,
+    rsvp: !cs.cancelled && new Date(cs.scheduledAt).getTime() > Date.now(),
   };
 }
 
@@ -184,7 +232,7 @@ function ratio(actual: number | undefined, planned: number | undefined): number 
 /** How much of the plan was done: duration first (every sport has one), TSS as fallback. */
 function compliance(entry: Extract<CalendarEntry, { kind: 'fused' }>): number | null {
   return (
-    ratio(entry.session.totalDuration, entry.scheduled.totalDurationSeconds) ??
+    ratio(sessionMovingSeconds(entry.session), entry.scheduled.totalDurationSeconds) ??
     ratio(entry.session.tss, entry.scheduled.tss)
   );
 }
@@ -205,7 +253,7 @@ export function buildCardView(
       const planned = scheduledView(entry.scheduled, past, []);
       return {
         ...planned,
-        duration: formatDurationShort(entry.session.totalDuration),
+        duration: durationText(sessionMovingSeconds(entry.session)),
         tss: tss(entry.session.tss),
         planned: { duration: planned.duration, tss: planned.tss },
         compliance: compliance(entry),
@@ -216,12 +264,22 @@ export function buildCardView(
         ...base('recorded'),
         sport: entry.session.sportType,
         title: entry.session.title,
-        duration: formatDurationShort(entry.session.totalDuration),
+        duration: durationText(sessionMovingSeconds(entry.session)),
         tss: tss(entry.session.tss),
         session: entry.session,
         menu: [
-          { id: 'link-plan', labelKey: 'CALENDAR.ACTION_LINK_PLAN', testId: 'btn-link-plan' },
-          { id: 'link-club', labelKey: 'CALENDAR.ACTION_LINK_CLUB', testId: 'btn-link-club' },
+          {
+            id: 'link-plan',
+            labelKey: 'CALENDAR.ACTION_LINK_PLAN',
+            icon: 'calendar-check',
+            testId: 'btn-link-plan',
+          },
+          {
+            id: 'link-club',
+            labelKey: 'CALENDAR.ACTION_LINK_CLUB',
+            icon: 'users',
+            testId: 'btn-link-club',
+          },
         ],
       };
     case 'club-session':

@@ -4,6 +4,22 @@
   [title]="'RACES.FILTERS_TITLE' | translate"
   (closed)="closed.emit()"
 >
+  @if (countries().length > 0) {
+    <div class="modal-field">
+      <label for="race-filter-country">{{ 'RACES.FILTER_COUNTRY' | translate }}</label>
+      <select
+        id="race-filter-country"
+        [ngModel]="country()"
+        (ngModelChange)="countryChange.emit($event)"
+      >
+        <option [ngValue]="null">{{ 'RACES.ALL_COUNTRIES' | translate }}</option>
+        @for (c of countries(); track c) {
+          <option [ngValue]="c">{{ countryName(c) }}</option>
+        }
+      </select>
+    </div>
+  }
+
   @if (distancePresets().length > 0) {
     <fieldset class="modal-section filter-group">
       <legend class="modal-section-title">{{ 'RACES.FILTER_DISTANCE' | translate }}</legend>
@@ -38,20 +54,20 @@
     </div>
   </fieldset>
 
+  @if (distancePresets().length === 0) {
+    <p class="modal-hint filter-group">{{ 'RACES.FILTER_DISTANCE_NEEDS_SPORT' | translate }}</p>
+  }
+
   <fieldset class="modal-section filter-group">
     <legend class="modal-section-title">{{ 'RACES.FILTER_VERIFICATION' | translate }}</legend>
-    <div class="ui-seg">
-      @for (v of verifiedOptions; track v) {
-        <button
-          type="button"
-          class="ui-seg__btn"
-          [attr.aria-pressed]="verified() === v"
-          (click)="verifiedChange.emit(v)"
-        >
-          {{ 'RACES.FILTER_' + v.toUpperCase() | translate }}
-        </button>
-      }
-    </div>
+    <app-segmented
+      [options]="verifiedOptions"
+      [value]="verified()"
+      label="RACES.FILTER_VERIFICATION"
+      [fill]="true"
+      (valueChange)="verifiedChange.emit($event)"
+    />
+    <p class="modal-hint">{{ 'RACES.FILTER_VERIFICATION_HINT' | translate }}</p>
   </fieldset>
 
   <div modal-footer>

@@ -2,30 +2,48 @@
   @let metrics = metrics$ | async;
   @let user = user$ | async;
   @let ftp = user?.ftp || (ftp$ | async);
+  @let phase = phaseOf(state);
   @let started = hasStarted(state);
-  @let shown = shownView(state);
-  @let setup = !state.finalSummary && (!state.training || !started);
-  <!-- A ride under way whose game cannot be shown yet (its strings are missing) shows its data. -->
-  @let gameShown = shown === 'game' && (setup || gameMounted);
 
-  @let riding = started && state.isActive;
   @let ergStatus = (ergState$ | async)?.status;
   @let ergTrouble =
-    riding && (ergStatus === 'suspended' || ergStatus === 'error') ? ergStatus : null;
+    phase === 'riding' && (ergStatus === 'suspended' || ergStatus === 'error') ? ergStatus : null;
   @let recovered = state.recovered && state.isActive && state.isPaused;
 
   <!-- A ride on screen covers the app shell: nothing behind takes the focus. -->
-  @if (state.training || state.finalSummary) {
+  @if (phase !== 'home') {
     <ng-container appCoversShell />
   }
 
+  @switch (phase) {
+    @case ('home') {
+      <div class="home-page" [appFocusWhen]="backToChoices()">
+        <app-ride-home [ftp]="ftp ?? null" (freeRide)="startFreeRide()" (ride)="loadRide($event)" />
+      </div>
+    }
+    @case ('setup') {
+      <app-ride-setup
+        class="cover"
+        [state]="state"
+        [startPlace]="startPlace()"
+        [ftp]="ftp ?? null"
+        [connectedSensors]="(connectedSensors$ | async) ?? 0"
+        [gameStrings]="gameStrings()"
+        (startPlaceChange)="setStart($event)"
+        (start)="launch()"
+        (cancelled)="cancelSetup()"
+        (openDevices)="openDevices()"
+      />
+    }
+  }
+
+  <!-- Behind the loading screen it gets ready; then it is the ride. -->
   @if (gameMounted && metrics) {
     <app-grandma-game
-      [attr.inert]="setup ? '' : null"
-      [appFocusWhen]="gameShown && started"
-      [active]="gameShown"
+      [attr.inert]="phase === 'riding' ? null : ''"
+      [appFocusWhen]="phase === 'riding'"
       [started]="started"
-      [start]="startPlace"
+      [start]="startPlace()"
       [targetPower]="state.targetWatts ?? 0"
       [currentPower]="metrics.power"
       [cadence]="metrics.cadence"
@@ -33,78 +51,63 @@
       [paused]="state.isPaused"
       [blockIndex]="state.currentBlockIndex"
       [workoutStage]="stage(state)"
+      [freeRide]="isFree(state)"
       (gradeChange)="onGrade($event)"
-      (readyChange)="onGameReady($event)"
+      (readyChange)="onReady($event)"
+      (loadingChange)="onLoading($event, state)"
       (recapChange)="gameRecap.set($event)"
+      (highlightsChange)="gameHighlights.set($event)"
     >
       <ng-container gameDock>
-        @if (gameShown && started) {
+        @if (phase === 'riding') {
           <app-ride-control-bar appearance="game" [state]="state" [ftp]="ftp" [showChart]="true" />
         }
       </ng-container>
       @if (started) {
         <app-ride-game-actions
           gameActions
-          (showData)="setView('data')"
+          [pipActive]="ridePip.active()"
+          (togglePip)="ridePip.toggle()"
           (openDevices)="openDevices()"
           (end)="endRide()"
         />
       }
     </app-grandma-game>
-    @if (gameShown && started) {
-      <app-ride-notices class="game-notices" [erg]="ergTrouble" [recovered]="recovered" />
-    }
   }
 
-  @if (setup) {
-    <div
-      class="live-page setup-page"
-      [class.fixed]="!!state.training"
-      [class.over-game]="gameShown"
+  @if (phase === 'loading' && !gameStrings()) {
+    <!-- A ride that comes back before its words have: the dark, for a moment. -->
+    <div class="cover dark"></div>
+  }
+  @if (phase === 'loading' && gameStrings()) {
+    <app-ride-loading
+      animate.leave="leaving"
+      [region]="region()"
+      [place]="placeName()"
+      [progress]="loading()"
+      [ready]="gameReady()"
+      [pedalling]="pedalling(metrics)"
+      [riding]="started"
+      [tip]="tip()"
+      (go)="start(state)"
+      (back)="backToSetup()"
     >
-      <app-ride-setup
-        [state]="state"
-        [view]="view"
-        [startPlace]="startPlace"
-        [ftp]="ftp"
-        [connectedSensors]="(connectedSensors$ | async) ?? 0"
-        [loading]="gameShown && !(gameReady() && gameStrings())"
-        [gameStrings]="gameStrings()"
-        (viewChange)="setView($event)"
-        (startPlaceChange)="setStart($event)"
-        (freeRide)="startFreeRide()"
-        (start)="start(state)"
-        (cancelled)="cancelSetup()"
-        (openDevices)="openDevices()"
-      />
-    </div>
-  } @else if (state.training && !gameShown && metrics) {
-    <div class="live-page fixed" [appFocusWhen]="true">
-      <app-ride-data-view
-        [state]="state"
-        [metrics]="metrics"
-        [thresholds]="{
-          ftp: ftp,
-          functionalThresholdPace: user?.functionalThresholdPace,
-          criticalSwimSpeed: user?.criticalSwimSpeed,
-        }"
-        [canPlay]="canPlay(state)"
-        [pipActive]="ridePip.active()"
-        (showGame)="setView('game')"
-        (openDevices)="openDevices()"
-        (togglePip)="ridePip.toggle()"
-        (end)="endRide()"
-      >
-        <app-ride-notices [erg]="ergTrouble" [recovered]="recovered" />
-      </app-ride-data-view>
-    </div>
+      <!-- A ride already under way (a page reloaded): its controls stay at hand. -->
+      @if (started) {
+        <app-ride-control-bar [state]="state" [ftp]="ftp" />
+      }
+    </app-ride-loading>
+  }
+
+  @if (phase === 'riding' || (phase === 'loading' && started)) {
+    <app-ride-notices class="game-notices" [erg]="ergTrouble" [recovered]="recovered" />
   }
 
   @if (showExitConfirm()) {
     <app-end-ride-dialog
       [elapsedSeconds]="state.elapsedTotalSeconds"
       (save)="saveRide()"
-      (discard)="discardRide()"
+      (discard)="discardRide(state)"
       (keepRiding)="keepRiding()"
     />
   }
@@ -112,9 +115,14 @@
   @if (state.finalSummary) {
     <app-session-summary
       [summary]="state.finalSummary"
+      [plannedSeconds]="plannedSeconds(state)"
       [saveStatus]="state.saveStatus"
       [gameRecap]="shownRecap()"
+      [gameHighlights]="gameHighlights()"
+      [picture]="'assets/ride/regions/' + region().id + '.webp'"
       (retrySave)="retrySave()"
+      (later)="saveLater()"
+      (giveUp)="giveUpSaving(state)"
       (closed)="closeSummary()"
     />
   }

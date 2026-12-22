@@ -19,16 +19,22 @@ import { NotificationService } from './services/notification.service';
 import { NotificationToastComponent } from './components/shared/notification-toast/notification-toast.component';
 import { ErrorToastComponent } from './components/shared/error-toast/error-toast.component';
 import { CguModalComponent } from './components/shared/cgu-modal/cgu-modal.component';
+import { LoadErrorComponent } from './components/shared/load-error/load-error.component';
+import { OpenFailedComponent } from './components/shared/open-failed/open-failed.component';
 import { ConfirmDialogHostComponent } from './components/shared/confirm-dialog/confirm-dialog-host.component';
 import { ConfirmDialogService } from './components/shared/confirm-dialog/confirm-dialog.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { initialLang } from './utils/locale.util';
+import { PageTitleService } from './services/page-title.service';
 import { ShellUiService } from './services/shell-ui.service';
+import { ThemeService } from './services/theme.service';
 
 /** Routes rendered without the app shell (sidebar / tab bar). */
 const BARE_PATHS = ['', '/', '/login', '/oauth/authorize', '/privacy', '/onboarding'];
 /** Path prefixes rendered without the app shell (OAuth callbacks). */
 const BARE_PREFIXES = ['/auth/'];
+/** Pages without the shell that need the account all the same. */
+const BARE_ACCOUNT_PATHS = ['/onboarding', '/oauth/authorize'];
 
 function hasToken(): boolean {
   try {
@@ -53,6 +59,8 @@ function hasToken(): boolean {
     ErrorToastComponent,
     CguModalComponent,
     ConfirmDialogHostComponent,
+    LoadErrorComponent,
+    OpenFailedComponent,
     TranslatePipe,
   ],
   templateUrl: './app.component.html',
@@ -67,10 +75,18 @@ export class AppComponent {
   /** The live dashboard as a global overlay, except on /active-session which renders it itself. */
   showLiveOverlay$: Observable<boolean>;
   needsCgu$: Observable<boolean>;
-  readonly confirmPending$ = inject(ConfirmDialogService).current$.pipe(map(Boolean));
+  private readonly confirmDialog = inject(ConfirmDialogService);
+  readonly confirmPending$ = this.confirmDialog.current$.pipe(map(Boolean));
+  /**
+   * Signed in, but the account could not be loaded: replaces the page. Not a ride, which goes on
+   * (or is recovered) without the server.
+   */
+  readonly accountUnreachable$: Observable<boolean>;
   readonly shellCovered = inject(ShellUiService).covered;
 
   private destroyRef = inject(DestroyRef);
+  /** Created here so the theme also applies on pages without the shell (login, onboarding). */
+  private readonly theme = inject(ThemeService);
 
   constructor(
     private trainingService: TrainingService,
@@ -81,6 +97,7 @@ export class AppComponent {
     private translate: TranslateService,
     private router: Router,
   ) {
+    inject(PageTitleService).followNavigation(this.router);
     this.showChrome$ = this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
       map((e) => e.urlAfterRedirects),
@@ -110,6 +127,10 @@ export class AppComponent {
     this.selectedTraining$ = this.trainingService.selectedTraining$;
     this.showDeviceManager$ = this.bluetoothService.showDeviceManager$;
     this.showSettings$ = this.authService.showSettings$;
+    this.accountUnreachable$ = combineLatest([this.showChrome$, authService.userFailed$]).pipe(
+      map(([inShell, failed]) => failed && this.needsAccount(inShell)),
+      distinctUntilChanged(),
+    );
     this.needsCgu$ = this.authService.user$.pipe(
       map((u) => !!u?.needsCguAcceptance && !u.needsOnboarding),
     );
@@ -135,5 +156,27 @@ export class AppComponent {
         this.notificationService.requestPermissionAndRegisterToken();
         this.notificationService.syncTimeZone(userId);
       });
+  }
+
+  private needsAccount(inShell: boolean): boolean {
+    const path = this.router.url.split(/[?#]/)[0];
+    return inShell ? path !== '/active-session' : BARE_ACCOUNT_PATHS.includes(path);
+  }
+
+  retryAccount(): void {
+    this.authService.retryUser();
+  }
+
+  closeDeviceManager(): void {
+    this.bluetoothService.toggleDeviceManager(false);
+  }
+
+  closeSettings(): void {
+    this.authService.toggleSettings(false);
+  }
+
+  /** The dialog could not be shown: nobody confirmed. */
+  cancelConfirm(): void {
+    this.confirmDialog.answer(false);
   }
 }

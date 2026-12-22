@@ -1,0 +1,39 @@
+<app-training-action-modal
+  [isOpen]="!!state.addDate()"
+  mode="self-schedule"
+  [preselectedDate]="state.addDate() ?? undefined"
+  (closed)="state.addDate.set(null)"
+  (completed)="onScheduled()"
+/>
+
+<app-workout-detail-modal
+  [workout]="state.detail()"
+  (closed)="state.detail.set(null)"
+  (started)="state.detail.set(null)"
+/>
+
+@if (state.move(); as workout) {
+  <app-calendar-reschedule-modal
+    [workout]="workout"
+    [save]="moveTo"
+    (closed)="state.move.set(null)"
+  />
+}
+
+@if (state.copy(); as workout) {
+  <app-calendar-reschedule-modal
+    [workout]="workout"
+    mode="copy"
+    [save]="copyTo"
+    (closed)="state.copy.set(null)"
+  />
+}
+
+@if (state.link(); as req) {
+  <app-calendar-link-modal
+    [session]="req.session"
+    [target]="req.target"
+    (linked)="onLinked()"
+    (closed)="state.link.set(null)"
+  />
+}

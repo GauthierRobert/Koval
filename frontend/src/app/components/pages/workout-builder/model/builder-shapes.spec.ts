@@ -16,13 +16,13 @@ describe('builder shapes', () => {
     },
   );
 
-  it('starts with a ramp up and ends with a ramp down, as plain ramps', () => {
+  it('starts with a warm-up and ends with a cool-down, both ramps', () => {
     const shapes = shapesFor('CYCLING');
     const up = shapes[0].make()[0];
     const down = shapes[shapes.length - 1].make()[0];
-    expect(up).toMatchObject({ type: 'RAMP', label: 'Ramp up' });
+    expect(up).toMatchObject({ type: 'RAMP', label: 'Warm-up' });
     expect(up.intensityEnd!).toBeGreaterThan(up.intensityStart!);
-    expect(down).toMatchObject({ type: 'RAMP', label: 'Ramp down' });
+    expect(down).toMatchObject({ type: 'RAMP', label: 'Cool-down' });
     expect(down.intensityEnd!).toBeLessThan(down.intensityStart!);
   });
 

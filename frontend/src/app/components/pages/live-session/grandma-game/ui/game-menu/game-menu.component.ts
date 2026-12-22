@@ -16,6 +16,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { CloseOnEscapeDirective } from '../../../../../shared/close-on-escape/close-on-escape.directive';
 import { IconComponent } from '../../../../../shared/icon/icon.component';
 import { ModalStackService } from '../../../../../shared/modal-shell/modal-stack.service';
+import { SOUNDSCAPES, type Soundscape } from '../../audio/ambience';
 import { HUD_MODES, type HudMode } from '../../game-preferences';
 import { AMBIANCE_PREFERENCES, type AmbiancePreference } from '../../maps/ambiance';
 import {
@@ -40,11 +41,14 @@ import {
 })
 export class GameMenuComponent {
   @Input() muted = false;
+  @Input() soundscape: Soundscape = 'all';
   @Input() quality: QualityPreference = 'auto';
   @Input() activeQuality: QualityLevel | null = null;
   @Input() frameRate: FrameRatePreference = 'auto';
   @Input() ambiance: AmbiancePreference = 'auto';
   @Input() hud: HudMode = 'full';
+  /** The overlay steps aside during the hard blocks of a workout. */
+  @Input() focus = true;
   @Input() showScene = true;
   /**
    * False while the game is hidden or not started: its keys must not act behind the scenes,
@@ -56,10 +60,12 @@ export class GameMenuComponent {
   }
   private keys = true;
   @Output() toggleSound = new EventEmitter<void>();
+  @Output() soundscapeChange = new EventEmitter<Soundscape>();
   @Output() qualityChange = new EventEmitter<QualityPreference>();
   @Output() frameRateChange = new EventEmitter<FrameRatePreference>();
   @Output() ambianceChange = new EventEmitter<AmbiancePreference>();
   @Output() hudChange = new EventEmitter<HudMode>();
+  @Output() focusChange = new EventEmitter<boolean>();
   @Output() photo = new EventEmitter<void>();
 
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
@@ -72,6 +78,7 @@ export class GameMenuComponent {
   readonly frameRates = FRAME_RATES;
   readonly ambiances = AMBIANCE_PREFERENCES;
   readonly hudModes = HUD_MODES;
+  readonly soundscapes = SOUNDSCAPES;
   readonly settingsOpen = signal(false);
   readonly fullscreen = signal(!!document.fullscreenElement);
   /** iPhone Safari has no Fullscreen API for pages: no button that does nothing. */
@@ -131,8 +138,16 @@ export class GameMenuComponent {
     this.ambianceChange.emit((event.target as HTMLSelectElement).value as AmbiancePreference);
   }
 
+  onSoundscape(event: Event): void {
+    this.soundscapeChange.emit((event.target as HTMLSelectElement).value as Soundscape);
+  }
+
   onHud(event: Event): void {
     this.hudChange.emit((event.target as HTMLSelectElement).value as HudMode);
+  }
+
+  onFocus(event: Event): void {
+    this.focusChange.emit((event.target as HTMLSelectElement).value === 'focus');
   }
 
   @HostListener('document:pointerdown', ['$event'])
@@ -162,7 +177,7 @@ export class GameMenuComponent {
         this.toggleFullscreen();
         break;
       case 'h':
-        this.hudChange.emit(this.hud === 'full' ? 'minimal' : 'full');
+        this.hudChange.emit(HUD_MODES[(HUD_MODES.indexOf(this.hud) + 1) % HUD_MODES.length]);
         break;
       case 'p':
         if (this.showScene) this.takePhoto();

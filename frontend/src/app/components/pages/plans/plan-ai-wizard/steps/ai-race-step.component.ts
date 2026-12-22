@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { DatePipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { goalDate, RaceGoal } from '../../../../../services/race-goal.service';
-import { PlanAiAnswers } from '../plan-ai.model';
+import { goalAnswers, PlanAiAnswers } from '../plan-ai.model';
 
 /** The race: picked from the athlete's goals or typed in. */
 @Component({
@@ -41,9 +41,15 @@ import { PlanAiAnswers } from '../plan-ai.model';
           [value]="answers().raceName"
           [placeholder]="'PLAN_AI.RACE_NAME_PLACEHOLDER' | translate"
           (input)="patch.emit({ raceName: $any($event.target).value })"
+          [attr.aria-invalid]="errors().includes('PLAN_AI.ERR_RACE_NAME') ? 'true' : null"
+          [attr.aria-describedby]="
+            errors().includes('PLAN_AI.ERR_RACE_NAME') ? 'ai-race-name-error' : null
+          "
         />
-        @if (showErrors() && !answers().raceName.trim()) {
-          <p class="ai-error" role="alert">{{ 'PLAN_AI.ERR_RACE_NAME' | translate }}</p>
+        @if (errors().includes('PLAN_AI.ERR_RACE_NAME')) {
+          <p id="ai-race-name-error" class="ai-error" role="alert">
+            {{ 'PLAN_AI.ERR_RACE_NAME' | translate }}
+          </p>
         }
       </div>
       <div class="modal-field">
@@ -54,9 +60,15 @@ import { PlanAiAnswers } from '../plan-ai.model';
           [min]="minDate()"
           [value]="answers().raceDate"
           (change)="patch.emit({ raceDate: $any($event.target).value })"
+          [attr.aria-invalid]="errors().includes('PLAN_AI.ERR_RACE_DATE') ? 'true' : null"
+          [attr.aria-describedby]="
+            errors().includes('PLAN_AI.ERR_RACE_DATE') ? 'ai-race-date-error' : null
+          "
         />
-        @if (showErrors() && !answers().raceDate) {
-          <p class="ai-error" role="alert">{{ 'PLAN_AI.ERR_RACE_DATE' | translate }}</p>
+        @if (errors().includes('PLAN_AI.ERR_RACE_DATE')) {
+          <p id="ai-race-date-error" class="ai-error" role="alert">
+            {{ 'PLAN_AI.ERR_RACE_DATE' | translate }}
+          </p>
         }
       </div>
       <div class="modal-field">
@@ -91,7 +103,8 @@ export class AiRaceStepComponent {
   /** Upcoming goals with a date. */
   readonly goals = input<RaceGoal[]>([]);
   readonly minDate = input('');
-  readonly showErrors = input(false);
+  /** Keys of what is missing or wrong, once Continue was pressed. */
+  readonly errors = input<string[]>([]);
   readonly patch = output<Partial<PlanAiAnswers>>();
 
   goalDateOf(goal: RaceGoal): string | undefined {
@@ -104,12 +117,6 @@ export class AiRaceStepComponent {
       this.patch.emit({ goalId: null });
       return;
     }
-    this.patch.emit({
-      goalId: goal.id,
-      raceName: goal.title,
-      raceDate: goalDate(goal) ?? '',
-      raceDistance: goal.distance ?? goal.race?.distance ?? '',
-      targetTime: goal.targetTime ?? '',
-    });
+    this.patch.emit(goalAnswers(goal, this.minDate()));
   }
 }

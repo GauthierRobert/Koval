@@ -3,83 +3,36 @@
 
 <app-modal-shell
   #modal
-  [title]="(isPlan ? 'NOTATION_IMPORT.PLAN_TITLE' : 'NOTATION_IMPORT.BATCH_TITLE') | translate"
-  [subtitle]="
-    (isPlan ? 'NOTATION_IMPORT.PLAN_SUBTITLE' : 'NOTATION_IMPORT.BATCH_SUBTITLE') | translate
-  "
+  [title]="'NOTATION_IMPORT.' + kind() + '_TITLE' | translate"
+  [subtitle]="'NOTATION_IMPORT.' + kind() + '_SUBTITLE' | translate"
   size="xl"
   mobile="fullscreen"
   [dismissible]="!importing()"
+  [unsaved]="unsaved"
   (closed)="closed.emit()"
 >
   @if (intro()) {
-    <div class="modal-notice modal-notice--accent import-intro" data-testid="notation-intro">
+    <div class="modal-notice import-intro" data-testid="notation-intro">
       <svg appIcon="sparkles" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
       <p>{{ intro() }}</p>
     </div>
   }
-  <div class="import-layout">
-    <div class="modal-field editor">
-      <div class="editor-head">
-        <label for="notation-text">{{ 'NOTATION_IMPORT.TEXT_LABEL' | translate }}</label>
-        <div class="editor-tools">
-          <button type="button" class="btn-ghost-neutral btn-small" (click)="insertExample()">
-            {{ 'NOTATION_IMPORT.EXAMPLE' | translate }}
-          </button>
-          <button
-            type="button"
-            class="btn-ghost-neutral btn-small"
-            data-testid="notation-copy-prompt"
-            (click)="copyPrompt()"
-          >
-            {{
-              (copied() ? 'NOTATION_IMPORT.PROMPT_COPIED' : 'NOTATION_IMPORT.COPY_PROMPT')
-                | translate
-            }}
-          </button>
-        </div>
-      </div>
-      <textarea
-        #editor
-        id="notation-text"
-        rows="14"
-        spellcheck="false"
-        autocomplete="off"
-        cdkFocusInitial
-        data-testid="notation-text"
-        [value]="text"
-        [placeholder]="
-          (isPlan ? 'NOTATION_IMPORT.PLAN_PLACEHOLDER' : 'NOTATION_IMPORT.BATCH_PLACEHOLDER')
-            | translate
-        "
-        (input)="onInput($any($event.target).value)"
-      ></textarea>
-      <p class="modal-hint">
-        {{ (isPlan ? 'NOTATION_IMPORT.PLAN_HINT' : 'NOTATION_IMPORT.BATCH_HINT') | translate }}
-      </p>
+  @if (review()) {
+    <ng-container [ngTemplateOutlet]="previewTpl" />
+    <details class="ui-fold" [open]="editing()" (toggle)="editing.set($any($event.target).open)">
+      <summary data-testid="notation-edit-text">
+        {{ 'NOTATION_IMPORT.EDIT_TEXT' | translate }}
+      </summary>
+      <ng-container [ngTemplateOutlet]="editorTpl" />
+    </details>
+  } @else {
+    <div class="import-layout">
+      <ng-container [ngTemplateOutlet]="editorTpl" />
+      <ng-container [ngTemplateOutlet]="previewTpl" />
     </div>
+  }
 
-    <div class="preview" aria-live="polite">
-      @if (preview?.pending) {
-        <div
-          class="skeleton preview-skeleton"
-          role="status"
-          [attr.aria-label]="'COMMON.LOADING' | translate"
-        ></div>
-      } @else if (preview?.batch || preview?.plan) {
-        <app-notation-preview
-          [batch]="preview!.batch"
-          [plan]="preview!.plan"
-          (lineSelected)="showLine($event)"
-        />
-      } @else {
-        <div class="empty-state">
-          <span aria-hidden="true">✎</span>
-          <span>{{ 'NOTATION_IMPORT.EMPTY_PREVIEW' | translate }}</span>
-        </div>
-      }
-    </div>
-  </div>
+  <app-save-error class="import-error" [error]="saveError()" />
 
   <div modal-footer>
     <button
@@ -88,7 +41,7 @@
       [disabled]="importing()"
       (click)="modal.dismiss()"
     >
-      {{ 'COMMON.CANCEL' | translate }}
+      {{ (review() ? 'COMMON.CLOSE' : 'COMMON.CANCEL') | translate }}
     </button>
     <button
       type="button"
@@ -104,3 +57,80 @@
     </button>
   </div>
 </app-modal-shell>
+
+<ng-template #editorTpl>
+  <div class="modal-field editor">
+    <div class="editor-head">
+      <label for="notation-text">{{ 'NOTATION_IMPORT.TEXT_LABEL' | translate }}</label>
+      @if (!review()) {
+        <div class="editor-tools">
+          @if (!text.trim()) {
+            <button type="button" class="btn-ghost-neutral btn-small" (click)="insertExample()">
+              {{ 'NOTATION_IMPORT.EXAMPLE' | translate }}
+            </button>
+          }
+          <button
+            type="button"
+            class="btn-ghost-neutral btn-small"
+            data-testid="notation-copy-prompt"
+            (click)="copyPrompt()"
+          >
+            {{
+              (copied() ? 'NOTATION_IMPORT.PROMPT_COPIED' : 'NOTATION_IMPORT.COPY_PROMPT')
+                | translate
+            }}
+          </button>
+        </div>
+      }
+    </div>
+    <textarea
+      #editor
+      id="notation-text"
+      rows="14"
+      spellcheck="false"
+      autocomplete="off"
+      [attr.cdkFocusInitial]="review() ? null : ''"
+      data-testid="notation-text"
+      [value]="text"
+      [placeholder]="
+        (isPlan ? 'NOTATION_IMPORT.PLAN_PLACEHOLDER' : 'NOTATION_IMPORT.BATCH_PLACEHOLDER')
+          | translate
+      "
+      (input)="onInput($any($event.target).value)"
+    ></textarea>
+    <p class="modal-hint">
+      {{ (isPlan ? 'NOTATION_IMPORT.PLAN_HINT' : 'NOTATION_IMPORT.BATCH_HINT') | translate }}
+    </p>
+  </div>
+</ng-template>
+
+<ng-template #previewTpl>
+  <div class="preview" [class.preview--full]="review()" aria-live="polite">
+    @if (preview?.pending) {
+      <div
+        class="skeleton preview-skeleton"
+        role="status"
+        [attr.aria-label]="'COMMON.LOADING' | translate"
+      ></div>
+    } @else if (preview?.error) {
+      <app-load-error
+        bare
+        data-testid="notation-check-failed"
+        [title]="'NOTATION_IMPORT.CHECK_FAILED' | translate"
+        [caption]="'NOTATION_IMPORT.CHECK_FAILED_HINT' | translate"
+        (retry)="recheck$.next()"
+      />
+    } @else if (preview?.batch || preview?.plan) {
+      <app-notation-preview
+        [batch]="preview!.batch"
+        [plan]="preview!.plan"
+        (lineSelected)="showLine($event)"
+      />
+    } @else {
+      <div class="preview-empty">
+        <svg appIcon="workout" width="24" height="24" aria-hidden="true"></svg>
+        <p>{{ 'NOTATION_IMPORT.EMPTY_PREVIEW' | translate }}</p>
+      </div>
+    }
+  </div>
+</ng-template>

@@ -1,193 +1,283 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  inject,
-  OnInit,
-  signal,
-} from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { LiveAnnouncer } from '@angular/cdk/a11y';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { toObservable } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest, forkJoin } from 'rxjs';
-import { map, switchMap } from 'rxjs/operators';
+import { combineLatest, concat, of } from 'rxjs';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import { Group, GroupService } from '../../../services/group.service';
-import { CoachService, InviteCode } from '../../../services/coach.service';
+import { CoachService } from '../../../services/coach.service';
 import { User } from '../../../services/auth.service';
-import { Router } from '@angular/router';
+import { ErrorToastService } from '../../../services/error-toast.service';
 import { TrainingActionModalComponent } from '../../shared/training-action-modal/training-action-modal.component';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
+import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
+import { failureMessage } from '../../../utils/failure-message.util';
+import { KeepFocusDirective } from '../../shared/keep-focus/keep-focus.directive';
+import { IconComponent } from '../../shared/icon/icon.component';
+import { GroupCardComponent, GroupView } from './group-card/group-card.component';
+import { GroupsStore } from './groups.store';
+import { GroupAthletesModalComponent } from './group-athletes-modal/group-athletes-modal.component';
+import {
+  GroupFormModalComponent,
+  GroupFormValue,
+} from './group-form-modal/group-form-modal.component';
 
+/** The coach's training groups: who is in them, invite links and group assignment. */
 @Component({
   selector: 'app-group-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, TrainingActionModalComponent],
+  imports: [
+    AsyncPipe,
+    EmptyStateComponent,
+    LoadErrorComponent,
+    GroupAthletesModalComponent,
+    GroupCardComponent,
+    GroupFormModalComponent,
+    IconComponent,
+    KeepFocusDirective,
+    TrainingActionModalComponent,
+    TranslatePipe,
+  ],
+  providers: [GroupsStore],
   templateUrl: './group-management.component.html',
   styleUrl: './group-management.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GroupManagementComponent implements OnInit {
-  /** Null until the groups have loaded (the page shows a skeleton meanwhile). */
-  private groupsSubject = new BehaviorSubject<Group[] | null>(null);
-  private athletesSubject = new BehaviorSubject<User[]>([]);
-  private inviteCodesSubject = new BehaviorSubject<InviteCode[]>([]);
+  private readonly groupService = inject(GroupService);
+  private readonly coachService = inject(CoachService);
+  private readonly translate = inject(TranslateService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly toasts = inject(ErrorToastService);
+  private readonly announcer = inject(LiveAnnouncer);
 
-  groupData$ = combineLatest([
-    this.groupsSubject,
-    this.athletesSubject,
-    this.inviteCodesSubject,
+  private readonly store = inject(GroupsStore);
+
+  readonly athletes$ = this.store.athletes$;
+  readonly codesFailed$ = this.store.codesFailed$;
+  readonly phase$ = this.store.phase$;
+  readonly groupData$ = this.store.groups$;
+
+  /** The group athletes are being added to, or null. */
+  readonly addingTo = signal<string | null>(null);
+  readonly addTarget$ = combineLatest([
+    this.groupData$,
+    this.athletes$,
+    toObservable(this.addingTo),
   ]).pipe(
-    map(
-      ([groups, athletes, codes]) =>
-        groups?.map((group) => {
-          const matchingCode = codes.find((c) => c.groupIds.includes(group.id) && c.active);
-          return {
-            ...group,
-            groupAthletes: athletes.filter((a) => a.groups?.includes(group.name)),
-            inviteCode: matchingCode?.code,
-          };
-        }) ?? null,
-    ),
+    map(([groups, athletes, id]) => {
+      const group = groups.find((g) => g.id === id);
+      if (!group) return null;
+      const members = new Set(group.groupAthletes.map((a) => a.id));
+      const candidates = athletes.filter((a) => !members.has(a.id));
+      const placesLeft = group.maxAthletes > 0 ? group.maxAthletes - members.size : null;
+      return candidates.length > 0 ? { group, candidates, placesLeft } : null;
+    }),
   );
 
-  readonly editingGrouId = signal<string | null>(null);
-  editingName = '';
-  readonly newGroupName = signal('');
-  /** Empty means unlimited (sent as 0); the placeholder explains it. */
-  readonly newGroupMaxAthletes = signal<number | null>(null);
-
-  readonly copiedCodeId = signal<string | null>(null);
+  /** The form dialog: creating, renaming that group, or closed. */
+  readonly formGroup = signal<Group | 'new' | null>(null);
+  readonly saving = signal(false);
+  /** Why the open dialog could not save. */
+  readonly saveError = signal<unknown>(null);
 
   isScheduleModalOpen = false;
   assigningGroupId: string | null = null;
-  assigningGroupName: string | null = null;
-  assigningGroupAthletes: User[] = [];
-
-  private translate = inject(TranslateService);
-  private confirmDialog = inject(ConfirmDialogService);
-  private destroyRef = inject(DestroyRef);
-
-  constructor(
-    private groupService: GroupService,
-    private coachService: CoachService,
-    private router: Router,
-  ) {}
+  assigningAthletes: User[] = [];
 
   ngOnInit(): void {
     this.loadGroups();
   }
 
-  private loadGroups(): void {
+  loadGroups(): void {
+    this.store.load();
+  }
+
+  loadCodes(): void {
+    this.store.loadCodes();
+  }
+
+  openForm(target: Group | 'new'): void {
+    this.saveError.set(null);
+    this.formGroup.set(target);
+  }
+
+  openAthletes(groupId: string): void {
+    this.saveError.set(null);
+    this.addingTo.set(groupId);
+  }
+
+  takenNames(target: Group | 'new'): string[] {
+    return this.store.takenNames(target === 'new' ? null : target.id);
+  }
+
+  createGroup({ name, maxAthletes }: GroupFormValue): void {
+    this.startSaving();
     this.groupService
-      .getGroups()
+      .createGroup(name, maxAthletes)
       .pipe(
-        switchMap((groups) => {
-          this.groupsSubject.next(groups);
-          return forkJoin({
-            athletes: this.coachService.getAthletes(),
-            codes: this.coachService.getInviteCodes(),
-          });
-        }),
-        takeUntilDestroyed(this.destroyRef),
+        // Every group gets an invite code, so its link can be shared right away.
+        switchMap((created) =>
+          this.coachService.generateInviteCode([created.id], maxAthletes).pipe(
+            map(() => ({ created, codeError: null })),
+            // The group exists by now: say what is missing rather than that it all failed.
+            catchError((codeError: unknown) => of({ created, codeError })),
+          ),
+        ),
       )
       .subscribe({
-        next: ({ athletes, codes }) => {
-          this.athletesSubject.next(athletes);
-          this.inviteCodesSubject.next(codes);
+        next: ({ created, codeError }) => {
+          this.store.leadWith(created.id);
+          if (codeError) this.sayCodeFailed(created, codeError);
+          this.closeForm();
+          // An empty group is no use yet: go straight to who is in it.
+          this.openAthletes(created.id);
         },
-        error: () => this.groupsSubject.next([]),
+        error: (err: unknown) => this.stopSaving(err),
       });
   }
 
-  startEdit(group: Group): void {
-    this.editingGrouId.set(group.id);
-    this.editingName = group.name;
-  }
-
-  saveEdit(group: Group): void {
-    if (!this.editingName.trim() || this.editingName.trim() === group.name) {
-      this.editingGrouId.set(null);
+  renameGroup(group: Group, name: string): void {
+    if (name === group.name) {
+      this.formGroup.set(null);
       return;
     }
-    this.groupService.renameGroup(group.id, this.editingName.trim()).subscribe({
-      next: () => {
-        this.editingGrouId.set(null);
+    this.startSaving();
+    this.groupService.renameGroup(group.id, name).subscribe({
+      next: () => this.closeForm(),
+      error: (err: unknown) => this.stopSaving(err),
+    });
+  }
+
+  private sayCodeFailed(group: Group, error: unknown): void {
+    this.toasts.dismissMessage(failureMessage(error, this.translate));
+    this.toasts.show(
+      this.translate.instant('GROUP_MANAGEMENT.CREATED_WITHOUT_CODE', { name: group.name }),
+    );
+  }
+
+  private startSaving(): void {
+    this.saving.set(true);
+    this.saveError.set(null);
+  }
+
+  private stopSaving(error: unknown = null): void {
+    this.saving.set(false);
+    this.saveError.set(error);
+  }
+
+  private closeForm(): void {
+    this.stopSaving();
+    this.formGroup.set(null);
+    this.loadGroups();
+  }
+
+  addAthletes(athletes: User[], group: Group): void {
+    this.startSaving();
+    let added = 0;
+    // One at a time: they all change the same group.
+    concat(...athletes.map((a) => this.coachService.addAthleteGroup(a.id, group.name))).subscribe({
+      next: () => added++,
+      complete: () => {
+        this.stopSaving();
+        this.addingTo.set(null);
         this.loadGroups();
+        const key = added === 1 ? 'ADDED_SAID_ONE' : 'ADDED_SAID';
+        void this.announcer.announce(
+          this.translate.instant(`GROUP_MANAGEMENT.${key}`, { count: added, name: group.name }),
+        );
       },
-      error: () => {
-        this.editingGrouId.set(null);
+      // The dialog stays, with the athletes who did not get in; the others show in the group.
+      error: (err: unknown) => {
+        this.stopSaving(err);
+        if (added > 0) this.loadGroups();
       },
     });
   }
 
-  cancelEdit(): void {
-    this.editingGrouId.set(null);
-  }
-
-  removeAthleteFromTag(athlete: User, group: Group): void {
+  removeAthlete(athlete: User, group: Group): void {
     this.coachService.removeAthleteGroup(athlete.id, group.name).subscribe({
-      next: () => this.loadGroups(),
-      error: () => {},
-    });
-  }
-
-  createGroup(): void {
-    const name = this.newGroupName().trim();
-    if (!name) return;
-    const maxAthletes = this.newGroupMaxAthletes() ?? 0;
-    this.groupService.createGroup(name, maxAthletes).subscribe({
-      next: (created) => {
-        this.newGroupName.set('');
-        this.newGroupMaxAthletes.set(null);
-        // Auto-generate random invite code for the new group
-        this.coachService.generateInviteCode([created.id], maxAthletes || 0).subscribe({
-          next: () => this.loadGroups(),
-          error: () => this.loadGroups(),
-        });
+      next: () => {
+        this.loadGroups();
+        this.toasts.showWithAction(
+          this.translate.instant('GROUP_MANAGEMENT.REMOVED_TOAST', {
+            name: athlete.displayName || athlete.alias,
+            group: group.name,
+          }),
+          {
+            label: this.translate.instant('CALENDAR.UNDO'),
+            undo: true,
+            onClick: () => this.addAthletes([athlete], group),
+          },
+        );
       },
-      error: () => {},
+      error: () => undefined,
     });
   }
 
+  /** Says who drops off the roster: a coach only sees the athletes of their groups and clubs. */
   async deleteGroup(group: Group): Promise<void> {
+    const leaving = this.store.onlyIn(group);
+    const suffix = leaving.length === 0 ? '' : leaving.length === 1 ? '_LEAVES_ONE' : '_LEAVES';
     const confirmed = await this.confirmDialog.ask({
-      message: this.translate.instant('GROUP_MANAGEMENT.DELETE_GROUP_CONFIRM', {
+      title: this.translate.instant('GROUP_MANAGEMENT.DELETE_GROUP_CONFIRM_TITLE', {
         name: group.name,
       }),
-      confirmLabel: this.translate.instant('COMMON.DELETE'),
+      message: this.translate.instant(`GROUP_MANAGEMENT.DELETE_GROUP_CONFIRM${suffix}`, {
+        count: leaving.length,
+        name: leaving[0]?.displayName || leaving[0]?.alias,
+      }),
+      confirmLabel: this.translate.instant('GROUP_MANAGEMENT.DELETE_GROUP_BTN'),
       danger: true,
     });
     if (!confirmed) return;
     this.groupService.deleteGroup(group.id).subscribe({
-      next: () => this.loadGroups(),
-      error: () => {},
+      next: () => {
+        this.loadGroups();
+        this.toasts.show(
+          this.translate.instant('GROUP_MANAGEMENT.DELETED_TOAST', { name: group.name }),
+          'success',
+          3000,
+        );
+      },
+      // Still there; the error interceptor says why.
+      error: () => undefined,
     });
   }
 
-  copyCode(tag: { id: string; inviteCode?: string }): void {
-    if (tag.inviteCode) {
-      navigator.clipboard.writeText(tag.inviteCode);
-      this.copiedCodeId.set(tag.id);
-      setTimeout(() => this.copiedCodeId.set(null), 2000);
+  /** The link opens the join page with the code filled in, so athletes type nothing. */
+  async copyInvite(group: GroupView): Promise<void> {
+    if (!group.inviteCode) return;
+    const code = group.inviteCode;
+    const link = `${window.location.origin}/join/${encodeURIComponent(code)}`;
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch {
+      this.toasts.show(this.translate.instant('GROUP_MANAGEMENT.INVITE_NOT_COPIED', { code }));
+      return;
     }
+    this.toasts.show(
+      this.translate.instant('GROUP_MANAGEMENT.INVITE_COPIED_TOAST', { code }),
+      'success',
+      5000,
+    );
   }
 
-  assignToGroup(tag: { id: string; name: string; groupAthletes: User[] }): void {
-    this.assigningGroupId = tag.id;
-    this.assigningGroupName = tag.name;
-    this.assigningGroupAthletes = tag.groupAthletes;
+  assignToGroup(group: GroupView): void {
+    this.assigningGroupId = group.id;
+    this.assigningAthletes = group.groupAthletes;
     this.isScheduleModalOpen = true;
   }
 
+  /** Nothing on this page shows a planned workout, so say it. */
   onScheduled(): void {
+    const count = this.assigningAthletes.length;
+    const key = count === 1 ? 'ASSIGN_GROUP_DONE_ONE' : 'ASSIGN_GROUP_DONE';
+    this.toasts.show(this.translate.instant(`COACH_BULK.${key}`, { count }), 'success');
     this.isScheduleModalOpen = false;
     this.assigningGroupId = null;
-    this.assigningGroupName = null;
-    this.assigningGroupAthletes = [];
-  }
-
-  navigateToCoach(athleteId: string): void {
-    this.router.navigate(['/coach'], { queryParams: { athleteId } });
+    this.assigningAthletes = [];
   }
 }

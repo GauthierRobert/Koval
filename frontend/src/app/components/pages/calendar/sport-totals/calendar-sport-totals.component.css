@@ -3,7 +3,6 @@
   min-width: 0;
 }
 
-/* ── Compact: month week-total column ─────────────────────── */
 .compact {
   display: flex;
   flex-direction: column;
@@ -36,94 +35,6 @@
   color: var(--text-color);
 }
 
-.compact-dist {
-  flex-basis: 100%;
-  padding-left: 15px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--text-muted);
-}
-
 .of {
   color: var(--text-dim);
-}
-
-/* ── Full: a .ui-panel under the week view, one tile per sport ── */
-
-.totals-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-}
-
-.sport-card {
-  flex: 1 1 220px;
-  min-width: 0;
-  max-width: 360px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-lg);
-  background: var(--overlay-5);
-}
-
-.sport-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-}
-
-.sport-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-sm);
-  color: var(--sport);
-  background: color-mix(in srgb, var(--sport) 12%, transparent);
-}
-
-.sport-name {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-}
-
-.sport-metrics {
-  display: flex;
-  gap: var(--space-md);
-  margin: 0;
-}
-
-.metric {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.metric dt {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-
-.metric dd {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.metric .of {
-  font-weight: var(--weight-medium);
-}
-
-@media (max-width: 768px) {
-  .sport-card {
-    flex-basis: 100%;
-    max-width: none;
-  }
 }

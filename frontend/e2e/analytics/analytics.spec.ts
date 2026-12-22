@@ -60,8 +60,8 @@ test.describe('Analytics', () => {
     analyticsPage = new AnalyticsPage(page);
     await analyticsPage.goto();
 
-    await analyticsPage.selectPeriod('This year');
-    await expect(page.getByRole('button', { name: 'This year' })).toHaveAttribute('aria-pressed', 'true');
+    await analyticsPage.selectPeriod('1 year');
+    await expect(analyticsPage.period('1 year')).toHaveAttribute('aria-checked', 'true');
     await expect(analyticsPage.getRecordCards().first()).toBeVisible();
   });
 
@@ -87,8 +87,9 @@ test.describe('Analytics', () => {
     const isEmpty = await emptyState.isVisible().catch(() => false);
     expect(hasChart || isEmpty).toBeTruthy();
 
-    // If chart is visible, table should also be visible
+    // If the chart is visible, its numbers are one fold away
     if (hasChart) {
+      await analyticsPage.openVolumeTable();
       await expect(analyticsPage.getVolumeTableRows().first()).toBeVisible();
     }
   });
@@ -119,6 +120,6 @@ test.describe('Analytics', () => {
     await page.waitForTimeout(500);
 
     // Page should still be functional (no errors)
-    await expect(analyticsPage.volumeGroupBy).toHaveValue('week');
+    await expect(analyticsPage.volumeUnit('week')).toHaveAttribute('aria-checked', 'true');
   });
 });

@@ -21,7 +21,7 @@
               @if (baseIds.length > 1) {
                 {{ 'SESSION_COMPARE.PICKER_ALREADY' | translate: { count: baseIds.length } }}
               } @else {
-                {{ 'SESSION_COMPARE.REFERENCE' | translate }} · {{ anchorMeta }}
+                {{ 'SESSION_COMPARE.REFERENCE' | translate }} · {{ anchor.date | day: 'date' }}
               }
             </span>
           </span>
@@ -32,7 +32,7 @@
             <span class="letter" aria-hidden="true">{{ id?.letter }}</span>
             <span class="slot-text">
               <span class="slot-title">{{ c.title }}</span>
-              <span class="slot-meta">{{ formatDate(c.date) }}</span>
+              <span class="slot-meta">{{ c.date | day: 'date' }}</span>
             </span>
             <button
               type="button"
@@ -71,7 +71,13 @@
     </div>
 
     @if (view$ | async; as view) {
-      @if (view.loading) {
+      @if (view.status === 'failed') {
+        <app-load-error
+          [bare]="true"
+          [title]="'SESSION_COMPARE.PICKER_FAILED' | translate"
+          (retry)="retry$.next()"
+        />
+      } @else if (view.status === 'loading') {
         <div class="skeleton-stack skeleton-stack--tight" aria-hidden="true">
           @for (i of [1, 2, 3, 4, 5]; track i) {
             <div class="skeleton candidate-skeleton"></div>
@@ -87,9 +93,12 @@
             <ul class="candidate-list">
               @for (c of view.best; track c.id) {
                 <li>
-                  <ng-container
-                    [ngTemplateOutlet]="row"
-                    [ngTemplateOutletContext]="{ $implicit: c }"
+                  @let id = identityOf(c.id);
+                  <app-picker-candidate-row
+                    [candidate]="c"
+                    [identity]="id"
+                    [disabled]="!id && atCap"
+                    (toggled)="toggle(c)"
                   />
                 </li>
               }
@@ -107,9 +116,12 @@
             <ul class="candidate-list">
               @for (c of view.others; track c.id) {
                 <li>
-                  <ng-container
-                    [ngTemplateOutlet]="row"
-                    [ngTemplateOutletContext]="{ $implicit: c }"
+                  @let id = identityOf(c.id);
+                  <app-picker-candidate-row
+                    [candidate]="c"
+                    [identity]="id"
+                    [disabled]="!id && atCap"
+                    (toggled)="toggle(c)"
                   />
                 </li>
               }
@@ -117,75 +129,47 @@
           </section>
         }
         @if (!view.best.length && !view.others.length) {
-          <div class="empty-state picker-empty">
-            <span aria-hidden="true">🔍</span>
-            <span>
-              {{
-                (view.searching
-                  ? 'SESSION_COMPARE.PICKER_NO_RESULTS'
-                  : 'SESSION_COMPARE.PICKER_EMPTY'
-                ) | translate
-              }}
-            </span>
-          </div>
+          <app-empty-state
+            glyph="search"
+            [bare]="true"
+            [title]="
+              (view.searching
+                ? 'SESSION_COMPARE.PICKER_NO_RESULTS_TITLE'
+                : 'SESSION_COMPARE.PICKER_EMPTY_TITLE'
+              ) | translate
+            "
+            [caption]="
+              (view.searching
+                ? 'SESSION_COMPARE.PICKER_NO_RESULTS'
+                : 'SESSION_COMPARE.PICKER_EMPTY'
+              ) | translate
+            "
+          />
         }
       }
     }
-
-    <ng-template #row let-c>
-      @let id = identityOf(c.id);
-      <button
-        type="button"
-        class="candidate"
-        [class.is-selected]="!!id"
-        [style.--series]="id?.color"
-        [attr.aria-pressed]="!!id"
-        [disabled]="!id && atCap"
-        (click)="toggle(c)"
-      >
-        <span class="pick" aria-hidden="true">
-          @if (id) {
-            {{ id.letter }}
-          }
-        </span>
-        <span class="candidate-info">
-          <span class="candidate-title">{{ c.title }}</span>
-          <span class="candidate-meta">
-            <span>{{ formatDate(c.date) }}</span>
-            @for (stat of c.stats; track $index) {
-              <span>{{ stat }}</span>
-            }
-          </span>
-        </span>
-        <span
-          class="match"
-          [attr.data-level]="c.matchLevel"
-          [title]="'SESSION_COMPARE.PICKER_MATCH_HINT' | translate"
-        >
-          <span class="match-value">{{
-            'SESSION_COMPARE.PICKER_MATCH' | translate: { pct: c.similarity }
-          }}</span>
-          <span class="match-track" aria-hidden="true"
-            ><span class="match-fill" [style.width.%]="c.similarity"></span
-          ></span>
-        </span>
-      </button>
-    </ng-template>
 
     <div modal-footer>
       <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
         {{ 'COMMON.CANCEL' | translate }}
       </button>
-      <button
-        type="button"
-        class="btn-primary"
-        [disabled]="selected.length === 0"
-        (click)="onSubmit()"
-      >
-        {{
-          'SESSION_COMPARE.PICKER_CONFIRM' | translate: { count: baseIds.length + selected.length }
-        }}
-      </button>
+      @if (view$ | async; as view) {
+        @if (canPick(view)) {
+          <button
+            type="button"
+            class="btn-primary"
+            [disabled]="selected.length === 0"
+            (click)="onSubmit()"
+          >
+            {{
+              (selected.length === 0
+                ? 'SESSION_COMPARE.PICKER_CONFIRM_NONE'
+                : 'SESSION_COMPARE.PICKER_CONFIRM'
+              ) | translate: { count: baseIds.length + selected.length }
+            }}
+          </button>
+        }
+      }
     </div>
   </app-modal-shell>
 }

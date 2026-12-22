@@ -1,67 +1,68 @@
-@if (isOpen && editingSession) {
-  <app-modal-shell
-    #modal
-    size="md"
-    mobile="fullscreen"
-    data-testid="session-form-modal"
-    [title]="
-      (editAllFutureMode ? 'CLUB_SESSIONS.FORM_EDIT_SERIES_TITLE' : 'CLUB_SESSIONS.FORM_EDIT_TITLE')
-        | translate
-    "
-    [subtitle]="editAllFutureMode ? ('CLUB_SESSIONS.FORM_EDIT_SERIES_SUBTITLE' | translate) : ''"
-    [dismissible]="!isSaving"
-    (closed)="close()"
-  >
-    <app-session-summary
-      modal-header
-      mode="once"
-      [title]="form['title']"
-      [sport]="form['sport']"
-      [scheduledAt]="form['scheduledAt']"
-      [durationMinutes]="form['durationMinutes']"
-      [location]="form['location']"
+@let texts = copy();
+@let ids = testIds();
+@let problems = shownProblems;
+<app-modal-shell
+  #modal
+  size="md"
+  mobile="fullscreen"
+  [attr.data-testid]="ids.dialog"
+  [title]="texts.title | translate"
+  [subtitle]="texts.subtitle ? (texts.subtitle | translate) : ''"
+  [dismissible]="!saving()"
+  [unsaved]="hasChanges()"
+  (closed)="closed.emit()"
+>
+  <app-session-summary
+    modal-header
+    [mode]="mode()"
+    [title]="form['title']"
+    [sport]="form['sport']"
+    [scheduledAt]="form['scheduledAt']"
+    [dayOfWeek]="form['dayOfWeek']"
+    [timeOfDay]="form['timeOfDay']"
+    [durationMinutes]="form['durationMinutes']"
+    [location]="form['location']"
+  />
+  <div class="sf" (focusout)="leaveField($event)">
+    <app-session-what-section [form]="form" [sports]="sports" [problems]="problems" />
+    <app-session-when-section [form]="form" [mode]="mode()" [problems]="problems" />
+    <app-session-where-section
+      [form]="form"
+      [(gpxFile)]="gpxFile"
+      [withRoute]="mode() === 'once'"
+      [existingGpxName]="session()?.gpxFileName"
+      [removing]="saving()"
+      (removeGpx)="removeGpx.emit()"
     />
-    <div class="sf">
-      <app-session-what-section [form]="form" [sports]="sports" />
-      <app-session-when-section [form]="form" mode="once" />
-      <app-session-where-section
-        [form]="form"
-        [(gpxFile)]="gpxFile"
-        [existingGpxName]="editingSession.gpxFileName"
-        (removeGpx)="removeGpx()"
-      />
-      <app-session-who-section
-        [form]="form"
-        [clubGroups]="clubGroups"
-        [coachMembers]="coachMembers"
-      />
-    </div>
-    <div modal-footer>
-      @if (missingHintKey; as hint) {
-        <span id="edit-session-hint" class="sf-missing">{{ hint | translate }}</span>
+    <app-session-who-section
+      [form]="form"
+      [clubGroups]="clubGroups()"
+      [coachMembers]="coachMembers()"
+      [problems]="problems"
+    />
+    <app-save-error [error]="saveError()" />
+  </div>
+  <div modal-footer>
+    <button
+      type="button"
+      class="btn-ghost-neutral"
+      [disabled]="saving()"
+      (click)="modal.dismiss()"
+      data-testid="btn-cancel-form"
+    >
+      {{ 'CLUB_SESSIONS.BTN_CANCEL' | translate }}
+    </button>
+    <button
+      type="button"
+      class="btn-primary"
+      (click)="save()"
+      [disabled]="saving()"
+      [attr.data-testid]="ids.submit"
+    >
+      @if (saving()) {
+        <span class="btn-spinner"></span>
       }
-      <button
-        type="button"
-        class="btn-ghost-neutral"
-        [disabled]="isSaving"
-        (click)="modal.dismiss()"
-        data-testid="btn-cancel-form"
-      >
-        {{ 'CLUB_SESSIONS.BTN_CANCEL' | translate }}
-      </button>
-      <button
-        type="button"
-        class="btn-primary"
-        (click)="save()"
-        [disabled]="!isFormValid || isSaving"
-        [attr.aria-describedby]="missingHintKey ? 'edit-session-hint' : null"
-        data-testid="btn-save-session"
-      >
-        @if (isSaving) {
-          <span class="btn-spinner"></span>
-        }
-        {{ 'CLUB_SESSIONS.BTN_SAVE' | translate }}
-      </button>
-    </div>
-  </app-modal-shell>
-}
+      {{ texts.submit | translate }}
+    </button>
+  </div>
+</app-modal-shell>

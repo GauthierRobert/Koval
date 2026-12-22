@@ -1,11 +1,25 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ModalShellComponent } from '../../../../../../shared/modal-shell/modal-shell.component';
+import { SaveErrorComponent } from '../../../../../../shared/save-error/save-error.component';
+import { focusFirstInvalid } from '../../../../../../../utils/focus-invalid.util';
 import { ClubRaceGoalResponse } from '../../../../../../../models/club.model';
-import { RacePriority, parseRaceDate } from '../race-goals.utils';
-import { uiLocale } from '../../../../../../../utils/locale.util';
+import { isTargetTime, RacePriority, parseRaceDate } from '../race-goals.utils';
+import {
+  SegmentedComponent,
+  SegmentedOption,
+} from '../../../../../../shared/segmented/segmented.component';
+import { DayPipe } from '../../../../../../shared/format/when.pipes';
 
 export interface AddRaceGoalForm {
   priority: RacePriority;
@@ -17,11 +31,20 @@ export interface AddRaceGoalForm {
 @Component({
   selector: 'app-add-race-goal-modal',
   standalone: true,
-  imports: [DatePipe, FormsModule, TranslatePipe, ModalShellComponent],
+  imports: [
+    SegmentedComponent,
+    FormsModule,
+    TranslatePipe,
+    ModalShellComponent,
+    SaveErrorComponent,
+    DayPipe,
+  ],
   template: `
     <app-modal-shell
       #modal
       size="sm"
+      [unsaved]="hasChanges()"
+      data-testid="add-race-goal-modal"
       [title]="'CLUB_RACE_GOALS.ADD_MODAL_TITLE' | translate"
       [subtitle]="goal().title"
       [dismissible]="!saving()"
@@ -31,7 +54,7 @@ export interface AddRaceGoalForm {
         @if (raceDate || goal().distance || goal().location) {
           <p class="race-meta ui-meta">
             @if (raceDate) {
-              <span>{{ raceDate | date: 'EEE d MMM y' : undefined : locale }}</span>
+              <span>{{ raceDate | day: 'year' }}</span>
             }
             @if (goal().distance) {
               <span>{{ goal().distance }}</span>
@@ -44,18 +67,13 @@ export interface AddRaceGoalForm {
 
         <fieldset class="modal-field">
           <legend>{{ 'CLUB_RACE_GOALS.ADD_FIELD_PRIORITY' | translate }}</legend>
-          <div class="ui-seg prio">
-            @for (p of priorities; track p) {
-              <button
-                type="button"
-                class="ui-seg__btn"
-                [attr.aria-pressed]="form.priority === p"
-                (click)="form.priority = p"
-              >
-                {{ 'CLUB_RACE_GOALS.PRIORITY_SHORT_' + p | translate }}
-              </button>
-            }
-          </div>
+          <app-segmented
+            label="CLUB_RACE_GOALS.ADD_FIELD_PRIORITY"
+            [options]="priorities"
+            [value]="form.priority"
+            [fill]="true"
+            (valueChange)="form.priority = $event"
+          />
           <span class="modal-hint">{{
             'CLUB_RACE_GOALS.PRIORITY_HINT_' + form.priority | translate
           }}</span>
@@ -73,8 +91,20 @@ export interface AddRaceGoalForm {
             autocomplete="off"
             enterkeyhint="next"
             [(ngModel)]="form.targetTime"
+            (blur)="checkTime()"
+            [attr.aria-invalid]="badTime() ? 'true' : null"
+            aria-describedby="target-time-note"
             [placeholder]="'CLUB_RACE_GOALS.ADD_FIELD_TARGET_TIME_PLACEHOLDER' | translate"
           />
+          @if (badTime()) {
+            <span id="target-time-note" class="modal-error" role="alert">{{
+              'CLUB_RACE_GOALS.TARGET_TIME_INVALID' | translate
+            }}</span>
+          } @else {
+            <span id="target-time-note" class="modal-hint">{{
+              'CLUB_RACE_GOALS.TARGET_TIME_HINT' | translate
+            }}</span>
+          }
         </label>
 
         <label class="modal-field">
@@ -89,6 +119,7 @@ export interface AddRaceGoalForm {
             [placeholder]="'CLUB_RACE_GOALS.ADD_FIELD_NOTES_PLACEHOLDER' | translate"
           ></textarea>
         </label>
+        <app-save-error [error]="saveError()" />
       </form>
 
       <div modal-footer>
@@ -122,9 +153,6 @@ export interface AddRaceGoalForm {
       textarea {
         resize: vertical;
       }
-      .prio {
-        align-self: flex-start;
-      }
     `,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -132,12 +160,28 @@ export interface AddRaceGoalForm {
 export class AddRaceGoalModalComponent {
   readonly goal = input.required<ClubRaceGoalResponse>();
   readonly saving = input(false);
+  readonly saveError = input<unknown>(null);
   readonly confirmed = output<AddRaceGoalForm>();
   readonly cancelled = output<void>();
 
-  readonly priorities: RacePriority[] = ['A', 'B', 'C'];
-  readonly locale = uiLocale();
+  readonly priorities: SegmentedOption<RacePriority>[] = (['A', 'B', 'C'] as const).map((p) => ({
+    value: p,
+    label: `CLUB_RACE_GOALS.PRIORITY_SHORT_${p}`,
+  }));
   form: AddRaceGoalForm = { priority: 'A', targetTime: '', notes: '' };
+
+  readonly badTime = signal(false);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+
+  hasChanges(): boolean {
+    return this.form.priority !== 'A' || !!this.form.targetTime || !!this.form.notes;
+  }
+
+  checkTime(): void {
+    const time = this.form.targetTime.trim();
+    this.badTime.set(!!time && !isTargetTime(time));
+  }
 
   get raceDate(): Date | null {
     return parseRaceDate(this.goal().raceDate);
@@ -145,6 +189,11 @@ export class AddRaceGoalModalComponent {
 
   submit(): void {
     if (this.saving()) return;
+    this.checkTime();
+    if (this.badTime()) {
+      focusFirstInvalid(this.host, this.injector);
+      return;
+    }
     this.confirmed.emit({ ...this.form });
   }
 }

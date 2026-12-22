@@ -45,7 +45,7 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  color: var(--success-color);
+  color: var(--success-text);
   background: var(--success-subtle);
 }
 
@@ -85,5 +85,9 @@
 
   .past__open {
     padding: var(--space-sm);
+  }
+
+  .past__name {
+    white-space: normal;
   }
 }

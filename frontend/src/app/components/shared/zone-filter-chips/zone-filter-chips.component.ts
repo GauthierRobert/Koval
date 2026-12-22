@@ -20,6 +20,7 @@ export interface ZoneChip {
             class="zone-chip"
             [class.zone-chip--active]="isActive(chip.label)"
             [style.--chip-color]="chip.color"
+            [attr.aria-pressed]="isActive(chip.label)"
             (click)="toggled.emit(chip.label)"
           >
             {{ chip.label }}
@@ -39,24 +40,30 @@ export interface ZoneChip {
       .zone-chip {
         display: inline-flex;
         align-items: center;
+        gap: var(--space-xs);
         height: 32px;
         box-sizing: border-box;
         background: var(--overlay-5);
         border: none;
-        /* Zone color persists; opacity signals on/off so color isn't the only cue. */
-        color: var(--chip-color, var(--text-muted));
+        color: var(--text-muted);
         padding: 0 var(--space-sm);
         border-radius: var(--radius-sm);
         font-size: var(--text-sm);
         font-weight: var(--weight-semibold);
-        letter-spacing: 0.05em;
         cursor: pointer;
         transition: all var(--transition-fast);
-        opacity: 0.55;
+      }
+      .zone-chip::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: var(--chip-color, var(--text-muted));
       }
       .zone-chip--active {
         background: var(--overlay-10);
-        opacity: 1;
+        box-shadow: inset 0 0 0 1px var(--text-muted);
+        color: var(--text-color);
       }
       .dense .zone-chip {
         height: 28px;

@@ -4,7 +4,12 @@ import { cguUrl } from '../../../../utils/locale.util';
 import { formatPace } from '../../../shared/format/format.utils';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
-import { THRESHOLD_SPECS, ThresholdKey, ThresholdValues } from '../onboarding.model';
+import {
+  THRESHOLD_KEYS,
+  THRESHOLD_SPECS,
+  ThresholdKey,
+  ThresholdValues,
+} from '../onboarding.model';
 
 /** Last step: review the thresholds, optional body weight, and the terms. */
 @Component({
@@ -17,6 +22,10 @@ import { THRESHOLD_SPECS, ThresholdKey, ThresholdValues } from '../onboarding.mo
 })
 export class FinishStepComponent {
   readonly values = input.required<ThresholdValues>();
+  /** The sports the person trains: only their values are reviewed. */
+  readonly sports = input.required<ReadonlySet<ThresholdKey>>();
+  readonly coach = input(false);
+  readonly estimated = input<ReadonlySet<ThresholdKey>>(new Set());
   readonly weightKg = input<number | null>(null);
   readonly cguAccepted = input(false);
   readonly showErrors = input(false);
@@ -27,7 +36,8 @@ export class FinishStepComponent {
   readonly cguUrl = cguUrl();
 
   readonly rows = computed(() =>
-    Object.values(THRESHOLD_SPECS).map((spec) => {
+    THRESHOLD_KEYS.filter((key) => this.sports().has(key)).map((key) => {
+      const spec = THRESHOLD_SPECS[key];
       const v = this.values()[spec.key];
       const display =
         v == null
@@ -37,6 +47,13 @@ export class FinishStepComponent {
             : `${formatPace(v)} ${spec.unit}`;
       return { spec, display };
     }),
+  );
+
+  /** An athlete's other sports get a beginner's value: the API needs the three. */
+  readonly hasDefaults = computed(
+    () =>
+      !this.coach() &&
+      THRESHOLD_KEYS.some((key) => !this.sports().has(key) && this.values()[key] == null),
   );
 
   readonly weightInvalid = computed(() => {

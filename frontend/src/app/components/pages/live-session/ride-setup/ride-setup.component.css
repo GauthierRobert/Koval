@@ -1,187 +1,358 @@
+/* Two sides: grandma's world, and the ride about to start. */
 :host {
-  display: block;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+  height: 100%;
+  background: var(--bg-color);
+  color: var(--text-color);
+}
+
+/* ---- The world ---------------------------------------------------------- */
+
+.world {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-md);
+  padding: var(--space-sm) var(--space-lg) 0;
+}
+
+.ways,
+.pages {
+  display: flex;
   min-width: 0;
 }
 
-.setup-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-  width: min(720px, 100%);
-  max-height: 100%;
-  min-height: 0;
-  overflow-y: auto;
-  box-sizing: border-box;
-  padding: var(--card-padding);
-  border-radius: var(--card-radius);
-  background: var(--card-bg);
-  border: var(--card-border);
-  backdrop-filter: var(--card-backdrop-filter);
-  -webkit-backdrop-filter: var(--card-backdrop-filter);
-  box-shadow: var(--shadow-glass);
-}
-
-.setup-head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-}
-
-.kicker,
-.field-label {
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-}
-
-.setup-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-tight);
-  color: var(--text-color);
-}
-
-.setup-meta {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
-.choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-md);
-}
-
-.choice {
-  flex: 1 1 240px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-sm);
-  padding: var(--space-md);
-  border-radius: var(--radius-md);
-  border: 1px solid transparent;
-  background: var(--overlay-5);
-  color: var(--text-color);
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  transition:
-    border-color var(--transition-fast),
-    background var(--transition-fast);
-}
-
-.choice:hover {
-  border-color: var(--accent-border);
-  background: var(--overlay-8);
-}
-
-.choice:focus-visible {
-  outline: var(--focus-ring-width) solid var(--focus-ring-color);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.choice-icon {
-  color: var(--accent-text);
-}
-
-.choice-title {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-}
-
-.choice-desc {
-  font-size: var(--text-sm);
-  line-height: var(--leading-normal);
-  color: var(--text-muted);
-}
-
-.preview {
-  height: 140px;
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-}
-
-/* View switcher: the global `.ui-seg`; only the icon layout is local. */
-.segmented {
-  align-self: flex-start;
-}
-
-.segmented .ui-seg__btn {
+.view {
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
+  min-height: 48px;
+  padding: 0 var(--space-md);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.view:hover {
+  color: var(--text-color);
+}
+
+.view.on {
+  border-bottom-color: var(--accent-color);
+  color: var(--text-color);
+}
+
+.view:focus-visible {
+  outline: 2px solid var(--focus-ring-color);
+  outline-offset: -4px;
+  border-radius: var(--radius-md);
+}
+
+.shown {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-lg);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--overlay-25) transparent;
+}
+
+/* The map is as large as its side of the page allows. */
+.shown.map {
+  --world-map-height: calc(100dvh - 116px);
+  display: grid;
+  align-content: center;
+  padding: 0;
+  overflow: hidden;
+  /* The sea of the picture goes on to the edges. */
+  background: #2f5e7a;
+}
+
+.shown.map app-start-picker {
+  --world-map-edge:
+    linear-gradient(90deg, transparent, black 6%, black 94%, transparent),
+    linear-gradient(180deg, transparent, black 8%, black 92%, transparent);
+}
+
+/* ---- The ride ----------------------------------------------------------- */
+
+.ride {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface-color);
+}
+
+.ride-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding: var(--space-lg);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--overlay-25) transparent;
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.meta {
+  margin: var(--space-xs) 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.chart {
+  flex: none;
+  height: 116px;
+}
+
+.from {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin-bottom: calc(-1 * var(--space-sm));
+}
+
+.from img {
+  flex: none;
+  width: 112px;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+}
+
+.from h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.from p {
+  margin: 2px 0 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
 }
 
 .sensors {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-md);
-  background: var(--overlay-5);
+  font-size: 0.875rem;
+  line-height: 1.4;
   color: var(--text-muted);
-  font-size: var(--text-base);
+}
+
+.sensors svg {
+  flex: none;
+}
+
+.sensors span {
+  flex: 1;
 }
 
 .sensors.ready {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
-.sensors-text {
-  flex: 1;
-  min-width: 0;
+.link {
+  flex: none;
+  min-height: 44px;
+  padding: 0 var(--space-sm);
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
-.sensors-btn {
-  color: var(--text-color);
-}
-
-/* Stays in view while the card scrolls: Start is never off screen. */
-.setup-actions {
-  position: sticky;
-  bottom: calc(-1 * var(--space-lg));
+footer {
   display: flex;
-  justify-content: flex-end;
   gap: var(--space-sm);
-  margin: 0 calc(-1 * var(--space-lg)) calc(-1 * var(--space-lg));
-  padding: var(--space-md) var(--space-lg) var(--space-lg);
-  background: var(--surface-color);
+  padding: var(--space-md) var(--space-lg) calc(var(--space-md) + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--border-color);
 }
 
-.start-btn {
+.back,
+.go {
+  min-height: 56px;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.back {
+  padding: 0 var(--space-lg);
+  border: 1px solid var(--border-color-strong);
+  background: none;
+  color: var(--text-color);
+}
+
+.back:hover {
+  background: var(--surface-hover);
+}
+
+.go {
+  flex: 1;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-sm);
-  min-height: 44px;
-  padding-inline: var(--space-xl);
-  font-size: var(--text-lg);
+  padding: 0 var(--space-md);
+  border: 0;
+  background: var(--accent-color);
+  color: var(--on-accent-color);
+}
+
+.go:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+
+.go:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.back:focus-visible,
+.go:focus-visible,
+.link:focus-visible {
+  outline: 3px solid var(--focus-ring-color);
+  outline-offset: 3px;
+}
+
+/* ---- Narrower: the ride first, the world under it, Start always at hand ---- */
+
+@media (max-width: 960px) {
+  :host {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .ride,
+  .ride-body {
+    display: contents;
+  }
+
+  .shown.map app-start-picker {
+    --world-map-edge: none;
+  }
+
+  .ride-body > * {
+    flex: none;
+    margin-inline: var(--space-md);
+  }
+
+  header {
+    order: 1;
+    padding-top: calc(var(--space-md) + env(safe-area-inset-top, 0px));
+  }
+
+  h1 {
+    font-size: 1.625rem;
+  }
+
+  .chart {
+    order: 2;
+    height: 120px;
+    margin-top: var(--space-md);
+  }
+
+  .world {
+    order: 3;
+    flex: none;
+    display: block;
+    margin-top: var(--space-md);
+  }
+
+  .views {
+    flex-wrap: nowrap;
+    gap: 0;
+    padding: 0 var(--space-sm);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .ways,
+  .pages {
+    flex: none;
+  }
+
+  .shown,
+  .shown.map {
+    --world-map-height: min(420px, 56dvh);
+    display: block;
+    padding: var(--space-md);
+    overflow: visible;
+    background: none;
+  }
+
+  .from {
+    order: 4;
+    margin-bottom: var(--space-md);
+  }
+
+  app-first-road {
+    order: 5;
+  }
+
+  .sensors {
+    order: 6;
+    padding-block: var(--space-md);
+  }
+
+  footer {
+    order: 7;
+    position: sticky;
+    bottom: 0;
+    margin-top: auto;
+    padding-inline: var(--space-md);
+    background: var(--surface-color);
+  }
 }
 
 @media (max-width: 480px) {
-  .setup-card {
-    padding: var(--space-md);
+  .view svg {
+    display: none;
   }
 
-  .setup-actions {
-    flex-direction: column-reverse;
-    bottom: calc(-1 * var(--space-md));
-    margin: 0 calc(-1 * var(--space-md)) calc(-1 * var(--space-md));
-    padding: var(--space-sm) var(--space-md) var(--space-md);
+  .view {
+    padding-inline: var(--space-sm);
   }
 
-  .start-btn {
-    justify-content: center;
+  .back {
+    padding-inline: var(--space-md);
   }
 }

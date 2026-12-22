@@ -1,12 +1,13 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { User } from './auth.service';
 import { Group } from './group.service';
 import { PmcDataPoint, PmcOptions, pmcParams } from './metrics.service';
-import { PlanAnalytics, PlanProgress } from '../models/plan.model';
+import { PlanAnalytics, PlanProgress, PlanStatus } from '../models/plan.model';
 import { environment } from '../../environments/environment';
+import { pageShowsNotFound } from '../interceptors/error.interceptor';
 import { VolumeEntry } from './analytics.service';
 import { SessionData } from '../models/session-types.model';
 
@@ -111,7 +112,7 @@ export interface AthleteImportResult {
 export interface AthletePlanSummary {
   planId: string;
   planTitle: string;
-  status: string;
+  status: PlanStatus;
   sportType: string;
   durationWeeks: number;
   currentWeek: number;
@@ -126,22 +127,20 @@ export class CoachService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${environment.apiUrl}/api/coach`;
 
-  getAthletes(): Observable<User[]> {
-    return this.http
-      .get<User[]>(`${this.apiUrl}/athletes`)
-      .pipe(catchError(() => of([] as User[])));
+  getAthletes(context = new HttpContext()): Observable<User[]> {
+    return this.http.get<User[]>(`${this.apiUrl}/athletes`, { context });
   }
 
   getAthleteSchedule(
     athleteId: string,
     start: string,
     end: string,
+    context = new HttpContext(),
   ): Observable<ScheduledWorkout[]> {
-    return this.http
-      .get<ScheduledWorkout[]>(`${this.apiUrl}/schedule/${athleteId}`, {
-        params: { start, end },
-      })
-      .pipe(catchError(() => of([] as ScheduledWorkout[])));
+    return this.http.get<ScheduledWorkout[]>(`${this.apiUrl}/schedule/${athleteId}`, {
+      params: { start, end },
+      context,
+    });
   }
 
   assignTraining(
@@ -178,10 +177,8 @@ export class CoachService {
     );
   }
 
-  getAllGroups(): Observable<Group[]> {
-    return this.http
-      .get<Group[]>(`${this.apiUrl}/athletes/groups`)
-      .pipe(catchError(() => of([] as Group[])));
+  getAllGroups(context = new HttpContext()): Observable<Group[]> {
+    return this.http.get<Group[]>(`${this.apiUrl}/athletes/groups`, { context });
   }
 
   generateInviteCode(groupIds: string[], maxUses: number, code?: string): Observable<InviteCode> {
@@ -192,10 +189,8 @@ export class CoachService {
     });
   }
 
-  getInviteCodes(): Observable<InviteCode[]> {
-    return this.http
-      .get<InviteCode[]>(`${this.apiUrl}/invite-codes`)
-      .pipe(catchError(() => of([] as InviteCode[])));
+  getInviteCodes(context = new HttpContext()): Observable<InviteCode[]> {
+    return this.http.get<InviteCode[]>(`${this.apiUrl}/invite-codes`, { context });
   }
 
   deactivateInviteCode(codeId: string): Observable<void> {
@@ -203,7 +198,11 @@ export class CoachService {
   }
 
   redeemInviteCode(code: string): Observable<InviteRedemptionResult> {
-    return this.http.post<InviteRedemptionResult>(`${this.apiUrl}/redeem-invite`, { code });
+    return this.http.post<InviteRedemptionResult>(
+      `${this.apiUrl}/redeem-invite`,
+      { code },
+      { context: pageShowsNotFound() },
+    );
   }
 
   getSessionReminders(): Observable<ScheduledWorkout[]> {
@@ -212,12 +211,16 @@ export class CoachService {
       .pipe(catchError(() => of<ScheduledWorkout[]>([])));
   }
 
-  getAthleteSessions(athleteId: string, limit = 50, page = 0): Observable<SessionData[]> {
-    return this.http
-      .get<SessionData[]>(`${this.apiUrl}/athletes/${athleteId}/sessions`, {
-        params: { limit, page },
-      })
-      .pipe(catchError(() => of<SessionData[]>([])));
+  getAthleteSessions(
+    athleteId: string,
+    limit = 50,
+    page = 0,
+    context = new HttpContext(),
+  ): Observable<SessionData[]> {
+    return this.http.get<SessionData[]>(`${this.apiUrl}/athletes/${athleteId}/sessions`, {
+      params: { limit, page },
+      context,
+    });
   }
 
   getSessionById(sessionId: string): Observable<SessionData> {
@@ -229,12 +232,12 @@ export class CoachService {
     from: string,
     to: string,
     options: PmcOptions = {},
+    context = new HttpContext(),
   ): Observable<PmcDataPoint[]> {
-    return this.http
-      .get<PmcDataPoint[]>(`${this.apiUrl}/athletes/${athleteId}/pmc`, {
-        params: pmcParams(from, to, options),
-      })
-      .pipe(catchError(() => of([] as PmcDataPoint[])));
+    return this.http.get<PmcDataPoint[]>(`${this.apiUrl}/athletes/${athleteId}/pmc`, {
+      params: pmcParams(from, to, options),
+      context,
+    });
   }
 
   getAthleteVolume(
@@ -242,12 +245,12 @@ export class CoachService {
     from: string,
     to: string,
     groupBy: 'week' | 'month' = 'week',
+    context = new HttpContext(),
   ): Observable<VolumeEntry[]> {
-    return this.http
-      .get<VolumeEntry[]>(`${this.apiUrl}/athletes/${athleteId}/volume`, {
-        params: { from, to, groupBy },
-      })
-      .pipe(catchError(() => of([] as VolumeEntry[])));
+    return this.http.get<VolumeEntry[]>(`${this.apiUrl}/athletes/${athleteId}/volume`, {
+      params: { from, to, groupBy },
+      context,
+    });
   }
 
   importAthletes(file: File): Observable<AthleteImportResult> {
@@ -256,9 +259,12 @@ export class CoachService {
     return this.http.post<AthleteImportResult>(`${this.apiUrl}/athletes/import`, formData);
   }
 
-  getAthletePlans(athleteId: string): Observable<AthletePlanSummary[]> {
-    return this.http
-      .get<AthletePlanSummary[]>(`${this.apiUrl}/athlete/${athleteId}/plans`)
-      .pipe(catchError(() => of([] as AthletePlanSummary[])));
+  getAthletePlans(
+    athleteId: string,
+    context = new HttpContext(),
+  ): Observable<AthletePlanSummary[]> {
+    return this.http.get<AthletePlanSummary[]>(`${this.apiUrl}/athlete/${athleteId}/plans`, {
+      context,
+    });
   }
 }

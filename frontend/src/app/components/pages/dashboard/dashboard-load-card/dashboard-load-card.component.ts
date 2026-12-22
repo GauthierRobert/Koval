@@ -7,23 +7,41 @@ import { VolumeChartComponent } from '../../../shared/volume-chart/volume-chart.
 import { VolumeMetricToggleComponent } from '../../../shared/volume-chart/volume-metric-toggle.component';
 import { VolumeMetric } from '../../../shared/volume-chart/volume-chart.utils';
 
-/** Weekly volume by sport with the fitness trend on top. */
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+
+/** Weekly volume by sport with the fitness trend on top. Not shown on phones. */
 @Component({
   selector: 'app-dashboard-load-card',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, VolumeChartComponent, VolumeMetricToggleComponent],
+  imports: [
+    RouterLink,
+    TranslatePipe,
+    EmptyStateComponent,
+    VolumeChartComponent,
+    VolumeMetricToggleComponent,
+  ],
   template: `
     <section class="lc glass" aria-labelledby="lc-title">
       <header class="ui-head lc-head">
-        <div class="ui-head__text">
-          <h2 id="lc-title" class="section-label">{{ 'DASHBOARD.LOAD_TITLE' | translate }}</h2>
-          <a class="lc-sub" routerLink="/pmc" fragment="volume">{{
-            'DASHBOARD.LOAD_SUBTITLE' | translate
-          }}</a>
-        </div>
-        <app-volume-metric-toggle [(metric)]="metric" />
+        <h2 id="lc-title" class="section-label">{{ 'DASHBOARD.LOAD_TITLE' | translate }}</h2>
+        @if (hasVolume) {
+          <app-volume-metric-toggle [(metric)]="metric" />
+        }
+        <a class="ui-panel__link lc-link" routerLink="/pmc" fragment="volume"
+          >{{ 'DASHBOARD.LOAD_SUBTITLE' | translate }} →</a
+        >
       </header>
-      <app-volume-chart class="lc-chart" [data]="volume" [metric]="metric" [fitness]="pmc" />
+      @if (hasVolume) {
+        <app-volume-chart class="lc-chart" [data]="volume" [metric]="metric" [fitness]="pmc" />
+      } @else {
+        <app-empty-state
+          class="lc-empty"
+          glyph="bar-chart"
+          [bare]="true"
+          [title]="'DASHBOARD.LOAD_EMPTY_TITLE' | translate"
+          [caption]="'DASHBOARD.LOAD_EMPTY_HINT' | translate"
+        />
+      }
     </section>
   `,
   styles: `
@@ -41,26 +59,21 @@ import { VolumeMetric } from '../../../shared/volume-chart/volume-chart.utils';
     }
     .lc-head {
       margin: 0;
+      align-items: center;
+      justify-content: flex-start;
     }
     .lc-head h2 {
       margin: 0;
     }
-    .lc-sub {
-      font-size: var(--text-sm);
-      color: var(--text-dim);
-      text-decoration: none;
-    }
-    .lc-sub:hover {
-      color: var(--text-color);
+    .lc-link {
+      margin-left: auto;
     }
     .lc-chart {
       flex: 1;
       min-height: 260px;
     }
-    @media (max-width: 480px) {
-      .lc {
-        padding: var(--space-md);
-      }
+    .lc-empty {
+      margin: auto;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -70,4 +83,8 @@ export class DashboardLoadCardComponent {
   @Input() pmc: PmcDataPoint[] = [];
 
   metric: VolumeMetric = 'time';
+
+  get hasVolume(): boolean {
+    return this.volume.some((week) => week.totalDurationSeconds > 0 || week.totalTss > 0);
+  }
 }

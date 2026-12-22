@@ -6,27 +6,32 @@ import {
   Input,
   OnChanges,
   Output,
-  SimpleChanges,
-  signal,
 } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BehaviorSubject, of } from 'rxjs';
-import { catchError, finalize, tap } from 'rxjs/operators';
+import { SavedSession } from '../../../../services/history.service';
+import { formatDayHeader } from '../../../../utils/date.utils';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
-import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
-import { HistoryService, LinkCandidate, SavedSession } from '../../../../services/history.service';
-import { uiLocale } from '../../../../utils/locale.util';
+import { SaveErrorComponent } from '../../../shared/save-error/save-error.component';
+import { PlanLinkOptionsComponent } from '../plan-link/plan-link-options.component';
+import { PlanLinkStore } from '../plan-link/plan-link.store';
 
-/**
- * Picker that lets the athlete confirm or correct the link between a completed session and a
- * pending scheduled workout. Candidates come from the backend ranked by score, with a
- * sport/date/duration/title breakdown so the user can judge confidence.
- */
+/** Links an activity to the planned workout it was, or records that it was not planned. */
 @Component({
   selector: 'app-link-to-schedule-modal',
   standalone: true,
-  imports: [AsyncPipe, TranslatePipe, ModalShellComponent, SportIconComponent],
+  imports: [
+    AsyncPipe,
+    TranslatePipe,
+    EmptyStateComponent,
+    LoadErrorComponent,
+    ModalShellComponent,
+    PlanLinkOptionsComponent,
+    SaveErrorComponent,
+  ],
+  providers: [PlanLinkStore],
   templateUrl: './link-to-schedule-modal.component.html',
   styleUrl: './link-to-schedule-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,103 +45,24 @@ export class LinkToScheduleModalComponent implements OnChanges {
   /** User confirmed this session was not part of any planned workout. */
   @Output() unplanned = new EventEmitter<void>();
 
-  private readonly historyService = inject(HistoryService);
+  readonly store = inject(PlanLinkStore);
+  readonly formatDayHeader = formatDayHeader;
 
-  private candidatesSubject = new BehaviorSubject<LinkCandidate[]>([]);
-  candidates$ = this.candidatesSubject.asObservable();
-
-  private loadingSubject = new BehaviorSubject<boolean>(false);
-  loading$ = this.loadingSubject.asObservable();
-
-  private submittingSubject = new BehaviorSubject<boolean>(false);
-  submitting$ = this.submittingSubject.asObservable();
-
-  readonly selectedId = signal<string | null>(null);
-
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['open'] && this.open && this.session) {
-      this.loadCandidates(this.session.id);
-    }
-    if (!this.open) {
-      this.selectedId.set(null);
-    }
-  }
-
-  private loadCandidates(sessionId: string): void {
-    this.loadingSubject.next(true);
-    this.candidatesSubject.next([]);
-    this.historyService
-      .getLinkCandidates(sessionId)
-      .pipe(
-        tap((list) => {
-          this.candidatesSubject.next(list);
-          const suggested = this.session?.suggestedScheduledWorkoutId;
-          this.selectedId.set(
-            (suggested &&
-              list.find((c) => c.scheduledWorkoutId === suggested)?.scheduledWorkoutId) ||
-              list[0]?.scheduledWorkoutId ||
-              null,
-          );
-        }),
-        catchError(() => {
-          this.candidatesSubject.next([]);
-          return of([] as LinkCandidate[]);
-        }),
-        finalize(() => this.loadingSubject.next(false)),
-      )
-      .subscribe();
-  }
-
-  select(id: string): void {
-    this.selectedId.set(id);
+  ngOnChanges(): void {
+    this.store.open(this.open ? this.session : null);
   }
 
   confirm(): void {
-    const selectedId = this.selectedId();
-    if (!this.session || !selectedId) return;
-    this.submittingSubject.next(true);
-    this.historyService
-      .linkToScheduledWorkout(this.session.id, selectedId)
-      .pipe(finalize(() => this.submittingSubject.next(false)))
-      .subscribe({
-        next: () => this.linked.emit(selectedId),
-        error: () => {
-          // Toast surfaces via global error interceptor — just keep modal open.
-        },
-      });
+    this.store.link().subscribe({
+      next: (id) => this.linked.emit(id),
+      error: () => undefined, // shown in the dialog (store.saveError)
+    });
   }
 
   declareUnplanned(): void {
-    if (!this.session) return;
-    this.submittingSubject.next(true);
-    this.historyService
-      .markUnplanned(this.session.id)
-      .pipe(finalize(() => this.submittingSubject.next(false)))
-      .subscribe({
-        next: () => this.unplanned.emit(),
-      });
-  }
-
-  close(): void {
-    this.closed.emit();
-  }
-
-  formatDate(iso: string | Date): string {
-    return new Date(iso).toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
-  }
-
-  formatDuration(seconds: number | null): string {
-    if (!seconds) return '—';
-    const h = Math.floor(seconds / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    if (h > 0) return m ? `${h}h ${m}m` : `${h}h`;
-    return `${m}m`;
-  }
-
-  /** Visual cue per sub-score: ✓ when full, ~ when partial, · when zero. */
-  scoreCue(value: number, max: number): 'full' | 'partial' | 'none' {
-    if (value <= 0) return 'none';
-    if (value >= max) return 'full';
-    return 'partial';
+    this.store.markUnplanned().subscribe({
+      next: () => this.unplanned.emit(),
+      error: () => undefined, // shown in the dialog (store.saveError)
+    });
   }
 }

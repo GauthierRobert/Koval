@@ -3,6 +3,7 @@ import { DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BriefingWeather } from '../../../../services/race.service';
 import { raceHours, weatherKind, weatherSummary } from '../briefing-utils';
+import { TimeOfDayPipe } from '../../../shared/format/when.pipes';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { WindArrowComponent } from '../../../shared/wind-arrow/wind-arrow.component';
 import { UiIconName } from '../../../shared/icon/ui-icon.shapes';
@@ -21,7 +22,7 @@ const WEATHER_ICONS: Partial<Record<string, UiIconName>> = {
 @Component({
   selector: 'app-briefing-weather',
   standalone: true,
-  imports: [IconComponent, DecimalPipe, TranslatePipe, WindArrowComponent],
+  imports: [IconComponent, DecimalPipe, TimeOfDayPipe, TranslatePipe, WindArrowComponent],
   templateUrl: './briefing-weather.component.html',
   styleUrl: './briefing-weather.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

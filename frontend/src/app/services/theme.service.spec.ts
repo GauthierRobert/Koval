@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { packSupportsLight, resolveScheme, THEME_PACKS, ThemeService } from './theme.service';
+import {
+  packPreview,
+  packSupportsLight,
+  resolveScheme,
+  THEME_PACKS,
+  ThemeService,
+} from './theme.service';
 
 describe('resolveScheme', () => {
   it('follows the chosen mode for packs with a light palette', () => {
@@ -17,6 +23,16 @@ describe('resolveScheme', () => {
   it('assumes custom packs support light', () => {
     expect(packSupportsLight('custom')).toBe(true);
     expect(packSupportsLight('pain-cave')).toBe(false);
+  });
+});
+
+describe('packPreview', () => {
+  it('shows the light swatch of every pack that has a light palette', () => {
+    for (const pack of THEME_PACKS) {
+      expect(!!pack.previewLight).toBe(pack.supportsLight);
+      expect(packPreview(pack, 'dark')).toBe(pack.preview);
+      expect(packPreview(pack, 'light')).toBe(pack.previewLight ?? pack.preview);
+    }
   });
 });
 

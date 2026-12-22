@@ -24,7 +24,6 @@ import org.springframework.util.Assert;
 import java.io.ByteArrayInputStream;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.NoSuchElementException;
 
 
 @Service
@@ -83,13 +82,13 @@ public class RaceService {
     public Race getRaceById(String id) {
         Assert.notNull(id, "The given id must not be null");
         return repository.findByIdWithoutGpx(id)
-                .orElseThrow(() -> new NoSuchElementException("Race not found"));
+                .orElseThrow(() -> new RaceNotFoundException("Race not found"));
     }
 
     /** The full race document, GPX blobs included, for read-modify-save. Not cached. */
     private Race loadFullRace(String id) {
         return repository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("Race not found"));
+                .orElseThrow(() -> new RaceNotFoundException("Race not found"));
     }
 
     /** Only the requested fields of a race (plus its id), or "Race not found". */
@@ -98,7 +97,7 @@ public class RaceService {
         query.fields().include(fields);
         Race race = mongoTemplate.findOne(query, Race.class);
         if (race == null) {
-            throw new NoSuchElementException("Race not found");
+            throw new RaceNotFoundException("Race not found");
         }
         return race;
     }
@@ -314,7 +313,7 @@ public class RaceService {
             default -> throw new IllegalArgumentException("Discipline must be swim, bike, or run");
         };
         if (gpx == null) {
-            throw new NoSuchElementException("No GPX file for discipline: " + discipline);
+            throw new RaceNotFoundException("No GPX file for discipline: " + discipline);
         }
         return gpx;
     }

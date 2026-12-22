@@ -4,12 +4,6 @@
   gap: var(--space-lg);
 }
 
-.apps-summary {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
 .apps-group {
   display: flex;
   flex-direction: column;
@@ -23,4 +17,20 @@
 .apps-skeleton {
   height: 72px;
   border-radius: var(--radius-lg);
+}
+
+/* Watches this server cannot connect yet come last: they hold no control, so moving them only
+   changes what is seen first. The hairline is a shadow, as the first row is not always the same. */
+.apps-devices {
+  display: flex;
+  flex-direction: column;
+}
+
+.apps-devices > * {
+  border-top: 0;
+  box-shadow: 0 -1px 0 var(--overlay-5);
+}
+
+.apps-devices > .connected-app-row--muted {
+  order: 1;
 }

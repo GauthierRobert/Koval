@@ -13,8 +13,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 2px var(--space-sm);
-  font-size: var(--text-xs);
-  font-weight: 700;
+  font-size: var(--text-sm);
+  font-weight: 600;
   color: var(--text-color);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -23,25 +23,22 @@
 .gradient {
   flex: none;
   min-width: 5ch;
-  padding: 2px var(--space-xs);
-  border-radius: var(--radius-sm);
-  background: var(--success-subtle);
   color: var(--success-text);
-  text-align: center;
+  font-family: var(--font-figures);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1;
 }
 
 .gradient[data-kind='climb'] {
-  background: var(--accent-subtle);
   color: var(--accent-text);
 }
 
 .gradient[data-kind='steep'] {
-  background: var(--danger-subtle);
   color: var(--danger-text);
 }
 
 .gradient[data-kind='descent'] {
-  background: var(--info-subtle);
   color: var(--info-text);
 }
 
@@ -145,8 +142,8 @@
   top: 0;
   bottom: 0;
   width: 1px;
-  background: linear-gradient(180deg, transparent, var(--accent-color));
-  opacity: 0.6;
+  background: var(--accent-color);
+  opacity: 0.5;
 }
 
 .dot-track {

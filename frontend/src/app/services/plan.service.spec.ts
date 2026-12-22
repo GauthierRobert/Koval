@@ -51,7 +51,38 @@ describe('PlanService', () => {
 
     expect(await firstValueFrom(service.plans$)).toEqual([plan('p1')]);
     expect(await firstValueFrom(service.activePlan$)).toEqual({ planId: 'p1' });
-    expect(await firstValueFrom(service.loading$)).toBe(false);
+    expect(await firstValueFrom(service.plansStatus$)).toBe('ready');
+  });
+
+  it('tells "could not be loaded" from "no plans", and recovers', async () => {
+    expect(await firstValueFrom(service.plansStatus$)).toBe('loading');
+    service.loadPlans();
+    http.expectOne(base).flush(null, { status: 503, statusText: 'x' });
+    expect(await firstValueFrom(service.plansStatus$)).toBe('failed');
+
+    service.loadPlans();
+    expect(await firstValueFrom(service.plansStatus$)).toBe('loading');
+    http.expectOne(base).flush([]);
+    expect(await firstValueFrom(service.plansStatus$)).toBe('ready');
+  });
+
+  it('keeps the plans on screen when a refresh fails', async () => {
+    seed([plan('p1')]);
+    service.loadPlans();
+    http.expectOne(base).flush(null, { status: 503, statusText: 'x' });
+    expect(await firstValueFrom(service.plansStatus$)).toBe('ready');
+    expect(await firstValueFrom(service.plans$)).toEqual([plan('p1')]);
+  });
+
+  it('says why a plan did not open: gone, or the server did not answer', async () => {
+    service.loadPlan('p1');
+    http.expectOne(`${base}/p1`).flush(null, { status: 404, statusText: 'x' });
+    expect(await firstValueFrom(service.selectedPlanError$)).toBe('gone');
+
+    service.loadPlan('p1');
+    expect(await firstValueFrom(service.selectedPlanError$)).toBeNull();
+    http.expectOne(`${base}/p1`).flush(null, { status: 503, statusText: 'x' });
+    expect(await firstValueFrom(service.selectedPlanError$)).toBe('failed');
   });
 
   it('treats 204 and errors from /active as no active plan', async () => {
@@ -150,12 +181,20 @@ describe('PlanService', () => {
   });
 
   it('loads progress and analytics into their streams', async () => {
-    service.loadProgress('p1');
+    service.loadFigures('p1');
     http.expectOne(`${base}/p1/progress`).flush({ completionPercent: 40 });
-    service.loadAnalytics('p1');
     http.expectOne(`${base}/p1/analytics`).flush({ totalTss: 900 });
 
     expect(await firstValueFrom(service.progress$)).toEqual({ completionPercent: 40 });
     expect(await firstValueFrom(service.analytics$)).toEqual({ totalTss: 900 });
+    expect(await firstValueFrom(service.figuresFailed$)).toBe(false);
+  });
+
+  it('flags figures that could not be loaded and keeps the ones already shown', async () => {
+    service.loadFigures('p1');
+    http.expectOne(`${base}/p1/progress`).flush({ completionPercent: 40 });
+    http.expectOne(`${base}/p1/analytics`).flush(null, { status: 503, statusText: 'x' });
+    expect(await firstValueFrom(service.figuresFailed$)).toBe(true);
+    expect(await firstValueFrom(service.progress$)).toEqual({ completionPercent: 40 });
   });
 });

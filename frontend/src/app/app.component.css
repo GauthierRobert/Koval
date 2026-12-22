@@ -33,3 +33,13 @@
 .main-content:focus {
   outline: none;
 }
+
+.page-content[hidden] {
+  display: none;
+}
+
+.app-unreachable {
+  display: grid;
+  place-items: center;
+  padding: var(--space-md);
+}

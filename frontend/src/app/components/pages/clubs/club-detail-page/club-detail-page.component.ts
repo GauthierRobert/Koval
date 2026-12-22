@@ -10,59 +10,55 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
-  canManageClub,
   ClubDetail,
-  ClubGroup,
-  ClubInviteCode,
   ClubService,
   ClubTrainingSession,
-  GroupLinkedTraining,
-  getEffectiveLinkedTrainings,
+  isClubAdmin,
 } from '../../../../services/club.service';
 import { ClubSessionService } from '../../../../services/club-session.service';
 import { ClubFeedService } from '../../../../services/club-feed.service';
-import { ClubFeedTabComponent } from './tabs/club-feed-tab/club-feed-tab.component';
-import { ClubSessionsTabComponent } from './tabs/club-sessions-tab/club-sessions-tab.component';
-import { ClubMembersTabComponent } from './tabs/club-members-tab/club-members-tab.component';
-import { ClubStatsTabComponent } from './tabs/club-stats-tab/club-stats-tab.component';
-import { ClubLeaderboardTabComponent } from './tabs/club-leaderboard-tab/club-leaderboard-tab.component';
-import { ClubRaceGoalsTabComponent } from './tabs/club-race-goals-tab/club-race-goals-tab.component';
-import { ClubChatTabComponent } from './tabs/club-chat-tab/club-chat-tab.component';
-import { ClubTestsTabComponent } from './tabs/club-tests-tab/club-tests-tab.component';
 import { ClubTestService } from '../../../../services/club-test.service';
-import { TrainingActionModalComponent } from '../../../shared/training-action-modal/training-action-modal.component';
 import { ChartPanelSkeletonComponent } from '../../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
-import { ActionContext } from '../../../../services/ai-action.service';
-import { BehaviorSubject, distinctUntilChanged, map, Observable, shareReplay, take } from 'rxjs';
-import { uiLocale } from '../../../../utils/locale.util';
+import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
+import {
+  BehaviorSubject,
+  combineLatest,
+  distinctUntilChanged,
+  map,
+  Observable,
+  merge,
+  shareReplay,
+  skip,
+  take,
+  timer,
+} from 'rxjs';
+import { ErrorToastService } from '../../../../services/error-toast.service';
+import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
+import { ClubHeaderComponent } from './club-header/club-header.component';
+import { ClubSessionTrainingComponent } from './club-session-training/club-session-training.component';
+import { ClubTabPanelComponent } from './club-tab-panel/club-tab-panel.component';
+import { ClubTabBarComponent } from './club-tab-bar/club-tab-bar.component';
+import { ClubTabId, parseClubTab } from './club-tab-bar/club-tabs';
 
-import { IconComponent } from '../../../shared/icon/icon.component';
-
-type TabId =
-  'feed' | 'sessions' | 'members' | 'stats' | 'leaderboard' | 'race-goals' | 'chat' | 'tests';
+const isMember = (club: ClubDetail) => club.currentMembershipStatus === 'ACTIVE';
 
 @Component({
   selector: 'app-club-detail-page',
   standalone: true,
   imports: [
-    IconComponent,
+    ClubHeaderComponent,
     CommonModule,
     RouterModule,
     TranslatePipe,
-    ClubFeedTabComponent,
-    ClubSessionsTabComponent,
-    ClubMembersTabComponent,
-    ClubStatsTabComponent,
-    ClubLeaderboardTabComponent,
-    ClubRaceGoalsTabComponent,
-    ClubChatTabComponent,
-    ClubTestsTabComponent,
-    TrainingActionModalComponent,
+    ClubSessionTrainingComponent,
+    ClubTabBarComponent,
+    ClubTabPanelComponent,
     ChartPanelSkeletonComponent,
     EmptyStateComponent,
+    LoadErrorComponent,
   ],
   templateUrl: './club-detail-page.component.html',
   styleUrl: './club-detail-page.component.css',
@@ -75,56 +71,47 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
   private clubSessionService = inject(ClubSessionService);
   private clubFeedService = inject(ClubFeedService);
   private clubTestService = inject(ClubTestService);
+  private confirmDialog = inject(ConfirmDialogService);
+  private translate = inject(TranslateService);
+  private toasts = inject(ErrorToastService);
 
   selectedClub$ = this.clubService.selectedClub$;
 
   private readonly routeState$ = this.route.paramMap.pipe(
     map((params) => ({
       id: params.get('id') ?? '',
-      tab: this.parseTab(params.get('tab') ?? undefined),
+      tab: parseClubTab(params.get('tab')),
     })),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
   /** Tab selected by the `/clubs/:id/:tab` route. */
-  readonly activeTab$: Observable<TabId> = this.routeState$.pipe(
+  readonly activeTab$: Observable<ClubTabId> = this.routeState$.pipe(
     map((state) => state.tab),
     distinctUntilChanged(),
   );
+  /** Visitors of a public club only get its agenda, whatever the link says. */
+  readonly shownTab$: Observable<ClubTabId> = combineLatest([
+    this.activeTab$,
+    this.clubService.selectedClub$,
+  ]).pipe(
+    map(([tab, club]) => (club && !isMember(club) ? 'sessions' : tab)),
+    distinctUntilChanged(),
+  );
   readonly chatView = signal<'list' | 'chat'>('list');
-  loadedTabs = new Set<TabId>();
+  loadedTabs = new Set<ClubTabId>();
 
   readonly clubId = signal('');
-  readonly showAiModal = signal(false);
-  readonly aiContext = signal<ActionContext>({});
-  readonly aiSessionInfo = signal<{
-    scheduledAt?: string;
-    sport?: string;
-    clubGroupName?: string;
-  } | null>(null);
-  private aiSessionDate: string | undefined;
-  readonly aiExistingLinkedTrainings = signal<GroupLinkedTraining[]>([]);
-  readonly aiSessionGroupId = signal<string | undefined>(undefined);
+  /** The club does not exist (or not for this user), or the server could not be reached. */
+  readonly loadFailure$ = this.clubService.selectedClubFailure$;
+  /** The session a workout is being attached to. */
+  readonly trainingSession = signal<ClubTrainingSession | null>(null);
   private destroyRef = inject(DestroyRef);
 
-  readonly copiedClubCodeId = signal<string | null>(null);
   readonly isJoiningClub$ = new BehaviorSubject(false);
   readonly isLeavingClub$ = new BehaviorSubject(false);
-  clubInviteCode$: Observable<ClubInviteCode | null> = this.clubService.inviteCodes$.pipe(
-    map((codes) => codes.find((c) => c.active && !c.clubGroupId) ?? null),
-  );
-
-  /** Ordered by how often members reach for them: plan, follow, talk, then club admin. */
-  readonly tabs: Array<{ id: TabId; label: string }> = [
-    { id: 'sessions', label: 'CLUB_DETAIL.TAB_SESSIONS' },
-    { id: 'chat', label: 'CLUB_DETAIL.TAB_CHAT' },
-    { id: 'members', label: 'CLUB_DETAIL.TAB_MEMBERS' },
-    { id: 'race-goals', label: 'CLUB_DETAIL.TAB_RACE_GOALS' },
-    { id: 'tests', label: 'CLUB_DETAIL.TAB_TESTS' },
-    { id: 'stats', label: 'CLUB_DETAIL.TAB_STATS' },
-    // Feed and gazette are hidden until further notice: /clubs/:id/feed and /clubs/:id/gazette
-    // fall back to sessions.
-  ];
+  /** Join requests waiting for an admin, shown on the Members tab. */
+  readonly pendingCount$ = this.clubService.pending$.pipe(map((pending) => pending.length));
 
   ngOnInit(): void {
     // Side effects of route changes: reset + load club data and lazily load the active tab's data.
@@ -142,17 +129,34 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
         this.clubService.resetDetail();
         this.clubSessionService.resetDetail();
         this.clubFeedService.resetDetail();
-        this.clubService.loadClubDetail(id);
+        this.loadClub(id);
       }
-      this.applyTab(tab);
     });
 
-    // Load invite codes early for header display (gated by role in template)
+    // Only members may read the club: wait for the club itself, and start over after joining.
+    combineLatest([
+      this.activeTab$,
+      this.selectedClub$.pipe(
+        map((club) => (club && isMember(club) ? club.id : null)),
+        distinctUntilChanged(),
+      ),
+    ])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(([tab, memberOf]) => {
+        if (memberOf && memberOf === this.clubId()) this.applyTab(tab);
+        else this.loadedTabs.clear();
+      });
+
+    // Join requests (badge on Members), for those allowed to review them.
     this.selectedClub$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((club) => {
-      if (club && this.canManageInvites(club)) {
-        this.clubService.loadInviteCodes(club.id);
+      if (club && this.canReviewRequests(club)) {
+        this.clubService.loadPendingRequests(club.id);
       }
     });
+  }
+
+  loadClub(id: string): void {
+    this.clubService.loadClubDetail(id);
   }
 
   ngOnDestroy(): void {
@@ -162,17 +166,12 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
     this.clubTestService.resetDetail();
   }
 
-  selectTab(tab: TabId, activeTab: TabId | null): void {
+  selectTab(tab: ClubTabId, activeTab: ClubTabId | null): void {
     if (tab === activeTab) return;
     this.router.navigate(['/clubs', this.clubId(), tab]);
   }
 
-  private parseTab(raw: string | undefined): TabId {
-    const valid = this.tabs.map((t) => t.id) as readonly string[];
-    return raw && valid.includes(raw) ? (raw as TabId) : 'sessions';
-  }
-
-  private applyTab(tab: TabId): void {
+  private applyTab(tab: ClubTabId): void {
     if (tab !== 'chat') this.chatView.set('list');
     if (this.loadedTabs.has(tab)) return;
     this.loadedTabs.add(tab);
@@ -214,106 +213,58 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         error: () => this.isJoiningClub$.next(false),
-        complete: () => this.isJoiningClub$.next(false),
+        complete: () => {
+          // The button waits for the club as a member sees it, which replaces it.
+          merge(this.clubService.selectedClub$.pipe(skip(1)), timer(8000))
+            .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => this.isJoiningClub$.next(false));
+          const key = club.visibility === 'PRIVATE' ? 'REQUESTED_TOAST' : 'JOINED_TOAST';
+          this.say(`CLUB_DETAIL.${key}`, club.name);
+        },
       });
   }
 
-  leave(club: ClubDetail): void {
+  private say(key: string, name: string): void {
+    this.toasts.show(this.translate.instant(key, { name }), 'success');
+  }
+
+  async leave(club: ClubDetail): Promise<void> {
     if (club.currentMemberRole === 'OWNER') return;
+    if (club.currentMembershipStatus === 'ACTIVE') {
+      const confirmed = await this.confirmDialog.ask({
+        title: this.translate.instant('CLUB_DETAIL.LEAVE_CONFIRM_TITLE', { name: club.name }),
+        message: this.translate.instant(
+          club.visibility === 'PRIVATE'
+            ? 'CLUB_DETAIL.LEAVE_CONFIRM_PRIVATE'
+            : 'CLUB_DETAIL.LEAVE_CONFIRM',
+        ),
+        confirmLabel: this.translate.instant('CLUB_DETAIL.BTN_LEAVE'),
+        danger: true,
+      });
+      if (!confirmed) return;
+    }
     this.isLeavingClub$.next(true);
     this.clubService
       .leaveClub(club.id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         error: () => this.isLeavingClub$.next(false),
-        complete: () => this.isLeavingClub$.next(false),
+        complete: () => {
+          this.isLeavingClub$.next(false);
+          const wasMember = isMember(club);
+          this.say(
+            `CLUB_DETAIL.${wasMember ? 'LEFT_TOAST' : 'REQUEST_CANCELLED_TOAST'}`,
+            club.name,
+          );
+        },
       });
-  }
-
-  /** Roving focus for the tablist: arrows move between tabs, Home/End jump to the ends. */
-  onTabKeydown(event: KeyboardEvent, activeTab: TabId | null): void {
-    const ids = this.tabs.map((t) => t.id);
-    const current = ids.indexOf(activeTab ?? 'sessions');
-    let next = -1;
-    if (event.key === 'ArrowRight') next = (current + 1) % ids.length;
-    else if (event.key === 'ArrowLeft') next = (current - 1 + ids.length) % ids.length;
-    else if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = ids.length - 1;
-    if (next < 0) return;
-    event.preventDefault();
-    this.selectTab(ids[next], activeTab);
-    document.getElementById('tab-btn-' + ids[next])?.focus();
   }
 
   onChatViewChange(view: 'list' | 'chat'): void {
     this.chatView.set(view);
   }
 
-  openAiModalForSession(session: ClubTrainingSession): void {
-    // groups$ replays its latest value synchronously, so take(1) reads the current groups.
-    this.clubService.groups$
-      .pipe(take(1))
-      .subscribe((groups) => this.showAiModalForSession(session, groups));
-  }
-
-  private showAiModalForSession(session: ClubTrainingSession, groups: ClubGroup[]): void {
-    this.aiContext.set({ clubId: this.clubId(), sessionId: session.id });
-    const groupName = session.clubGroupId
-      ? groups.find((g) => g.id === session.clubGroupId)?.name
-      : undefined;
-    this.aiSessionInfo.set({
-      scheduledAt: session.scheduledAt
-        ? new Date(session.scheduledAt).toLocaleString(uiLocale(), {
-            weekday: 'short',
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-          })
-        : undefined,
-      sport: session.sport,
-      clubGroupName: groupName,
-    });
-    this.aiSessionDate = session.scheduledAt;
-    this.aiExistingLinkedTrainings.set(getEffectiveLinkedTrainings(session));
-    this.aiSessionGroupId.set(session.clubGroupId || undefined);
-    this.showAiModal.set(true);
-  }
-
-  onAiCreated(_result: { success: boolean; content?: string }): void {
-    this.closeAiModal();
-    // Reload sessions for the week containing the session so the card reflects the new training
-    const refDate = this.aiSessionDate ? new Date(this.aiSessionDate) : new Date();
-    const monday = this.getMonday(refDate);
-    const from = monday.toISOString();
-    const to = new Date(monday.getTime() + 7 * 86400000).toISOString();
-    this.clubSessionService.loadSessionsForRange(this.clubId(), from, to);
-    this.aiSessionDate = undefined;
-  }
-
-  closeAiModal(): void {
-    this.showAiModal.set(false);
-    this.aiSessionInfo.set(null);
-  }
-
-  private getMonday(d: Date): Date {
-    const date = new Date(d);
-    const day = date.getDay();
-    const diff = date.getDate() - day + (day === 0 ? -6 : 1);
-    date.setDate(diff);
-    date.setHours(0, 0, 0, 0);
-    return date;
-  }
-
-  canManageInvites(club: ClubDetail): boolean {
-    return canManageClub(club?.currentMemberRole);
-  }
-
-  copyClubInviteLink(code: string, codeId: string): void {
-    const link = `${window.location.origin}/clubs/join/${code}`;
-    navigator.clipboard.writeText(link).then(() => {
-      this.copiedClubCodeId.set(codeId);
-      setTimeout(() => this.copiedClubCodeId.set(null), 2000);
-    });
+  canReviewRequests(club: ClubDetail): boolean {
+    return isClubAdmin(club.currentMemberRole);
   }
 }

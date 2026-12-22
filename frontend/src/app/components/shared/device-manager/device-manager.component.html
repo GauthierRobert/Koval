@@ -4,102 +4,109 @@
   size="md"
   (closed)="onClose()"
 >
-  @if (!isSupported) {
-    <p class="modal-notice modal-notice--danger device-notice" role="alert">
-      {{ unsupportedKey | translate }}
-    </p>
-  }
-
   @if (vm$ | async; as vm) {
-    <ul class="ui-list device-list">
-      @for (view of roles; track view.role) {
-        @let state = vm.devices[view.role];
-        <li class="device-item" [class.is-linked]="isLinked(state)">
-          <div class="device-row">
-            <span class="device-icon" aria-hidden="true"
-              ><svg [iconShape]="view.icon" width="22" height="22" aria-hidden="true"></svg
-            ></span>
-            <div class="device-info">
-              <span class="device-name">{{ view.nameKey | translate }}</span>
-              <span
-                class="device-status"
-                [class.connected]="state.status === 'connected'"
-                [class.warning]="state.status === 'reconnecting'"
-                [class.error]="state.status === 'error'"
-                aria-live="polite"
-              >
-                {{ statusKey(state) | translate }}
-                @if (state.deviceName && isLinked(state)) {
-                  · {{ state.deviceName }}
-                }
-              </span>
-              @if (state.status === 'connected') {
-                @let age = vm.dataAge[view.role];
+    <!-- Nothing can be paired here: say where it works instead of showing dead buttons. -->
+    @if (!isSupported && !vm.simulating) {
+      <div class="modal-notice device-notice">
+        <svg appIcon="alert-circle" width="18" height="18" aria-hidden="true"></svg>
+        <div>
+          <strong>{{ 'DEVICE_MANAGER.UNSUPPORTED_TITLE' | translate }}</strong>
+          <p>{{ unsupportedKey | translate }}</p>
+        </div>
+      </div>
+    } @else {
+      <ul class="ui-list device-list">
+        @for (view of roles; track view.role) {
+          @let state = vm.devices[view.role];
+          <li class="device-item" [class.is-linked]="isLinked(state)">
+            <div class="device-row">
+              <span class="device-icon" aria-hidden="true"
+                ><svg [iconShape]="view.icon" width="22" height="22" aria-hidden="true"></svg
+              ></span>
+              <div class="device-info">
+                <span class="device-name">{{ view.nameKey | translate }}</span>
                 <span
-                  class="device-data"
-                  [class.is-live]="age !== null && age < staleAfterS"
-                  [class.is-silent]="age !== null && age >= staleAfterS"
+                  class="device-status"
+                  [class.connected]="state.status === 'connected'"
+                  [class.warning]="state.status === 'reconnecting'"
+                  [class.error]="state.status === 'error'"
+                  aria-live="polite"
                 >
-                  <span class="device-data__dot" aria-hidden="true"></span>
-                  {{
-                    age === null
-                      ? ('DEVICE_MANAGER.DATA_WAITING' | translate)
-                      : ('DEVICE_MANAGER.DATA_RECEIVED' | translate: { seconds: age })
-                  }}
+                  {{ statusKey(state) | translate }}
+                  @if (state.deviceName && isLinked(state)) {
+                    · {{ state.deviceName }}
+                  }
                 </span>
-              }
-              @if (state.status === 'error' && state.errorKey) {
-                <span class="device-error">{{ state.errorKey | translate }}</span>
-              }
+                @if (state.status === 'connected') {
+                  @let age = vm.dataAge[view.role];
+                  <span
+                    class="device-data"
+                    [class.is-live]="age !== null && age < staleAfterS"
+                    [class.is-silent]="age !== null && age >= staleAfterS"
+                  >
+                    <span class="device-data__dot" aria-hidden="true"></span>
+                    {{
+                      age === null
+                        ? ('DEVICE_MANAGER.DATA_WAITING' | translate)
+                        : ('DEVICE_MANAGER.DATA_RECEIVED' | translate: { seconds: age })
+                    }}
+                  </span>
+                }
+                @if (state.status === 'error' && state.errorKey) {
+                  <span class="device-error">{{ state.errorKey | translate }}</span>
+                }
+              </div>
+              <button
+                type="button"
+                class="device-action"
+                [class.btn-ghost-neutral]="isLinked(state)"
+                [class.btn-accent-subtle]="!isLinked(state)"
+                [disabled]="(!isSupported && !isLinked(state)) || isBusy(state)"
+                (click)="onAction(state)"
+              >
+                @if (isBusy(state)) {
+                  <span class="btn-spinner" aria-hidden="true"></span>
+                }
+                {{
+                  (isLinked(state)
+                    ? 'DEVICE_MANAGER.BTN_FORGET'
+                    : state.status === 'error'
+                      ? 'DEVICE_MANAGER.BTN_RETRY'
+                      : 'DEVICE_MANAGER.BTN_PAIR'
+                  ) | translate
+                }}
+              </button>
             </div>
-            <button
-              type="button"
-              class="device-action"
-              [class.btn-ghost-neutral]="isLinked(state)"
-              [class.btn-accent-subtle]="!isLinked(state)"
-              [disabled]="(!isSupported && !isLinked(state)) || isBusy(state)"
-              (click)="onAction(state)"
-            >
-              @if (isBusy(state)) {
-                <span class="btn-spinner" aria-hidden="true"></span>
-              }
-              {{
-                (isLinked(state)
-                  ? 'DEVICE_MANAGER.BTN_FORGET'
-                  : state.status === 'error'
-                    ? 'DEVICE_MANAGER.BTN_RETRY'
-                    : 'DEVICE_MANAGER.BTN_PAIR'
-                ) | translate
-              }}
-            </button>
-          </div>
 
-          @if (view.role === 'trainer' && state.status === 'connected') {
-            <label class="device-option">
-              <span class="device-option__text">
-                {{ 'DEVICE_MANAGER.ERG_MODE' | translate }}
-                <small>{{ 'DEVICE_MANAGER.ERG_' + vm.erg.status.toUpperCase() | translate }}</small>
-              </span>
-              <input
-                type="checkbox"
-                role="switch"
-                class="device-switch"
-                [checked]="vm.erg.enabled"
-                [disabled]="vm.erg.status === 'unavailable'"
-                (change)="toggleErg($any($event.target).checked)"
-              />
-            </label>
-          }
-        </li>
-      }
-    </ul>
+            @if (view.role === 'trainer' && state.status === 'connected') {
+              <label class="device-option">
+                <span class="device-option__text">
+                  {{ 'DEVICE_MANAGER.ERG_MODE' | translate }}
+                  <small>{{
+                    'DEVICE_MANAGER.ERG_' + vm.erg.status.toUpperCase() | translate
+                  }}</small>
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  class="device-switch"
+                  [checked]="vm.erg.enabled"
+                  [disabled]="vm.erg.status === 'unavailable'"
+                  (change)="toggleErg($any($event.target).checked)"
+                />
+              </label>
+            }
+          </li>
+        }
+      </ul>
+    }
 
     <label class="device-option device-option--card">
       <span class="device-option__text">
         {{ 'DEVICE_MANAGER.SIMULATION' | translate }}
-        @if (vm.simulating) {
-          <small>{{ 'DEVICE_MANAGER.SIMULATED_HINT' | translate }}</small>
-        }
+        <small>{{
+          (vm.simulating ? 'DEVICE_MANAGER.SIMULATED_HINT' : 'DEVICE_MANAGER.TRY_HINT') | translate
+        }}</small>
       </span>
       <input
         type="checkbox"
@@ -109,21 +116,27 @@
         (change)="toggleSimulation($any($event.target).checked)"
       />
     </label>
+
+    @if (isSupported) {
+      <p class="modal-hint device-hint">
+        {{ 'DEVICE_MANAGER.FOOTER_BLUETOOTH_HINT' | translate }}
+      </p>
+    }
+
+    @if (hasTrace(vm.devices)) {
+      <div class="device-diagnostic">
+        <span class="modal-hint">{{ 'DEVICE_MANAGER.DIAGNOSTIC_HINT' | translate }}</span>
+        <button type="button" class="btn-ghost-neutral" (click)="copyDiagnostics()">
+          {{
+            ((diagnosticCopied$ | async)
+              ? 'DEVICE_MANAGER.DIAGNOSTIC_COPIED'
+              : 'DEVICE_MANAGER.BTN_COPY_DIAGNOSTIC'
+            ) | translate
+          }}
+        </button>
+      </div>
+    }
   }
-
-  <p class="modal-hint device-hint">{{ 'DEVICE_MANAGER.FOOTER_BLUETOOTH_HINT' | translate }}</p>
-
-  <div class="device-diagnostic">
-    <span class="modal-hint">{{ 'DEVICE_MANAGER.DIAGNOSTIC_HINT' | translate }}</span>
-    <button type="button" class="btn-ghost-neutral" (click)="copyDiagnostics()">
-      {{
-        ((diagnosticCopied$ | async)
-          ? 'DEVICE_MANAGER.DIAGNOSTIC_COPIED'
-          : 'DEVICE_MANAGER.BTN_COPY_DIAGNOSTIC'
-        ) | translate
-      }}
-    </button>
-  </div>
 
   <!-- Where the list is longer than the dialog, its last visible lines fade: there is more. -->
   <div class="device-more" aria-hidden="true"></div>

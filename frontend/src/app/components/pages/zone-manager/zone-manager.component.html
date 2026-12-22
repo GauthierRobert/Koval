@@ -1,320 +1,143 @@
-<div class="page zone-container" [class.embedded]="embedded">
-  <header class="page-header zone-header">
+@let all = systems();
+@let open = selected();
+<div class="page zones-page" [class.has-selection]="open">
+  <header class="page-header">
     <div class="page-header__text">
-      <h1 class="page-title zone-title">
-        {{ 'NAV.ZONES' | translate }}
-        @if (zoneSystems$ | async; as all) {
-          <span class="zone-count">{{ all.length }}</span>
-        }
-      </h1>
+      <h1 class="page-title" tabindex="-1">{{ 'NAV.ZONES' | translate }}</h1>
+      <p class="page-subtitle">{{ 'ZONE_MANAGER.SUBTITLE' | translate }}</p>
     </div>
-    <div class="page-header__actions header-right">
-      <div class="ui-seg sport-filters" role="group">
-        @for (sport of sportTypes; track sport) {
-          <button
-            type="button"
-            class="ui-seg__btn sport-filter-btn"
-            [class.active]="activeSportFilter === sport"
-            [attr.aria-pressed]="activeSportFilter === sport"
-            (click)="setSportFilter(sport)"
-          >
-            <app-sport-icon [sport]="sport" [size]="12" />
-            {{ getSportLabel(sport) }}
-          </button>
-        }
-      </div>
-      <button type="button" class="btn-ghost-neutral ai-btn" (click)="showAiModal = true">
-        ✨ {{ 'ZONE_MANAGER.BTN_CREATE_WITH_AI' | translate }}
-      </button>
-      <div class="create-dropdown">
+    @if (!failed()) {
+      <div class="page-header__actions">
+        <button type="button" class="btn-ghost-neutral" (click)="aiOpen.set(true)">
+          <svg appIcon="sparkles" width="16" height="16" aria-hidden="true"></svg>
+          {{ 'ZONE_MANAGER.BTN_CREATE_WITH_AI' | translate }}
+        </button>
         <button
           type="button"
-          class="btn-primary create-btn"
-          [attr.aria-expanded]="showCreateMenu()"
-          aria-haspopup="menu"
-          (click)="showCreateMenu.set(!showCreateMenu())"
+          class="btn-primary"
+          [cdkMenuTriggerFor]="createMenu"
+          [cdkMenuPosition]="menuPositions"
         >
+          <svg appIcon="plus" width="16" height="16" aria-hidden="true"></svg>
           {{ 'ZONE_MANAGER.BTN_NEW' | translate }}
         </button>
-        @if (showCreateMenu()) {
-          <div class="ui-menu create-menu" role="menu">
-            @for (sport of sportTypes; track sport) {
+        <ng-template #createMenu>
+          <div class="ui-menu" cdkMenu>
+            @for (sport of sports; track sport) {
               <button
                 type="button"
-                class="ui-menu__item create-option"
-                role="menuitem"
-                (click)="createNewSystem(sport)"
+                class="ui-menu__item"
+                cdkMenuItem
+                (cdkMenuItemTriggered)="create(sport)"
               >
-                <app-sport-icon [sport]="sport" [size]="14" />
-                {{ 'ZONE_MANAGER.SPORT_ZONES_OPTION' | translate: { sport: getSportLabel(sport) } }}
+                <app-sport-icon [sport]="sport" [size]="16" />
+                {{
+                  'ZONE_MANAGER.SPORT_ZONES_OPTION'
+                    | translate: { sport: 'SPORT.' + sport | translate }
+                }}
               </button>
             }
           </div>
-        }
-      </div>
-    </div>
-  </header>
-
-  <div class="zone-content">
-    <!-- Systems list (left) -->
-    @let systems = filteredSystems$ | async;
-    <div class="systems-list" [attr.aria-busy]="systems === null">
-      @if (systems === null) {
-        @for (i of [0, 1, 2, 3]; track i) {
-          <div class="skeleton skeleton-block--md system-skeleton" aria-hidden="true"></div>
-        }
-      } @else {
-        @for (system of systems; track system.id) {
-          <div
-            class="system-card"
-            [class.selected]="selectedSystem()?.id === system.id"
-            role="button"
-            tabindex="0"
-            [attr.aria-pressed]="selectedSystem()?.id === system.id"
-            (click)="selectSystem(system)"
-            (keydown.enter)="selectSystem(system)"
-            (keydown.space)="$event.preventDefault(); selectSystem(system)"
-          >
-            <div class="system-card-top">
-              <app-sport-icon [sport]="system.sportType" [size]="14" />
-              <span class="system-name">{{ system.name }}</span>
-            </div>
-            <div class="system-card-meta">
-              <span class="meta-badge">{{ referenceLabel(system) }}</span>
-              <span class="meta-count">{{
-                'ZONE_MANAGER.ZONE_COUNT_BADGE' | translate: { count: system.zones.length }
-              }}</span>
-              @if (system.defaultForSport) {
-                <span class="default-badge">{{ 'ZONE_MANAGER.DEFAULT_BADGE' | translate }}</span>
-              }
-            </div>
-            <div class="zone-bar-preview">
-              @for (zone of system.zones; let i = $index; track i) {
-                <div
-                  class="bar-segment"
-                  [style.flex]="zone.high - zone.low"
-                  [style.background]="getZoneColorForSystem(i, system)"
-                ></div>
-              }
-            </div>
-          </div>
-        }
-
-        @if (systems.length === 0) {
-          <div class="empty-systems">
-            <p>{{ 'ZONE_MANAGER.EMPTY_NO_SYSTEMS' | translate }}</p>
-            <p class="hint">{{ 'ZONE_MANAGER.EMPTY_HINT_CREATE' | translate }}</p>
-          </div>
-        }
-      }
-    </div>
-
-    <!-- Editor (right) -->
-    @if (editingSystem) {
-      <div class="editor">
-        <!-- Editor header -->
-        <div class="editor-header">
-          <div class="editor-title">
-            <input
-              [(ngModel)]="editingSystem.name"
-              class="name-input"
-              [placeholder]="'ZONE_MANAGER.ZONE_PLACEHOLDER_SYSTEM_NAME' | translate"
-            />
-            <div class="editor-config">
-              <div class="config-item">
-                <label class="section-label">{{ 'ZONE_MANAGER.LABEL_SPORT' | translate }}</label>
-                <select
-                  [attr.aria-label]="'ZONE_MANAGER.LABEL_SPORT' | translate"
-                  [(ngModel)]="editingSystem.sportType"
-                >
-                  @for (s of sportTypes; track s) {
-                    <option [value]="s">{{ getSportLabel(s) }}</option>
-                  }
-                </select>
-              </div>
-              <div class="config-item">
-                <label class="section-label">{{
-                  'ZONE_MANAGER.LABEL_REFERENCE' | translate
-                }}</label>
-                <select
-                  [attr.aria-label]="'ZONE_MANAGER.LABEL_REFERENCE' | translate"
-                  [ngModel]="editingSystem.referenceType"
-                  (ngModelChange)="onReferenceTypeChange($event)"
-                >
-                  @for (r of availableReferenceTypes; track r.value) {
-                    <option [value]="r.value">{{ r.label }}</option>
-                  }
-                </select>
-              </div>
-              @if (editingSystem.referenceType === 'CUSTOM') {
-                <div class="config-item">
-                  <label class="section-label">{{
-                    'ZONE_MANAGER.LABEL_REFERENCE_NAME' | translate
-                  }}</label>
-                  <input
-                    [attr.aria-label]="'ZONE_MANAGER.LABEL_REFERENCE_NAME' | translate"
-                    class="config-input"
-                    [(ngModel)]="editingSystem.referenceName"
-                    [placeholder]="'ZONE_MANAGER.PLACEHOLDER_REFERENCE_NAME' | translate"
-                  />
-                </div>
-                <div class="config-item">
-                  <label class="section-label">{{ 'ZONE_MANAGER.LABEL_UNIT' | translate }}</label>
-                  <input
-                    [attr.aria-label]="'ZONE_MANAGER.LABEL_UNIT' | translate"
-                    class="config-input"
-                    [(ngModel)]="editingSystem.referenceUnit"
-                    [placeholder]="'ZONE_MANAGER.PLACEHOLDER_UNIT' | translate"
-                  />
-                </div>
-              } @else {
-                <div class="config-item">
-                  <label class="section-label">{{ 'ZONE_MANAGER.LABEL_UNIT' | translate }}</label>
-                  <span class="config-readonly">{{
-                    getDefaultUnit(editingSystem.referenceType)
-                  }}</span>
-                </div>
-              }
-              <div class="config-item config-default">
-                <label class="default-toggle">
-                  <input type="checkbox" [(ngModel)]="editingSystem.defaultForSport" />
-                  {{
-                    'ZONE_MANAGER.LABEL_DEFAULT_FOR_SPORT'
-                      | translate: { sport: getSportLabel(editingSystem.sportType) }
-                  }}
-                </label>
-              </div>
-            </div>
-          </div>
-          <div class="editor-actions">
-            <button
-              type="button"
-              class="btn-primary save-btn"
-              [class.saved]="saved()"
-              (click)="saveSystem()"
-              [disabled]="saving() || saved()"
-            >
-              @if (!saving() && !saved()) {
-                <span>{{ 'ZONE_MANAGER.BTN_SAVE' | translate }}</span>
-              }
-              @if (saving()) {
-                <span>{{ 'ZONE_MANAGER.BTN_SAVING' | translate }}</span>
-              }
-              @if (saved()) {
-                <span>✓ {{ 'ZONE_MANAGER.BTN_SAVED' | translate }}</span>
-              }
-            </button>
-            <button
-              type="button"
-              class="btn-ghost-danger delete-btn"
-              (click)="deleteSystem()"
-              [disabled]="deleting()"
-            >
-              {{ 'ZONE_MANAGER.BTN_DELETE' | translate }}
-            </button>
-          </div>
-        </div>
-
-        <!-- Zone visualization bar -->
-        <div class="zone-vis">
-          <div class="zone-vis-bar">
-            @for (zone of editingSystem.zones; let i = $index; track i) {
-              <div
-                class="vis-segment"
-                [style.flex]="zone.high - zone.low"
-                [style.background]="getZoneColor(i)"
-                [title]="zone.label + ': ' + zone.low + '–' + zone.high + '%'"
-              >
-                @if (zone.high - zone.low > 15) {
-                  <span class="vis-label">{{ zone.label }}</span>
-                }
-              </div>
-            }
-          </div>
-        </div>
-
-        <!-- Zones table -->
-        <div class="zones-table">
-          <div class="section-label zones-table-header">
-            <span class="col-color"></span>
-            <span class="col-label">{{ 'ZONE_MANAGER.COL_LABEL' | translate }}</span>
-            <span class="col-range">{{ 'ZONE_MANAGER.COL_RANGE' | translate }}</span>
-            <span class="col-desc">{{ 'ZONE_MANAGER.COL_DESCRIPTION' | translate }}</span>
-            <span class="col-actions"></span>
-          </div>
-          @for (zone of editingSystem.zones; let i = $index; track i) {
-            <div class="zone-row">
-              <span class="col-color">
-                <span class="color-dot" [style.background]="getZoneColor(i)"></span>
-              </span>
-              <span class="col-label">
-                <input [(ngModel)]="zone.label" class="zone-input label-input" />
-              </span>
-              <span class="col-range">
-                <input type="number" [(ngModel)]="zone.low" class="zone-input num-input" />
-                <span class="range-dash">&ndash;</span>
-                <input type="number" [(ngModel)]="zone.high" class="zone-input num-input" />
-                <span class="range-pct">%</span>
-              </span>
-              <span class="col-desc">
-                <input
-                  [(ngModel)]="zone.description"
-                  class="zone-input desc-input"
-                  [placeholder]="'ZONE_MANAGER.ZONE_PLACEHOLDER_DESCRIPTION' | translate"
-                />
-              </span>
-              <span class="col-actions">
-                <button
-                  type="button"
-                  class="btn-icon row-action danger"
-                  (click)="removeZone(i)"
-                  [title]="'ZONE_MANAGER.BTN_REMOVE_ZONE_TITLE' | translate"
-                >
-                  &times;
-                </button>
-              </span>
-            </div>
-          }
-          <button type="button" class="btn-ghost-neutral add-zone-row" (click)="addZone()">
-            {{ 'ZONE_MANAGER.BTN_ADD_ZONE' | translate }}
-          </button>
-        </div>
-
-        <!-- AI Annotations -->
-        <div class="annotations-section">
-          <label class="section-label annotations-label">{{
-            'ZONE_MANAGER.LABEL_AI_NOTES' | translate
-          }}</label>
-          <textarea
-            [attr.aria-label]="'ZONE_MANAGER.LABEL_AI_NOTES' | translate"
-            class="annotations-input"
-            [(ngModel)]="editingSystem.annotations"
-            [placeholder]="'ZONE_MANAGER.PLACEHOLDER_AI_NOTES' | translate"
-            rows="3"
-          >
-          </textarea>
-          <span class="annotations-hint">{{ 'ZONE_MANAGER.HINT_AI_NOTES' | translate }}</span>
-        </div>
-      </div>
-    } @else {
-      <div class="empty-editor">
-        <div class="empty-content">
-          <div class="empty-icon">
-            <svg appIcon="table" width="40" height="40" stroke-width="1.5" aria-hidden="true"></svg>
-          </div>
-          <h2 class="ui-head__title">{{ 'ZONE_MANAGER.EMPTY_EDITOR_HEADING' | translate }}</h2>
-          <p>{{ 'ZONE_MANAGER.EMPTY_EDITOR_DESC' | translate }}</p>
-        </div>
+        </ng-template>
       </div>
     }
-  </div>
+  </header>
+
+  @if (failed()) {
+    <app-load-error [level]="2" [title]="'ZONE_MANAGER.LOAD_FAILED' | translate" (retry)="load()" />
+  } @else if (all?.length === 0 && !open) {
+    <app-empty-state
+      glyph="gauge"
+      [title]="'ZONE_MANAGER.EMPTY_NO_SYSTEMS' | translate"
+      [caption]="'ZONE_MANAGER.EMPTY_HINT_CREATE' | translate"
+    >
+      @for (sport of sports; track sport) {
+        <button type="button" class="btn-ghost-neutral" (click)="create(sport)">
+          <app-sport-icon [sport]="sport" [size]="16" />
+          {{
+            'ZONE_MANAGER.SPORT_ZONES_OPTION' | translate: { sport: 'SPORT.' + sport | translate }
+          }}
+        </button>
+      }
+    </app-empty-state>
+  } @else {
+    <div class="zones-grid">
+      <nav
+        class="list ui-panel"
+        [attr.aria-label]="'NAV.ZONES' | translate"
+        [attr.aria-busy]="all === null"
+      >
+        @if (all === null) {
+          @for (i of [0, 1, 2]; track i) {
+            <div class="skeleton system-skeleton" aria-hidden="true"></div>
+          }
+        } @else if (all.length === 0) {
+          <p class="ui-meta">{{ 'ZONE_MANAGER.EMPTY_NO_SYSTEMS' | translate }}</p>
+        }
+        @for (group of groups(); track group.sport) {
+          <section>
+            <h2 class="group-title">
+              <app-sport-icon [sport]="group.sport" [size]="16" />
+              {{ 'SPORT.' + group.sport | translate }}
+            </h2>
+            @for (system of group.systems; track system.id) {
+              <button
+                type="button"
+                class="system"
+                data-testid="zone-system"
+                [attr.aria-current]="open?.id === system.id ? 'true' : null"
+                (click)="select(system)"
+              >
+                <span class="system-name">
+                  {{ system.name }}
+                  @if (system.defaultForSport) {
+                    <span class="ui-tag">{{ 'ZONE_MANAGER.DEFAULT_BADGE' | translate }}</span>
+                  }
+                </span>
+                <span class="ui-meta">
+                  {{ referenceLabelKey(system.referenceType) | translate }} ·
+                  {{ 'ZONE_MANAGER.ZONE_COUNT_BADGE' | translate: { count: system.zones.length } }}
+                </span>
+                <span class="preview" aria-hidden="true">
+                  @for (zone of system.zones; track $index) {
+                    <i [style.background]="color($index, system)"></i>
+                  }
+                </span>
+              </button>
+            }
+          </section>
+        }
+      </nav>
+
+      @if (open) {
+        <div class="detail">
+          <button type="button" class="btn-ghost-neutral back" (click)="select(null)">
+            <svg appIcon="chevron-left" width="16" height="16" aria-hidden="true"></svg>
+            {{ 'ZONE_MANAGER.BACK_TO_LIST' | translate }}
+          </button>
+          <app-zone-system-editor
+            [system]="open"
+            [saveState]="saveState()"
+            [saveError]="saveError()"
+            [systems]="all ?? []"
+            [deleting]="deleting()"
+            (save)="save($event)"
+            (discard)="discardNew()"
+            (remove)="remove(open)"
+          />
+        </div>
+      } @else if (all === null) {
+        <div class="skeleton editor-skeleton" aria-hidden="true"></div>
+      }
+    </div>
+  }
 
   <app-create-with-ai-modal
-    [isOpen]="showAiModal"
+    [isOpen]="aiOpen()"
     actionType="ZONE_CREATION"
     [context]="{}"
     [label]="'ZONE_MANAGER.CREATE_ZONE_SYSTEM_LABEL' | translate"
-    (closed)="showAiModal = false"
-    (created)="onAiZoneCreated($event)"
+    (closed)="aiOpen.set(false)"
+    (created)="onAiCreated()"
   />
 </div>

@@ -1,3 +1,17 @@
+@if ((phase$ | async) === 'failed') {
+  <section>
+    <div class="ui-head">
+      <div class="ui-head__text">
+        <h2 class="ui-head__title">{{ 'CLUB_MEMBERS.SECTION_PENDING' | translate }}</h2>
+      </div>
+    </div>
+    <app-load-error
+      bare
+      [title]="'CLUB_MEMBERS.PENDING_LOAD_FAILED' | translate"
+      (retry)="load()"
+    />
+  </section>
+}
 @if (pending$ | async; as pending) {
   @if (pending.length > 0) {
     <section>
@@ -22,22 +36,36 @@
             <div class="row__who">
               <span class="row__name">{{ m.displayName || m.userId }}</span>
               <span class="row__sub">{{
-                'CLUB_MEMBERS.PENDING_REQUESTED' | translate: { date: formatDate(m.joinedAt) }
+                'CLUB_MEMBERS.PENDING_REQUESTED'
+                  | translate: { date: (m.joinedAt | day: 'dateYear') || '—' }
               }}</span>
             </div>
             <div class="row__actions">
               <button
                 type="button"
                 class="btn-ghost-neutral small btn-reject"
-                (click)="reject(m.membershipId)"
+                data-testid="btn-decline-request"
+                [disabled]="busyId() !== null"
+                [attr.aria-label]="
+                  'CLUB_MEMBERS.DECLINE_ARIA' | translate: { name: m.displayName || m.userId }
+                "
+                (click)="reject(m)"
               >
                 {{ 'CLUB_MEMBERS.BTN_REJECT' | translate }}
               </button>
               <button
                 type="button"
                 class="btn-primary small btn-approve"
-                (click)="approve(m.membershipId)"
+                data-testid="btn-approve-request"
+                [disabled]="busyId() !== null"
+                [attr.aria-label]="
+                  'CLUB_MEMBERS.APPROVE_ARIA' | translate: { name: m.displayName || m.userId }
+                "
+                (click)="approve(m)"
               >
+                @if (busyId() === m.membershipId) {
+                  <span class="btn-spinner" aria-hidden="true"></span>
+                }
                 {{ 'CLUB_MEMBERS.BTN_APPROVE' | translate }}
               </button>
             </div>

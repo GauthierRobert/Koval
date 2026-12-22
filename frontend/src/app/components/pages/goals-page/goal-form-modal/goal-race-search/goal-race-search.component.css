@@ -22,6 +22,20 @@
   font-size: var(--text-base);
 }
 
+/* Always there, under the results. */
+.manual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin-top: auto;
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--overlay-8);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
 .search__hint {
   margin: 0;
   padding: var(--space-md) 0;
@@ -31,6 +45,9 @@
 }
 
 .search__hint a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
   color: var(--accent-text);
   font-weight: var(--weight-semibold);
 }

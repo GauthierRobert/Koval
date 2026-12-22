@@ -1,4 +1,5 @@
 <app-analysis-panel
+  [alone]="true"
   [heading]="'ANALYSIS.INTERVALS.TITLE' | translate"
   [subtitle]="
     (source() === 'laps' ? 'ANALYSIS.INTERVALS.SUBTITLE_LAPS' : 'ANALYSIS.INTERVALS.SUBTITLE_AUTO')
@@ -31,7 +32,8 @@
     </div>
   }
 
-  <!-- Profile: width = duration, height = output, colour = zone -->
+  <!-- Profile: width = duration, height = output, colour = zone. The rows below do the same for
+       the keyboard, screen readers and fingers. -->
   <div class="profile" aria-hidden="true">
     @for (v of views(); track v.row.key) {
       <button
@@ -43,6 +45,7 @@
         [style.height.%]="v.heightPct"
         [style.--bar]="v.row.zoneColor || null"
         [title]="v.row.label + ' · ' + formatElapsed(v.row.durationSec)"
+        [attr.aria-label]="v.row.label + ' · ' + formatElapsed(v.row.durationSec)"
         (click)="pinned.emit(v.row)"
       ></button>
     }
@@ -56,16 +59,17 @@
       @if (hasDistance()) {
         <span class="r hide-sm">{{ 'ANALYSIS.INTERVALS.COL_DISTANCE' | translate }}</span>
       }
-      <span class="r main-col">{{ 'ANALYSIS.INTERVALS.COL_OUTPUT' | translate }}</span>
+      <span class="r main-col">{{ outputLabel() | translate }}</span>
       <span class="r hide-sm">{{ 'ANALYSIS.METRIC_HR' | translate }}</span>
       <span class="r hide-sm">{{ 'ANALYSIS.METRIC_CADENCE' | translate }}</span>
     </div>
-    @for (v of views(); track v.row.key) {
+    @for (v of listed(); track v.row.key) {
       <button
         type="button"
         class="row"
         [class.active]="activeKey() === v.row.key"
         [attr.aria-pressed]="activeKey() === v.row.key"
+        [attr.aria-label]="spoken(v)"
         (click)="pinned.emit(v.row)"
       >
         <span class="idx num">{{ v.row.index }}</span>
@@ -116,4 +120,9 @@
       </button>
     }
   </div>
+  @if (listed().length < views().length) {
+    <button type="button" class="btn-ghost-neutral show-all" (click)="showAll()">
+      {{ 'ANALYSIS.INTERVALS.SHOW_ALL' | translate: { count: views().length } }}
+    </button>
+  }
 </app-analysis-panel>

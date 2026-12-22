@@ -1,0 +1,102 @@
+<div
+  class="notif-center-overlay"
+  (click)="closed.emit()"
+  (appCloseOnEscape)="closed.emit()"
+  closeOnBack
+>
+  <div
+    class="notif-center-panel"
+    role="dialog"
+    appKeepFocus
+    cdkTrapFocus
+    cdkTrapFocusAutoCapture
+    aria-modal="true"
+    aria-labelledby="notif-center-title"
+    (click)="$event.stopPropagation()"
+  >
+    @if (vm$ | async; as vm) {
+      <div class="notif-center-header">
+        <h2 id="notif-center-title">{{ 'NOTIFICATION_CENTER.TITLE' | translate }}</h2>
+        <button
+          class="btn-icon"
+          type="button"
+          (click)="openPrefs.emit()"
+          [attr.aria-label]="'NOTIFICATION_CENTER.PREFERENCES' | translate"
+          [title]="'NOTIFICATION_CENTER.PREFERENCES' | translate"
+        >
+          <svg appIcon="settings" width="18" height="18" aria-hidden="true"></svg>
+        </button>
+        <button
+          class="btn-icon"
+          type="button"
+          (click)="closed.emit()"
+          [attr.aria-label]="'COMMON.CLOSE' | translate"
+        >
+          <svg appIcon="close" width="18" height="18" aria-hidden="true"></svg>
+        </button>
+      </div>
+
+      @if (vm.items.length > 0) {
+        @if (vm.unread > 0) {
+          <div class="notif-center-bar">
+            <span>{{ 'NOTIFICATION_CENTER.UNREAD_COUNT' | translate: { count: vm.unread } }}</span>
+            <button type="button" class="ui-panel__link" (click)="center.markAllRead()">
+              {{ 'NOTIFICATION_CENTER.MARK_ALL_READ' | translate }}
+            </button>
+          </div>
+        }
+        <ul class="notif-list">
+          @for (n of vm.items; track n.id) {
+            @let t = n | notificationText;
+            <li class="notif-item" [class.unread]="!n.read">
+              <button type="button" class="notif-open" (click)="onClick(n)">
+                <span class="notif-dot" aria-hidden="true"></span>
+                <span class="notif-content">
+                  <span class="notif-title">
+                    {{ t.title }}
+                    @if (!n.read) {
+                      <span class="sr-only">({{ 'NOTIFICATION_CENTER.UNREAD' | translate }})</span>
+                    }
+                  </span>
+                  <span class="notif-body">{{ t.body }}</span>
+                  <span class="notif-time">{{ when(n.createdAt) }}</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                class="btn-icon btn-icon--sm notif-delete"
+                (click)="onDelete(n.id)"
+                [attr.aria-label]="('NOTIFICATION_CENTER.DELETE' | translate) + ': ' + t.title"
+              >
+                <svg appIcon="close" width="14" height="14" aria-hidden="true"></svg>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else if (vm.state === 'loading') {
+        <div class="skeleton-stack skeleton-stack--tight notif-loading" aria-hidden="true">
+          @for (i of [1, 2, 3]; track i) {
+            <div class="skeleton skeleton-block--md notif-skeleton"></div>
+          }
+        </div>
+      } @else if (vm.state === 'failed') {
+        <app-load-error
+          [bare]="true"
+          [title]="'NOTIFICATION_CENTER.LOAD_FAILED' | translate"
+          (retry)="load()"
+        />
+      } @else {
+        <app-empty-state
+          glyph="bell"
+          [bare]="true"
+          [title]="'NOTIFICATION_CENTER.EMPTY' | translate"
+          [caption]="'NOTIFICATION_CENTER.EMPTY_HINT' | translate"
+        >
+          <button type="button" class="btn-ghost-neutral" (click)="openPrefs.emit()">
+            {{ 'NOTIFICATION_CENTER.PREFERENCES' | translate }}
+          </button>
+        </app-empty-state>
+      }
+    }
+  </div>
+</div>

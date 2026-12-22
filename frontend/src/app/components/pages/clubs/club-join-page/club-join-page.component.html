@@ -1,4 +1,4 @@
-<main class="page join">
+<div class="page join">
   <section class="join-card" aria-live="polite">
     @switch (state()) {
       @case ('loading') {
@@ -30,15 +30,7 @@
           {{ 'CLUB_JOIN.BTN_GO_TO_CLUB' | translate }}
         </button>
       }
-      @case ('already_member') {
-        <span class="join-mark" aria-hidden="true">
-          <svg appIcon="user" width="22" height="22" stroke-width="2" aria-hidden="true"></svg>
-        </span>
-        <h1 class="join-title">{{ 'CLUB_JOIN.TITLE_ALREADY_MEMBER' | translate }}</h1>
-        <p class="join-text">{{ 'CLUB_JOIN.MSG_ALREADY_MEMBER' | translate }}</p>
-        <a class="btn-primary" routerLink="/clubs">{{ 'CLUB_JOIN.BTN_VIEW_CLUBS' | translate }}</a>
-      }
-      @case ('error') {
+      @default {
         <span class="join-mark join-mark--error" aria-hidden="true">
           <svg
             appIcon="alert-circle"
@@ -49,14 +41,19 @@
           ></svg>
         </span>
         <h1 class="join-title">{{ 'CLUB_JOIN.TITLE_ERROR' | translate }}</h1>
-        <p class="join-text" role="alert">{{ errorMessage() | translate }}</p>
+        <p class="join-text" role="alert">{{ reason() | translate }}</p>
         @if (code) {
           <span class="join-code">{{ code }}</span>
         }
-        <a class="btn-secondary" routerLink="/clubs">{{
+        @if (state() === 'unreachable') {
+          <button type="button" class="btn-primary" data-testid="join-retry" (click)="join()">
+            {{ 'COMMON.RETRY' | translate }}
+          </button>
+        }
+        <a class="btn-ghost-neutral" routerLink="/clubs">{{
           'CLUB_JOIN.BTN_BACK_TO_CLUBS' | translate
         }}</a>
       }
     }
   </section>
-</main>
+</div>

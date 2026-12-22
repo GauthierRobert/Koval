@@ -5,66 +5,93 @@
 >
   <!-- Join with an invite code -->
   <section class="modal-section">
-    <h3 class="modal-section-title" id="memberships-join-title">
-      {{ 'MEMBERSHIPS.SECTION_JOIN_WITH_CODE' | translate }}
-    </h3>
-    <form class="invite-row" (ngSubmit)="redeemCode()">
-      <input
-        name="inviteCode"
-        type="text"
-        autocomplete="off"
-        autocapitalize="characters"
-        spellcheck="false"
-        enterkeyhint="go"
-        aria-labelledby="memberships-join-title"
-        cdkFocusInitial
-        [placeholder]="'MEMBERSHIPS.PLACEHOLDER_INVITE_CODE' | translate"
-        [ngModel]="inviteCode()"
-        (ngModelChange)="inviteCode.set($event)"
-      />
-      <button type="submit" class="btn-primary" [disabled]="!inviteCode().trim()">
-        {{ 'MEMBERSHIPS.BTN_JOIN' | translate }}
-      </button>
-    </form>
-    @if (message$ | async; as msg) {
-      @if ((messageType$ | async) === 'error') {
-        <p class="modal-notice modal-notice--danger" role="alert">{{ msg }}</p>
-      } @else {
-        <p class="modal-notice modal-notice--success" role="status">{{ msg }}</p>
+    <h3 class="modal-section-title">{{ 'MEMBERSHIPS.SECTION_JOIN_WITH_CODE' | translate }}</h3>
+    <form class="modal-field" (ngSubmit)="redeemCode()">
+      <label for="membership-code">{{ 'MEMBERSHIPS.CODE_LABEL' | translate }}</label>
+      <div class="invite-row">
+        <input
+          #codeInput
+          id="membership-code"
+          name="inviteCode"
+          maxlength="200"
+          type="text"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          enterkeyhint="go"
+          cdkFocusInitial
+          [attr.aria-invalid]="codeErrorKey() ? 'true' : null"
+          [attr.aria-describedby]="codeErrorKey() ? 'membership-code-error' : null"
+          [ngModel]="inviteCode()"
+          (ngModelChange)="onCodeInput($event)"
+        />
+        <button type="submit" class="btn-primary" [disabled]="joining()">
+          @if (joining()) {
+            <span class="btn-spinner" aria-hidden="true"></span>
+          }
+          {{ 'MEMBERSHIPS.BTN_JOIN' | translate }}
+        </button>
+      </div>
+      @if (codeErrorKey(); as key) {
+        <p id="membership-code-error" class="modal-error" role="alert">{{ key | translate }}</p>
       }
+    </form>
+    <app-save-error [error]="joinFailure()" />
+    @if (joinedKey(); as key) {
+      <p class="modal-notice modal-notice--success" role="status">{{ key | translate }}</p>
     }
   </section>
 
   <!-- Clubs and their groups -->
+  @let clubsView = clubsView$ | async;
   <section class="modal-section">
     <h3 class="modal-section-title">{{ 'MEMBERSHIPS.SECTION_CLUBS' | translate }}</h3>
-    @if (loading$ | async) {
+    @if (!clubsView || clubsView.phase === 'loading') {
       <div class="skeleton-stack skeleton-stack--tight" aria-hidden="true">
         <div class="skeleton skeleton-block--md membership-skeleton"></div>
         <div class="skeleton skeleton-block--md membership-skeleton"></div>
       </div>
+    } @else if (clubsView.phase === 'failed') {
+      <app-load-error
+        [bare]="true"
+        [title]="'MEMBERSHIPS.CLUBS_FAILED' | translate"
+        (retry)="loadClubs()"
+      />
     } @else {
-      @let clubsWithGroups = (clubsWithGroups$ | async) ?? [];
-      @if (clubsWithGroups.length > 0) {
+      @if (clubsView.clubs.length > 0) {
         <ul class="ui-list">
-          @for (cwg of clubsWithGroups; track cwg.club.id) {
+          @for (cwg of clubsView.clubs; track cwg.club.id) {
             <li>
               <div class="membership-row">
                 <div class="membership-row__text">
                   <span class="membership-row__name">{{ cwg.club.name }}</span>
-                  <span class="ui-tag">{{ getRoleBadge(cwg.club) }}</span>
+                  <span class="ui-tag">{{ roleKey(cwg.club) | translate }}</span>
                 </div>
                 @if (!isOwner(cwg.club)) {
                   <button
                     type="button"
                     class="btn-ghost-danger membership-row__action"
-                    (click)="leaveClub(cwg.club.id)"
+                    [attr.aria-label]="('MEMBERSHIPS.BTN_LEAVE' | translate) + ' ' + cwg.club.name"
+                    (click)="leaveClub(cwg.club.id, cwg.club.name)"
                   >
                     {{ 'MEMBERSHIPS.BTN_LEAVE' | translate }}
                   </button>
                 }
               </div>
-              @if (cwg.groups.length > 0) {
+              @if (!cwg.groups) {
+                <div class="membership-row membership-row--group">
+                  <span class="membership-row__name is-muted">
+                    {{ 'MEMBERSHIPS.CLUB_GROUPS_FAILED' | translate }}
+                  </span>
+                  <button
+                    type="button"
+                    class="btn-ghost-neutral membership-row__action"
+                    (click)="reloadClubGroups()"
+                  >
+                    {{ 'COMMON.RETRY' | translate }}
+                  </button>
+                </div>
+              } @else if (cwg.groups.length > 0) {
                 <ul class="group-list">
                   @for (gm of cwg.groups; track gm.group.id) {
                     <li class="membership-row membership-row--group">
@@ -75,6 +102,9 @@
                         <button
                           type="button"
                           class="btn-ghost-danger membership-row__action"
+                          [attr.aria-label]="
+                            ('MEMBERSHIPS.BTN_LEAVE' | translate) + ' ' + gm.group.name
+                          "
                           (click)="leaveClubGroup(cwg.club.id, gm.group.id)"
                         >
                           {{ 'MEMBERSHIPS.BTN_LEAVE' | translate }}
@@ -83,6 +113,9 @@
                         <button
                           type="button"
                           class="btn-accent-subtle membership-row__action"
+                          [attr.aria-label]="
+                            ('MEMBERSHIPS.BTN_JOIN_GROUP' | translate) + ' ' + gm.group.name
+                          "
                           (click)="joinClubGroup(cwg.club.id, gm.group.id)"
                         >
                           {{ 'MEMBERSHIPS.BTN_JOIN_GROUP' | translate }}
@@ -96,32 +129,54 @@
           }
         </ul>
       } @else {
-        <p class="membership-empty">{{ 'MEMBERSHIPS.EMPTY_NO_CLUBS' | translate }}</p>
+        <div class="membership-empty">
+          <p>{{ 'MEMBERSHIPS.EMPTY_NO_CLUBS' | translate }}</p>
+          <button type="button" class="btn-ghost-neutral" (click)="findClub()">
+            {{ 'MEMBERSHIPS.BTN_FIND_CLUB' | translate }}
+          </button>
+        </div>
       }
     }
   </section>
 
-  <!-- Coach training groups -->
-  <section class="modal-section">
-    <h3 class="modal-section-title">{{ 'MEMBERSHIPS.SECTION_TRAINING_GROUPS' | translate }}</h3>
-    @let groups = (coachGroups$ | async) ?? [];
-    @if (groups.length > 0) {
-      <ul class="ui-list">
-        @for (group of groups; track group.id) {
-          <li class="membership-row">
-            <span class="membership-row__name">{{ group.name }}</span>
-            <button
-              type="button"
-              class="btn-ghost-danger membership-row__action"
-              (click)="leaveCoachGroup(group.id)"
-            >
-              {{ 'MEMBERSHIPS.BTN_LEAVE' | translate }}
-            </button>
-          </li>
+  <!-- Groups of the user's coach. A coach without a coach of their own does not need the section. -->
+  @if (coachGroupsView$ | async; as view) {
+    @let groups = view.groups;
+    @if (groups.length > 0 || !isCoach || view.phase === 'failed') {
+      <section class="modal-section">
+        <h3 class="modal-section-title">
+          {{ 'MEMBERSHIPS.SECTION_TRAINING_GROUPS' | translate }}
+        </h3>
+        @if (view.phase === 'loading') {
+          <div class="skeleton skeleton-block--md membership-skeleton" aria-hidden="true"></div>
+        } @else if (view.phase === 'failed') {
+          <app-load-error
+            [bare]="true"
+            [title]="'MEMBERSHIPS.GROUPS_FAILED' | translate"
+            (retry)="loadCoachGroups()"
+          />
+        } @else if (groups.length > 0) {
+          <ul class="ui-list">
+            @for (group of groups; track group.id) {
+              <li class="membership-row">
+                <span class="membership-row__name">{{ group.name }}</span>
+                <button
+                  type="button"
+                  class="btn-ghost-danger membership-row__action"
+                  [attr.aria-label]="('MEMBERSHIPS.BTN_LEAVE' | translate) + ' ' + group.name"
+                  (click)="leaveCoachGroup(group.id, group.name)"
+                >
+                  {{ 'MEMBERSHIPS.BTN_LEAVE' | translate }}
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="membership-empty">
+            <p>{{ 'MEMBERSHIPS.EMPTY_NO_TRAINING_GROUPS' | translate }}</p>
+          </div>
         }
-      </ul>
-    } @else {
-      <p class="membership-empty">{{ 'MEMBERSHIPS.EMPTY_NO_TRAINING_GROUPS' | translate }}</p>
+      </section>
     }
-  </section>
+  }
 </app-modal-shell>

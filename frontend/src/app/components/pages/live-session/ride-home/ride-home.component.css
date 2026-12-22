@@ -1,0 +1,247 @@
+:host {
+  display: block;
+  width: 100%;
+}
+
+/* One picture, the whole page: the words lie in its sky, the two ways on its road. */
+.home {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-2xl);
+  box-sizing: border-box;
+  min-height: min(calc(var(--app-content-height) - 2 * var(--page-padding)), 720px);
+  padding: clamp(20px, 4vw, 56px);
+  border-radius: var(--radius-lg);
+  background: var(--bg-color);
+  color: var(--text-color);
+  overflow: hidden;
+}
+
+.picture {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 60%;
+}
+
+/* Ink washed over the edges, where the words are: the middle of the picture stays clear. */
+.home::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgb(9 26 32 / 0.62) 0%, rgb(9 26 32 / 0.2) 30%, transparent 44%),
+    linear-gradient(0deg, rgb(9 26 32 / 0.6) 0%, transparent 40%);
+}
+
+.words {
+  max-width: 620px;
+}
+
+h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 3.75rem);
+  font-weight: 700;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 46ch;
+  margin: var(--space-md) 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.ways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 420px));
+  gap: var(--space-md);
+}
+
+.way {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color var(--transition-fast);
+}
+
+.way:hover {
+  border-color: var(--accent-color);
+}
+
+.way:focus-visible {
+  outline: 3px solid var(--focus-ring-color);
+  outline-offset: 3px;
+}
+
+.way-title {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.way-text {
+  flex: 1;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.way-day {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+.way-chart {
+  display: block;
+  width: 100%;
+  height: 96px;
+  margin-top: auto;
+}
+
+.way.skeleton {
+  min-height: 220px;
+}
+
+.library {
+  display: block;
+  margin-top: var(--space-lg);
+}
+
+.library-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding-bottom: var(--space-sm);
+  border-bottom: 2px solid var(--text-color);
+}
+
+.library-head h2,
+.library-head p {
+  margin: 0;
+}
+
+.library-head h2 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.library-head p {
+  margin-top: 2px;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.library ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.library li + li {
+  border-top: 1px solid var(--border-color);
+}
+
+.workout {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--space-sm);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.workout:hover {
+  background: var(--surface-hover);
+}
+
+.workout-title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.workout-meta {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.way-go {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 44px;
+  margin-top: var(--space-sm);
+  padding: 0 var(--space-lg);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-color-strong);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.way-go.main {
+  border-color: transparent;
+  background: var(--accent-color);
+  color: var(--on-accent-color);
+}
+
+@media (max-width: 720px) {
+  .home {
+    gap: var(--space-xl);
+    border-radius: var(--radius-md);
+  }
+
+  .ways {
+    grid-template-columns: 1fr;
+  }
+
+  .way {
+    padding: var(--space-md);
+  }
+
+  .way-title {
+    font-size: 1.25rem;
+  }
+
+  .way-go {
+    margin-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .way {
+    transition: none;
+  }
+}

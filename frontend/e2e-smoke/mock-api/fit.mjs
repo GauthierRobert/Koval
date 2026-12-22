@@ -3,7 +3,12 @@
  * session-analysis page can be exercised with realistic time-series data — power, HR,
  * cadence, speed, distance, altitude and a GPS loop.
  *
- *   buildActivityFit({ sport: 'CYCLING' | 'RUNNING', startUnix, durationSec, seed })
+ *   buildActivityFit({ sport: 'CYCLING' | 'RUNNING', startUnix, durationSec, movingSec, effort })
+ *   activitySummary({ sport, durationSec, movingSec, effort, ftp })
+ *
+ * The file and the figures stored on the session (average power, heart rate, distance, load)
+ * come from the same records, so the header of an activity agrees with its timeline.
+ * `effort` makes activities differ: `level` scales the intensity, `hrShift` moves the heart rate.
  */
 
 const FIT_EPOCH_OFFSET = 631065600; // seconds between 1970-01-01 and 1989-12-31
@@ -101,11 +106,134 @@ function altitudeAt(dist, total) {
   return base;
 }
 
-export function buildActivityFit({ sport = 'CYCLING', startUnix, durationSec, seed = 1 }) {
-  const rand = rng(seed);
+/** Rough distance of an activity, so the climb lands mid-ride and the route closes its loop. */
+const estimatedDistance = (sport, durationSec) => durationSec * (sport === 'RUNNING' ? 3.3 : 8.8);
+
+/**
+ * One record per second of moving time. The seconds of `durationSec` that were not moving are one
+ * stop after the first interval, left out of the records as a watch on auto-pause does.
+ */
+function* activityRecords({ sport = 'CYCLING', durationSec, movingSec = durationSec, effort }) {
+  const { level = 1, hrShift = 0 } = effort ?? {};
+  const rand = rng(durationSec);
   const isRun = sport === 'RUNNING';
   const ftp = 260;
   const thresholdSpeed = isRun ? 4.2 : 0; // m/s
+  const stopAt = 30 * 60;
+  const stopped = durationSec - movingSec;
+  const estTotal = estimatedDistance(sport, durationSec);
+  let dist = 0;
+  let hr = 95;
+  let intensity = 0.6;
+  let prevAlt = altitudeAt(0, estTotal);
+
+  for (let t = 0; t < movingSec; t++) {
+    const target = level * (isRun ? runningTarget(t, movingSec) : cyclingTarget(t, movingSec));
+    intensity += (target - intensity) * 0.35;
+    const alt = altitudeAt(dist, estTotal);
+    const grade = Math.max(-0.12, Math.min(0.12, (alt - prevAlt) / Math.max(1, isRun ? 3.3 : 8.8)));
+    prevAlt = alt;
+
+    let power = 0;
+    let speed;
+    let cadence;
+    if (isRun) {
+      speed = Math.max(1.5, thresholdSpeed * intensity * (1 - grade * 2.5) + (rand() - 0.5) * 0.15);
+      cadence = Math.round(80 + intensity * 12 + (rand() - 0.5) * 3); // FIT stores half-steps
+    } else {
+      const climbBoost = grade > 0.03 ? 0.12 : 0;
+      power = Math.max(0, Math.round(ftp * (intensity + climbBoost) + (rand() - 0.5) * 30));
+      const coast = grade < -0.04 && rand() < 0.6;
+      if (coast) power = 0;
+      speed = Math.min(
+        17,
+        Math.max(3, 7.5 + (power - 180) / 40 - grade * 60 + (rand() - 0.5) * 0.6),
+      );
+      cadence = power === 0 ? 0 : Math.round(92 - grade * 180 + (rand() - 0.5) * 6);
+    }
+
+    // Heart rate lags effort and drifts upward over time (cardiac drift).
+    const drift = (t / movingSec) * 7;
+    const hrTarget = 92 + hrShift + Math.min(1.6, intensity) * 85 + drift;
+    hr += (hrTarget - hr) * 0.03;
+    dist += speed;
+
+    yield {
+      t: t < stopAt ? t : t + stopped,
+      dist,
+      alt,
+      hr: Math.round(Math.min(200, hr + (rand() - 0.5) * 2)),
+      cadence: Math.max(0, Math.min(250, cadence)),
+      speed,
+      power,
+    };
+  }
+}
+
+const CURVE_SECONDS = [5, 15, 30, 60, 120, 300, 600, 1200, 1800, 3600, 5400, 7200];
+
+/** Best average of `values` over each duration that fits in the activity. */
+function bestAverages(values) {
+  const sums = [0];
+  for (const v of values) sums.push(sums[sums.length - 1] + v);
+  const curve = {};
+  for (const d of CURVE_SECONDS) {
+    let best = 0;
+    for (let i = d; i < sums.length; i++) best = Math.max(best, sums[i] - sums[i - d]);
+    if (d < sums.length) curve[d] = Math.round(best / d);
+  }
+  return curve;
+}
+
+/** Normalized power: fourth-power mean of the 30 s rolling average. */
+function normalizedPower(power) {
+  let window = 0;
+  let sum = 0;
+  power.forEach((p, i) => {
+    window += p - (i >= 30 ? power[i - 30] : 0);
+    sum += (window / Math.min(30, i + 1)) ** 4;
+  });
+  return (sum / power.length) ** 0.25;
+}
+
+const summaries = new Map();
+
+/** What the backend would store for this activity from its file. */
+export function activitySummary(activity) {
+  const key = JSON.stringify(activity);
+  if (!summaries.has(key)) summaries.set(key, summarise(activity));
+  return { ...summaries.get(key) };
+}
+
+function summarise({ ftp, ...activity }) {
+  const records = [...activityRecords(activity)];
+  const mean = (field) => {
+    const values = records.map((r) => r[field]).filter((v) => v > 0);
+    return values.reduce((sum, v) => sum + v, 0) / values.length;
+  };
+  const distance = records[records.length - 1].dist;
+  const isRun = activity.sport === 'RUNNING';
+  const summary = {
+    avgHR: Math.round(mean('hr')),
+    avgCadence: Math.round(mean('cadence')) * (isRun ? 2 : 1),
+    avgSpeed: +(distance / records.length).toFixed(2),
+    totalDistance: Math.round(distance),
+  };
+  if (isRun) return summary;
+  const power = records.map((r) => r.power);
+  const np = normalizedPower(power);
+  const intensity = np / ftp;
+  return {
+    ...summary,
+    avgPower: Math.round(power.reduce((sum, p) => sum + p, 0) / power.length),
+    normalizedPower: Math.round(np),
+    intensityFactor: +intensity.toFixed(2),
+    tss: Math.round((records.length / 36) * intensity ** 2),
+    powerCurve: bestAverages(power),
+  };
+}
+
+export function buildActivityFit({ startUnix, ...activity }) {
   const fileIdFields = [
     [0, 'enum'],
     [1, 'uint16'],
@@ -129,64 +257,28 @@ export function buildActivityFit({ sport = 'CYCLING', startUnix, durationSec, se
     definition(1, 20, recordFields),
   ];
 
-  // Rough total distance so the climb lands mid-ride.
-  const estTotal = durationSec * (isRun ? 3.3 : 8.8);
+  const estTotal = estimatedDistance(activity.sport, activity.durationSec);
   const lat0 = 50.85;
   const lng0 = 4.35;
   const radiusM = estTotal / (2 * Math.PI);
-  let dist = 0;
-  let hr = 95;
-  let effort = 0.6;
-  let prevAlt = altitudeAt(0, estTotal);
+  const semi = (deg) => Math.round((deg * 2 ** 31) / 180);
 
-  for (let t = 0; t < durationSec; t++) {
-    const target = isRun ? runningTarget(t, durationSec) : cyclingTarget(t, durationSec);
-    effort += (target - effort) * 0.35;
-    const alt = altitudeAt(dist, estTotal);
-    const grade = Math.max(-0.12, Math.min(0.12, (alt - prevAlt) / Math.max(1, isRun ? 3.3 : 8.8)));
-    prevAlt = alt;
-
-    let power = 0;
-    let speed;
-    let cadence;
-    if (isRun) {
-      speed = Math.max(1.5, thresholdSpeed * effort * (1 - grade * 2.5) + (rand() - 0.5) * 0.15);
-      cadence = Math.round(80 + effort * 12 + (rand() - 0.5) * 3); // FIT stores half-steps
-    } else {
-      const climbBoost = grade > 0.03 ? 0.12 : 0;
-      power = Math.max(0, Math.round(ftp * (effort + climbBoost) + (rand() - 0.5) * 30));
-      const coast = grade < -0.04 && rand() < 0.6;
-      if (coast) power = 0;
-      speed = Math.min(
-        17,
-        Math.max(3, 7.5 + (power - 180) / 40 - grade * 60 + (rand() - 0.5) * 0.6),
-      );
-      cadence = power === 0 ? 0 : Math.round(92 - grade * 180 + (rand() - 0.5) * 6);
-    }
-
-    // Heart rate lags effort and drifts upward over time (cardiac drift).
-    const drift = (t / durationSec) * 7;
-    const hrTarget = 92 + Math.min(1.6, effort) * 85 + drift;
-    hr += (hrTarget - hr) * 0.03;
-    dist += speed;
-
-    const angle = (dist / estTotal) * 2 * Math.PI;
+  for (const r of activityRecords(activity)) {
+    const angle = (r.dist / estTotal) * 2 * Math.PI;
     const lat = lat0 + ((radiusM * Math.sin(angle)) / 111320) * 0.8;
     const lng =
       lng0 + (radiusM * (1 - Math.cos(angle))) / (111320 * Math.cos((lat0 * Math.PI) / 180));
-    const semi = (deg) => Math.round((deg * 2 ** 31) / 180);
-
     chunks.push(
       data(1, recordFields, [
-        startUnix + t - FIT_EPOCH_OFFSET,
+        startUnix + r.t - FIT_EPOCH_OFFSET,
         semi(lat),
         semi(lng),
-        Math.round((alt + 500) * 5),
-        Math.round(Math.min(200, hr + (rand() - 0.5) * 2)),
-        Math.max(0, Math.min(250, cadence)),
-        Math.round(dist * 100),
-        Math.round(speed * 1000),
-        power,
+        Math.round((r.alt + 500) * 5),
+        r.hr,
+        r.cadence,
+        Math.round(r.dist * 100),
+        Math.round(r.speed * 1000),
+        r.power,
       ]),
     );
   }

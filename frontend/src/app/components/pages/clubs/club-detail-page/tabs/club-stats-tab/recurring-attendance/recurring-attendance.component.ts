@@ -5,8 +5,13 @@ import { RecurringTemplateAttendance } from '../../../../../../../models/club.mo
 import { SportIconComponent } from '../../../../../../shared/sport-icon/sport-icon.component';
 
 import { IconComponent } from '../../../../../../shared/icon/icon.component';
+import { parseServerDay } from '../../../../../../../utils/server-text/server-date.util';
+import { formatDayHeader, formatTimeOfDay } from '../../../../../../../utils/date.utils';
+import { uiLocale } from '../../../../../../../utils/locale.util';
 
 type SportId = 'CYCLING' | 'RUNNING' | 'SWIMMING' | 'BRICK' | 'GYM';
+
+const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 
 /**
  * Attendance of one recurring club session over the last weeks: a fill bar per week,
@@ -29,12 +34,18 @@ export class RecurringAttendanceComponent {
     return (this.template.sport as SportId) || null;
   }
 
-  get day(): string {
-    const d = this.template.dayOfWeek;
-    return d ? d.charAt(0) + d.slice(1, 3).toLowerCase() : '';
+  /** "Tue 7:00 PM" / "mar. 19:00". */
+  get when(): string {
+    const { dayOfWeek, timeOfDay } = this.template;
+    const day = DAYS.indexOf(dayOfWeek ?? '');
+    const time = timeOfDay ? formatTimeOfDay(`2024-01-01T${timeOfDay}`) : '';
+    // 1 January 2024 was a Monday.
+    const name = day < 0 ? '' : new Date(2024, 0, 1 + day);
+    const weekday = name && name.toLocaleDateString(uiLocale(), { weekday: 'short' });
+    return [weekday, time].filter(Boolean).join(' ');
   }
 
-  get time(): string {
-    return this.template.timeOfDay ? this.template.timeOfDay.substring(0, 5) : '';
+  weekOf(label: string): string {
+    return formatDayHeader(parseServerDay(label), 'date') || label;
   }
 }

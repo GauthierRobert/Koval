@@ -1,21 +1,23 @@
-<section class="profile glass" [attr.aria-label]="'WORKOUT_BUILDER.PROFILE' | translate">
-  <div class="profile-head">
-    <span class="section-label">{{ 'WORKOUT_BUILDER.PROFILE_HINT' | translate }}</span>
-    <ul class="legend">
-      @for (z of legend; track z.label) {
-        <li>
-          <span class="dot" [style.background]="z.color"></span>{{ z.label }} {{ z.description }}
-        </li>
+<section
+  class="profile glass"
+  [class.is-empty]="!segments.length"
+  [attr.aria-label]="'WORKOUT_BUILDER.PROFILE' | translate"
+>
+  @if (stats.length) {
+    <dl class="stats" aria-live="polite" [attr.aria-label]="'WORKOUT_BUILDER.SUMMARY' | translate">
+      @for (s of stats; track s.key) {
+        <div class="stat">
+          <dt>{{ s.key | translate }}</dt>
+          <dd data-testid="builder-stat">{{ s.value }}</dd>
+        </div>
       }
-    </ul>
-  </div>
+    </dl>
+  }
 
   <div class="plot" #plot data-testid="builder-profile-plot">
     @for (l of lines; track l.label) {
       <div class="line" [class.threshold]="l.threshold" [style.bottom.%]="l.bottom">
-        <span class="line-label">{{
-          l.threshold ? ('WORKOUT_BUILDER.THRESHOLD_SHORT' | translate) : l.label
-        }}</span>
+        <span class="line-label">{{ l.threshold ? thresholdLabel : l.label }}</span>
       </div>
     }
     @if (!segments.length) {
@@ -26,6 +28,7 @@
         <button
           type="button"
           class="bar"
+          tabindex="-1"
           [attr.data-index]="s.path.index"
           [class.selected]="s.selected"
           [class.dim]="anySelected && !s.selected"
@@ -54,4 +57,15 @@
       <span [class]="'tick tick-' + t.align" [style.left.%]="t.left">{{ t.label }}</span>
     }
   </div>
+
+  @if (segments.length) {
+    <ul class="legend">
+      @for (z of legend; track z.label) {
+        <li>
+          <span class="dot" [style.background]="z.color"></span>{{ z.label }}
+          {{ z.nameKey | translate }}
+        </li>
+      }
+    </ul>
+  }
 </section>

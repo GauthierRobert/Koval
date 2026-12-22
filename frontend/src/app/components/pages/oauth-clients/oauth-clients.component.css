@@ -1,28 +1,15 @@
-.status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-  padding: var(--space-xs) var(--space-sm);
-  border-radius: var(--radius-pill);
-  background: var(--overlay-5);
+.ask-title {
+  margin: 0;
+}
+
+.ask-text {
+  margin: var(--space-xs) 0 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
   color: var(--text-muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  white-space: nowrap;
 }
 
-.status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--text-dim);
-}
-
-.status-pill--on {
-  background: var(--success-subtle);
-  color: var(--success-color);
-}
-
-.status-pill--on .status-dot {
-  background: var(--success-color);
+/* Between two cards the page gap is enough. */
+.ui-fold {
+  padding-top: 0;
 }

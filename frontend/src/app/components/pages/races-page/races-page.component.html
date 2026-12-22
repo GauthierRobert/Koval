@@ -1,66 +1,114 @@
+@let isEmpty = !catalog.failed() && catalog.loaded() && catalog.races().length === 0;
 <div class="page races">
   <header class="page-header">
     <div class="page-header__text">
       <h1 class="page-title">{{ 'RACES.PAGE_TITLE' | translate }}</h1>
-      <p class="page-subtitle">{{ 'RACES.PAGE_SUBTITLE' | translate }}</p>
+      <p class="page-subtitle desktop-only">{{ 'RACES.PAGE_SUBTITLE' | translate }}</p>
     </div>
-    <div class="page-header__actions">
-      <button type="button" class="btn-primary" (click)="createPrefill.set('')">
-        <svg appIcon="plus" width="16" height="16" stroke-width="2.4" aria-hidden="true"></svg>
-        {{ 'RACES.BTN_CREATE' | translate }}
-      </button>
-    </div>
+    <!-- An empty catalog has the button in its place. -->
+    @if (!isEmpty) {
+      <div class="page-header__actions">
+        <button type="button" class="btn-primary" (click)="createPrefill.set('')">
+          <svg appIcon="plus" width="16" height="16" stroke-width="2.4" aria-hidden="true"></svg>
+          {{ 'RACES.BTN_CREATE' | translate }}
+        </button>
+      </div>
+    }
   </header>
 
-  @if (catalog.facetsLoaded() && catalog.sportFacets().length === 0) {
+  @if (catalog.failed()) {
+    <app-load-error
+      [level]="2"
+      [title]="'RACES.LOAD_FAILED_TITLE' | translate"
+      (retry)="catalog.load()"
+    />
+  } @else if (isEmpty) {
     <app-empty-state
+      glyph="flag"
       [title]="'RACES.EMPTY_CATALOG_TITLE' | translate"
       [caption]="'RACES.BROWSE_EMPTY_CATALOG' | translate"
     >
-      <svg appIcon="flag" width="28" height="28" stroke-width="1.5" icon aria-hidden="true"></svg>
       <button type="button" class="btn-primary" (click)="createPrefill.set('')">
-        {{ 'RACES.BTN_CREATE_FIRST' | translate }}
+        {{ 'RACES.BTN_CREATE' | translate }}
       </button>
     </app-empty-state>
   } @else {
     <app-race-catalog-toolbar
-      [countries]="catalog.countryFacets()"
-      [country]="catalog.selectedCountry()"
-      [query]="searchQuery()"
-      [filterCount]="filterCount()"
-      (countryChange)="catalog.selectCountry($event)"
-      (queryChange)="searchQuery.set($event)"
+      [sports]="catalog.sports()"
+      [sport]="filters.sport()"
+      [countries]="filters.countries()"
+      [country]="filters.country()"
+      [query]="filters.searchQuery()"
+      [filterCount]="filters.filterCount()"
+      [phone]="filters.phone()"
+      (sportChange)="filters.selectSport($event)"
+      (countryChange)="filters.selectCountry($event)"
+      (queryChange)="filters.searchQuery.set($event)"
       (openFilters)="filtersOpen.set(true)"
     />
 
-    <app-race-map
-      [pins]="mapPins()"
-      [selectedId]="selectedRaceId()"
-      [sport]="catalog.selectedSport()"
-      [sports]="mapSports()"
-      (sportChange)="selectMapSport($event)"
-      (pick)="selectPin($event)"
-    />
+    <app-race-count
+      [count]="catalog.loaded() ? filters.filteredRaces().length : null"
+      [period]="filters.period()"
+      [canReset]="filters.phone() ? filters.filterCount() > 0 : filters.isFiltered()"
+      (resetFilters)="filters.resetAll()"
+    >
+      @if (compact()) {
+        <app-segmented
+          [options]="views"
+          [value]="view()"
+          label="RACES.VIEW_LABEL"
+          (valueChange)="view.set($event)"
+        />
+      }
+    </app-race-count>
 
     <div class="layout">
-      <app-race-results
-        [races]="filteredRaces()"
-        [loading]="(catalog.loading() || !catalog.facetsLoaded()) && !filteredRaces().length"
-        [selectedId]="compact() ? null : selectedRaceId()"
-        [goalRaceIds]="goalRaceIds()"
-        [canReset]="filterCount() > 0 || !!searchQuery()"
-        [hasMore]="catalog.hasMore()"
-        (pick)="selectRace($event)"
-        (resetFilters)="resetFilters(); searchQuery.set('')"
-        (loadMore)="catalog.loadMore()"
-      />
+      @if (!compact() || view() === 'list') {
+        <app-race-results
+          [races]="filters.filteredRaces()"
+          [loading]="!catalog.loaded()"
+          [selectedId]="compact() ? null : selectedRaceId()"
+          [goalRaceIds]="goalRaceIds()"
+          [canReset]="filters.isFiltered()"
+          (pick)="selectRace($event)"
+          (resetFilters)="filters.resetAll()"
+          (addRace)="createPrefill.set(filters.searchQuery().trim())"
+        />
+      }
 
-      @if (!compact()) {
-        <aside class="panel" [attr.aria-label]="'RACES.DETAIL_LABEL' | translate">
-          @if (selectedRace(); as race) {
-            <ng-container *ngTemplateOutlet="detail; context: { $implicit: race }" />
-          } @else {
-            <p class="panel__empty">{{ 'RACES.DETAIL_EMPTY' | translate }}</p>
+      @if (!compact() || view() === 'map') {
+        <aside class="side" [class.has-race]="!compact() && selectedRace()">
+          <app-race-map
+            [pins]="filters.mapPins()"
+            [selectedId]="selectedRaceId()"
+            [sport]="filters.sport()"
+            [country]="filters.country()"
+            (pick)="selectRace($event)"
+          />
+          @if (!compact()) {
+            @if (selectedRace(); as race) {
+              <section
+                #panel
+                class="panel"
+                tabindex="-1"
+                [attr.aria-label]="('RACES.DETAIL_LABEL' | translate) + ' · ' + race.title"
+                (keydown.escape)="closePanel()"
+              >
+                <button
+                  type="button"
+                  class="btn-icon panel__close"
+                  [attr.aria-label]="'RACES.DETAIL_CLOSE' | translate"
+                  [title]="'RACES.DETAIL_CLOSE' | translate"
+                  (click)="closePanel()"
+                >
+                  <svg appIcon="close" width="16" height="16" aria-hidden="true"></svg>
+                </button>
+                <ng-container *ngTemplateOutlet="detail; context: { $implicit: race }" />
+              </section>
+            } @else {
+              <p class="side__hint">{{ 'RACES.DETAIL_EMPTY' | translate }}</p>
+            }
           }
         </aside>
       }
@@ -71,8 +119,9 @@
 @if (compact() && sheetOpen() && selectedRace(); as race) {
   <app-modal-shell
     size="lg"
-    [ariaLabel]="race.title || ('RACES.DETAIL_LABEL' | translate)"
-    (closed)="sheetOpen.set(false)"
+    [title]="race.title"
+    [subtitle]="whenAndWhere(race)"
+    (closed)="closeSheet()"
   >
     <ng-container *ngTemplateOutlet="detail; context: { $implicit: race }" />
   </app-modal-shell>
@@ -80,15 +129,18 @@
 
 @if (filtersOpen()) {
   <app-race-filters
-    [distancePresets]="distancePresets()"
-    [distances]="distanceFilters()"
-    [datePreset]="datePreset()"
-    [verified]="verifiedFilter()"
-    [resultCount]="filteredRaces().length"
-    (toggleDistance)="toggleDistance($event)"
-    (datePresetChange)="datePreset.set($event)"
-    (verifiedChange)="verifiedFilter.set($event)"
-    (resetAll)="resetFilters()"
+    [distancePresets]="filters.distancePresets()"
+    [distances]="filters.distanceFilters()"
+    [datePreset]="filters.datePreset()"
+    [verified]="filters.verifiedFilter()"
+    [countries]="filters.phone() ? filters.countries() : []"
+    [country]="filters.country()"
+    [resultCount]="filters.filteredRaces().length"
+    (countryChange)="filters.selectCountry($event)"
+    (toggleDistance)="filters.toggleDistance($event)"
+    (datePresetChange)="filters.datePreset.set($event)"
+    (verifiedChange)="filters.verifiedFilter.set($event)"
+    (resetAll)="filters.resetSheetFilters()"
     (closed)="filtersOpen.set(false)"
   />
 }
@@ -114,9 +166,14 @@
 <ng-template #detail let-race>
   <app-race-detail
     [race]="race"
-    [inGoals]="goalRaceIds().has(race.id)"
+    [goalId]="goalByRace().get(race.id) ?? null"
+    [complete]="catalog.isComplete(race.id)"
     [canEdit]="isOwnRace(race)"
+    [heading]="!compact()"
     [uploading]="catalog.gpxUploading()"
+    [gpxErrors]="catalog.gpxErrors()"
+    [failed]="catalog.detailFailed().has(race.id)"
+    (retry)="catalog.fetch(race.id)"
     (addToGoals)="addToGoals($event)"
     (edit)="editing.set({ race: $event, needsDetails: false })"
     (gpxSelected)="onGpxSelected($event)"

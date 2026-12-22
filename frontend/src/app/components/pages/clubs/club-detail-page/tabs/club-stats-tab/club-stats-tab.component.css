@@ -28,59 +28,6 @@
   box-shadow: var(--shadow-glass);
 }
 
-/* ── KPIs ───────────────────────────────────────────────── */
-.kpis {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0;
-  background: var(--card-bg);
-  border: var(--card-border);
-  border-radius: var(--card-radius);
-  backdrop-filter: var(--card-backdrop-filter);
-  -webkit-backdrop-filter: var(--card-backdrop-filter);
-  box-shadow: var(--shadow-glass);
-}
-
-.kpi {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  padding: var(--card-padding);
-  min-width: 0;
-}
-
-.kpi dt {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
-.kpi dd {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--space-xs) var(--space-sm);
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-medium);
-  color: var(--text-color);
-  font-variant-numeric: tabular-nums;
-  line-height: var(--leading-tight);
-}
-
-.kpi__aside {
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-regular);
-  color: var(--text-dim);
-}
-
-.kpi-skeleton {
-  height: 84px;
-  margin: var(--space-sm);
-  border-radius: var(--radius-md);
-}
-
 .chart-skeleton {
   height: 160px;
   border-radius: var(--card-radius);
@@ -137,86 +84,26 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Trends (small multiples, one series each) ──────────── */
+/* ── Figures with their last four weeks ─────────────────── */
 .trends {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-md);
 }
 
-.trend__head {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-bottom: var(--space-md);
+.trends--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.trend__delta {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.trend__delta.is-up {
-  color: var(--text-color);
-}
-
-.trend__plot {
-  display: flex;
-  align-items: stretch;
-  gap: var(--space-sm);
-  height: 96px;
-}
-
-.trend__col {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: var(--space-sm);
-  min-width: 0;
-  cursor: default;
-}
-
-.trend__track {
-  flex: 1;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  min-height: 0;
-}
-
-.trend__bar {
-  display: block;
-  width: 100%;
-  max-width: 28px;
-  border-radius: 4px 4px 0 0;
-  background: var(--overlay-8);
-  transition: background var(--transition-fast);
-}
-
-.trend__bar.is-current {
-  background: var(--accent-color);
-}
-
-.trend__col:hover .trend__bar:not(.is-current) {
-  background: var(--overlay-15);
-}
-
-.trend__label {
-  font-size: var(--text-xs);
-  color: var(--text-dim);
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.trend-skeleton {
+  height: 200px;
+  border-radius: var(--card-radius);
 }
 
 /* ── Most active ────────────────────────────────────────── */
 .active__row {
   display: grid;
-  grid-template-columns: 20px 28px minmax(0, 1fr) 72px 96px 88px;
+  grid-template-columns: 1.25rem 28px minmax(0, 1fr) 4.5rem 6rem 5.5rem;
   align-items: center;
   gap: var(--space-md);
   padding: var(--space-sm) var(--card-padding);
@@ -250,9 +137,7 @@
   font-size: var(--text-base);
   font-weight: var(--weight-medium);
   color: var(--text-color);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .active__metric {
@@ -269,38 +154,31 @@
 }
 
 /* ── Responsive ─────────────────────────────────────────── */
-@media (max-width: 1024px) {
-  .trends {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 768px) {
-  .kpis {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .kpi dd {
-    font-size: var(--text-xl);
-  }
-
   .active__row {
-    grid-template-columns: 16px 28px minmax(0, 1fr) auto;
+    grid-template-columns: 1rem 28px minmax(0, 1fr) auto;
     row-gap: 2px;
   }
 
   .active__metric:not(.active__metric--tss) {
     display: none;
   }
-}
 
-@media (max-width: 480px) {
+  /* One panel, a line per figure: what it is, with its four weeks beside. */
   .trends {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-sm);
+    gap: 0;
+    background: var(--card-bg);
+    border: var(--card-border);
+    border-radius: var(--card-radius);
+    box-shadow: var(--shadow-glass);
   }
 
-  .trend__plot {
+  .trends app-trend-card + app-trend-card {
+    border-top: 1px solid var(--overlay-5);
+  }
+
+  .trend-skeleton {
     height: 72px;
   }
 }

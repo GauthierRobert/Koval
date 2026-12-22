@@ -7,7 +7,7 @@ import { SportIconComponent } from '../../../../../../shared/sport-icon/sport-ic
 import { FeedReactionBarComponent } from '../../../../../../shared/feed-reaction-bar/feed-reaction-bar.component';
 import { FeedCommentsSectionComponent } from './feed-comments-section.component';
 import { feedTimeAgo } from './feed-time';
-import { uiLocale } from '../../../../../../../utils/locale.util';
+import { formatDayTime, formatTimeOfDay } from '../../../../../../../utils/date.utils';
 
 import { IconComponent } from '../../../../../../shared/icon/icon.component';
 
@@ -263,19 +263,11 @@ export class FeedSessionCompletionCardComponent {
   }
 
   formatDate(dateStr?: string): string {
-    if (!dateStr) return '';
-    return new Date(dateStr).toLocaleString(uiLocale(), {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return formatDayTime(dateStr);
   }
 
   formatTime(dateStr?: string): string {
-    if (!dateStr) return '';
-    return new Date(dateStr).toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' });
+    return formatTimeOfDay(dateStr);
   }
 
   timeAgo(dateStr?: string): string {

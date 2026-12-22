@@ -26,6 +26,8 @@ declare global {
  * pairing, FTMS decoding and ERG control run unchanged, from the workout page to the saved ride.
  */
 test.describe('home trainer (virtual FTMS trainer over Web Bluetooth)', () => {
+  // The loading screen prepares the ride's world: about 10 s on a CPU-only (SwiftShader) runner.
+  test.describe.configure({ timeout: 90_000 });
   test.beforeEach(async ({ page }) => {
     await resetMockApi();
     await page.addInitScript({ content: virtualBleScript() });
@@ -62,14 +64,24 @@ test.describe('home trainer (virtual FTMS trainer over Web Bluetooth)', () => {
     await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: 'Start workout' }).click();
+    // Pedalling sets off by itself once the world is there; the button does it at once.
+    await page.waitForFunction(
+      () =>
+        !document.querySelector('app-ride-loading') ||
+        document.querySelector('app-ride-loading .go:not([disabled])'),
+      null,
+      { timeout: 60_000 },
+    );
+    const saddleUp = page.getByRole('button', { name: 'Saddle up' });
+    if (await saddleUp.isVisible()) await saddleUp.click({ timeout: 2000 }).catch(() => undefined);
+    await expect(page.locator('app-ride-loading')).toHaveCount(0, { timeout: 10_000 });
     // Warm-up starts at 45 % of the 265 W FTP: the trainer holds ~119 W and up.
     await expect.poll(async () => (await probe(page)).mode).toBe('erg');
     const first = await probe(page);
     expect(first.ergTarget).toBeGreaterThanOrEqual(115);
     expect(first.ergTarget).toBeLessThan(140);
-    // Cycling rides open on the grandma ride; the numbers live in the data view.
-    await page.getByRole('button', { name: 'Data', exact: true }).click();
-    await expect(page.locator('.live-value').first()).not.toHaveText(/^\s*0\s*$/);
+    // Cycling rides open on the grandma ride; its HUD carries the numbers.
+    await expect(page.locator('.power-value')).not.toHaveText(/^\s*0\s*$/);
 
     // Radio dropout: the app reconnects, takes control again and restores the target.
     await page.evaluate(() => window.__virtualBle.trainer.device.dropLink());

@@ -2,8 +2,15 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from 
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AthleteProfile, PacingContext } from '../../../../services/pacing.service';
-import { compassPoint, parseWindDirection } from '../../../../utils/wind.util';
+import {
+  CompassPoint,
+  COMPASS_POINTS,
+  compassPoint,
+  parseWindDirection,
+} from '../../../../utils/wind.util';
+import { SegmentedComponent, SegmentedOption } from '../../../shared/segmented/segmented.component';
 import { WindArrowComponent } from '../../../shared/wind-arrow/wind-arrow.component';
+import { ThresholdFieldComponent } from '../../thresholds-page/threshold-field/threshold-field.component';
 import {
   fatigueResistanceHint,
   formatMinSec,
@@ -30,7 +37,13 @@ const POWER_GUIDE = [
 @Component({
   selector: 'app-pacing-strategy-fields',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, WindArrowComponent],
+  imports: [
+    FormsModule,
+    TranslatePipe,
+    SegmentedComponent,
+    ThresholdFieldComponent,
+    WindArrowComponent,
+  ],
   templateUrl: './pacing-strategy-fields.component.html',
   styleUrls: ['../pacing-fields.css', './pacing-strategy-fields.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,12 +67,14 @@ export class PacingStrategyFieldsComponent {
   readonly formatMinSec = formatMinSec;
   readonly targetPowerWatts = targetPowerWatts;
   readonly targetPaceSec = targetPaceSec;
-  readonly nutritionOptions: Nutrition[] = ['MIXED', 'GELS', 'DRINK', 'SOLID'];
+  readonly nutritionOptions: SegmentedOption<Nutrition>[] = (
+    ['MIXED', 'GELS', 'DRINK', 'SOLID'] as const
+  ).map((value) => ({ value, label: 'PACING.NUTRITION_' + value }));
   readonly powerGuide = POWER_GUIDE;
   readonly fatigueResistanceHint = fatigueResistanceHint;
   readonly windHint = windHint;
   readonly windDirectionHint = windDirectionHint;
-  readonly compassPoint = compassPoint;
+  readonly compassPoints = COMPASS_POINTS;
 
   patch(change: Partial<AthleteProfile>): void {
     this.profileChange.emit({ ...this.profile, ...change });
@@ -81,6 +96,12 @@ export class PacingStrategyFieldsComponent {
     const n = Number(value);
     const valid = value !== null && value !== '' && Number.isFinite(n) && n >= 0;
     this.patch({ windSpeedKmh: valid ? Math.min(n, 120) : undefined });
+  }
+
+  /** The compass point nearest to the wind direction (a forecast gives an exact angle). */
+  windPoint(): CompassPoint | null {
+    const deg = this.profile.windDirectionDeg;
+    return deg == null ? null : compassPoint(deg);
   }
 
   /** Direction the wind blows FROM (0–360°); empty = any direction (equivalent-headwind model). */

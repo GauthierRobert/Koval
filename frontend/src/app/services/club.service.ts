@@ -36,18 +36,25 @@ export class ClubService {
 
   // --- State streams ---
   readonly userClubs$ = this.crud.userClubs$;
+  readonly userClubsPhase$ = this.crud.userClubsPhase$;
   readonly userClubsLoading$ = this.crud.userClubsLoading$;
+  readonly userClubsFailed$ = this.crud.userClubsFailed$;
   readonly selectedClub$ = this.crud.selectedClub$;
+  readonly selectedClubFailure$ = this.crud.selectedClubFailure$;
   readonly myClubRoles$ = this.crud.myClubRoles$;
   readonly members$ = this.membership.members$;
   /** Every member of the club loaded by {@link loadAllMembers} (pickers, lookups). */
   readonly allMembers$ = this.membership.allMembers$;
-  readonly membersLoading$ = this.membership.membersLoading$;
+  readonly allMembersPhase$ = this.membership.allMembersPhase$;
+  readonly membersPhase$ = this.membership.membersPhase$;
   readonly hasMoreMembers$ = this.membership.hasMoreMembers$;
   readonly loadingMoreMembers$ = this.membership.loadingMoreMembers$;
   readonly pending$ = this.membership.pending$;
+  readonly pendingPhase$ = this.membership.pendingPhase$;
   readonly groups$ = this.groups.groups$;
+  readonly groupsPhase$ = this.groups.groupsPhase$;
   readonly inviteCodes$ = this.invites.inviteCodes$;
+  readonly inviteCodesFailed$ = this.invites.inviteCodesFailed$;
 
   // --- Club CRUD ---
   loadUserClubs(): void {
@@ -62,7 +69,7 @@ export class ClubService {
   loadClubDetail(id: string): void {
     this.crud.loadClubDetail(id);
   }
-  getClubDetail(id: string): Observable<ClubDetail | null> {
+  getClubDetail(id: string): Observable<ClubDetail> {
     return this.crud.getClubDetail(id);
   }
   loadMyClubRoles(): void {

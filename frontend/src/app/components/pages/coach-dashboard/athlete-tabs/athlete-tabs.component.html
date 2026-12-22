@@ -3,6 +3,7 @@
 <nav
   class="ui-tabs coach-tabs"
   role="tablist"
+  [appActiveTabInView]="activeTab"
   [attr.aria-label]="'COACH_PAGE.ATHLETE_SECTIONS' | translate"
   (keydown)="onTabKeydown($event)"
 >
@@ -13,56 +14,72 @@
       role="tab"
       [id]="'coach-tab-' + tab.id"
       [attr.data-testid]="'tab-' + tab.id"
+      aria-controls="coach-tabpanel"
       [attr.aria-selected]="activeTab === tab.id"
       [class.active]="activeTab === tab.id"
       [tabIndex]="activeTab === tab.id ? 0 : -1"
       (click)="tabChange.emit(tab.id)"
     >
-      <svg [appIcon]="tab.icon" width="15" height="15" aria-hidden="true"></svg>
       {{ tab.labelKey | translate }}
     </button>
   }
 </nav>
 
-<div class="panel">
+<div
+  class="panel"
+  id="coach-tabpanel"
+  role="tabpanel"
+  [attr.aria-labelledby]="'coach-tab-' + activeTab"
+>
   @switch (activeTab) {
     @case ('performance') {
       <app-athlete-overview-tab
         [weekStart]="week!.start"
         [weekLabel]="week!.label"
         [schedule]="detail.schedule$ | async"
+        [schedulePhase]="(detail.schedulePhase$ | async) ?? 'loading'"
         [sessions]="detail.sessions$ | async"
+        [sessionsPhase]="(detail.sessionsPhase$ | async) ?? 'loading'"
         [volume]="detail.volume$ | async"
+        [volumePhase]="(detail.volumePhase$ | async) ?? 'loading'"
+        (retry)="retry($event)"
         (navigateWeek)="detail.navigateWeek($event)"
         (assignWorkout)="assignWorkout.emit($event)"
-        (openSession)="openSessionAnalysis($event)"
+        (openWorkout)="openWorkout.emit($event)"
+        (openSession)="openSession.emit($event.id)"
         (seeAllSessions)="tabChange.emit('history')"
       />
     }
     @case ('physiology') {
-      <div role="tabpanel" aria-labelledby="coach-tab-physiology">
-        <app-athlete-zones [athlete]="athlete" />
-      </div>
+      <app-athlete-zones [athlete]="athlete" />
     }
     @case ('history') {
       <app-coach-history-tab
         [athleteSessions$]="detail.sessions$"
-        [athleteSessionsError$]="detail.sessionsError$"
+        [phase]="(detail.sessionsPhase$ | async) ?? 'loading'"
         [selectedAthleteSession$]="detail.openedSession$"
+        [opening]="(detail.openingSession$ | async) ?? false"
+        (retry)="detail.loadSessions()"
         [selectedAthlete]="athlete"
-        (openSessionAnalysis)="detail.openSession($event)"
-        (closeSessionAnalysis)="detail.closeSession()"
+        (openSessionAnalysis)="openSession.emit($event.id)"
+        (closeSessionAnalysis)="openSession.emit(null)"
       />
     }
     @case ('pmc') {
       <app-coach-pmc-tab
         [pmc$]="detail.fullPmc$"
+        [phase]="(detail.pmcPhase$ | async) ?? 'loading'"
         [goals$]="detail.goals$"
+        (retry)="detail.loadPmc()"
         (viewFullPmc)="viewFullPmc.emit()"
       />
     }
     @case ('goals') {
-      <app-coach-goals-tab [athleteGoals$]="detail.goals$" />
+      <app-coach-goals-tab
+        [athleteGoals$]="detail.goals$"
+        [phase]="(detail.goalsPhase$ | async) ?? 'loading'"
+        (retry)="detail.loadGoals()"
+      />
     }
     @case ('plans') {
       <app-coach-plans-tab [athleteId]="athlete.id" />

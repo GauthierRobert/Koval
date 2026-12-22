@@ -5,7 +5,7 @@ import {
   computeSetMarks,
   computeSetSpans,
   describeElement,
-  formatShortDuration,
+  formatDuration,
 } from './set-brackets.util';
 
 const leaf = (seconds: number, pct: number, extra: Partial<WorkoutBlock> = {}): WorkoutBlock => ({
@@ -66,7 +66,7 @@ describe('set-brackets util', () => {
         { free: 'libre', rest: 'r' },
       ),
     ).toBe('5′ libre');
-    expect(formatShortDuration(140)).toBe('2′20″');
+    expect(formatDuration(140)).toBe('2′20″');
   });
 
   it('returns one mark per flattened bar, aligned with flattenElements', () => {

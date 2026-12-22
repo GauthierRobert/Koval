@@ -1,13 +1,15 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   ElementRef,
   EventEmitter,
+  inject,
+  Injector,
   Input,
   Output,
   ViewChild,
-  inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -16,6 +18,7 @@ import { BehaviorSubject, combineLatest, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { TrainingFilterService } from '../../../services/training-filter.service';
 
+import { KeepFocusDirective } from '../keep-focus/keep-focus.directive';
 import { IconComponent } from '../icon/icon.component';
 
 /**
@@ -34,7 +37,7 @@ import { IconComponent } from '../icon/icon.component';
 @Component({
   selector: 'app-training-tag-editor',
   standalone: true,
-  imports: [IconComponent, CommonModule, FormsModule, TranslatePipe],
+  imports: [IconComponent, KeepFocusDirective, CommonModule, FormsModule, TranslatePipe],
   templateUrl: './training-tag-editor.component.html',
   styleUrl: './training-tag-editor.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,7 +57,9 @@ export class TrainingTagEditorComponent {
 
   private filterService = inject(TrainingFilterService);
   private cdr = inject(ChangeDetectorRef);
+  private injector = inject(Injector);
 
+  readonly maxTags = 16;
   _tags: string[] = [];
   editing = false;
   draft = '';
@@ -82,7 +87,7 @@ export class TrainingTagEditorComponent {
     this.editing = true;
     this.draft = '';
     this.syncSuggestions();
-    queueMicrotask(() => this.input?.nativeElement.focus());
+    afterNextRender(() => this.input?.nativeElement.focus(), { injector: this.injector });
   }
 
   stopEditing(): void {
@@ -91,15 +96,19 @@ export class TrainingTagEditorComponent {
     this.draft = '';
   }
 
-  onBlur(): void {
-    this.stopEditing();
+  /** Leaving the editor closes it; going on to its own buttons does not. */
+  onFocusOut(event: FocusEvent): void {
+    const editor = event.currentTarget as HTMLElement;
+    // "Add tag" loses the focus when the field takes its place.
+    const opening = (event.target as HTMLElement).classList.contains('add-chip');
+    if (!this.editing || opening) return;
+    if (!editor.contains(event.relatedTarget as Node | null)) this.stopEditing();
   }
 
-  confirmDraft(event: Event): void {
-    event.preventDefault();
+  confirmDraft(): void {
     if (!this.draft.trim()) return;
+    this.input?.nativeElement.focus();
     this.commit(this.draft);
-    queueMicrotask(() => this.input?.nativeElement.focus());
   }
 
   onInput(): void {
@@ -121,8 +130,9 @@ export class TrainingTagEditorComponent {
   }
 
   pickSuggestion(tag: string): void {
+    // Before the suggestion goes away with the focus.
+    this.input?.nativeElement.focus();
     this.commit(tag);
-    queueMicrotask(() => this.input?.nativeElement.focus());
   }
 
   removeAt(index: number): void {
@@ -145,7 +155,7 @@ export class TrainingTagEditorComponent {
       this.syncSuggestions();
       return;
     }
-    if (this._tags.length >= 16) {
+    if (this._tags.length >= this.maxTags) {
       this.draft = '';
       return;
     }
@@ -153,6 +163,7 @@ export class TrainingTagEditorComponent {
     this._tags = next;
     this.draft = '';
     this.syncSuggestions();
+    if (next.length >= this.maxTags) this.editing = false;
     this.tagsChange.emit(next);
     this.cdr.markForCheck();
   }

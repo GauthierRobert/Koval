@@ -1,6 +1,17 @@
-/* The .page root scrolls; the host only hosts it. */
 :host {
   display: block;
+}
+
+/* ── Loading: the focus card, then the list ──────────────── */
+.goals-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.goals-loading__focus {
+  height: 200px;
+  border-radius: var(--card-radius);
 }
 
 /* ── Sections ───────────────────────────────────────────── */
@@ -129,7 +140,7 @@
   --badge-color: var(--accent-text);
 }
 .prio-badge[data-priority='B'] {
-  --badge-color: var(--info-color);
+  --badge-color: var(--info-text);
 }
 
 /* ── Empty state: what A / B / C mean ───────────────────── */
@@ -170,36 +181,7 @@
   color: var(--text-muted);
 }
 
-/* ── Mobile: floating "new goal" button above the tab bar ── */
-.goals-fab {
-  position: fixed;
-  right: var(--space-md);
-  bottom: calc(var(--mobile-tabbar-height) + env(safe-area-inset-bottom) + var(--space-md));
-  z-index: 50;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  border: none;
-  border-radius: 50%;
-  background: var(--primary-color);
-  color: var(--on-primary-color);
-  box-shadow: var(--shadow-lg);
-  cursor: pointer;
-  transition: transform var(--transition-fast);
-}
-
-.goals-fab:active {
-  transform: scale(0.94);
-}
-
 @media (max-width: 768px) {
-  .goals-page {
-    /* Room for the floating button so it never hides the last row. */
-    padding-bottom: calc(56px + var(--space-xl));
-  }
-
   .goals-section .ui-panel__head {
     flex-direction: column;
     align-items: stretch;
@@ -208,7 +190,6 @@
 
   .goals-section__actions {
     justify-content: space-between;
-    flex-wrap: nowrap;
   }
 
   /* Letter-only chips on phones; the full label stays as the button's title. */
@@ -218,5 +199,9 @@
 
   .prio-chip__letter {
     display: inline;
+  }
+
+  .prio-chip {
+    min-height: 40px;
   }
 }

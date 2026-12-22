@@ -1,12 +1,14 @@
 import { inject, Injectable } from '@angular/core';
-import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
-import { catchError, map, shareReplay } from 'rxjs/operators';
+import { TranslateService } from '@ngx-translate/core';
+import { BehaviorSubject, combineLatest, merge, Observable, Subject } from 'rxjs';
+import { map, shareReplay, startWith } from 'rxjs/operators';
 import { AuthService } from '../../../services/auth.service';
 import { FitRecord } from '../../../services/metrics.service';
 import { ZoneService } from '../../../services/zone.service';
 import { SportType, Zone, ZoneBlock, ZoneSystem } from '../../../services/zone';
 import { ZoneClassificationService } from '../../../services/zone-classification.service';
 import { ZoneInterpolationService } from '../../../services/zone-interpolation.service';
+import { loadState } from '../../../utils/load-state.util';
 import { SessionAnalysisStore } from './session-analysis.store';
 import { zonePaint, ZonePaint } from './analysis/zone-paint';
 import {
@@ -42,28 +44,48 @@ export class SessionZonesStore {
   private readonly zoneService = inject(ZoneService);
   private readonly zoneCls = inject(ZoneClassificationService);
   private readonly zoneInterp = inject(ZoneInterpolationService);
+  private readonly translate = inject(TranslateService);
 
   readonly selectedSystemId$ = new BehaviorSubject<string | null>(null);
   /** Zone labels the athlete filtered on (empty = no filter). */
   readonly filters$ = new BehaviorSubject<Set<string>>(new Set());
 
+  private readonly retrySystems$ = new Subject<void>();
+  private readonly allSystems$ = loadState(
+    () => this.zoneService.getMyZoneSystems(),
+    this.retrySystems$,
+  ).pipe(shareReplay(1));
+
+  /** The athlete's own zones could not be loaded: Koval's default ones are shown instead. */
+  readonly systemsFailed$ = this.allSystems$.pipe(map((s) => s.status === 'failed'));
+
   readonly systems$: Observable<ZoneSystem[]> = combineLatest([
-    this.zoneService.getMyZoneSystems().pipe(catchError(() => of([] as ZoneSystem[]))),
+    this.allSystems$,
     this.core.sport$,
   ]).pipe(
-    map(([systems, sport]) => systems.filter((s) => s.sportType === sport)),
+    map(([{ data }, sport]) => (data ?? []).filter((s) => s.sportType === sport)),
     shareReplay(1),
   );
+
+  /** Emits now and when the texts change: Koval's own zones have a translated name. */
+  private readonly language$ = merge(
+    this.translate.onLangChange,
+    this.translate.onTranslationChange,
+  ).pipe(startWith(null));
 
   private readonly resolved$ = combineLatest([
     this.core.sport$,
     this.auth.user$,
     this.selectedSystemId$,
     this.systems$,
+    this.language$,
   ]).pipe(
-    map(([sport, user, id, systems]) => {
-      const r = this.zoneCls.resolveZonesAndReference(sport as SportType, user, id, systems);
-      return r ? { sport: sport as SportType, ...r } : null;
+    map(([sportType, user, id, systems]) => {
+      const sport = sportType as SportType;
+      const r = this.zoneCls.resolveZonesAndReference(sport, user, id, systems);
+      if (!r) return null;
+      const zones = r.zones.map((z, i) => ({ ...z, description: this.zoneName(z, i, sport) }));
+      return { ...r, sport, zones };
     }),
     shareReplay(1),
   );
@@ -75,6 +97,13 @@ export class SessionZonesStore {
     map(([records, r]) => (records.length && r ? { records, ...r } : null)),
     shareReplay(1),
   );
+
+  /** Koval's default names are translated, the names of a custom system are the athlete's. */
+  private zoneName(zone: Zone, index: number, sport: SportType): string {
+    const standard = this.zoneCls.defaultZonesBySport[sport]?.[index]?.description;
+    if (!zone.description || zone.description !== standard) return zone.description ?? '';
+    return this.translate.instant(`THRESHOLDS.ZONE_${sport}_${index + 1}`);
+  }
 
   private classify(ctx: ZoneContext, r: FitRecord): number {
     if (ctx.heartRate)
@@ -95,7 +124,7 @@ export class SessionZonesStore {
         })),
         {
           label: this.zoneCls.WALKING_LABEL,
-          description: this.zoneCls.WALKING_DESCRIPTION,
+          description: this.translate.instant('ANALYSIS.ZONES.WALKING'),
           color: this.zoneCls.WALKING_COLOR,
         },
         (r) => this.classify(ctx, r),
@@ -230,6 +259,10 @@ export class SessionZonesStore {
     map(([blocks, series]) => (series ? intervalsFromZoneBlocks(blocks, series.t) : [])),
     shareReplay(1),
   );
+
+  retrySystems(): void {
+    this.retrySystems$.next();
+  }
 
   toggleFilter(label: string): void {
     const next = new Set(this.filters$.value);

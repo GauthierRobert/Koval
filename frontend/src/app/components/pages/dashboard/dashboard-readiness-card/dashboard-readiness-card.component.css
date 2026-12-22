@@ -1,5 +1,7 @@
+/* Fills the height its column leaves it beside the focus card. */
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
 }
 
 .rc {
@@ -7,23 +9,26 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
-  height: 100%;
+  flex: 1;
   box-sizing: border-box;
   padding: var(--space-lg);
   border-radius: var(--radius-xl);
 }
 
 .rc[data-state='fresh'] {
-  --rc-color: var(--success-color);
+  --rc-color: var(--success-text);
 }
 .rc[data-state='neutral'] {
-  --rc-color: var(--text-color);
+  --rc-color: var(--text-muted);
 }
 .rc[data-state='productive'] {
-  --rc-color: var(--accent-text);
+  --rc-color: var(--form-productive-text);
 }
-.rc[data-state='stressed'] {
-  --rc-color: var(--danger-color);
+.rc[data-state='overreaching'] {
+  --rc-color: var(--danger-text);
+}
+.rc[data-state='detraining'] {
+  --rc-color: var(--text-dim);
 }
 
 .rc-head {
@@ -35,28 +40,16 @@
   margin: 0;
 }
 
-.rc-link {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  text-decoration: none;
-}
-
-.rc-link:hover {
-  color: var(--text-color);
-}
-
 .rc-body {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-lg);
 }
 
 .rc-gauge {
   position: relative;
-  width: 136px;
-  height: 136px;
+  width: 112px;
+  height: 112px;
   flex: none;
 }
 
@@ -92,8 +85,8 @@
 }
 
 .rc-tsb {
-  font-family: var(--font-mono);
-  font-size: var(--text-3xl);
+  font-family: var(--font-figures);
+  font-size: var(--text-2xl);
   font-weight: var(--weight-medium);
   color: var(--rc-color);
   line-height: 1;
@@ -102,8 +95,6 @@
 .rc-tsb-label {
   font-size: var(--text-xs);
   color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
 }
 
 .rc-verdict {
@@ -127,33 +118,115 @@
   color: var(--text-muted);
 }
 
+/* Zero height of its own, so it never makes the row taller; the gap it adds is taken back. */
+.rc-trend {
+  container-type: size;
+  flex: 1 1 0;
+  min-height: 0;
+  margin-top: calc(-1 * var(--space-lg));
+}
+
+.rc-trend-in {
+  display: none;
+  flex-direction: column;
+  gap: var(--space-sm);
+  box-sizing: border-box;
+  height: 100%;
+  margin: 0;
+  padding-top: var(--space-lg);
+}
+
+@container (min-height: 96px) {
+  .rc-trend-in {
+    display: flex;
+  }
+}
+
+.rc-trend figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-md);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.rc-trend-plot {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 4px 6px 4px 14px;
+}
+
+.rc-trend-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.rc-trend-plot line,
+.rc-trend-plot polyline {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.rc-trend-zero {
+  stroke: var(--overlay-15);
+  stroke-dasharray: 3 5;
+}
+
+.rc-trend-line {
+  stroke: var(--rc-color);
+  stroke-width: 2;
+}
+
+.rc-trend-now {
+  stroke: var(--rc-color);
+  stroke-width: 9;
+}
+
+.rc-trend-tick {
+  position: absolute;
+  left: -14px;
+  transform: translateY(-50%);
+  font-size: var(--text-xs);
+  line-height: 1;
+  color: var(--text-dim);
+}
+
 .rc-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-sm);
-  margin: auto 0 0;
+  margin: 0;
 }
 
 .rc-stat {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-sm) var(--space-md);
-  background: var(--overlay-5);
-  border-radius: var(--radius-lg);
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: baseline;
+  gap: 0 var(--space-sm);
+  min-height: 44px;
   min-width: 0;
+  border-top: 1px solid var(--border-color);
 }
 
 .rc-stat dt {
-  font-size: var(--text-xs);
-  color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 
 .rc-stat dd {
   margin: 0;
-  font-size: var(--text-xl);
+  font-family: var(--font-figures);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
   color: var(--text-color);
 }
 
@@ -162,35 +235,38 @@
 }
 
 .rc-stat .rc-delta {
-  font-size: var(--text-xs);
-  color: var(--text-dim);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 
 .rc-delta.is-good {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
+.rc-explain {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+/* Phones: the verdict comes first and stays short, so it fits under today's workout. */
 @media (max-width: 480px) {
   .rc {
+    gap: var(--space-md);
+  }
+  .rc-body {
+    gap: var(--space-md);
+  }
+  .rc-gauge {
+    width: 92px;
+    height: 92px;
+  }
+  /* The label names the figure; what form is made of is on the page the link opens. */
+  .rc-explain {
+    display: none;
+  }
+  .rc {
     padding: var(--space-md);
-  }
-  .rc-stat {
-    padding: var(--space-sm);
-  }
-}
-
-/* Touch screens: a one-line text link needs a taller hit area. */
-@media (pointer: coarse) {
-  .rc-link {
-    position: relative;
-  }
-
-  .rc-link::after {
-    content: '';
-    position: absolute;
-    inset: -12px -6px;
   }
 }

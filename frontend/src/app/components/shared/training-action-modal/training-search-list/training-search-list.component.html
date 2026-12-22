@@ -1,30 +1,6 @@
-<p class="modal-hint">
-  {{
-    'TRAINING_ACTION.HINT_PICK_TRAINING'
-      | translate
-        : {
-            modeHint:
-              mode === 'session'
-                ? ('TRAINING_ACTION.HINT_PICK_TRAINING_SESSION_SUFFIX' | translate)
-                : '',
-          }
-  }}
-</p>
-
-<div class="modal-field">
-  <input
-    type="search"
-    class="search-input"
-    inputmode="search"
-    autocomplete="off"
-    enterkeyhint="search"
-    [ngModel]="searchQuery"
-    (ngModelChange)="onSearchChange($event)"
-    [placeholder]="'TRAINING_ACTION.PLACEHOLDER_SEARCH' | translate"
-    [attr.aria-label]="'TRAINING_ACTION.PLACEHOLDER_SEARCH' | translate"
-    [disabled]="loading"
-  />
-</div>
+@if (mode === 'session') {
+  <p class="modal-hint">{{ 'TRAINING_ACTION.HINT_PICK_FOR_SESSION' | translate }}</p>
+}
 
 @if (mode === 'session' && sessionAvailableGroups.length > 0) {
   <div class="modal-field">
@@ -45,101 +21,148 @@
   </div>
 }
 
-@if (sports.length > 1) {
-  <div
-    class="ui-seg sport-filter"
-    role="radiogroup"
-    [attr.aria-label]="'BUILDER.FIELD_SPORT' | translate"
-  >
+@if (pinned; as t) {
+  <div class="training-pinned" data-testid="pinned-training">
+    <div class="training-pinned__body">
+      <ng-container [ngTemplateOutlet]="summary" [ngTemplateOutletContext]="{ $implicit: t }" />
+    </div>
     <button
       type="button"
-      class="ui-seg__btn"
-      role="radio"
-      [attr.aria-checked]="!sportFilter"
-      [class.is-active]="!sportFilter"
-      (click)="sportFilter = null"
+      class="btn-ghost-neutral small"
+      data-testid="change-training"
+      [disabled]="loading"
+      (click)="changing.set(true)"
     >
-      {{ 'TRAINING_ACTION.FILTER_ALL_SPORTS' | translate }}
+      {{ 'TRAINING_ACTION.BTN_CHANGE_WORKOUT' | translate }}
     </button>
-    @for (s of sports; track s) {
+  </div>
+} @else if (library === 'loading') {
+  <div class="training-list" role="status" [attr.aria-label]="'COMMON.LOADING' | translate">
+    @for (row of [0, 1, 2]; track row) {
+      <span class="skeleton skeleton-block--md training-skeleton"></span>
+    }
+  </div>
+} @else if (library === 'failed') {
+  <app-load-error
+    [bare]="true"
+    [title]="'TRAINING_ACTION.LIBRARY_FAILED' | translate"
+    (retry)="retry.emit()"
+  />
+} @else if (trainings.length === 0) {
+  <app-empty-state
+    glyph="list"
+    [bare]="true"
+    [title]="'TRAINING_ACTION.EMPTY_NO_TRAININGS' | translate"
+    [caption]="'TRAINING_ACTION.EMPTY_NO_TRAININGS_HINT' | translate"
+  >
+    <a class="btn-ghost-neutral" routerLink="/trainings/new">
+      {{ 'DASHBOARD.BTN_NEW_WORKOUT' | translate }}
+    </a>
+  </app-empty-state>
+} @else {
+  <div class="modal-field">
+    <input
+      id="ta-search"
+      type="search"
+      class="search-input"
+      inputmode="search"
+      autocomplete="off"
+      enterkeyhint="search"
+      [ngModel]="searchQuery"
+      (ngModelChange)="onSearchChange($event)"
+      (keydown.arrowdown)="$event.preventDefault(); focusList()"
+      [placeholder]="'TRAINING_ACTION.PLACEHOLDER_SEARCH' | translate"
+      [attr.aria-label]="'TRAINING_ACTION.PLACEHOLDER_SEARCH' | translate"
+      [disabled]="loading"
+    />
+  </div>
+
+  @if (sports.length > 1) {
+    <div
+      class="ui-seg sport-filter"
+      role="radiogroup"
+      appRovingRadios
+      [attr.aria-label]="'BUILDER.FIELD_SPORT' | translate"
+    >
       <button
         type="button"
         class="ui-seg__btn"
         role="radio"
-        [attr.aria-checked]="sportFilter === s"
-        [class.is-active]="sportFilter === s"
-        (click)="sportFilter = s"
+        [attr.aria-checked]="!sportFilter"
+        [class.is-active]="!sportFilter"
+        (click)="sportFilter = null"
       >
-        {{ 'SPORT.' + s | translate }}
+        {{ 'TRAINING_ACTION.FILTER_ALL_SPORTS' | translate }}
       </button>
-    }
-  </div>
-}
+      @for (s of sports; track s) {
+        <button
+          type="button"
+          class="ui-seg__btn"
+          role="radio"
+          [attr.aria-checked]="sportFilter === s"
+          [class.is-active]="sportFilter === s"
+          (click)="sportFilter = s"
+        >
+          {{ 'SPORT.' + s | translate }}
+        </button>
+      }
+    </div>
+  }
 
-@if (filteredTrainings.length > 0) {
-  <div
-    class="training-list"
-    role="listbox"
-    [attr.aria-label]="'TRAINING_ACTION.PLACEHOLDER_SEARCH' | translate"
-  >
-    @for (t of filteredTrainings; track t.id) {
-      <div
-        class="training-item"
-        role="option"
-        tabindex="0"
-        [attr.aria-selected]="selectedTrainingId === t.id"
-        [class.selected]="selectedTrainingId === t.id"
-        (click)="onSelectTraining(t)"
-        (dblclick)="onChoose(t)"
-        (keydown.enter)="onChoose(t)"
-        (keydown.space)="$event.preventDefault(); onSelectTraining(t)"
-      >
-        <div class="training-item-header">
-          <span class="training-title">{{ t.title }}</span>
-          <div class="training-badges">
-            @if (t.sportType) {
-              <span
-                class="badge sport-badge"
-                [style.background]="sportColor(t.sportType).bg"
-                [style.color]="sportColor(t.sportType).text"
-                [style.border-color]="sportColor(t.sportType).border + '55'"
-                >{{ 'SPORT.' + t.sportType | translate }}</span
-              >
-            }
-            @if (t.trainingType) {
-              <span
-                class="badge type-badge"
-                [style.background]="getTypeColor(t.trainingType) + '22'"
-                [style.color]="getTypeColor(t.trainingType)"
-                [style.border-color]="getTypeColor(t.trainingType) + '55'"
-                >{{ 'TRAINING_TYPE.' + t.trainingType | translate }}</span
-              >
-            }
-          </div>
+  @if (filteredTrainings.length > 0) {
+    <div
+      class="training-list"
+      role="listbox"
+      tabindex="-1"
+      #list
+      [attr.aria-label]="'WORKOUT_SELECTION.PANEL_TITLE' | translate"
+      (keydown)="onListKey($event, list)"
+    >
+      @for (t of filteredTrainings; track t.id; let first = $first) {
+        <div
+          class="training-item"
+          role="option"
+          [attr.tabindex]="isTabStop(t, first) ? 0 : -1"
+          [attr.aria-selected]="selectedTrainingId === t.id"
+          [class.selected]="selectedTrainingId === t.id"
+          (click)="onSelectTraining(t)"
+          (dblclick)="onChoose(t)"
+          (keydown.enter)="onChoose(t)"
+          (keydown.space)="$event.preventDefault(); onSelectTraining(t)"
+        >
+          <ng-container [ngTemplateOutlet]="summary" [ngTemplateOutletContext]="{ $implicit: t }" />
         </div>
-        @if (t.estimatedDurationSeconds || t.estimatedTss) {
-          <div class="training-meta">
-            {{ formatDuration(t.estimatedDurationSeconds) }}
-            @if (t.estimatedTss) {
-              · {{ t.estimatedTss }} TSS
-            }
-          </div>
-        }
-        @if (t.description) {
-          <div class="training-description">{{ t.description }}</div>
-        }
-      </div>
-    }
-  </div>
+      }
+    </div>
+  }
+
+  @if (filteredTrainings.length === 0) {
+    <p class="list-empty">{{ 'TRAINING_ACTION.EMPTY_NO_MATCH' | translate }}</p>
+  }
+}
+@if (missing) {
+  <p class="modal-error" role="alert">{{ 'TRAINING_ACTION.NEED_WORKOUT' | translate }}</p>
 }
 
-@if (filteredTrainings.length === 0 && trainings.length > 0) {
-  <div class="empty-state">
-    {{ 'TRAINING_ACTION.EMPTY_NO_MATCH' | translate }}
+<ng-template #summary let-t>
+  <div class="training-item-header">
+    @if (t.sportType) {
+      <app-sport-icon [sport]="$any(t.sportType)" [size]="16" />
+    }
+    <span class="training-title">{{ t.title }}</span>
   </div>
-}
-@if (trainings.length === 0) {
-  <div class="empty-state">
-    {{ 'TRAINING_ACTION.EMPTY_NO_TRAININGS' | translate }}
-  </div>
-}
+  <ul class="ui-meta training-meta">
+    @if (t.estimatedDurationSeconds) {
+      <li>{{ t.estimatedDurationSeconds | duration }}</li>
+    }
+    @if (t.estimatedTss) {
+      <li>{{ t.estimatedTss }} TSS</li>
+    }
+    @if (t.trainingType) {
+      <li>{{ 'TRAINING_TYPE.' + t.trainingType | translate }}</li>
+    }
+  </ul>
+  @if (t.description) {
+    <div class="training-description">{{ t.description }}</div>
+  }
+</ng-template>

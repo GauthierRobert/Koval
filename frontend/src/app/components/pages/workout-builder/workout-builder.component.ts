@@ -1,47 +1,47 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   HostListener,
   inject,
+  Injector,
   OnInit,
-  signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, catchError, combineLatest, map, of, take } from 'rxjs';
-import { Training } from '../../../models/training.model';
-import { TrainingService } from '../../../services/training.service';
-import { ErrorToastService } from '../../../services/error-toast.service';
+import { combineLatest, map } from 'rxjs';
 import { ShellUiService } from '../../../services/shell-ui.service';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
+import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
+import { formatDuration, formatFixed } from '../../shared/format/format.utils';
+import { SegmentedComponent, SegmentedOption } from '../../shared/segmented/segmented.component';
+import { SaveErrorComponent } from '../../shared/save-error/save-error.component';
+import { BuilderRestoredComponent } from './builder-restored/builder-restored.component';
 import { BuilderStateService } from './builder-state.service';
+import { BuilderTextService } from './builder-text.service';
+import { BuilderWorkService } from './builder-work.service';
 import { BuilderUnitsService } from './builder-units.service';
 import { BuilderHeaderComponent } from './builder-header/builder-header.component';
 import { BuilderProfileComponent } from './builder-profile/builder-profile.component';
 import { BuilderBlockListComponent } from './builder-block-list/builder-block-list.component';
 import { BuilderShapeDeckComponent } from './builder-shape-deck/builder-shape-deck.component';
 import { BuilderDeckService } from './builder-deck.service';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { BuilderTextEditorComponent } from './builder-text-editor/builder-text-editor.component';
-import {
-  buildTrainingSavePayload,
-  computeMetrics,
-  formatClock,
-  SecondsOf,
-  storedSeconds,
-} from './model/builder-metrics';
+import { computeMetrics } from './model/builder-metrics';
 import { buildSegments } from './model/builder-view';
 
 type Mode = 'BLOCKS' | 'TEXT';
 
 /**
- * Workout builder. Shapes from the deck are dragged (or tapped, then placed) into the list; tapping
+ * Workout builder. Shapes from the deck are dragged into the list (or tapped, which adds them at the end); tapping
  * a block opens its editor inside the row, where every change applies at once. Blocks can also be
  * typed as notation in the Text
  * tab. Ctrl+Z / Ctrl+Shift+Z undo and redo, Ctrl+S saves, Delete removes the selected block, and
- * leaving with unsaved changes asks for confirmation.
+ * leaving with unsaved changes asks for confirmation. Unsaved work is also kept on the device, so a
+ * reload brings it back.
  */
 @Component({
   selector: 'app-workout-builder',
@@ -49,13 +49,26 @@ type Mode = 'BLOCKS' | 'TEXT';
   imports: [
     AsyncPipe,
     TranslatePipe,
+    RouterLink,
+    EmptyStateComponent,
+    IconComponent,
+    LoadErrorComponent,
+    SaveErrorComponent,
+    SegmentedComponent,
     BuilderHeaderComponent,
+    BuilderRestoredComponent,
     BuilderProfileComponent,
     BuilderBlockListComponent,
     BuilderShapeDeckComponent,
     BuilderTextEditorComponent,
   ],
-  providers: [BuilderStateService, BuilderUnitsService, BuilderDeckService],
+  providers: [
+    BuilderStateService,
+    BuilderTextService,
+    BuilderWorkService,
+    BuilderUnitsService,
+    BuilderDeckService,
+  ],
   templateUrl: './workout-builder.component.html',
   styleUrl: './workout-builder.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,31 +76,30 @@ type Mode = 'BLOCKS' | 'TEXT';
 export class WorkoutBuilderComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
-  private trainingService = inject(TrainingService);
-  private destroyRef = inject(DestroyRef);
-  private toast = inject(ErrorToastService);
   private confirmDialog = inject(ConfirmDialogService);
   private translate = inject(TranslateService);
   private state = inject(BuilderStateService);
+  private typing = inject(BuilderTextService);
+  readonly work = inject(BuilderWorkService);
   private units = inject(BuilderUnitsService);
   private shell = inject(ShellUiService);
-  private deck = inject(BuilderDeckService);
+  private injector = inject(Injector);
 
   mode: Mode = 'BLOCKS';
+  readonly modes: SegmentedOption<Mode>[] = [
+    { value: 'BLOCKS', label: 'WORKOUT_BUILDER.MODE_BLOCKS' },
+    { value: 'TEXT', label: 'WORKOUT_BUILDER.MODE_TEXT' },
+  ];
   isEditing = false;
-  readonly saving = signal(false);
-  private trainingId: string | null = null;
-  private savedSnapshot = this.snapshot();
-
-  /** True while the workout being edited loads (the page shows a skeleton meanwhile). */
-  readonly editLoading$ = new BehaviorSubject<boolean>(false);
+  readonly unreadText$ = this.typing.unread$;
 
   readonly vm$ = combineLatest([
     this.state.blocks$,
     this.state.selectionPath$,
     this.units.units$,
+    this.state.history$,
   ]).pipe(
-    map(([blocks, selection, units]) => {
+    map(([blocks, selection, units, history]) => {
       const metrics = computeMetrics(blocks, units.secondsOf);
       const leg = units.legAt(-1);
       const byPower = units.sport === 'CYCLING' || units.sport === 'BRICK';
@@ -97,15 +109,20 @@ export class WorkoutBuilderComponent implements OnInit {
           ? '—'
           : units.targetText(avg, byPower ? 'CYCLING' : leg) || `${Math.round(avg)}%`;
       return {
-        stats: [
-          { key: 'WORKOUT_BUILDER.STAT_DURATION', value: formatClock(metrics.seconds) },
-          { key: 'WORKOUT_BUILDER.STAT_LOAD', value: `${metrics.tss} TSS` },
-          { key: 'WORKOUT_BUILDER.STAT_IF', value: metrics.intensityFactor.toFixed(2) },
-          {
-            key: byPower ? 'WORKOUT_BUILDER.STAT_AVG_POWER' : 'WORKOUT_BUILDER.STAT_AVG_PACE',
-            value: avgText,
-          },
-        ],
+        history,
+        // Figures only once there is something to measure: four zeros say nothing.
+        stats: blocks.length
+          ? [
+              { key: 'WORKOUT_BUILDER.STAT_DURATION', value: formatDuration(metrics.seconds) },
+              { key: 'WORKOUT_BUILDER.STAT_LOAD', value: `${metrics.tss} TSS` },
+              { key: 'WORKOUT_BUILDER.STAT_IF', value: formatFixed(metrics.intensityFactor, 2) },
+              {
+                key: byPower ? 'WORKOUT_BUILDER.STAT_AVG_POWER' : 'WORKOUT_BUILDER.STAT_AVG_PACE',
+                value: avgText,
+              },
+            ]
+          : [],
+        thresholdLabel: byPower ? 'FTP' : '100%',
         profile: buildSegments(blocks, selection, units),
         legend: units.zones(leg),
         hasSelection: !!selection,
@@ -115,90 +132,79 @@ export class WorkoutBuilderComponent implements OnInit {
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
-    if (!id) return;
-    this.trainingId = id;
-    this.isEditing = true;
-    this.editLoading$.next(true);
-    this.trainingService
-      // The library list only holds summaries: load the full workout (with blocks).
-      .getTrainingById(id)
-      .pipe(
-        catchError(() => of(null as Training | null)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((t) => {
-        this.editLoading$.next(false);
-        if (!t) return;
-        this.state.load(
-          {
-            title: t.title,
-            description: t.description || '',
-            sportType: t.sportType,
-            trainingType: t.trainingType || 'MIXED',
-          },
-          [...(t.blocks || [])],
-        );
-        this.savedSnapshot = this.snapshot();
-      });
+    this.isEditing = !!id;
+    this.work.open(id);
+    // Text brought back unread: show it where it can be fixed.
+    if (this.typing.unread !== null) this.mode = 'TEXT';
   }
 
   setMode(mode: Mode): void {
     this.mode = mode;
-    this.deck.clear();
+  }
+
+  /** From a link that goes away with the blocks: the cursor goes where one writes. */
+  writeText(): void {
+    this.setMode('TEXT');
+    afterNextRender(() => document.getElementById('wb-notation')?.focus(), {
+      injector: this.injector,
+    });
   }
 
   select(path: { index: number; child: number } | null): void {
     this.state.select(path);
   }
 
-  save(): void {
-    const meta = this.state.meta;
-    if (this.saving() || !meta.title.trim() || !this.state.blocks.length) return;
-    let secondsOf: SecondsOf = storedSeconds;
-    this.units.units$.pipe(take(1)).subscribe((u) => (secondsOf = u.secondsOf));
-    const payload = buildTrainingSavePayload({ ...meta, blocks: this.state.blocks }, secondsOf);
-    this.saving.set(true);
-    const op$ =
-      this.isEditing && this.trainingId
-        ? this.trainingService.updateTraining(this.trainingId, payload)
-        : this.trainingService.createTraining(payload);
-    op$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (result) => {
-        this.saving.set(false);
-        this.savedSnapshot = this.snapshot();
-        this.router.navigate(['/trainings', result.id]);
-      },
-      error: (err) => {
-        this.saving.set(false);
-        this.toast.show(
-          err?.error?.message || err?.message || this.translate.instant('BUILDER.SAVE_FAILED'),
-          'error',
-        );
-      },
-    });
+  undo(): void {
+    this.state.undo();
   }
 
-  private snapshot(): string {
-    return JSON.stringify({ m: this.state.meta, b: this.state.blocks });
+  redo(): void {
+    this.state.redo();
+  }
+
+  save(): void {
+    if (this.work.phase() !== 'ready') return;
+    // Saving now would leave out what was typed: show it instead.
+    if (this.typing.unread !== null) return this.setMode('TEXT');
+    if (!this.state.meta.title.trim() || !this.state.blocks.length) return;
+    this.work.save((saved) => this.router.navigate(['/trainings', saved.id]));
+  }
+
+  discardRestored(): void {
+    this.work.discard();
+    this.mode = 'BLOCKS';
   }
 
   hasUnsavedChanges(): boolean {
-    return this.snapshot() !== this.savedSnapshot;
+    return this.work.hasUnsaved();
   }
 
   /** Used by the route's canDeactivate guard: asks in-app before discarding unsaved changes. */
   confirmLeave(): boolean | Promise<boolean> {
     if (!this.hasUnsavedChanges()) return true;
-    return this.confirmDialog.ask({
-      message: this.translate.instant('BUILDER.LEAVE_CONFIRM'),
-      confirmLabel: this.translate.instant('COMMON.LEAVE'),
-      danger: true,
-    });
+    return this.confirmDialog
+      .ask({
+        message: this.translate.instant('BUILDER.LEAVE_CONFIRM'),
+        confirmLabel: this.translate.instant('COMMON.LEAVE'),
+        danger: true,
+      })
+      .then((leave) => {
+        if (leave) this.work.abandon();
+        return leave;
+      });
   }
 
+  /** Phones close a page in the background without a word: keep the last keystrokes now. */
+  @HostListener('window:pagehide')
+  @HostListener('document:visibilitychange')
+  onHide(): void {
+    this.work.keep();
+  }
+
+  /** A reload brings the work back; the browser only asks when it could not be kept. */
   @HostListener('window:beforeunload', ['$event'])
   onBeforeUnload(event: BeforeUnloadEvent): void {
-    if (this.hasUnsavedChanges()) event.preventDefault();
+    if (!this.work.keep()) event.preventDefault();
   }
 
   @HostListener('document:keydown', ['$event'])
@@ -224,8 +230,7 @@ export class WorkoutBuilderComponent implements OnInit {
     }
     if (inField) return;
     const sel = this.state.snapshot.selection;
-    if (key === 'escape' && this.deck.current) this.deck.clear();
-    else if (key === 'escape' && sel) this.state.select(null);
+    if (key === 'escape' && sel) this.state.select(null);
     else if ((key === 'delete' || key === 'backspace') && sel) {
       event.preventDefault();
       this.state.remove(sel);

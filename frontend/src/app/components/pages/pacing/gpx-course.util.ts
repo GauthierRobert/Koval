@@ -35,10 +35,13 @@ export class GpxFileError extends Error {
 export const GPX_MAX_BYTES = 20 * 1024 * 1024;
 const GPX_MIME = 'application/gpx+xml';
 /**
- * Elevation is averaged over stretches of this length before summing the climb, like the
- * backend's bike segments, so GPS altitude noise does not inflate it.
+ * The climb is measured like the plan's (backend `GpxParser` and `PacingGenerationService`):
+ * elevation smoothed over 100 m, then read every 200 m on a bike course and every 50 m on a run.
+ * The form and the plan must show the same figure for the same file.
  */
-const CLIMB_BIN_M = 200;
+const SMOOTHING_RADIUS_M = 100;
+const CLIMB_STEP_M = { bike: 200, run: 50 };
+export type CourseLeg = keyof typeof CLIMB_STEP_M;
 
 /**
  * Value for the file input's `accept` attribute. Touch devices get none at all (any file
@@ -51,7 +54,7 @@ export function gpxAcceptAttribute(
   return coarsePointer ? null : `.gpx,${GPX_MIME},application/xml,text/xml`;
 }
 
-export async function readGpxCourse(file: File): Promise<GpxCourse> {
+export async function readGpxCourse(file: File, leg: CourseLeg = 'bike'): Promise<GpxCourse> {
   if (file.size > GPX_MAX_BYTES) throw new GpxFileError('TOO_LARGE');
   let text: string;
   try {
@@ -59,7 +62,7 @@ export async function readGpxCourse(file: File): Promise<GpxCourse> {
   } catch {
     throw new GpxFileError('UNREADABLE');
   }
-  const course = parseGpxCourse(text);
+  const course = parseGpxCourse(text, leg);
   return {
     ...course,
     name: file.name || 'course.gpx',
@@ -67,7 +70,10 @@ export async function readGpxCourse(file: File): Promise<GpxCourse> {
   };
 }
 
-export function parseGpxCourse(text: string): Omit<GpxCourse, 'file' | 'name'> {
+export function parseGpxCourse(
+  text: string,
+  leg: CourseLeg = 'bike',
+): Omit<GpxCourse, 'file' | 'name'> {
   if (!/<gpx[\s>]/i.test(text.slice(0, 4096))) throw new GpxFileError('NOT_GPX');
   const doc = new DOMParser().parseFromString(text, 'application/xml');
   if (doc.getElementsByTagName('parsererror').length) throw new GpxFileError('NOT_GPX');
@@ -91,7 +97,10 @@ export function parseGpxCourse(text: string): Omit<GpxCourse, 'file' | 'name'> {
   return {
     title: courseTitle(doc),
     distanceKm: distances[distances.length - 1] / 1000,
-    elevationGainM: elevationGain(coords.map((p, i) => ({ distance: distances[i], ele: p.ele }))),
+    elevationGainM: elevationGain(
+      coords.map((p, i) => ({ distance: distances[i], ele: p.ele })),
+      CLIMB_STEP_M[leg],
+    ),
     pointCount: coords.length,
   };
 }
@@ -134,21 +143,56 @@ function courseTitle(doc: Document): string | null {
   return null;
 }
 
-function elevationGain(points: { distance: number; ele: number | null }[]): number | null {
-  const bins = new Map<number, { sum: number; count: number }>();
-  for (const { distance, ele } of points) {
-    if (ele === null) continue;
-    const key = Math.floor(distance / CLIMB_BIN_M);
-    const bin = bins.get(key) ?? { sum: 0, count: 0 };
-    bin.sum += ele;
-    bin.count++;
-    bins.set(key, bin);
-  }
-  const means = [...bins.entries()].sort((a, b) => a[0] - b[0]).map(([, b]) => b.sum / b.count);
-  if (means.length < 2) return null;
+interface ElevationPoint {
+  distance: number;
+  ele: number;
+}
+
+function elevationGain(
+  points: { distance: number; ele: number | null }[],
+  stepM: number,
+): number | null {
+  const known = points.filter((p): p is ElevationPoint => p.ele !== null);
+  if (known.length < 2) return null;
+  const smoothed = smoothElevation(known);
+  const total = smoothed[smoothed.length - 1].distance;
   let gain = 0;
-  for (let i = 1; i < means.length; i++) gain += Math.max(0, means[i] - means[i - 1]);
+  let index = 0;
+  let previous = smoothed[0].ele;
+  for (let distance = stepM; distance - stepM < total; distance += stepM) {
+    const at = Math.min(distance, total);
+    while (index < smoothed.length - 2 && smoothed[index + 1].distance < at) index++;
+    const ele = between(smoothed[index], smoothed[index + 1], at);
+    gain += Math.max(0, ele - previous);
+    previous = ele;
+  }
   return Math.round(gain);
+}
+
+/** Average around each point, nearer points counting more, so GPS noise adds no climb. */
+function smoothElevation(points: ElevationPoint[]): ElevationPoint[] {
+  const sigma = SMOOTHING_RADIUS_M / 2;
+  let first = 0;
+  return points.map(({ distance }) => {
+    while (distance - points[first].distance > SMOOTHING_RADIUS_M) first++;
+    let weights = 0;
+    let sum = 0;
+    for (let j = first; j < points.length; j++) {
+      const d = points[j].distance - distance;
+      if (d > SMOOTHING_RADIUS_M) break;
+      const weight = Math.exp(-(d * d) / (2 * sigma * sigma));
+      weights += weight;
+      sum += weight * points[j].ele;
+    }
+    return { distance, ele: sum / weights };
+  });
+}
+
+function between(a: ElevationPoint, b: ElevationPoint, distance: number): number {
+  const length = b.distance - a.distance;
+  if (length <= 0) return b.ele;
+  const fraction = Math.min(1, Math.max(0, (distance - a.distance) / length));
+  return a.ele + fraction * (b.ele - a.ele);
 }
 
 function haversineM(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {

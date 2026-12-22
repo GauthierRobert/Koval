@@ -5,6 +5,7 @@ import { AuthService, User } from '../../../services/auth.service';
 import { DurationEstimationService } from '../../../services/duration-estimation.service';
 import { ZoneClassificationService } from '../../../services/zone-classification.service';
 import { ZoneSystem } from '../../../services/zone';
+import { withRamps } from '../block-helpers/block-helpers';
 import { WorkoutSheet } from './workout-sheet.model';
 import { buildWorkoutSheet } from './workout-sheet.utils';
 
@@ -27,30 +28,30 @@ export class WorkoutSheetService {
   }
 
   build(training: Training, zoneSystem: ZoneSystem | null, user: User | null): WorkoutSheet {
-    return buildWorkoutSheet(training, {
-      user,
-      estimate: (block, sport) => {
-        // A brick leg is estimated as a training of the leg's sport; its zone system does not apply.
-        const own = sport === training.sportType;
-        const t = own ? training : { ...training, sportType: sport };
-        const zs = own ? zoneSystem : null;
-        return {
-          seconds: this.duration.estimateDuration(block, t, zs),
-          meters: this.duration.estimateDistance(block, t, zs),
-        };
+    return buildWorkoutSheet(
+      { ...training, blocks: withRamps(training.blocks) },
+      {
+        user,
+        estimate: (block, sport) => {
+          // A brick leg is estimated as a training of the leg's sport; its zone system does not apply.
+          const own = sport === training.sportType;
+          const t = own ? training : { ...training, sportType: sport };
+          const zs = own ? zoneSystem : null;
+          return {
+            seconds: this.duration.estimateDuration(block, t, zs),
+            meters: this.duration.estimateDistance(block, t, zs),
+          };
+        },
+        zoneOf: (percent, sport) => {
+          if (percent <= 0) return null;
+          const zones =
+            zoneSystem?.sportType === sport
+              ? zoneSystem.zones
+              : this.zones.defaultZonesBySport[sport];
+          const index = this.zones.classifyZone(percent, zones);
+          return zones[index]?.label ?? null;
+        },
       },
-      zoneOf: (percent, sport) => {
-        if (percent <= 0) return null;
-        const zones =
-          zoneSystem?.sportType === sport
-            ? zoneSystem.zones
-            : this.zones.defaultZonesBySport[sport];
-        const index = this.zones.classifyZone(percent, zones);
-        const zone = zones[index];
-        return zone
-          ? { label: zone.label, color: this.zones.getZoneColor(index, zones, sport) }
-          : null;
-      },
-    });
+    );
   }
 }

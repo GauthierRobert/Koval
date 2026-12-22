@@ -20,13 +20,16 @@
               <span class="group-card__dot" aria-hidden="true"></span>
               <span class="group-card__name">{{ g.name }}</span>
               <span class="group-card__count">{{
-                'CLUB_MEMBERS.GROUP_MEMBER_COUNT' | translate: { count: g.memberIds.length }
+                (g.memberIds.length === 1
+                  ? 'CLUB_DETAIL.HEADER_MEMBER_COUNT_ONE'
+                  : 'CLUB_MEMBERS.GROUP_MEMBER_COUNT'
+                ) | translate: { count: g.memberIds.length }
               }}</span>
               @if (canEdit) {
                 <button
                   type="button"
                   class="btn-icon btn-icon--sm btn-icon--danger tag-delete"
-                  (click)="deleteGroup(g.id)"
+                  (click)="deleteGroup(g)"
                   [attr.aria-label]="
                     'CLUB_MEMBERS.DELETE_GROUP_ARIA' | translate: { group: g.name }
                   "
@@ -43,22 +46,36 @@
             </li>
           }
         </ul>
+      } @else if ((phase$ | async) === 'loading') {
+        <div class="skeleton-stack" aria-busy="true">
+          <span class="skeleton skeleton-block group-skeleton" aria-hidden="true"></span>
+          <span class="skeleton skeleton-block group-skeleton" aria-hidden="true"></span>
+        </div>
+      } @else if ((phase$ | async) === 'failed') {
+        <app-load-error
+          bare
+          [title]="'CLUB_MEMBERS.GROUPS_LOAD_FAILED' | translate"
+          (retry)="load()"
+        />
       } @else {
         <p class="groups__empty">{{ 'CLUB_MEMBERS.NO_GROUPS' | translate }}</p>
       }
 
-      @if (canEdit) {
-        <form class="group-create" (ngSubmit)="createGroup()">
+      @if (canEdit && (phase$ | async) === 'ready') {
+        <form class="group-create" novalidate (ngSubmit)="createGroup(groups, nameInput)">
           <label class="sr-only" for="new-group-name">{{
             'CLUB_MEMBERS.NEW_GROUP_LABEL' | translate
           }}</label>
           <input
+            #nameInput
             type="text"
             id="new-group-name"
             name="newGroupName"
             data-testid="group-create-input"
             [ngModel]="newGroupName()"
-            (ngModelChange)="newGroupName.set($event)"
+            (ngModelChange)="editName($event)"
+            [attr.aria-invalid]="nameProblem() ? 'true' : null"
+            [attr.aria-describedby]="nameProblem() ? 'new-group-error' : null"
             [placeholder]="'CLUB_MEMBERS.PLACEHOLDER_GROUP_NAME' | translate"
             maxlength="40"
             autocomplete="off"
@@ -67,11 +84,17 @@
             type="submit"
             class="btn-secondary group-create__btn"
             data-testid="btn-add-group"
-            [disabled]="!newGroupName().trim()"
+            [disabled]="creating()"
           >
+            @if (creating()) {
+              <span class="btn-spinner" aria-hidden="true"></span>
+            }
             {{ 'CLUB_MEMBERS.BTN_ADD_GROUP' | translate }}
           </button>
         </form>
+        @if (nameProblem(); as key) {
+          <p id="new-group-error" class="group-error" role="alert">{{ key | translate }}</p>
+        }
       }
     </div>
   </section>

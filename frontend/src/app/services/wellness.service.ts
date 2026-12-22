@@ -1,7 +1,8 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { BehaviorSubject, Observable, of } from 'rxjs';
 import { catchError, tap } from 'rxjs/operators';
+import { SILENT_ERRORS } from '../interceptors/error.interceptor';
 import { environment } from '../../environments/environment';
 import { toDateKey } from '../utils/date.utils';
 
@@ -59,16 +60,24 @@ export class WellnessService {
   private readonly apiUrl = `${environment.apiUrl}/api/wellness`;
   private http = inject(HttpClient);
 
-  /** Undefined until the first load settles, null when it failed. */
+  /**
+   * Undefined while the first load runs, null when it failed. A trend already on screen stays when
+   * a refresh fails.
+   */
   private trendSubject = new BehaviorSubject<WellnessTrend | null | undefined>(undefined);
   readonly trend$ = this.trendSubject.asObservable();
 
   /** Fetch the caller's trend as of the local today into {@link trend$}. */
   loadTrend(): void {
+    if (this.trendSubject.value === null) this.trendSubject.next(undefined);
     const params = new HttpParams({ fromObject: { asOf: toDateKey(new Date()) } });
     this.http
-      .get<WellnessTrend>(`${this.apiUrl}/trend`, { params })
-      .pipe(catchError(() => of(null)))
+      .get<WellnessTrend>(`${this.apiUrl}/trend`, {
+        params,
+        // The check-in card says itself that it could not be loaded.
+        context: new HttpContext().set(SILENT_ERRORS, true),
+      })
+      .pipe(catchError(() => of(this.trendSubject.value ?? null)))
       .subscribe((trend) => this.trendSubject.next(trend));
   }
 

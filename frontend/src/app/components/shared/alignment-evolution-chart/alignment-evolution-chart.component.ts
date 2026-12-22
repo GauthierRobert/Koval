@@ -1,7 +1,17 @@
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+} from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { elementWidth } from '../../pages/session-analysis/analysis/use-width';
 import { AlignmentHistoryPoint, alignmentZone } from '../../../models/alignment.model';
-import { uiLocale } from '../../../utils/locale.util';
+import { formatPercent } from '../../../utils/percent.util';
+import { PercentTextPipe } from '../../../utils/percent.pipe';
+import { formatDayHeader } from '../../../utils/date.utils';
 
 interface PlottedPoint {
   cx: number;
@@ -12,6 +22,9 @@ interface PlottedPoint {
 }
 
 interface ChartVm {
+  width: number;
+  /** Where the plot starts: the labels of the axis keep to the left of it. */
+  left: number;
   points: PlottedPoint[];
   linePath: string;
   bandY: number;
@@ -21,34 +34,42 @@ interface ChartVm {
   xLabels: { x: number; label: string; anchor: string }[];
 }
 
+/** Pixels per rem: the reader's text size, which the labels follow. */
+function rootFontSize(): number {
+  return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+}
+
 /**
  * Line/scatter of plan-alignment percentage over time. The 90–110% on-target band is shaded green;
- * points outside it are red, inside green. Pure SVG so it scales responsively and stays accessible.
+ * points outside it are red, inside green. Drawn at its real width, so the labels stay readable on a phone.
  */
 @Component({
   selector: 'app-alignment-evolution-chart',
   standalone: true,
-  imports: [CommonModule],
+  imports: [PercentTextPipe, TranslatePipe],
   templateUrl: './alignment-evolution-chart.component.html',
   styleUrl: './alignment-evolution-chart.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AlignmentEvolutionChartComponent {
-  readonly W = 760;
-  readonly H = 260;
-  private readonly padL = 38;
-  private readonly padR = 14;
+  readonly H = 240;
+  private readonly padR = 10;
   private readonly padT = 14;
   private readonly padB = 28;
 
-  vm: ChartVm | null = null;
+  readonly points = input.required<AlignmentHistoryPoint[]>();
 
-  @Input({ required: true }) set points(value: AlignmentHistoryPoint[]) {
-    this.vm = value && value.length > 0 ? this.build(value) : null;
-  }
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly width = elementWidth(() => this.host);
+  readonly vm = computed<ChartVm | null>(() => {
+    const data = this.points();
+    const width = this.width();
+    return width > 0 && data?.length ? this.build(data, width) : null;
+  });
 
-  private build(data: AlignmentHistoryPoint[]): ChartVm {
-    const plotW = this.W - this.padL - this.padR;
+  private build(data: AlignmentHistoryPoint[], width: number): ChartVm {
+    const left = 2.75 * rootFontSize();
+    const plotW = width - left - this.padR;
     const plotH = this.H - this.padT - this.padB;
 
     const scores = data.map((d) => d.effectiveScore);
@@ -56,7 +77,7 @@ export class AlignmentEvolutionChartComponent {
     const yMax = Math.max(120, Math.max(...scores) + 5);
 
     const x = (i: number) =>
-      data.length <= 1 ? this.padL + plotW / 2 : this.padL + (i / (data.length - 1)) * plotW;
+      data.length <= 1 ? left + plotW / 2 : left + (i / (data.length - 1)) * plotW;
     const y = (score: number) => this.padT + (1 - (score - yMin) / (yMax - yMin)) * plotH;
 
     const points: PlottedPoint[] = data.map((d, i) => ({
@@ -64,7 +85,7 @@ export class AlignmentEvolutionChartComponent {
       cy: y(d.effectiveScore),
       score: d.effectiveScore,
       zone: alignmentZone(d.effectiveScore),
-      label: `${this.formatDate(d.date)} · ${d.title ?? ''} · ${d.effectiveScore}%`,
+      label: `${this.formatDate(d.date)} · ${d.title ?? ''} · ${formatPercent(d.effectiveScore)}`,
     }));
 
     const linePath = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.cx} ${p.cy}`).join(' ');
@@ -74,6 +95,8 @@ export class AlignmentEvolutionChartComponent {
       .sort((a, b) => a - b);
 
     return {
+      width,
+      left,
       points,
       linePath,
       bandY: y(110),
@@ -99,6 +122,6 @@ export class AlignmentEvolutionChartComponent {
 
   private formatDate(iso: string): string {
     if (!iso) return '';
-    return new Date(iso).toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
+    return formatDayHeader(iso, 'date');
   }
 }

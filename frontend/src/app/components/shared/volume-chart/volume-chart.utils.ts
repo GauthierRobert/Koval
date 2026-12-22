@@ -1,25 +1,21 @@
 import { VolumeEntry } from '../../../services/analytics.service';
 import { PmcDataPoint } from '../../../services/metrics.service';
 import { isoWeekKey } from '../../../utils/date.utils';
+import { formatDuration, formatFixed } from '../format/format.utils';
 
 export type VolumeMetric = 'time' | 'tss' | 'distance';
 
 /** Stacking order, bottom to top. */
-export const SPORT_STACK = ['SWIMMING', 'CYCLING', 'RUNNING'] as const;
+export const SPORT_STACK = ['SWIMMING', 'CYCLING', 'RUNNING', 'BRICK', 'GYM'] as const;
 export type SportKey = (typeof SPORT_STACK)[number];
-
-/** Theme tokens of each sport's colour (see `--sport-*` in `_tokens.scss`). */
-export const SPORT_COLOR_VARS: Record<SportKey, string> = {
-  SWIMMING: '--sport-swimming',
-  CYCLING: '--sport-cycling',
-  RUNNING: '--sport-running',
-};
 
 /** i18n keys of the short sport labels (legend + tooltip). */
 export const SPORT_LABEL_KEYS: Record<SportKey, string> = {
   SWIMMING: 'VOLUME_CHART.SPORT_SWIM',
   CYCLING: 'VOLUME_CHART.SPORT_BIKE',
   RUNNING: 'VOLUME_CHART.SPORT_RUN',
+  BRICK: 'SPORT.BRICK',
+  GYM: 'SPORT.GYM',
 };
 
 export interface StackSegment {
@@ -56,17 +52,17 @@ export function getTotalValue(entry: VolumeEntry, metric: VolumeMetric): number 
   }
 }
 
+/** The chart counts time in hours; it reads like every other duration. */
+const formatHours = (hours: number) => formatDuration(Math.round(hours * 60) * 60);
+
 export function formatAxisValue(val: number, metric: VolumeMetric): string {
   switch (metric) {
     case 'tss':
       return `${Math.round(val)}`;
-    case 'time': {
-      const h = Math.floor(val);
-      const m = Math.round((val - h) * 60);
-      return h > 0 ? `${h}h${m > 0 ? String(m).padStart(2, '0') : ''}` : `${m}m`;
-    }
+    case 'time':
+      return val ? formatHours(val) : '0';
     case 'distance':
-      return `${Math.round(val)}km`;
+      return `${Math.round(val)} km`;
   }
 }
 
@@ -74,23 +70,39 @@ export function formatTooltipValue(val: number, metric: VolumeMetric): string {
   switch (metric) {
     case 'tss':
       return `${Math.round(val)} TSS`;
-    case 'time': {
-      const h = Math.floor(val);
-      const m = Math.round((val - h) * 60);
-      return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`;
-    }
+    case 'time':
+      return formatHours(val);
     case 'distance':
-      return `${val.toFixed(1)} km`;
+      return `${formatFixed(val, 1)} km`;
   }
 }
 
-/**
- * Short week label from an ISO period like `2026-W12`; `weekLabel` renders the localized form
- * (e.g. W12 / S12) from the week number. Falls back to the raw period.
- */
-export function formatWeekLabel(period: string, weekLabel: (week: string) => string): string {
-  const match = period.match(/W(\d+)$/);
-  return match ? weekLabel(match[1]) : period;
+/** Axis label of a period key: the Monday of an ISO week (`2026-W12` → "Mar 16"), or the month. */
+export function formatPeriodTick(period: string, locale: string): string {
+  const week = period.match(/^(\d{4})-W(\d{1,2})$/);
+  if (week) {
+    return new Intl.DateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'short',
+      timeZone: 'UTC',
+    }).format(isoWeekMonday(Number(week[1]), Number(week[2])));
+  }
+  const month = period.match(/^(\d{4})-(\d{2})$/);
+  if (month) {
+    return new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(
+      new Date(Date.UTC(Number(month[1]), Number(month[2]) - 1, 1)),
+    );
+  }
+  return period;
+}
+
+/** Monday (UTC) of an ISO-8601 week. */
+function isoWeekMonday(year: number, week: number): Date {
+  // Jan 4th is always in ISO week 1.
+  const jan4 = new Date(Date.UTC(year, 0, 4));
+  const monday = new Date(jan4);
+  monday.setUTCDate(jan4.getUTCDate() - ((jan4.getUTCDay() || 7) - 1) + (week - 1) * 7);
+  return monday;
 }
 
 /** Round up to a clean grid-friendly number just above val. */
@@ -219,6 +231,40 @@ export function getLast10Weeks(data: VolumeEntry[] | null | undefined): VolumeEn
   const dataMap = new Map<string, VolumeEntry>();
   for (const e of data ?? []) dataMap.set(e.period, e);
   return weeks.map((w) => dataMap.get(w) ?? { ...EMPTY_ENTRY, period: w });
+}
+
+/** Range drawn by the chart; both days are `YYYY-MM-DD`, inclusive. */
+export interface VolumeSpan {
+  from: string;
+  to: string;
+  groupBy: 'week' | 'month';
+}
+
+/** Key of the period containing `date`, as the backend writes it. */
+export function periodKey(date: Date, groupBy: 'week' | 'month'): string {
+  return groupBy === 'week'
+    ? isoWeekKey(date)
+    : `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** One entry per week or month of the span, empty ones included, so gaps in training show. */
+export function fillPeriods(
+  data: VolumeEntry[] | null | undefined,
+  { from, to, groupBy }: VolumeSpan,
+): VolumeEntry[] {
+  const byPeriod = new Map((data ?? []).map((e) => [e.period, e]));
+  const end = new Date(to + 'T12:00:00');
+  const day = new Date(from + 'T12:00:00');
+  if (groupBy === 'week') day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
+  else day.setDate(1);
+  const out: VolumeEntry[] = [];
+  while (day <= end) {
+    const period = periodKey(day, groupBy);
+    out.push(byPeriod.get(period) ?? { ...EMPTY_ENTRY, period });
+    if (groupBy === 'week') day.setDate(day.getDate() + 7);
+    else day.setMonth(day.getMonth() + 1);
+  }
+  return out;
 }
 
 export function buildStacks(entries: VolumeEntry[], metric: VolumeMetric): StackSegment[][] {

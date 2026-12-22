@@ -19,7 +19,7 @@
 <div class="groups">
   @for (group of groups(); track group.name) {
     <fieldset class="group">
-      <legend class="group__title">{{ group.name }}</legend>
+      <legend class="group__title">{{ group.name | raceText }}</legend>
       @for (item of group.items; track item) {
         @let id = itemId(group.name, item);
         <label class="item" [class.is-done]="checked().has(id)">
@@ -27,7 +27,7 @@
           <span class="item__box" aria-hidden="true">
             <svg appIcon="check" width="12" height="12" stroke-width="3.5" aria-hidden="true"></svg>
           </span>
-          <span class="item__text">{{ item }}</span>
+          <span class="item__text">{{ item | raceText }}</span>
         </label>
       }
     </fieldset>

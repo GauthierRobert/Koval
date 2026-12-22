@@ -24,8 +24,13 @@ export class PmcPage {
     await this.page.waitForLoadState('networkidle');
   }
 
-  async selectRange(label: '6 wk' | '3 mo' | '6 mo' | '1 yr') {
-    await this.page.getByRole('button', { name: label }).click();
+  async selectRange(label: '6 weeks' | '3 months' | '6 months' | '1 year') {
+    await this.range(label).click();
+  }
+
+  /** The training volume section below has the same choices, so look in the chart panel only. */
+  range(label: string): Locator {
+    return this.pmcChart.getByRole('radio', { name: label });
   }
 
   getCtlValue(): Locator {

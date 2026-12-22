@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideTranslateService } from '@ngx-translate/core';
-import { firstValueFrom, of } from 'rxjs';
+import { firstValueFrom, of, throwError } from 'rxjs';
 import { filter } from 'rxjs/operators';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -132,5 +132,33 @@ describe('NotationImportModalComponent', () => {
     const modal = create('batch');
     modal.submit();
     expect(notation['importBatch']).not.toHaveBeenCalled();
+  });
+
+  it('says that the text could not be checked, keeps it, and checks it again on request', async () => {
+    notation['previewBatch'].mockReturnValueOnce(throwError(() => ({ status: 503 })));
+    const modal = create('batch');
+    const states: { error?: unknown; valid: boolean }[] = [];
+    modal.preview$.subscribe((p) => states.push(p));
+    modal.onInput('RUN | Threshold | 3x(10min 95%)');
+    await vi.advanceTimersByTimeAsync(400);
+    expect(states.at(-1)?.error).toBeTruthy();
+    expect(modal.text).toBe('RUN | Threshold | 3x(10min 95%)');
+
+    modal.recheck$.next();
+    expect(states.at(-1)?.error).toBeUndefined();
+    expect(states.at(-1)?.valid).toBe(true);
+  });
+
+  it('keeps the dialog and its text when creating fails, and says why', () => {
+    notation['importBatch'].mockReturnValue(throwError(() => ({ status: 503 })));
+    const modal = create('batch');
+    const imported = vi.fn();
+    modal.batchImported.subscribe(imported);
+    modal.onInput('RUN | Threshold | 3x(10min 95%)');
+    modal.submit();
+    expect(imported).not.toHaveBeenCalled();
+    expect(modal.importing()).toBe(false);
+    expect(modal.saveError()).toEqual({ status: 503 });
+    expect(modal.unsaved).toBe(true);
   });
 });

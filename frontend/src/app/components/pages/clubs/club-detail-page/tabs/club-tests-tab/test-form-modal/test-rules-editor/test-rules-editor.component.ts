@@ -7,7 +7,7 @@ import {
   TestSegment,
 } from '../../../../../../../../services/club-test.service';
 import { targetLabelKey } from '../../test-display.utils';
-import { newTestItemId, segmentVariable } from '../test-form.utils';
+import { newTestItemId, segmentVariable, TestFormProblems } from '../test-form.utils';
 
 const TARGETS: ReferenceTarget[] = [
   'FTP',
@@ -39,6 +39,8 @@ export class TestRulesEditorComponent {
   @Input() segments: TestSegment[] = [];
   /** Results exist: rules can be edited but not added or removed. */
   @Input() locked = false;
+  /** What a refused save found missing. */
+  @Input() problems: TestFormProblems | null = null;
   @Output() rulesChange = new EventEmitter<ReferenceUpdateRule[]>();
 
   readonly targets = TARGETS;

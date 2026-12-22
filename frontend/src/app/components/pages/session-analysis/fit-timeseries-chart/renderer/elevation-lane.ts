@@ -50,8 +50,10 @@ export function drawElevation(
   if (started) {
     ctx.lineTo(lastX, bottom);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(76,175,80,0.18)';
+    ctx.fillStyle = input.theme.elevation;
+    ctx.globalAlpha = 0.2;
     ctx.fill();
+    ctx.globalAlpha = 1;
   }
 
   ctx.beginPath();
@@ -64,7 +66,7 @@ export function drawElevation(
       first = false;
     } else ctx.lineTo(x, yOf(r.elevation));
   });
-  ctx.strokeStyle = 'rgba(76,175,80,0.6)';
+  ctx.strokeStyle = input.theme.elevation;
   ctx.lineWidth = 1;
   ctx.stroke();
 
@@ -72,13 +74,13 @@ export function drawElevation(
     const hx = xOf(input.hoverIdx);
     drawCrosshair(ctx, input.theme, input.hoverIdx, hx, top, bottom);
     const e = records[input.hoverIdx].elevation;
-    if (e != null) drawDot(ctx, input.theme, hx, yOf(e), '#4caf50');
+    if (e != null) drawDot(ctx, input.theme, hx, yOf(e), input.theme.elevation);
   }
 
   ctx.restore();
 
   drawYLabels(s, ticks, yOf, (v) => String(Math.round(v)), input.theme);
-  drawLaneTitle(s, input.labels.elevation, 'm', '#4caf50', input.theme);
+  drawLaneTitle(s, input.labels.elevation, 'm', input.theme.elevation, input.theme);
 
-  drawAxisSpine(ctx, s);
+  drawAxisSpine(ctx, s, input.theme);
 }

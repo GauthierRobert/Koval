@@ -9,19 +9,37 @@
         | translate
           : {
               name: sourceAthlete?.displayName || sourceAthlete?.alias || '',
-              week: (sourceWeekStart | date: 'MMM d'),
+              week: (sourceWeekStart | weekRange),
             }
     "
     [dismissible]="!saving()"
+    [unsaved]="hasChanges()"
     (closed)="close()"
   >
     @if (result(); as res) {
-      <p class="modal-notice modal-notice--success" role="status">
-        {{ 'COACH_BULK.COPY_WEEK_DONE' | translate: { count: res.created } }}
+      <p
+        class="modal-notice"
+        [class.modal-notice--success]="res.created > 0"
+        [class.modal-notice--info]="res.created === 0"
+        role="status"
+      >
+        {{
+          (res.created === 0
+            ? 'COACH_BULK.COPY_WEEK_NOTHING'
+            : res.created === 1
+              ? 'COACH_BULK.COPY_WEEK_DONE_ONE'
+              : 'COACH_BULK.COPY_WEEK_DONE'
+          ) | translate: { count: res.created }
+        }}
       </p>
       @if (res.skipped > 0) {
         <p class="modal-notice modal-notice--accent" role="status">
-          {{ 'COACH_BULK.COPY_WEEK_SKIPPED' | translate: { count: res.skipped } }}
+          {{
+            (res.skipped === 1
+              ? 'COACH_BULK.COPY_WEEK_SKIPPED_ONE'
+              : 'COACH_BULK.COPY_WEEK_SKIPPED'
+            ) | translate: { count: res.skipped }
+          }}
         </p>
       }
     } @else {
@@ -31,10 +49,18 @@
           <input
             type="date"
             data-testid="copy-week-target"
+            [attr.aria-invalid]="attempted() && !targetWeek() ? 'true' : null"
             [value]="targetWeek()"
             (change)="setTargetWeek($any($event.target).value)"
           />
-          <span class="modal-hint">{{ 'COACH_BULK.TARGET_WEEK_HINT' | translate }}</span>
+          @if (attempted() && !targetWeek()) {
+            <span class="modal-error" role="alert">{{ 'COACH_BULK.ERR_WEEK' | translate }}</span>
+          }
+          <span class="modal-hint">{{
+            targetWeek()
+              ? ('COACH_BULK.TARGET_WEEK_IS' | translate: { week: (targetWeek() | weekRange) })
+              : ('COACH_BULK.TARGET_WEEK_HINT' | translate)
+          }}</span>
         </label>
 
         <div class="modal-field">
@@ -49,11 +75,20 @@
                 [attr.aria-pressed]="targetIds().has(a.id)"
                 (click)="toggle(a.id)"
               >
-                <span class="check" aria-hidden="true">{{ targetIds().has(a.id) ? '✓' : '' }}</span>
+                <span class="check" aria-hidden="true">
+                  @if (targetIds().has(a.id)) {
+                    <svg appIcon="check" width="12" height="12" stroke-width="3"></svg>
+                  }
+                </span>
                 <span class="athlete-name">{{ a.displayName || a.alias }}</span>
               </button>
             }
           </div>
+          @if (attempted() && targetIds().size === 0) {
+            <span class="modal-error" role="alert">{{
+              'COACH_BULK.ERR_ATHLETES' | translate
+            }}</span>
+          }
         </div>
 
         @if (isSelfDuplicate()) {
@@ -61,12 +96,12 @@
             {{ 'COACH_BULK.COPY_WEEK_SAME' | translate }}
           </p>
         }
+        <app-save-error [error]="saveError()" />
       </div>
     }
 
     <div modal-footer>
       @if (result()) {
-        <span class="modal-footer-spacer"></span>
         <button type="button" class="btn-primary" (click)="modal.dismiss()">
           {{ 'COMMON.CLOSE' | translate }}
         </button>
@@ -74,12 +109,11 @@
         <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
           {{ 'COMMON.CANCEL' | translate }}
         </button>
-        <span class="modal-footer-spacer"></span>
         <button
           type="button"
           class="btn-primary"
           data-testid="copy-week-submit"
-          [disabled]="!canSubmit()"
+          [disabled]="saving()"
           (click)="submit()"
         >
           @if (saving()) {

@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { AsyncPipe, DatePipe, Location } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { AsyncPipe, Location } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Observable, of } from 'rxjs';
-import { catchError, map, shareReplay, switchMap } from 'rxjs/operators';
+import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
+import { catchError, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
 import { RaceBriefing, RaceService } from '../../../services/race.service';
 import { SportIconComponent } from '../../shared/sport-icon/sport-icon.component';
-import { uiLocale } from '../../../utils/locale.util';
 import { raceSportIcon } from '../races-page/races-page.utils';
+import { placeName } from '../races-page/country-name';
 import { daysUntil } from './briefing-utils';
 import { BriefingCourseComponent } from './briefing-course/briefing-course.component';
 import { BriefingWeatherComponent } from './briefing-weather/briefing-weather.component';
@@ -15,10 +16,12 @@ import { BriefingZonesComponent } from './briefing-zones/briefing-zones.componen
 import { BriefingGearComponent } from './briefing-gear/briefing-gear.component';
 
 import { IconComponent } from '../../shared/icon/icon.component';
+import { DayPipe, DayTimePipe } from '../../shared/format/when.pipes';
 
 interface BriefingState {
   briefing: RaceBriefing | null;
-  error: boolean;
+  /** The race exists as far as we know: the briefing did not load, so offer another try. */
+  retry: boolean;
   /** Days to race day; null without a date or once the race is over. */
   countdown: number | null;
 }
@@ -36,7 +39,8 @@ interface BriefingState {
   imports: [
     IconComponent,
     AsyncPipe,
-    DatePipe,
+    DayTimePipe,
+    DayPipe,
     RouterLink,
     TranslatePipe,
     SportIconComponent,
@@ -54,23 +58,34 @@ export class RaceBriefingComponent {
   private readonly raceService = inject(RaceService);
   private readonly location = inject(Location);
 
-  readonly locale = uiLocale;
   readonly sportIcon = raceSportIcon;
+  readonly placeName = placeName;
+  private readonly reload$ = new BehaviorSubject<void>(undefined);
 
-  readonly state$: Observable<BriefingState | null> = this.route.paramMap.pipe(
-    switchMap((p) => {
+  readonly state$: Observable<BriefingState | null> = combineLatest([
+    this.route.paramMap,
+    this.reload$,
+  ]).pipe(
+    switchMap(([p]) => {
       const id = p.get('id');
-      if (!id) return of<BriefingState>({ briefing: null, error: true, countdown: null });
+      if (!id) return of<BriefingState>({ briefing: null, retry: false, countdown: null });
       return this.raceService.getBriefing(id).pipe(
         map((briefing): BriefingState => {
           const days = daysUntil(briefing.race.scheduledDate);
-          return { briefing, error: false, countdown: days !== null && days >= 0 ? days : null };
+          return { briefing, retry: false, countdown: days !== null && days >= 0 ? days : null };
         }),
-        catchError(() => of<BriefingState>({ briefing: null, error: true, countdown: null })),
+        catchError((err: HttpErrorResponse) =>
+          of<BriefingState>({ briefing: null, retry: err.status !== 404, countdown: null }),
+        ),
+        startWith(null),
       );
     }),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
+
+  retry(): void {
+    this.reload$.next();
+  }
 
   print(): void {
     window.print();

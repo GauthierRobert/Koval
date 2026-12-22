@@ -31,6 +31,19 @@
           <p class="page-subtitle">{{ 'SESSION_COMPARE.PAGE_SUBTITLE' | translate }}</p>
         }
       </div>
+      @if (vm.state.status === 'ready' && vm.state.ids.length < maxSessions) {
+        <div class="page-header__actions">
+          <button
+            type="button"
+            class="btn-ghost-neutral add-btn"
+            data-testid="compare-add"
+            (click)="openPicker(vm.state.report)"
+          >
+            <svg appIcon="plus" width="16" height="16" aria-hidden="true"></svg>
+            {{ 'SESSION_COMPARE.ADD_SESSION' | translate }}
+          </button>
+        </div>
+      }
     </header>
 
     @switch (vm.state.status) {
@@ -54,29 +67,34 @@
         </div>
       }
       @case ('invalid') {
-        <div class="empty-state ui-panel state-card">
-          <span class="state-icon" aria-hidden="true">⚖️</span>
-          <h2 class="state-title">{{ 'SESSION_COMPARE.INVALID_TITLE' | translate }}</h2>
-          <p class="state-text">{{ 'SESSION_COMPARE.INVALID_DESC' | translate }}</p>
+        <app-empty-state
+          glyph="columns"
+          [title]="'SESSION_COMPARE.INVALID_TITLE' | translate"
+          [caption]="'SESSION_COMPARE.INVALID_DESC' | translate"
+        >
           <a routerLink="/history" class="btn-primary">{{
             'SESSION_COMPARE.GO_TO_HISTORY' | translate
           }}</a>
-        </div>
+        </app-empty-state>
       }
-      @case ('error') {
-        <div class="empty-state ui-panel state-card" role="alert">
-          <span class="state-icon" aria-hidden="true">⚠️</span>
-          <h2 class="state-title">{{ 'SESSION_COMPARE.ERROR_TITLE' | translate }}</h2>
-          <p class="state-text">{{ 'SESSION_COMPARE.ERROR_DESC' | translate }}</p>
-          <div class="state-actions">
-            <a routerLink="/history" class="btn-ghost-neutral">{{
-              'SESSION_COMPARE.GO_TO_HISTORY' | translate
-            }}</a>
-            <button type="button" class="btn-primary" (click)="retry()">
-              {{ 'SESSION_COMPARE.RETRY' | translate }}
-            </button>
-          </div>
-        </div>
+      @case ('failed') {
+        <app-load-error
+          [level]="2"
+          [title]="'SESSION_COMPARE.ERROR_TITLE' | translate"
+          (retry)="retry()"
+        />
+      }
+      @case ('missing') {
+        <app-empty-state
+          glyph="columns"
+          [level]="2"
+          [title]="'SESSION_COMPARE.MISSING_TITLE' | translate"
+          [caption]="'SESSION_COMPARE.ERROR_DESC' | translate"
+        >
+          <a routerLink="/history" class="btn-primary">{{
+            'SESSION_COMPARE.GO_TO_HISTORY' | translate
+          }}</a>
+        </app-empty-state>
       }
       @case ('ready') {
         @if (vm.state.status === 'ready') {
@@ -86,10 +104,10 @@
             [sportType]="report.sportType"
             (makeReference)="makeReference(report, $event)"
             (remove)="removeSession(report, $event)"
-            (add)="openPicker(report)"
           />
 
           <nav
+            #tablist
             class="ui-tabs compare-tabs"
             role="tablist"
             [attr.aria-label]="'SESSION_COMPARE.TABS_ARIA' | translate"
