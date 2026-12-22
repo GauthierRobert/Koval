@@ -22,6 +22,7 @@ import { StravaUploadService } from '../../../../services/strava-upload.service'
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { formatTimeHMS, formatDuration } from '../../../shared/format/format.utils';
 import type { RideOutcome } from '../grandma-game/ride-progress';
+import type { RideHighlights } from '../grandma-game/ride-highlights';
 import { GameRecapComponent } from '../grandma-game/ui/game-recap/game-recap.component';
 import { SignedPipe } from '../../../shared/format/signed.pipe';
 import { percentSign } from '../../../../utils/percent.util';
@@ -53,6 +54,9 @@ export class SessionSummaryComponent {
   @Input() plannedSeconds = 0;
   /** The ride with grandma, when the workout was ridden in the game. */
   @Input() gameRecap: RideOutcome | null = null;
+  @Input() gameHighlights: RideHighlights | null = null;
+  /** The country the ride started in, as a picture over the title. */
+  @Input() picture = '';
   @Output() closed = new EventEmitter<void>();
   /** Leave with the ride still to be saved: it waits on the home-trainer page. */
   @Output() later = new EventEmitter<void>();

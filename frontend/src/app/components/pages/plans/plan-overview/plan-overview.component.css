@@ -3,6 +3,8 @@
 }
 
 .overview {
+  display: flex;
+  flex-direction: column;
   gap: var(--space-md);
 }
 
@@ -16,7 +18,7 @@
 
 .glance {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: max-content minmax(0, 1fr);
   align-items: end;
   gap: var(--space-xl);
 }
@@ -91,9 +93,18 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-md);
   }
+}
 
-  .figures {
+/* Four figures wrap on a phone: two by two, without the hairlines between columns. */
+@media (max-width: 480px) {
+  .figures.ui-figures {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .figures.ui-figures > div + div {
+    padding-left: 0;
+    border-left: 0;
   }
 }
 

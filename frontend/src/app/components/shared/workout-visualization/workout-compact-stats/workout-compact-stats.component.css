@@ -19,7 +19,6 @@
 .stat .label {
   font-size: var(--text-xs);
   color: var(--text-muted);
-  text-transform: uppercase;
 }
 
 .stat .value {
@@ -35,8 +34,6 @@
 .zone-repartition .panel-header {
   font-size: var(--text-sm);
   font-weight: var(--weight-extrabold);
-  text-transform: uppercase;
-  letter-spacing: 1px;
   color: var(--text-muted);
   padding: 0 var(--space-xs) var(--space-xs);
 }
@@ -79,7 +76,7 @@
   color: var(--text-muted);
   min-width: 48px;
   text-align: right;
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
 }
 
 .zone-pct {

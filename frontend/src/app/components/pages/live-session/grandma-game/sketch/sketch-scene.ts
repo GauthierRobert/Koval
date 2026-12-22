@@ -1,13 +1,20 @@
 /**
  * The game's picture, as the game component sees it: put a canvas on the stage, hand it a
- * road, report the ride, change a setting, take a photo. Behind it the engine draws on its
- * own thread when the browser allows. It also keeps the bookkeeping the component should
- * not carry: the loading state until the first frame, the quality tier in use, resizing.
+ * road, report the ride, change a setting, take a photo. Behind it the engine prepares the
+ * ride and draws with WebGPU. It also keeps the bookkeeping the component should not carry:
+ * the loading state until the first frame, the quality tier in use, resizing.
  */
 import type { OutfitId } from '../engine/outfits';
 import type { Ambiance } from '../maps/ambiance';
+import type { Season } from './sketch-seasons';
 import { Course } from './sketch-course';
-import { FrameClock, PerfReport, SketchReply, SketchSettings } from './sketch-engine';
+import {
+  FrameClock,
+  PREPARE_BUDGET_MS,
+  PerfReport,
+  SketchReply,
+  SketchSettings,
+} from './sketch-engine';
 import { SketchHost, startSketch } from './sketch-host';
 import {
   PHONE_FLOOR_FPS,
@@ -19,9 +26,13 @@ import {
 } from './sketch-quality';
 import { OUTFIT } from './sketch-riders';
 import { RideState } from './sketch-world';
+import type { RidePicture } from '../ride3d/ride-picture';
 
-/** The first frame should be there long before this: after it the ride starts anyway. */
-const FIRST_FRAME_MS = 4000;
+/**
+ * The first frame should be there long before this (the preparation keeps to its budget):
+ * after it the ride starts anyway.
+ */
+const FIRST_FRAME_MS = PREPARE_BUDGET_MS + 6000;
 /** Photos are taken at this many pixels across at most. */
 const PHOTO_MAX_W = 2560;
 
@@ -32,18 +43,21 @@ export interface SceneOptions {
   /** Pace the screen handed frames out at then, ms, when that was what held them back. */
   autoPace?: number;
   ambiance: Ambiance;
+  /** The season's colours: see `sketch-seasons`. */
+  season?: Season;
   maxFps: number;
   outfits: readonly OutfitId[];
   /** Show how the picture is drawn (frames a second, time per frame): see `SketchScene.perf`. */
   perf?: boolean;
 }
 
-export class SketchScene {
+export class SketchScene implements RidePicture {
   /** False when the browser cannot draw at all: the game falls back to its map. */
   shown = true;
   activeQuality: QualityLevel | null = null;
-  /** 0 while the first frame is being prepared, null once it is on screen. */
+  /** How far the ride's preparation has got (0..1), null once the first frame is on screen. */
   loading: number | null = null;
+  readonly step = 'world';
   /** How the picture was drawn over the last second, when the readout was asked for. */
   perf: PerfReport | null = null;
   private host?: SketchHost;
@@ -73,6 +87,7 @@ export class SketchScene {
       options.quality === 'auto' ? lowestOf(detectQuality(), options.autoCeiling) : options.quality;
     this.settings = {
       ambiance: options.ambiance,
+      season: options.season,
       maxFps: options.maxFps,
       quality,
       autoQuality: options.quality === 'auto',
@@ -89,11 +104,7 @@ export class SketchScene {
     const canvas = document.createElement('canvas');
     canvas.className = 'sketch-canvas';
     canvas.setAttribute('aria-hidden', 'true');
-    // As tall as what the cards cover at the top of the picture, and as wide as what they
-    // cover of the whole sky (the page's styles size it).
-    const cover = document.createElement('i');
-    cover.className = 'sketch-cover';
-    stage.replaceChildren(canvas, cover);
+    stage.replaceChildren(canvas);
     this.canvas = canvas;
     this.loading = 0;
     try {
@@ -109,27 +120,19 @@ export class SketchScene {
         (reply) => this.onReply(reply),
       );
     } catch {
-      this.shown = false;
-      this.loading = null;
-      this.onChange();
-      return;
+      return this.fail();
     }
     this.host.send({ type: 'course', course });
     this.activeQuality = quality;
-    this.resizeObserver = new ResizeObserver((entries) => {
-      for (const { target } of entries)
-        if (target === cover)
-          this.host?.send({ type: 'cover', top: cover.offsetHeight, sky: cover.offsetWidth });
-        else
-          this.host?.send({
-            type: 'resize',
-            width: stage.clientWidth,
-            height: stage.clientHeight,
-            dpr: window.devicePixelRatio || 1,
-          });
-    });
+    this.resizeObserver = new ResizeObserver(() =>
+      this.host?.send({
+        type: 'resize',
+        width: stage.clientWidth,
+        height: stage.clientHeight,
+        dpr: window.devicePixelRatio || 1,
+      }),
+    );
     this.resizeObserver.observe(stage);
-    this.resizeObserver.observe(cover);
     // The setting can change during a ride (a system shortcut, a phone saving its battery).
     const onMotion = () => this.host?.send({ type: 'motion', reduced: motion.matches });
     motion.addEventListener?.('change', onMotion);
@@ -214,7 +217,14 @@ export class SketchScene {
 
   private onReply(reply: SketchReply): void {
     if (reply.type === 'drawn') this.loaded();
-    else if (reply.type === 'capture') this.captures.get(reply.id)?.(reply.bitmap);
+    else if (reply.type === 'progress') {
+      if (this.loading === null) return;
+      this.loading = reply.done;
+      this.onChange();
+    } else if (reply.type === 'failed') {
+      this.teardown();
+      this.fail();
+    } else if (reply.type === 'capture') this.captures.get(reply.id)?.(reply.bitmap);
     else if (reply.type === 'perf') {
       this.perf = reply.report;
       this.onChange();
@@ -224,6 +234,13 @@ export class SketchScene {
       this.onLower(reply.level, reply.paceMs);
       this.onChange();
     }
+  }
+
+  /** The browser cannot draw the picture: the game shows its map instead. */
+  private fail(): void {
+    this.shown = false;
+    this.loading = null;
+    this.onChange();
   }
 
   private loaded(): void {

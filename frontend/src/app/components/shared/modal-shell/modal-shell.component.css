@@ -30,7 +30,7 @@
 
 /* A dialog over a dialog: dim the one below, without turning the whole screen black. */
 .modal-shell-host ~ .modal-shell-host > .modal-shell-backdrop {
-  background: color-mix(in oklch, var(--overlay-backdrop) 60%, transparent);
+  background: color-mix(in srgb, var(--overlay-backdrop) 60%, transparent);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }

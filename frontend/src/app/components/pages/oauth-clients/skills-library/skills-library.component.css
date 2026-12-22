@@ -24,7 +24,6 @@
   background: var(--overlay-5);
   color: var(--text-dim);
   font-weight: var(--weight-semibold);
-  letter-spacing: 0.05em;
 }
 
 .skills-description {

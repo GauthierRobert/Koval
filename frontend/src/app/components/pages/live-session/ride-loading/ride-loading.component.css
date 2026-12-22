@@ -1,0 +1,286 @@
+/* The whole screen, above the game that gets ready behind it. */
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 2200;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  padding: calc(clamp(20px, 5vw, 64px) + env(safe-area-inset-top, 0px)) clamp(20px, 5vw, 72px)
+    calc(clamp(20px, 3.4vw, 44px) + env(safe-area-inset-bottom, 0px));
+  background: var(--bg-color);
+  color: var(--text-color);
+  overflow: hidden auto;
+}
+
+.picture {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* Moved by the compositor alone: the page is busy building the world meanwhile. */
+.picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: drift 40s ease-out both;
+}
+
+.picture::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgb(9 26 32 / 0.66) 0%, rgb(9 26 32 / 0.2) 32%, transparent 50%),
+    linear-gradient(0deg, rgb(9 26 32 / 0.92) 0%, rgb(9 26 32 / 0.62) 30%, transparent 62%);
+}
+
+@keyframes drift {
+  from {
+    transform: scale(1.12) translateY(-1.5%);
+  }
+}
+
+.words,
+.wait {
+  position: relative;
+}
+
+h1 {
+  max-width: 18ch;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 6vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+.region {
+  max-width: 48ch;
+  margin: var(--space-md) 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.tip {
+  max-width: 60ch;
+  margin: 0;
+}
+
+blockquote {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.125rem, 1.8vw, 1.5rem);
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+/* ---- The road she rides while the world gets ready ----------------------- */
+
+.way {
+  display: block;
+  width: 100%;
+  margin-block: var(--space-sm);
+  overflow: visible;
+}
+
+.road,
+.done {
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.road {
+  stroke: rgb(251 243 226 / 0.26);
+}
+
+.done {
+  stroke: var(--accent-color);
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset 0.4s ease-out;
+}
+
+.end {
+  fill: var(--bg-color);
+  stroke: var(--text-color);
+  stroke-width: 4;
+}
+
+.end.lit {
+  fill: var(--accent-color);
+}
+
+.rider {
+  color: var(--on-accent-color);
+}
+
+.rider circle {
+  fill: var(--accent-color);
+}
+
+/* ---- What is being done, and the way in ---------------------------------- */
+
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-md);
+  font-size: 1rem;
+}
+
+.told {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-md);
+}
+
+.bytes {
+  color: var(--text-muted);
+}
+
+.bytes,
+.percent {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.percent {
+  font-family: var(--font-figures);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  margin-top: var(--space-md);
+}
+
+.back,
+.go {
+  min-height: 60px;
+  padding: 0 var(--space-xl);
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.back {
+  border: 1px solid var(--border-color-strong);
+  background: rgb(9 26 32 / 0.5);
+  color: var(--text-color);
+}
+
+.go {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  border: 0;
+  background: var(--accent-color);
+  color: var(--on-accent-color);
+}
+
+.go:disabled {
+  background: rgb(251 243 226 / 0.16);
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.back:focus-visible,
+.go:focus-visible {
+  outline: 3px solid var(--focus-ring-color);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .region {
+    font-size: 0.9375rem;
+  }
+
+  .way {
+    margin-block: var(--space-md);
+  }
+
+  .line {
+    flex-wrap: wrap;
+    gap: 0 var(--space-md);
+  }
+
+  .told {
+    flex: 1 1 100%;
+  }
+
+  .percent {
+    margin-left: auto;
+  }
+
+  .buttons {
+    flex-direction: column-reverse;
+  }
+
+  .back,
+  .go {
+    min-height: 54px;
+  }
+}
+
+/* A phone on its side: the words step back, the road stays. */
+@media (max-height: 480px) {
+  :host {
+    gap: var(--space-sm);
+    padding-block: var(--space-md);
+  }
+
+  h1 {
+    max-width: none;
+    font-size: 1.75rem;
+  }
+
+  .region,
+  .tip {
+    display: none;
+  }
+
+  .way {
+    height: 64px;
+    margin-block: 0;
+  }
+
+  .buttons {
+    flex-direction: row;
+    margin-top: var(--space-xs);
+  }
+
+  .back,
+  .go {
+    min-height: 46px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picture img {
+    animation: none;
+  }
+
+  .done {
+    transition: none;
+  }
+}

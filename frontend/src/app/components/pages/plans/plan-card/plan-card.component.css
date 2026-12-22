@@ -45,7 +45,7 @@
   width: 36px;
   height: 36px;
   border-radius: var(--radius-circle);
-  background: color-mix(in oklch, var(--card-accent) 12%, transparent);
+  background: color-mix(in srgb, var(--card-accent) 12%, transparent);
   color: var(--card-accent);
 }
 

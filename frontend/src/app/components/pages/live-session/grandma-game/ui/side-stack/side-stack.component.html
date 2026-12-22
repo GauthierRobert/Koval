@@ -3,6 +3,7 @@
 @if (showMap && mini) {
   <div class="hud-card minimap-card">
     <app-mini-map
+      [legend]="false"
       [geometry]="mini"
       [rider]="markers.rider()"
       [grandma]="markers.grandma()"

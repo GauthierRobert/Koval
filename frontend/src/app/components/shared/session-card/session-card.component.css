@@ -5,9 +5,9 @@
 /* Status is carried by the attendance tag (Going / Waitlist / Cancelled), not by a coloured edge. */
 .sc {
   position: relative;
-  background: var(--surface-elevated);
+  background: var(--card-bg);
   border: 1px solid transparent;
-  border-radius: var(--radius-lg);
+  border-radius: var(--card-radius);
   overflow: hidden;
   transition:
     border-color var(--transition-fast),
@@ -20,6 +20,7 @@
 
 .sc--cancelled {
   background: transparent;
+  border-color: var(--border-color);
 }
 
 .sc--cancelled .sc-title {

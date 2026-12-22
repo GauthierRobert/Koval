@@ -36,6 +36,7 @@
 
   <!-- Global Overlays -->
   @if (showDeviceManager$ | async) {
+    <!-- Not "on idle": a ride drawing on the page can leave the browser no idle time. -->
     @defer (on immediate) {
       <app-device-manager />
     } @error {

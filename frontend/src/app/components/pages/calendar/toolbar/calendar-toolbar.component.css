@@ -78,6 +78,7 @@
   }
 
   .controls {
+    gap: var(--space-xs);
     width: 100%;
   }
 

@@ -82,7 +82,7 @@ svg {
 }
 
 .area {
-  fill: color-mix(in oklch, var(--accent-color) 9%, transparent);
+  fill: color-mix(in srgb, var(--accent-color) 9%, transparent);
 }
 
 .all,

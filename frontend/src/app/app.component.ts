@@ -85,6 +85,8 @@ export class AppComponent {
   readonly shellCovered = inject(ShellUiService).covered;
 
   private destroyRef = inject(DestroyRef);
+  /** Created here so the theme also applies on pages without the shell (login, onboarding). */
+  private readonly theme = inject(ThemeService);
 
   constructor(
     private trainingService: TrainingService,
@@ -95,8 +97,6 @@ export class AppComponent {
     private translate: TranslateService,
     private router: Router,
   ) {
-    // Started here, not with the navigation: sign-in, onboarding and consent have none.
-    inject(ThemeService);
     inject(PageTitleService).followNavigation(this.router);
     this.showChrome$ = this.router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),

@@ -9,7 +9,15 @@
  * A plain function of the place, so the land does not move as the camera does, and smooth
  * along the road: the shape of a country comes in over a few hundred metres. Pure: no canvas.
  */
-import { BRANCH_M, Course, ROAD_HALF_M, Terrain, lookAt, terrainAt } from './sketch-course';
+import {
+  BRANCH_M,
+  Course,
+  CourseFeature,
+  ROAD_HALF_M,
+  Terrain,
+  lookAt,
+  terrainAt,
+} from './sketch-course';
 
 /** The road's grass verge, metres wide. */
 export const VERGE_M = 2.4;
@@ -118,6 +126,22 @@ function junctionEase(course: Course, d: number, side: number): number {
   return ease;
 }
 
+/** Level ground along a village street and on both banks under a bridge, eased over this. */
+const BUILT_EASE_M = 60;
+const LEVEL: ReadonlySet<CourseFeature['kind']> = new Set(['town', 'bridge', 'flyover']);
+
+/** How level a village or a bridge keeps the land at `d`: 0 there, 1 away from them. */
+function builtEase(course: Course, d: number): number {
+  let ease = 1;
+  for (const f of course.features ?? []) {
+    if (f.from - BUILT_EASE_M > d) break;
+    if (!LEVEL.has(f.kind) || d > f.to + BUILT_EASE_M) continue;
+    const away = Math.max(f.from - d, d - f.to, 0);
+    ease = Math.min(ease, smooth(away / BUILT_EASE_M));
+  }
+  return ease;
+}
+
 /** The shape of the land at road distance `d` on `side` (-1 left, 1 right). */
 export function landShapeAt(course: Course, d: number, side: number): LandShape {
   if (!course.looks.length) return FLAT;
@@ -126,7 +150,7 @@ export function landShapeAt(course: Course, d: number, side: number): LandShape 
   const b = shapeAtMark(course, g + SHAPE_M, side);
   if (a === FLAT && b === FLAT) return FLAT;
   const t = smooth((d - g) / SHAPE_M);
-  const ease = junctionEase(course, d, side);
+  const ease = junctionEase(course, d, side) * builtEase(course, d);
   if (ease <= 0) return FLAT;
   return {
     roll: (a.roll + (b.roll - a.roll) * t) * ease,

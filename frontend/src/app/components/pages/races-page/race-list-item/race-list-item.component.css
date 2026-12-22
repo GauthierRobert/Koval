@@ -55,7 +55,7 @@
 }
 
 .item__day {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
   color: var(--text-color);

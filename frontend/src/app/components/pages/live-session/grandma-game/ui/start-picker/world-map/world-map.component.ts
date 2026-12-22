@@ -16,8 +16,9 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { map, merge } from 'rxjs';
 import { IconComponent } from '../../../../../../shared/icon/icon.component';
 import { REGION_STARTS, RouteStart } from '../../../maps/world/world-starts';
-import { Point, WorldGeometry, worldGeometry } from '../../map-geometry';
+import type { WorldGeometry } from '../../map-geometry';
 import { nearestPlace, neighbourPlace } from '../map-keys';
+import { paintedWorld, WORLD_PICTURE } from './painted-world';
 import { boxOf, MapLabel, placeLabels, regionLabels } from './world-labels';
 
 /** A tap this close to a place (CSS px) chooses it: the dots are small, fingers are not. */
@@ -27,24 +28,16 @@ const ZOOMS = [1, 2, 3.5];
 /** Below this width (CSS px) the whole world is too small to pick from: it opens zoomed in. */
 const SMALL_MAP_PX = 420;
 /** The places are named once a kilometre takes this many CSS px. */
-const NAMES_FROM_PX_PER_KM = 9;
+const NAMES_FROM_PX_PER_KM = 13;
 /** Sizes on screen, CSS px, whatever the zoom. */
 const REGION_FONT_PX = 11;
 const PLACE_FONT_PX = 10;
 const DOT_PX = 4;
 /** A mouse drag shorter than this is a click. */
 const DRAG_PX = 5;
-/** The ground of a region is tinted this far around each of its places, km. */
-const AREA_KM = 2.7;
-
-interface Area {
-  id: string;
-  color: string;
-  dots: Point[];
-}
 
 /**
- * The world as a map to pick a start from: every place is a button (one Tab stop, the arrow
+ * The world as a painted map to pick a start from: every place is a button (one Tab stop, the arrow
  * keys go from place to place), the map zooms in and pans by scrolling or dragging.
  */
 @Component({
@@ -65,13 +58,10 @@ export class WorldMapComponent {
   private readonly scroller = viewChild.required<ElementRef<HTMLElement>>('scroller');
   private readonly svg = viewChild.required<ElementRef<SVGSVGElement>>('map');
 
-  readonly world: WorldGeometry = worldGeometry();
-  readonly areaRadius = (this.world.unitsPerKm * AREA_KM).toFixed(1);
-  readonly areas: Area[] = this.world.regions.map((region) => ({
-    id: region.id,
-    color: region.color,
-    dots: this.world.places.filter((p) => p.region === region.id).map((p) => p.at),
-  }));
+  readonly world: WorldGeometry = paintedWorld();
+  readonly picture = WORLD_PICTURE;
+  /** The painting shows how the land is joined; only the ways out of the chosen place are drawn. */
+  readonly ways = computed(() => this.world.roads.filter((road) => this.leaving().has(road.id)));
 
   /** The width of the map on screen, CSS px (0: not measured yet). */
   private readonly width = signal(0);

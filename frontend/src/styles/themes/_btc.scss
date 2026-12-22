@@ -115,7 +115,7 @@
   }
 
   // Light variant — the white training top, same band.
-  &[data-theme='light'] {
+  @at-root [data-theme-pack='btc'][data-theme='light'] {
     // Text in the accent or a status colour: dark enough to read on this pack's light surfaces.
     --accent-text: color-mix(in srgb, var(--accent-color) 50%, black);
     --text-tint-mix: 48%;

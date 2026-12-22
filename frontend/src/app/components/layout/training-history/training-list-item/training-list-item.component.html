@@ -4,6 +4,15 @@
   [attr.aria-current]="selected ? 'page' : null"
   (click)="opened.emit()"
 >
+  @if (detailed) {
+    <span class="item-shot">
+      @defer (on viewport) {
+        <app-workout-shot [training]="training" />
+      } @placeholder {
+        <span class="item-shot__wait"></span>
+      }
+    </span>
+  }
   <span class="item-icon-wrap">
     <app-sport-icon [sport]="training.sportType" [size]="18" />
   </span>

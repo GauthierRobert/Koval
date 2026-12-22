@@ -1,6 +1,10 @@
 @let f = focus();
 @let w = f.main;
-<section class="fc glass" [style.--fc-sport]="sportColor(w?.sportType)" aria-labelledby="fc-title">
+<section
+  class="fc ui-hero"
+  [style.--fc-sport]="sportColor(w?.sportType)"
+  aria-labelledby="fc-title"
+>
   <header class="fc-head">
     <h2 class="section-label fc-label">{{ headingKeys[f.state] | translate }}</h2>
     @if (w) {
@@ -41,11 +45,11 @@
     }
 
     @if (f.state !== 'skipped' && stats().length) {
-      <dl class="fc-stats">
+      <dl class="fc-stats ui-figures">
         @for (s of stats(); track s.labelKey) {
           <div>
             <dt>{{ s.labelKey | translate }}</dt>
-            <dd class="mono">
+            <dd>
               {{ s.value }}
               @if (s.unit) {
                 <span class="fc-unit" aria-hidden="true">{{ s.unit }}</span>

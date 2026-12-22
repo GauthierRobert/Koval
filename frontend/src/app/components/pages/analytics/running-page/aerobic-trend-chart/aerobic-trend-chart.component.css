@@ -26,7 +26,7 @@ svg {
 
 .run-dot.picked {
   background: var(--series-2);
-  box-shadow: 0 0 0 4px color-mix(in oklch, var(--series-2) 30%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--series-2) 30%, transparent);
 }
 
 .run-readout {

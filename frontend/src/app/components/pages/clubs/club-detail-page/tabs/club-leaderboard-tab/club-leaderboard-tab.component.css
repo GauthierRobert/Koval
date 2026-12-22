@@ -40,7 +40,7 @@
 .rank {
   width: 28px;
   text-align: center;
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   color: var(--text-muted);

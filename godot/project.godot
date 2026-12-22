@@ -1,0 +1,63 @@
+; Godot 4 project: proof of concept of the grandma ride in Godot (see README.md).
+config_version=5
+
+[application]
+config/name="En route avec grand-mère - Godot POC"
+run/main_scene="res://main.tscn"
+run/main_scene.web="res://live/live.tscn"
+run/max_fps=60
+config/features=PackedStringArray("4.8", "GL Compatibility")
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=2
+anti_aliasing/quality/msaa_3d=2
+
+[shader_globals]
+air_k={
+"type": "float",
+"value": 1.0
+}
+shadow_at={
+"type": "vec3",
+"value": Vector3(0, 0, 100)
+}
+sun_colour={
+"type": "vec3",
+"value": Vector3(1.5, 1.4, 1.1)
+}
+shade_colour={
+"type": "vec3",
+"value": Vector3(0.36, 0.47, 0.64)
+}
+haze_far={
+"type": "vec3",
+"value": Vector3(0.46, 0.62, 0.72)
+}
+haze_sun={
+"type": "vec3",
+"value": Vector3(0.95, 0.88, 0.7)
+}
+air_mix={
+"type": "vec4",
+"value": Vector4(0.0006, 0.9, 0.1, 0)
+}
+gust_k={
+"type": "float",
+"value": 1.0
+}
+mood={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+drift_k={
+"type": "float",
+"value": 1.0
+}

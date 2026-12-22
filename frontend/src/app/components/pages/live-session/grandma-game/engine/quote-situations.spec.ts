@@ -161,15 +161,22 @@ describe('what grandma says, in which country', () => {
     expect(placesOf('polder')).toMatchObject({ polder: true, windmill: true, sea: false });
   });
 
-  it('keeps every line about a kind of country for the regions that have it', () => {
-    for (const region of REGION_IDS) {
-      const places = placesOf(region);
-      const said = ride(region, { sun: places.sky, wind: places.sky });
-      expect(said.size, region).toBeGreaterThan(300);
-      const wrong = [...said].filter((k) => situationsOf(k).some((s) => isPlace(s) && !places[s]));
-      expect(wrong, region).toEqual([]);
-    }
-  });
+  // Some 30,000 lines drawn: more than the default five seconds on a busy machine.
+  it(
+    'keeps every line about a kind of country for the regions that have it',
+    { timeout: 20_000 },
+    () => {
+      for (const region of REGION_IDS) {
+        const places = placesOf(region);
+        const said = ride(region, { sun: places.sky, wind: places.sky });
+        expect(said.size, region).toBeGreaterThan(300);
+        const wrong = [...said].filter((k) =>
+          situationsOf(k).some((s) => isPlace(s) && !places[s]),
+        );
+        expect(wrong, region).toEqual([]);
+      }
+    },
+  );
 
   it('does not take the polder, the Alps or the sea along to another region', () => {
     const polder = key('TOGETHER', 70);

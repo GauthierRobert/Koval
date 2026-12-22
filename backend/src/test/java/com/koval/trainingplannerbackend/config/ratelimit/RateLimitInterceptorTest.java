@@ -93,6 +93,8 @@ class RateLimitInterceptorTest {
         assertThat(matches(rules, "POST", "/api/races/r1/gpx/BIKE")).isTrue();
         assertThat(matches(rules, "POST", "/api/plans/notation")).isTrue();
         assertThat(matches(rules, "POST", "/api/trainings/notation/batch")).isTrue();
+        assertThat(matches(rules, "POST", "/api/integration/strava/import-history")).isTrue();
+        assertThat(matches(rules, "POST", "/api/pacing/generate-from-race")).isTrue();
         assertThat(matches(rules, "GET", "/api/trainings")).isFalse();
     }
 

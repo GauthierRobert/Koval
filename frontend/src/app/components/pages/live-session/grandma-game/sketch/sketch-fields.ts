@@ -10,7 +10,7 @@
  */
 import { ROAD_HALF_M, Terrain } from './sketch-course';
 import type { FillBatch } from './sketch-batch';
-import { hash, mix } from './sketch-ink';
+import { hash, mix, noise1 } from './sketch-ink';
 import { LAND_FROM_M, VERGE_M } from './sketch-land';
 import type { Look } from './sketch-looks';
 import { Slice } from './sketch-projection';
@@ -112,6 +112,49 @@ export interface Screen {
   time: number;
   /** The full landscape (the renderer's `Detail.rich`). */
   rich?: boolean;
+  /**
+   * How dark the shadows of the clouds passing over the land are, 0 to 1 (0: none, as
+   * under an overcast sky, where the whole land is in shade). See `cloudShadeAt`.
+   */
+  cloudShadows?: number;
+}
+
+/** A cloud's shadow on the land is about this long along the road, metres. */
+const CLOUD_SHADOW_M = 150;
+/** The wind moves them over the land toward the camera, m/s. */
+const CLOUD_WIND_MS = 7;
+/** Shade colour, and how far a full shadow takes the land toward it. */
+const CLOUD_SHADE = '#36445e';
+const CLOUD_DARK = 0.2;
+/** Shadows come in this many tones: the land's colours stay few (they are cached). */
+const CLOUD_TONES = 4;
+
+/**
+ * How deep in a cloud's shadow the land `d` metres along the road lies at `time` seconds,
+ * 0 (sunlit) to 1, in whole tones: most of the land is in the sun, now and then a shadow
+ * a hundred metres long or more sweeps toward the riders. Pure.
+ */
+export function cloudShadeAt(d: number, time: number): number {
+  const n =
+    noise1((d + time * CLOUD_WIND_MS) / CLOUD_SHADOW_M, 7) * 0.7 +
+    noise1((d + time * CLOUD_WIND_MS) / (CLOUD_SHADOW_M * 0.37), 11) * 0.3;
+  const t = Math.min(1, Math.max(0, (n - 0.22) / 0.3));
+  return Math.round(t * (CLOUD_TONES - 1)) / (CLOUD_TONES - 1);
+}
+
+const SHADED = new Map<string, string>();
+
+/** `color` in a cloud's shadow of depth `depth` (one of `CLOUD_TONES`). Cached. */
+function shaded(color: string, depth: number): string {
+  if (depth <= 0) return color;
+  const key = `${color}|${depth}`;
+  let value = SHADED.get(key);
+  if (!value) {
+    value = mix(color, CLOUD_SHADE, depth * CLOUD_DARK);
+    if (SHADED.size > 4000) SHADED.clear();
+    SHADED.set(key, value);
+  }
+  return value;
 }
 
 /** Which field a point belongs to, along the road: `band` 0 by the road, 1 beyond. */
@@ -149,9 +192,14 @@ export interface StripTones {
 export function stripTones(far: Slice, screen: Screen, look: Look): StripTones {
   const step = Math.min(HAZE_STEPS, Math.floor((far.z / screen.drawM) * 1.25 * HAZE_STEPS));
   const palette = paletteOf(look, far.terrain);
+  const strength = screen.cloudShadows ?? 0;
+  // Far off a shadow is a thinner veil: the haze lies over it.
+  const depth =
+    strength > 0 ? cloudShadeAt(far.d, screen.time) * strength * (1 - step / HAZE_STEPS) : 0;
+  const shade = Math.round(depth * (CLOUD_TONES - 1) * 2) / ((CLOUD_TONES - 1) * 2);
   return {
     palette,
-    paint: (color) => tone(color, step, look.haze),
+    paint: (color) => tone(shaded(color, shade), step, look.haze),
     baseOf: (side, band) =>
       palette[
         Math.floor(hash(fieldIndex(far.d, side, band) * 31 + side * 7 + band * 3) * palette.length)
@@ -273,10 +321,23 @@ export function drawGround(
   const road = far.cobbled ? look.cobble : look.road;
   out.quad(GroundLayer.Road, paint(road), vis, band(-ROAD_HALF_M, ROAD_HALF_M), y0, y1);
   if (!far.cobbled && far.z < ROAD_CLEAR_M) {
-    // Where the wheels run, the road is worn a shade darker: one soft lane each way.
-    const worn = paint(mix(road, '#a89a82', 0.22));
-    for (const lane of [-1.3, 1.3])
-      out.quad(GroundLayer.Lanes, worn, vis * 0.35, band(lane - 0.55, lane + 0.55), y0, y1);
+    const surface = look.surface ?? 'paved';
+    if (surface === 'track' || surface === 'snow') {
+      // A track: two ruts where the wheels run, and between them a crown of grass.
+      const rut = paint(mix(road, surface === 'snow' ? '#7f9fb8' : '#7d6650', 0.3));
+      for (const lane of [-1.15, 1.15])
+        out.quad(GroundLayer.Lanes, rut, vis * 0.3, band(lane - 0.24, lane + 0.24), y0, y1);
+      const tufts = look.tufts ?? 'grass';
+      if (surface === 'track' && (tufts === 'grass' || tufts === 'tall')) {
+        const crown = paint(mix(look.verge, road, 0.3));
+        out.quad(GroundLayer.Shoulders, crown, vis * 0.45, band(-0.3, 0.3), y0, y1);
+      }
+    } else {
+      // Where the wheels run, the road is worn a shade darker: one soft lane each way.
+      const worn = paint(mix(road, '#a89a82', 0.22));
+      for (const lane of [-1.3, 1.3])
+        out.quad(GroundLayer.Lanes, worn, vis * 0.35, band(lane - 0.55, lane + 0.55), y0, y1);
+    }
     // And the sandy shoulder along each edge.
     const sand = paint(mix(road, look.verge, 0.35));
     const a = vis * 0.7;

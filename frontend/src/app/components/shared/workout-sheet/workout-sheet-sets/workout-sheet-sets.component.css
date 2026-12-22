@@ -31,8 +31,6 @@ h3 {
   margin: 0;
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -163,7 +161,7 @@ h3 {
 }
 
 .chip-sub.warn {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .target {

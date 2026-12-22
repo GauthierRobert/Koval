@@ -126,7 +126,6 @@
 
 .tooltip-label {
   font-size: var(--text-sm);
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
@@ -137,14 +136,14 @@
 }
 
 .tooltip-power {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-xl);
   font-weight: var(--weight-bold);
   color: var(--text-color);
 }
 
 .tooltip-watts {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-xl);
   color: var(--accent-text);
   font-weight: var(--weight-semibold);
@@ -305,11 +304,12 @@
 
 /* Mini profile (dashboard "today" card): shape only — no axis, labels or tooltips */
 :host-context(.workout-profile--mini) .chart-wrapper {
-  height: 112px;
-  padding: var(--space-sm);
-  background: var(--overlay-5);
+  height: 100%;
+  min-height: 112px;
+  padding: 0;
+  background: none;
   box-shadow: none;
-  border-radius: var(--radius-lg);
+  border-radius: 0;
 }
 
 :host-context(.workout-profile--mini) .y-axis,
@@ -321,4 +321,13 @@
 
 :host-context(.workout-profile--mini) .chart-area {
   padding-left: 0;
+}
+
+:host-context(.workout-profile--mini) .chart-area {
+  border-bottom: 1px solid var(--border-color-strong);
+}
+
+/* Thumbnails: not even the set brackets. */
+:host-context(.workout-profile--bare) app-set-mark {
+  display: none;
 }

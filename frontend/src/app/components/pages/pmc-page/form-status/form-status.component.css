@@ -4,7 +4,10 @@
   display: block;
 }
 
+/* Read inside the dark panel, which has its own token values. */
 .status {
+  --fitness: var(--secondary-color);
+  --fatigue: color-mix(in srgb, var(--danger-color) 70%, var(--text-color));
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   grid-template-rows: auto 1fr;
@@ -51,8 +54,8 @@
   max-width: 34em;
   margin: 0;
   font-family: var(--font-display);
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-medium);
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-bold);
   line-height: var(--leading-snug);
   letter-spacing: var(--tracking-snug);
 }
@@ -104,7 +107,7 @@
   margin-left: -1px;
   border-radius: 2px;
   background: var(--text-color);
-  box-shadow: 0 0 0 3px var(--card-bg);
+  box-shadow: 0 0 0 3px var(--hero-bg);
 }
 
 .gauge-labels {
@@ -157,8 +160,8 @@
 .number .value {
   margin: var(--space-sm) 0 var(--space-xs);
   font-family: var(--font-display);
-  font-size: var(--text-4xl);
-  font-weight: var(--weight-medium);
+  font-size: var(--text-5xl);
+  font-weight: var(--weight-bold);
   line-height: 1;
 }
 

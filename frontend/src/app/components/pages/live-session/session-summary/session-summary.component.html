@@ -1,22 +1,27 @@
 <div
-  class="summary-overlay"
+  class="ride-end"
   role="dialog"
   aria-modal="true"
   aria-labelledby="ride-summary-title"
   cdkTrapFocus
   [cdkTrapFocusAutoCapture]="true"
 >
-  <div class="summary-card">
+  <div class="ride-end-sheet">
     <header class="summary-header">
-      <p class="kicker">{{ kickerKey | translate }}</p>
-      <h1 id="ride-summary-title" class="workout-title">{{ summary.title }}</h1>
-      <p class="verdict">
-        {{
-          verdictKey
-            | translate
-              : { ridden: formatSpan(summary.totalDuration), planned: formatSpan(plannedSeconds) }
-        }}
-      </p>
+      @if (picture) {
+        <img [src]="picture" alt="" />
+      }
+      <div class="words">
+        <p class="over">{{ kickerKey | translate }}</p>
+        <h1 id="ride-summary-title">{{ summary.title }}</h1>
+        <p class="verdict">
+          {{
+            verdictKey
+              | translate
+                : { ridden: formatSpan(summary.totalDuration), planned: formatSpan(plannedSeconds) }
+          }}
+        </p>
+      </div>
     </header>
 
     @if (unsaved) {
@@ -35,27 +40,41 @@
       </section>
     }
 
-    <div class="top-stats">
-      <div class="stat-item">
-        <span class="label">{{ 'SESSION_SUMMARY.STAT_TOTAL_TIME' | translate }}</span>
-        <span class="value">{{ formatTime(summary.totalDuration) }}</span>
+    <dl class="top-stats">
+      <div>
+        <dt>{{ 'SESSION_SUMMARY.STAT_TOTAL_TIME' | translate }}</dt>
+        <dd>{{ formatTime(summary.totalDuration) }}</dd>
       </div>
-      <div class="stat-item">
-        <span class="label">{{ getSportLabel() }}</span>
-        <span class="value">{{ summary.avgPower }} {{ getSportUnit() }}</span>
+      <div>
+        <dt>{{ getSportLabel() }}</dt>
+        <dd>
+          {{ summary.avgPower }} <small>{{ getSportUnit() }}</small>
+        </dd>
       </div>
-      <div class="stat-item">
-        <span class="label">{{ 'SESSION_SUMMARY.STAT_AVG_HR' | translate }}</span>
-        <span class="value hr">{{ summary.avgHR > 0 ? summary.avgHR + ' bpm' : '—' }}</span>
+      <div>
+        <dt>{{ 'SESSION_SUMMARY.STAT_AVG_HR' | translate }}</dt>
+        <dd>
+          @if (summary.avgHR > 0) {
+            {{ summary.avgHR }} <small>bpm</small>
+          } @else {
+            —
+          }
+        </dd>
       </div>
-      <div class="stat-item">
-        <span class="label">{{ 'SESSION_SUMMARY.STAT_AVG_CADENCE' | translate }}</span>
-        <span class="value">{{ summary.avgCadence > 0 ? summary.avgCadence + ' rpm' : '—' }}</span>
+      <div>
+        <dt>{{ 'SESSION_SUMMARY.STAT_AVG_CADENCE' | translate }}</dt>
+        <dd>
+          @if (summary.avgCadence > 0) {
+            {{ summary.avgCadence }} <small>rpm</small>
+          } @else {
+            —
+          }
+        </dd>
       </div>
-    </div>
+    </dl>
 
     @if (gameRecap) {
-      <app-game-recap [recap]="gameRecap" />
+      <app-game-recap [recap]="gameRecap" [highlights]="gameHighlights" />
     }
 
     <div class="table-container">

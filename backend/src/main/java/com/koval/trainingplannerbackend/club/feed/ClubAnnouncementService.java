@@ -7,6 +7,8 @@ import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService
 import com.koval.trainingplannerbackend.club.membership.ClubMemberRole;
 import com.koval.trainingplannerbackend.club.membership.ClubMembership;
 import com.koval.trainingplannerbackend.club.membership.ClubMembershipService;
+import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
+import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.media.MediaPurpose;
 import com.koval.trainingplannerbackend.media.MediaService;
 import com.koval.trainingplannerbackend.notification.NotificationService;
@@ -118,7 +120,7 @@ public class ClubAnnouncementService {
 
         ClubFeedEvent event = requireAnnouncement(clubId, feedEventId);
         if (!userId.equals(event.getAuthorId())) {
-            throw new IllegalStateException("Only the author can edit this announcement");
+            throw new ForbiddenOperationException("Only the author can edit this announcement");
         }
 
         if (mediaIds != null && !mediaIds.isEmpty()) {
@@ -172,7 +174,7 @@ public class ClubAnnouncementService {
         // Same as isAdminOrCoach on the (already ACTIVE) membership loaded above.
         boolean isAdmin = membership.getRole() != ClubMemberRole.MEMBER;
         if (!isAuthor && !isAdmin) {
-            throw new IllegalStateException("Only the author or an admin can delete this announcement");
+            throw new ForbiddenOperationException("Only the author or an admin can delete this announcement");
         }
 
         feedEventRepository.deleteById(feedEventId);
@@ -182,7 +184,7 @@ public class ClubAnnouncementService {
     private ClubFeedEvent requireAnnouncement(String clubId, String feedEventId) {
         ClubFeedEvent event = feedEventRepository.findById(feedEventId)
                 .filter(e -> clubId.equals(e.getClubId()))
-                .orElseThrow(() -> new IllegalArgumentException("Feed event not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Feed event not found"));
         if (event.getType() != ClubFeedEventType.COACH_ANNOUNCEMENT) {
             throw new IllegalStateException("Event is not an announcement");
         }

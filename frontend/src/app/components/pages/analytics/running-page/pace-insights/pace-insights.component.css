@@ -16,7 +16,7 @@ h3 {
   gap: var(--space-sm);
   padding: var(--card-padding);
   border-radius: var(--card-radius);
-  background: var(--accent-subtle);
+  background: color-mix(in srgb, var(--accent-color) 12%, var(--surface-color));
 }
 
 .suggest-title {

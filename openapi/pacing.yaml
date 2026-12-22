@@ -88,6 +88,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PacingPlanResponse"
+        "404":
+          description: Race not found
+        "429":
+          description: Too many pacing generations (shares the 60 per hour GPX upload limit)
 
   /api/pacing/defaults:
     get:

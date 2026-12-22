@@ -89,7 +89,13 @@ export class RouteTrack {
       loop,
     );
     const { xs, ys, zs } = resample(dense, STEP);
-    for (let i = 0; i < zs.length; i++) zs[i] = keyframeElevation(i / (zs.length - 1), elevation);
+    // The keys are in order: walked along once, not searched for every sample.
+    let k = 1;
+    for (let i = 0; i < zs.length; i++) {
+      const f = i / (zs.length - 1);
+      while (k < elevation.length - 1 && f > elevation[k][0]) k++;
+      zs[i] = keyframeElevation(f, elevation, k);
+    }
     smoothElevation(zs, loop, smoothing.radius, smoothing.passes);
     return new RouteTrack(loop, xs, ys, zs);
   }
@@ -168,8 +174,12 @@ export class RouteTrack {
   }
 }
 
-export function keyframeElevation(fraction: number, keys: readonly ElevationKey[]): number {
-  for (let i = 1; i < keys.length; i++) {
+export function keyframeElevation(
+  fraction: number,
+  keys: readonly ElevationKey[],
+  from = 1,
+): number {
+  for (let i = Math.max(1, from); i < keys.length; i++) {
     if (fraction <= keys[i][0]) {
       const [f0, z0] = keys[i - 1];
       const [f1, z1] = keys[i];

@@ -21,8 +21,6 @@
 .align-list-head {
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
-  letter-spacing: var(--tracking-widest);
-  text-transform: uppercase;
   color: var(--text-dim);
   border-bottom: 1px solid var(--overlay-5);
 }

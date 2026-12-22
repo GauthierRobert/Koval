@@ -5,13 +5,12 @@
 
 .fc {
   --fc-sport: var(--accent-color);
+
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: var(--space-lg);
   box-sizing: border-box;
-  padding: var(--space-lg);
-  border-radius: var(--radius-xl);
 }
 
 .fc-head {
@@ -23,7 +22,7 @@
 
 .fc-label {
   margin: 0;
-  color: var(--accent-text);
+  color: var(--text-muted);
 }
 
 .fc-sport {
@@ -51,9 +50,11 @@
   gap: var(--space-sm);
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 2.4vw, 1.875rem);
-  font-weight: var(--weight-semibold);
-  line-height: 1.15;
+  font-size: clamp(1.75rem, 3.2vw, 2.625rem);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-tight);
+  line-height: 1.05;
+  text-wrap: balance;
   color: var(--text-color);
 }
 
@@ -93,33 +94,8 @@
   display: block;
 }
 
-.fc-stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-md) var(--space-xl);
-  margin: 0;
-}
-
-.fc-stats div {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.fc-stats dt {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
 .fc-stats dd {
-  margin: 0;
-  font-size: var(--text-xl);
-  color: var(--text-color);
-}
-
-.fc-stats small {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
+  font-size: var(--text-3xl);
 }
 
 .fc-unit {
@@ -230,7 +206,6 @@
 @media (max-width: 480px) {
   .fc {
     gap: var(--space-md);
-    padding: var(--space-md);
   }
 
   .fc-desc--short {
@@ -238,8 +213,13 @@
   }
 
   /* One line of figures ("1h 10m  78 TSS  0.84 IF"): the buttons stay on the first screen. */
-  .fc-stats {
+  .fc-stats.ui-figures {
     gap: var(--space-xs) var(--space-md);
+  }
+
+  .fc-stats.ui-figures > div + div {
+    padding-left: 0;
+    border-left: 0;
   }
 
   .fc-stats dt {

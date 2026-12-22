@@ -1,5 +1,13 @@
 import type { Page } from '@playwright/test';
-import { expect, failApi, failApiWith, resetMockApi, restoreApi, test } from './fixtures';
+import {
+  expect,
+  failApi,
+  failApiWith,
+  resetMockApi,
+  restoreApi,
+  startRide,
+  test,
+} from './fixtures';
 
 /**
  * "The server failed" must never read as "nothing yet": failed -> "Try again" -> content.
@@ -594,9 +602,9 @@ test.describe('sessions: home trainer', () => {
     page,
     problems,
   }) => {
-    await page.addInitScript(() => localStorage.setItem('koval.liveSession.view', 'data'));
+    test.setTimeout(90_000); // the loading screen prepares the ride's world
     await page.goto('/active-session?demo=1');
-    await page.getByRole('button', { name: 'Start workout' }).click();
+    await startRide(page);
     await page.waitForTimeout(3500);
     await page.getByRole('button', { name: 'End ride' }).click();
     await failApi(page, '/api/sessions');
@@ -623,9 +631,9 @@ test.describe('sessions: home trainer', () => {
     page,
     problems,
   }) => {
-    await page.addInitScript(() => localStorage.setItem('koval.liveSession.view', 'data'));
+    test.setTimeout(90_000); // the loading screen prepares the ride's world
     await page.goto('/active-session?demo=1');
-    await page.getByRole('button', { name: 'Start workout' }).click();
+    await startRide(page);
     await page.waitForTimeout(2500);
     await page.getByRole('button', { name: 'End ride' }).click();
     await failApi(page, '/api/sessions');

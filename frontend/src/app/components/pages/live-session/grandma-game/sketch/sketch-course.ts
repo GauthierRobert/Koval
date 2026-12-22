@@ -7,6 +7,7 @@
  * distances with the same values, so the picture goes on without a jump. This file holds
  * the lookups asked of it on every frame. Distances are metres ridden since the start.
  */
+import type { FeatureKind } from '../maps/world/world-types';
 import type { Look } from './sketch-looks';
 import type { SpriteKind } from './sketch-sprites';
 
@@ -51,6 +52,44 @@ export interface Branch {
   angle: number;
 }
 
+/**
+ * What the road goes through, under or over on this stretch (see `RoadFeature`): ride
+ * distances, `to` equal to `from` for what spans the road (an overpass, a gate).
+ */
+export interface CourseFeature {
+  kind: FeatureKind;
+  from: number;
+  to: number;
+  /** Makes each tunnel's hill, each viaduct and each gate its own. */
+  seed: number;
+  /** A gate's stone, a village street's: the colour of its walls. */
+  stone?: string;
+  /** A village street's middle (its junction), where the crowd and the bunting are. */
+  centre?: number;
+}
+
+/**
+ * A house of a village street, its front along the road: from `d` to `d + length` (ride
+ * distance), `out` metres from the road's middle on `side`, `wall` metres to the eaves.
+ */
+export interface House {
+  d: number;
+  length: number;
+  side: -1 | 1;
+  out: number;
+  /** Depth from the front to the back, metres (the end wall seen down the street). */
+  depth: number;
+  wall: number;
+  /** How high the roof rises over the eaves, metres (0: flat). */
+  rise: number;
+  roof: 'gable' | 'flat' | 'step';
+  floors: number;
+  colour: string;
+  roofColour: string;
+  /** A door on the ground floor, at this share of the front (none: shop windows). */
+  door?: number;
+}
+
 /** From `from` on (ride distance), the ground has the colours of `looks[look]`. */
 export interface LookZone {
   from: number;
@@ -85,6 +124,26 @@ export interface Course {
   zones: LookZone[];
   /** The first look (the start screen's). */
   look: Look;
+  /** Tunnels, bridges, villages..., sorted by `from` (none: open road all the way). */
+  features?: CourseFeature[];
+  /** The houses of the villages, sorted by `d`. */
+  houses?: House[];
+}
+
+/** The feature of one of `kinds` that covers ride distance `d`, if any. */
+export function featureAt(
+  course: Pick<Course, 'features'>,
+  d: number,
+  kinds: readonly FeatureKind[],
+  margin = 0,
+): CourseFeature | null {
+  const list = course.features;
+  if (!list) return null;
+  for (const f of list) {
+    if (f.from - margin > d) break;
+    if (d <= f.to + margin && kinds.includes(f.kind)) return f;
+  }
+  return null;
 }
 
 /** How far a side road is drawn from its junction, metres. */

@@ -15,6 +15,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { formatDuration } from '../../../shared/format/format.utils';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { FavoriteStarComponent } from '../../../shared/favorite-star/favorite-star.component';
+import { WorkoutShotComponent } from '../../../shared/workout-shot/workout-shot.component';
 import { TrainingService } from '../../../../services/training.service';
 import { DurationEstimationService } from '../../../../services/duration-estimation.service';
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
@@ -40,6 +41,7 @@ const MAX_INLINE_TAGS = 2;
     TranslatePipe,
     SportIconComponent,
     FavoriteStarComponent,
+    WorkoutShotComponent,
   ],
   templateUrl: './training-list-item.component.html',
   styleUrl: './training-list-item.component.css',
@@ -58,7 +60,7 @@ export class TrainingListItemComponent {
   @Input() @HostBinding('class.selected') selected = false;
   /** Edit / duplicate / delete / favorite — only on the user's own workouts. */
   @Input() showActions = false;
-  /** Room for more than a name: also shows the load and the description. */
+  /** Room for more than a name: also shows the profile, the load and the description. */
   @Input() @HostBinding('class.detailed') detailed = false;
   @Output() opened = new EventEmitter<void>();
 

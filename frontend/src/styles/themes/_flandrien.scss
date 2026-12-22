@@ -109,7 +109,7 @@
   }
 
   // Light variant — grey Flemish sky
-  &[data-theme='light'] {
+  @at-root [data-theme-pack='flandrien'][data-theme='light'] {
     // Text in the accent or a status colour: dark enough to read on this pack's light surfaces.
     --accent-text: color-mix(in srgb, var(--accent-color) 42%, black);
     --text-tint-mix: 50%;

@@ -9,7 +9,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Duration;
-import java.util.NoSuchElementException;
 
 /**
  * REST endpoint for the race-day briefing pack.
@@ -36,16 +35,13 @@ public class RaceBriefingController {
         } catch (RuntimeException e) {
             userId = null;
         }
-        try {
-            RaceBriefingResponse briefing = briefingService.generate(id, userId);
-            // Briefings change with weather updates (Open-Meteo refreshes hourly),
-            // so cache for 30 minutes — long enough to deduplicate refreshes,
-            // short enough that storms don't surprise anyone.
-            return ResponseEntity.ok()
-                    .cacheControl(CacheControl.maxAge(Duration.ofMinutes(30)).cachePrivate())
-                    .body(briefing);
-        } catch (NoSuchElementException e) {
-            return ResponseEntity.notFound().build();
-        }
+        // An unknown race id throws RaceNotFoundException, answered with 404 by GlobalExceptionHandler.
+        RaceBriefingResponse briefing = briefingService.generate(id, userId);
+        // Briefings change with weather updates (Open-Meteo refreshes hourly),
+        // so cache for 30 minutes — long enough to deduplicate refreshes,
+        // short enough that storms don't surprise anyone.
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.maxAge(Duration.ofMinutes(30)).cachePrivate())
+                .body(briefing);
     }
 }

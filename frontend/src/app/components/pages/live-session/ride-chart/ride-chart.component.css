@@ -24,11 +24,11 @@ svg {
 }
 
 .profile polygon {
-  fill-opacity: 0.22;
+  fill-opacity: 0.6;
 }
 
 .profile.ridden polygon {
-  fill-opacity: 0.42;
+  fill-opacity: 0.95;
 }
 
 .profile .neutral {

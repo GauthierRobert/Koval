@@ -1,6 +1,8 @@
 package com.koval.trainingplannerbackend.media;
 
 import com.google.cloud.storage.Blob;
+import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
+import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.media.dto.ConfirmUploadResponse;
 import com.koval.trainingplannerbackend.media.dto.MediaResponse;
 import com.koval.trainingplannerbackend.media.dto.MediaVariantResponse;
@@ -103,9 +105,9 @@ public class MediaService {
 
     public ConfirmUploadResponse confirmUpload(String userId, String mediaId) {
         Media media = mediaRepository.findById(mediaId)
-                .orElseThrow(() -> new IllegalArgumentException("Media not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Media not found"));
         if (!media.getOwnerId().equals(userId)) {
-            throw new IllegalStateException("Only the uploader can confirm this media");
+            throw new ForbiddenOperationException("Only the uploader can confirm this media");
         }
         if (Boolean.TRUE.equals(media.getConfirmed())) {
             return new ConfirmUploadResponse(media.getId(), true,
@@ -144,7 +146,7 @@ public class MediaService {
 
     public MediaResponse getReadResponse(String mediaId) {
         Media media = mediaRepository.findById(mediaId)
-                .orElseThrow(() -> new IllegalArgumentException("Media not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Media not found"));
         if (!Boolean.TRUE.equals(media.getConfirmed())) {
             throw new IllegalStateException("Media not confirmed yet");
         }
@@ -180,9 +182,9 @@ public class MediaService {
 
     public void delete(String userId, String mediaId, boolean adminOverride) {
         Media media = mediaRepository.findById(mediaId)
-                .orElseThrow(() -> new IllegalArgumentException("Media not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Media not found"));
         if (!adminOverride && !media.getOwnerId().equals(userId)) {
-            throw new IllegalStateException("Only the owner can delete this media");
+            throw new ForbiddenOperationException("Only the owner can delete this media");
         }
         storage.deleteObject(media.getObjectName());
         mediaRepository.delete(media);
@@ -219,10 +221,10 @@ public class MediaService {
                     ? mediaRepository.findById(mediaId).orElse(null) // throws the repository's null-id error
                     : byId.get(mediaId);
             if (m == null) {
-                throw new IllegalArgumentException("Media not found: " + mediaId);
+                throw new ResourceNotFoundException("Media not found: " + mediaId);
             }
             if (!m.getOwnerId().equals(userId)) {
-                throw new IllegalStateException("Media " + mediaId + " not owned by user");
+                throw new ForbiddenOperationException("Media " + mediaId + " not owned by user");
             }
             if (!Boolean.TRUE.equals(m.getConfirmed())) {
                 throw new IllegalStateException("Media " + mediaId + " not confirmed");

@@ -46,7 +46,7 @@ svg {
 }
 
 .bar {
-  fill: color-mix(in oklch, var(--accent-line) 75%, transparent);
+  fill: color-mix(in srgb, var(--accent-line) 75%, transparent);
 }
 
 .bar.on {
@@ -66,7 +66,7 @@ svg {
 .pt.on {
   z-index: 1;
   background: var(--text-color);
-  box-shadow: 0 0 0 4px color-mix(in oklch, var(--series-2) 60%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--series-2) 60%, transparent);
 }
 
 .ticks span {

@@ -85,7 +85,7 @@
 }
 
 .rc-tsb {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-2xl);
   font-weight: var(--weight-medium);
   color: var(--rc-color);
@@ -95,8 +95,6 @@
 .rc-tsb-label {
   font-size: var(--text-xs);
   color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
 }
 
 .rc-verdict {
@@ -209,12 +207,13 @@
 
 .rc-stat {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: var(--space-sm) var(--space-md);
-  background: var(--overlay-5);
-  border-radius: var(--radius-lg);
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: baseline;
+  gap: 0 var(--space-sm);
+  min-height: 44px;
   min-width: 0;
+  border-top: 1px solid var(--border-color);
 }
 
 .rc-stat dt {
@@ -224,7 +223,10 @@
 
 .rc-stat dd {
   margin: 0;
-  font-size: var(--text-xl);
+  font-family: var(--font-figures);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
   color: var(--text-color);
 }
 
@@ -266,8 +268,5 @@
   }
   .rc {
     padding: var(--space-md);
-  }
-  .rc-stat {
-    padding: var(--space-sm);
   }
 }

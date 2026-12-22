@@ -6,8 +6,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  padding: var(--space-lg);
-  border-radius: var(--radius-xl);
 }
 
 .ws-head {
@@ -30,13 +28,12 @@
 }
 
 .ws-total {
-  font-family: var(--font-mono);
   font-size: var(--text-base);
   color: var(--text-color);
 }
 
 .ws-total strong {
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
 }
 
 .ws-of {
@@ -59,29 +56,64 @@
   margin-left: auto;
 }
 
+/* ── Stage profile ── */
+/* The days sit under their climb on wide screens; stacked, each climb names its day. */
+.ws-summit-day {
+  display: none;
+}
+
+.ws-profile {
+  position: relative;
+  height: 116px;
+  margin-top: var(--space-md);
+}
+
+.ws-profile svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ws-ridge {
+  fill: var(--overlay-10);
+}
+
+.ws-ridge--done {
+  fill: var(--accent-color);
+}
+
+.ws-summit {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding-bottom: 3px;
+  font-family: var(--font-figures);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
 .ws-days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--space-sm);
   margin: 0;
   padding: 0;
   list-style: none;
+  border-top: 2px solid var(--text-color);
 }
 
 .ws-day {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xs);
+  gap: 2px;
   min-width: 0;
-  min-height: 120px;
-  padding: var(--space-sm);
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
-  background: var(--surface-elevated);
+  padding: var(--space-sm) var(--space-xs) 0;
 }
 
-.ws-day.is-today {
-  background: var(--accent-subtle);
+.ws-day + .ws-day {
+  border-left: 1px solid var(--border-color);
 }
 
 .ws-day-head {
@@ -89,16 +121,14 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-xs);
-  min-height: 22px;
-  padding: 0 var(--space-xs);
+  min-height: 26px;
+  padding: 0 var(--space-sm);
 }
 
 .ws-dow {
   white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
   color: var(--text-muted);
 }
 
@@ -148,8 +178,8 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
 }
 
 .ws-item-meta {
@@ -157,7 +187,6 @@
   justify-content: space-between;
   gap: var(--space-xs);
   padding-left: 14px;
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
   color: var(--text-muted);
 }
@@ -183,8 +212,12 @@
   text-decoration: line-through;
 }
 
+.ws-profile + .ws-days {
+  margin-top: calc(var(--space-md) * -1);
+}
+
 .ws-rest {
-  padding: var(--space-xs);
+  padding: var(--space-xs) var(--space-sm);
   font-size: var(--text-sm);
   color: var(--text-dim);
 }
@@ -212,16 +245,19 @@
   }
 
   .ws-day + .ws-day {
-    border-top: 1px solid var(--glass-border);
+    border-top: 1px solid var(--border-color);
+    border-left: 0;
   }
 
-  .ws-day.is-today {
-    border-top-color: transparent;
-    border-radius: var(--radius-md);
+  .ws-profile {
+    height: 84px;
+    margin-top: var(--space-lg);
   }
 
-  .ws-day.is-today + .ws-day {
-    border-top-color: transparent;
+  .ws-summit-day {
+    display: block;
+    color: var(--text-dim);
+    text-align: center;
   }
 
   /* A day's second workout lines up under the first. */
@@ -229,7 +265,7 @@
     grid-column: 2;
   }
 
-  /* The tint already marks today. */
+  /* The date in the accent colour already marks today. */
   .ws-day-head .ui-tag {
     display: none;
   }
@@ -262,10 +298,6 @@
 }
 
 @media (max-width: 480px) {
-  .ws {
-    padding: var(--space-md);
-  }
-
   .ws-head {
     align-items: flex-start;
   }

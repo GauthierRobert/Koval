@@ -149,13 +149,13 @@ svg {
 }
 
 .band-fresh {
-  fill: color-mix(in oklch, var(--success-color) 9%, transparent);
+  fill: color-mix(in srgb, var(--success-color) 9%, transparent);
 }
 .band-productive {
-  fill: color-mix(in oklch, var(--form-productive) 9%, transparent);
+  fill: color-mix(in srgb, var(--form-productive) 9%, transparent);
 }
 .band-over {
-  fill: color-mix(in oklch, var(--danger-color) 11%, transparent);
+  fill: color-mix(in srgb, var(--danger-color) 11%, transparent);
 }
 
 .lines {

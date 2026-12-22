@@ -58,8 +58,14 @@ import { UiIconName } from '../icon/ui-icon.shapes';
         background: none;
       }
       .empty__icon {
-        color: var(--text-dim);
+        display: grid;
+        place-items: center;
+        width: 56px;
+        height: 56px;
         margin-bottom: var(--space-xs);
+        border-radius: var(--radius-circle);
+        background: var(--accent-subtle);
+        color: var(--accent-text);
       }
       .empty__icon:empty {
         display: none;

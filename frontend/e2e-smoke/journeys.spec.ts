@@ -5,6 +5,7 @@ import {
   failApiWith,
   resetMockApi,
   restoreApi,
+  startRide,
   test,
 } from './fixtures';
 import type { Page } from '@playwright/test';
@@ -926,12 +927,12 @@ test.describe('analysis: activities, charts, thresholds and rides', () => {
     page,
     problems,
   }) => {
-    await page.addInitScript(() => localStorage.setItem('koval.liveSession.view', 'data'));
+    test.setTimeout(90_000); // the loading screen prepares the ride's world
     await page.goto('/active-session?demo=1');
-    await page.getByRole('button', { name: 'Start workout' }).press('Enter');
+    await startRide(page);
     await page.getByRole('button', { name: 'Pause' }).press('Enter');
     await page.getByRole('button', { name: 'Resume' }).press('Enter');
-    await expectRideElapsedAtLeast(page, 2);
+    await expectRideElapsedAtLeast(page, 2, 20_000);
     await page.getByRole('button', { name: /^End/ }).first().press('Enter');
     await page.getByRole('dialog').getByRole('button', { name: /Save/ }).press('Enter');
     await page.getByRole('link', { name: 'See the analysis' }).press('Enter');

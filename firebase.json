@@ -17,7 +17,7 @@
           },
           {
             "key": "Content-Security-Policy",
-            "value": "default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://api.koval-sky.com https://*.run.app https://*.googleapis.com https://www.gstatic.com https://tiles.openfreemap.org; worker-src 'self' blob:; frame-src 'self'; frame-ancestors 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+            "value": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://api.koval-sky.com https://*.run.app https://*.googleapis.com https://www.gstatic.com https://tiles.openfreemap.org; worker-src 'self' blob:; frame-src 'self'; frame-ancestors 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
           }
         ]
       },
@@ -28,6 +28,10 @@
       {
         "source": "/media/**",
         "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      },
+      {
+        "source": "/ride3d/**",
+        "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }]
       },
       {
         "source": "/assets/**",

@@ -1,3 +1,4 @@
+import type { Ambience, Soundscape } from './audio/ambience';
 import type { GameAudio } from './audio/game-audio';
 import { HudMode, loadPreferences, savePreferences } from './game-preferences';
 import { Ambiance, AmbiancePreference, resolveAmbiance } from './maps/ambiance';
@@ -10,7 +11,9 @@ import {
   QualityPreference,
 } from './sketch/sketch-quality';
 import type { OutfitId } from './engine/outfits';
-import type { SceneOptions, SketchScene } from './sketch/sketch-scene';
+import type { RidePicture } from './ride3d/ride-picture';
+import type { SceneOptions } from './sketch/sketch-scene';
+import { SEASONS, Season, seasonOf } from './sketch/sketch-seasons';
 
 /** Frames a second while the workout is paused: the world stands still, spare the battery. */
 const PAUSED_FPS = 10;
@@ -27,14 +30,22 @@ export class GameSettings {
   private readonly mobile = isMobile();
   /** `?perf=1` in the address shows how the picture is drawn (see `PerfReport`). */
   private readonly perf = new URLSearchParams(location.search).get('perf') === '1';
+  /**
+   * The season's colours follow the calendar; `?season=autumn` (or spring, summer) in the
+   * address shows another, to see it without waiting.
+   */
+  readonly season: Season = seasonFrom(new URLSearchParams(location.search).get('season'));
 
   /** `rebuild` redraws the scene from scratch (another quality tier needs it). */
   constructor(
-    private readonly view: SketchScene,
+    private readonly view: RidePicture,
     private readonly audio: GameAudio,
+    private readonly ambience: Ambience,
     private readonly rebuild: () => void,
   ) {
     audio.muted = this.prefs.muted;
+    ambience.muted = this.prefs.muted;
+    ambience.soundscape = this.prefs.soundscape;
   }
 
   /** This ride's light (time of day, weather). */
@@ -53,6 +64,7 @@ export class GameSettings {
       autoCeiling: this.prefs.autoLevel,
       autoPace: this.prefs.autoPaceMs,
       ambiance: this.ambiance,
+      season: this.season,
       maxFps: this.maxFps(false),
       outfits,
       perf: this.perf,
@@ -70,6 +82,13 @@ export class GameSettings {
   toggleSound(): void {
     this.prefs.muted = !this.prefs.muted;
     this.audio.muted = this.prefs.muted;
+    this.ambience.muted = this.prefs.muted;
+    this.save();
+  }
+
+  setSoundscape(soundscape: Soundscape): void {
+    this.prefs.soundscape = soundscape;
+    this.ambience.soundscape = soundscape;
     this.save();
   }
 
@@ -100,6 +119,11 @@ export class GameSettings {
     this.save();
   }
 
+  setFocus(on: boolean): void {
+    this.prefs.focus = on;
+    this.save();
+  }
+
   setFrameRate(rate: FrameRatePreference): void {
     this.prefs.frameRate = rate;
     this.save();
@@ -115,4 +139,8 @@ export class GameSettings {
   private save(): void {
     savePreferences(this.prefs);
   }
+}
+
+function seasonFrom(asked: string | null): Season {
+  return SEASONS.includes(asked as Season) ? (asked as Season) : seasonOf(new Date());
 }

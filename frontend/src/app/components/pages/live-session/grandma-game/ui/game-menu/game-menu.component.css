@@ -1,5 +1,5 @@
 /*
- * The ride's toolbar, a card like the control bar beside it: the game's own tools on top
+ * The ride's toolbar, the end of the dock: the game's own tools on top
  * (settings, photo, sound, full screen), the ride actions projected by the host below.
  */
 :host {
@@ -14,11 +14,7 @@
   justify-content: center;
   gap: var(--space-sm);
   padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-xl);
-  border: 1px solid var(--hud-edge, var(--glass-border));
-  background: var(--hud-surface, var(--glass-bg));
-  backdrop-filter: var(--hud-blur, blur(14px));
-  box-shadow: var(--shadow-md);
+  border-left: 1px solid var(--hud-line, var(--glass-border));
   pointer-events: auto;
 }
 
@@ -35,9 +31,9 @@
   width: 38px;
   height: 38px;
   padding: 0;
-  border: 1px solid var(--hud-edge, var(--glass-border));
+  border: 0;
   border-radius: var(--radius-circle);
-  background: var(--overlay-5);
+  background: none;
   color: var(--text-color);
   cursor: pointer;
   transition:
@@ -194,8 +190,8 @@
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: var(--space-xs) var(--space-sm);
-    border-radius: var(--radius-lg);
+    padding: 0 var(--space-sm) var(--space-xs);
+    border-left: 0;
   }
 
   .row {
@@ -242,7 +238,6 @@
     align-items: center;
     gap: var(--space-xs);
     padding: var(--space-xs) var(--space-sm);
-    border-radius: var(--radius-lg);
   }
 
   .row {

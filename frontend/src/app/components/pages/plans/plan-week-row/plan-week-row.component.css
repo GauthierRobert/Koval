@@ -127,7 +127,7 @@
 }
 
 .day-date {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-xs);
   color: var(--text-dim);
 }

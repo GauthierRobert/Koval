@@ -72,7 +72,6 @@ export interface MeetingPoint {
         font-size: var(--text-xs);
         color: var(--text-muted);
         font-weight: 600;
-        letter-spacing: 0.3px;
       }
       .coords {
         font-family: monospace;

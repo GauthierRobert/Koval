@@ -21,7 +21,7 @@
   margin-top: 5px;
   border-radius: 50%;
   background: var(--panel-color);
-  box-shadow: 0 0 0 4px color-mix(in oklch, var(--panel-color) 22%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--panel-color) 22%, transparent);
 }
 
 .action-copy {
@@ -93,7 +93,7 @@
 }
 
 .race-card.selected {
-  background: color-mix(in oklch, var(--panel-color) 8%, transparent);
+  background: color-mix(in srgb, var(--panel-color) 8%, transparent);
 }
 
 .race-title {
@@ -153,12 +153,12 @@
   padding: 2px 8px;
   border-radius: 999px;
   color: var(--accent-text);
-  background: color-mix(in oklch, var(--accent-color) 14%, transparent);
+  background: color-mix(in srgb, var(--accent-color) 14%, transparent);
 }
 
 .role-badge.warmup {
   color: var(--info-text);
-  background: color-mix(in oklch, var(--info-color) 14%, transparent);
+  background: color-mix(in srgb, var(--info-color) 14%, transparent);
 }
 
 @media (max-width: 480px) {

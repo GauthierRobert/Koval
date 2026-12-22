@@ -1,77 +1,73 @@
 ---
 name: openapi-contract
-description: Use when editing Spring Boot controllers or files under `openapi/`. Keeps the per-domain OpenAPI specs (auth, ai, clubs, coach, goals, groups, notifications, pacing, races, schedule, sessions, strava, trainings, zones) and the actual controller endpoints in sync — schema drift breaks the frontend's typed client generation.
+description: Use when editing Spring Boot REST controllers, request/response records they expose, or files under openapi/. Keeps the 21 hand-maintained per-domain OpenAPI specs in sync with the real endpoints — paths, methods, status codes, parameters and DTO fields — so the published contract never lies to the frontend or third-party clients.
+paths:
+  - "openapi/**"
+  - "backend/src/main/java/**/*Controller.java"
 ---
 
-# OpenAPI Contract Discipline
+# OpenAPI contract discipline
 
-## Overview
+`openapi/` holds one hand-maintained spec per product domain. It is the published REST contract
+(MCP tools are not in it). Specs are linted in CI by Redocly (`ci.yml`, advisory).
 
-`openapi/` holds 14 hand-maintained specs, one per product domain. They are the **published contract** between backend and frontend (and any third-party MCP/OpenAPI client). When a controller and its spec diverge, the frontend's generated types lie.
+| Spec | Owning backend package |
+|---|---|
+| `analytics.yaml` | `training/analytics/` |
+| `auth.yaml` | `auth/` (+ `oauth/` endpoints) |
+| `ai.yaml` | `ai/` — internal chat **disabled**, don't extend; `plan/ai/` generation lives in `plans.yaml` |
+| `clubs.yaml` | `club/` (gazette endpoints disabled) |
+| `coach.yaml` | `coach/` (coach, groups, invites) |
+| `schedule.yaml` | `coach/ScheduleController`, `CoachScheduleController` |
+| `goals.yaml` | `goal/` |
+| `groups.yaml` | `training/group/` |
+| `notifications.yaml` | `notification/` |
+| `pacing.yaml` | `pacing/` |
+| `plans.yaml` | `plan/` (incl. `plan/notation/`, `plan/ai/`) |
+| `races.yaml` | `race/` |
+| `sessions.yaml` | `training/history/` |
+| `trainings.yaml` | `training/` (incl. `training/notation/`) |
+| `zones.yaml` | `training/zone/` |
+| `wellness.yaml` | `wellness/` |
+| `strava.yaml`, `garmin.yaml`, `suunto.yaml`, `coros.yaml`, `wahoo.yaml` | `integration/<provider>/` |
 
-| Domain | Spec file | Owning backend package |
-|---|---|---|
-| Analytics | `analytics.yaml` | `training/analytics/` |
-| Auth | `auth.yaml` | `auth/` |
-| AI chat | `ai.yaml` | `ai/` (disabled — see `CLAUDE.md`) |
-| Clubs | `clubs.yaml` | `club/` |
-| Coach | `coach.yaml` | `coach/` |
-| Goals | `goals.yaml` | `race/goal/` |
-| Groups | `groups.yaml` | `training/group/` |
-| Notifications | `notifications.yaml` | `notification/` |
-| Pacing | `pacing.yaml` | `pacing/` |
-| Races | `races.yaml` | `race/` |
-| Schedule | `schedule.yaml` | `coach/` (ScheduleService) |
-| Sessions | `sessions.yaml` | `training/history/` |
-| Strava | `strava.yaml` | `auth/strava/` |
-| Trainings | `trainings.yaml` | `training/` |
-| Zones | `zones.yaml` | `training/zone/` |
+An endpoint with no matching spec (e.g. Polar, Nolio, Zwift, analytics sub-areas): add it to the
+closest spec, or create `openapi/<domain>.yaml` following an existing file's layout.
 
-## When the contract changes
+## What counts as a contract change
 
-A change to **any** of these counts as a contract change:
-- New endpoint (`@GetMapping` / `@PostMapping` / etc.)
-- Removed endpoint
-- Changed path, HTTP method, or response status code
-- Changed request body field (added, removed, renamed, retyped)
-- Changed response body field (same)
-- Changed query/path parameter
-- New or changed error response schema
+New/removed endpoint; changed path, method or status code; added/removed/renamed/retyped field in a
+request or response record; changed query/path parameter; new error response.
+**Every one of them updates the spec in the same change.**
 
-### Required steps
+## Rules
 
-1. **Identify the spec** that owns the controller (table above).
-2. **Update the spec** in the same change — `paths`, `components/schemas`, and any examples.
-3. **Diff-check field names**: backend DTOs are Java records (`camelCase`); the spec must mirror them exactly. Frontend will trip over `start_time` vs `startTime`.
-4. **Keep nullability honest**: if the controller returns `Optional<T>` mapped to a nullable field, mark `nullable: true` in the spec. If the field is always populated, mark `required`.
-5. **Status codes** in `@PreAuthorize`-gated endpoints must list `403` in the spec.
-6. **Polymorphic types** (`Training` subtypes, `WorkoutElement` block types): the spec must use `oneOf` + a `discriminator` matching Jackson's `@JsonTypeInfo` (`property: sport` for `Training`, `property: type` for `WorkoutElement`).
-
-## Schema conventions
-
-- **Records → schemas**: one record = one schema; reuse via `$ref` across specs only if the type is genuinely shared (rare — prefer per-domain copies to keep specs self-contained).
-- **Enums**: Java enum → `type: string` + `enum: [VALUE_A, VALUE_B]` (uppercase, matching Java).
-- **Durations**: seconds, `type: integer`, `format: int32`, `minimum: 0`. Always document the unit in `description`.
-- **IDs**: `type: string` (Mongo ObjectId hex), `pattern: '^[a-f0-9]{24}$'` when worth enforcing.
-- **Timestamps**: `type: string`, `format: date-time` (ISO 8601). Stored as `Instant` in Mongo.
-- **Power targets**: `% of FTP`, `type: number`, `format: double`, `minimum: 0`. Document the unit explicitly.
+1. Field names mirror the Java record components exactly (camelCase).
+2. Nullability is honest: always-present fields are `required`; optional ones are not required
+   (all specs are OpenAPI 3.1: `type: [string, 'null']`, not `nullable: true`).
+3. Errors use the shared `ErrorResponse` shape (`status`, `error`, `code`, `message`, `path`,
+   `timestamp`, optional `fieldErrors`). Document the statuses the service really throws: 400 validation,
+   401 unauthenticated, 403 `ForbiddenOperationException`, 404, 429 with `Retry-After` for rate-limited routes.
+4. Polymorphism mirrors Jackson: `oneOf` + `discriminator` (`sportType` for `Training`, see its
+   `@JsonTypeInfo`; check the annotation for any other polymorphic type).
+5. Units in every description: durations are seconds (`integer`, `minimum: 0`), power is % of FTP
+   (`number`), timestamps `format: date-time` (UTC), dates `format: date`, ids are strings.
+6. Enums: `type: string` + `enum` with the exact Java constant names.
+7. Keep each spec self-contained; share a schema through `$ref` across files only when genuinely shared.
+8. Examples must validate against their schema.
 
 ## Don't
 
-- Don't add a controller endpoint and leave the spec untouched
-- Don't rename a DTO field "just in the spec" to make it look nicer — the field is the contract; rename both
-- Don't drop required fields from a response — that's a breaking change for the frontend's typed client
-- Don't reference a schema that doesn't exist (`$ref: '#/components/schemas/Foo'` with no `Foo`) — YAML parsers won't catch it
-- Don't put example values that contradict the schema (e.g. enum example outside the enum)
-- Don't add MCP-only tools to OpenAPI specs — MCP tools are registered separately; the specs are for the REST API only
+- Add or change a controller endpoint and leave the spec untouched.
+- Rename a field only in the spec; the record is the contract — rename both (and the frontend model).
+- Drop a required response field silently (breaking change for clients).
+- Reference a schema that doesn't exist.
+- Put MCP tools in OpenAPI.
 
-## Verifying
-
-If a tool like `openapi-cli` or `spectral` is wired up, run it. Otherwise, at minimum:
+## Verify
 
 ```bash
-# YAML syntax sanity
-python3 -c "import yaml; yaml.safe_load(open('openapi/trainings.yaml'))"
+npx --yes @redocly/cli@2 lint --format=summary openapi/<file>.yaml
 ```
 
-And spot-check the affected endpoint by reading both the spec stanza and the controller side-by-side.
+Then read the controller and the spec stanza side by side for the endpoints you touched.

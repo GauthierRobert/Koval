@@ -20,20 +20,15 @@
       (click)="pickNear($event)"
       (keydown)="onMapKey($event)"
     >
-      @for (area of areas; track area.id) {
-        <g class="area" [attr.fill]="area.color">
-          @for (dot of area.dots; track $index) {
-            <circle [attr.cx]="dot.x" [attr.cy]="dot.y" [attr.r]="areaRadius" />
-          }
-        </g>
-      }
-      @for (road of world.roads; track road.id) {
-        <path
-          class="road"
-          [class.leaving]="leaving().has(road.id)"
-          [class.first]="road.id === selected().road"
-          [attr.d]="road.d"
-        />
+      <image
+        class="picture"
+        [attr.href]="picture"
+        [attr.width]="world.width"
+        [attr.height]="world.height"
+        aria-hidden="true"
+      />
+      @for (road of ways(); track road.id) {
+        <path class="road" [class.first]="road.id === selected().road" [attr.d]="road.d" />
       }
       @for (place of world.places; track place.id) {
         <g
@@ -46,12 +41,7 @@
           [attr.aria-pressed]="place.id === selected().node"
         >
           <circle class="hit" [attr.cx]="place.at.x" [attr.cy]="place.at.y" />
-          <circle
-            class="dot"
-            [attr.cx]="place.at.x"
-            [attr.cy]="place.at.y"
-            [attr.fill]="place.color"
-          />
+          <circle class="dot" [attr.cx]="place.at.x" [attr.cy]="place.at.y" />
           <title>{{ place.name }}</title>
         </g>
       }

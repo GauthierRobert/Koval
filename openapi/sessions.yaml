@@ -224,6 +224,8 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/PmcDataPoint"
+        "400":
+          description: Range wider than 1100 days, or end before start
 
   /api/sessions/power-curve:
     get:

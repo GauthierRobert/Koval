@@ -1,7 +1,5 @@
 <div class="game-viewport">
-  @if (phase() === 'loading') {
-    <app-loading-screen [region]="region" [tip]="tip()" />
-  } @else {
+  @if (phase() === 'racing') {
     @let snapshot = hud();
     @let mini = markers.miniMap();
     @let prefs = settings.prefs;
@@ -11,14 +9,6 @@
       [class.hidden]="!view.shown"
       [attr.data-ambiance]="settings.ambiance"
     ></div>
-    @if (view.loading !== null) {
-      <app-loading-screen
-        class="loading-over"
-        [region]="region"
-        [tip]="tip()"
-        [progress]="view.loading"
-      />
-    }
     @if (view.perf; as perf) {
       <!-- Frame times of the picture, for whoever asked with ?perf=1: figures, no words. -->
       <output class="perf-readout" aria-hidden="true">
@@ -26,7 +16,7 @@
         {{ perf.worstMs.toFixed(0) }}) · draw {{ perf.drawMs.toFixed(1) }} ms (max
         {{ perf.worstDrawMs.toFixed(0) }})<br />
         {{ perf.quality }}{{ perf.shrink < 1 ? ' ×' + perf.shrink.toFixed(2) : '' }} ·
-        {{ perf.width }}×{{ perf.height }} · {{ perf.worker ? 'worker' : 'page' }}
+        {{ perf.width }}×{{ perf.height }} · {{ view.engine }}
       </output>
     }
     @if (camera.flash()) {
@@ -54,7 +44,9 @@
         [ghostShown]="view.shown"
         [paused]="paused && started"
         [stage]="workoutStage"
-        [minimal]="prefs.hud === 'minimal'"
+        [minimal]="prefs.hud === 'minimal' || focused"
+        [standard]="prefs.hud === 'standard' && !focused"
+        [focus]="focused"
       />
       @let junction = markers.junction();
       <app-junction-card
@@ -82,18 +74,22 @@
       <app-game-menu
         class="menu-dock"
         [muted]="prefs.muted"
+        [soundscape]="prefs.soundscape"
         [quality]="prefs.quality"
         [activeQuality]="view.activeQuality"
         [frameRate]="prefs.frameRate"
         [ambiance]="prefs.ambiance"
         [hud]="prefs.hud"
+        [focus]="prefs.focus"
         [shortcuts]="active && started"
         [showScene]="view.shown"
         (toggleSound)="settings.toggleSound()"
+        (soundscapeChange)="settings.setSoundscape($event)"
         (qualityChange)="settings.setQuality($event)"
         (frameRateChange)="settings.setFrameRate($event)"
         (ambianceChange)="settings.setAmbiance($event)"
         (hudChange)="settings.setHud($event)"
+        (focusChange)="settings.setFocus($event)"
         (photo)="takePhoto()"
       >
         <ng-content select="[gameActions]" />

@@ -66,7 +66,7 @@ export function resolvePalette(host: HTMLElement): ChartPalette {
     cross: v('--sc-cross', 'rgba(255,255,255,0.6)'),
     select: v('--sc-select', 'rgba(255,255,255,0.08)'),
     veil: v('--sc-veil', 'rgba(16,16,22,0.72)'),
-    font: s.fontFamily || 'Inter, sans-serif',
+    font: s.fontFamily || 'Archivo, sans-serif',
   };
 }
 

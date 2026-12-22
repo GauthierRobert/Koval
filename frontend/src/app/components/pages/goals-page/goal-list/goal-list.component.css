@@ -9,10 +9,12 @@
 }
 
 .month__title {
-  margin: 0 0 var(--space-sm);
+  margin: 0;
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
-  color: var(--text-muted);
+  color: var(--text-color);
+  padding-bottom: var(--space-sm);
+  border-bottom: 2px solid var(--text-color);
 }
 
 .month__title::first-letter {
@@ -35,7 +37,7 @@
   align-items: center;
   gap: var(--space-md);
   width: 100%;
-  padding: var(--space-sm) var(--space-md);
+  padding: var(--space-sm);
   background: none;
   border: none;
   font: inherit;
@@ -66,14 +68,11 @@
   align-items: center;
   justify-content: center;
   min-height: 48px;
-  padding: var(--space-xs) 0;
-  background: var(--overlay-5);
-  border-radius: var(--radius-md);
   line-height: 1.15;
 }
 
-.row.is-primary .row__date {
-  background: color-mix(in srgb, var(--accent-color) 14%, transparent);
+.row.is-primary .row__day {
+  color: var(--accent-text);
 }
 
 .row__dow {
@@ -88,8 +87,10 @@
 }
 
 .row__day {
-  font-size: var(--text-lg);
+  font-family: var(--font-figures);
+  font-size: var(--text-3xl);
   font-weight: var(--weight-bold);
+  line-height: 1;
   color: var(--text-color);
   font-variant-numeric: tabular-nums;
 }

@@ -255,7 +255,7 @@ $btn-inner-light: var(--shadow-inner-light);
   @media (hover: hover) {
     &--danger:hover {
       background: var(--danger-subtle);
-      color: var(--danger-color);
+      color: var(--danger-text);
     }
   }
 
@@ -331,7 +331,6 @@ $btn-inner-light: var(--shadow-inner-light);
   padding: $btn-padding-sm;
   font-size: $btn-font-sm;
   font-weight: $btn-weight-bold;
-  letter-spacing: 0.08em;
   color: var(--text-muted);
   cursor: pointer;
   transition: $btn-transition;
@@ -359,8 +358,6 @@ $btn-inner-light: var(--shadow-inner-light);
   color: var(--text-muted);
   font-size: $btn-font-sm;
   font-weight: $btn-weight;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   padding: 6px 16px;
   border-radius: $btn-radius;
   cursor: pointer;

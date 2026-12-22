@@ -1,11 +1,14 @@
 openapi: 3.1.0
 info:
-  title: Training Planner - Plans API (text import)
+  title: Training Planner - Plans API
   version: 1.0.0
   description: >
-    Multi-week training plans written as text (Koval plan notation), and their generation by AI from
-    a questionnaire. Only these endpoints are documented here; shared schemas (WorkoutPreview, NotationLineError, ImportedTraining,
-    NotationImportRequest) mirror trainings.yaml.
+    Multi-week training plans (TrainingPlan -> PlanWeek -> PlanDay): CRUD, lifecycle
+    (DRAFT -> ACTIVE <-> PAUSED -> COMPLETED), progress and analytics; plans written as text (Koval
+    plan notation), and their generation by AI from a questionnaire. Shared schemas (WorkoutPreview,
+    NotationLineError, ImportedTraining, NotationImportRequest) mirror trainings.yaml.
+    A plan is readable by its creator and by the athletes it is assigned to (athleteIds); only the
+    creator may change it.
 
 servers:
   - url: http://localhost:8080
@@ -14,6 +17,300 @@ security:
   - bearerAuth: []
 
 paths:
+  /api/plans:
+    get:
+      operationId: listPlans
+      summary: List the plans the caller created (newest first), then the plans assigned to them
+      responses:
+        "200":
+          description: Plans, without duplicates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TrainingPlan"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createPlan
+      summary: Create a DRAFT plan
+      description: >
+        The server sets id, createdBy, status (DRAFT), createdAt and clears activatedAt and every
+        day's scheduledWorkoutIds; values sent for them are ignored. Every trainingId must exist and be
+        readable by the caller; every athleteId must be the caller or an athlete they coach.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TrainingPlanWrite"
+      responses:
+        "201":
+          description: Created plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrainingPlan"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: >
+            An athleteId is not coached by the caller (code FORBIDDEN) or a trainingId is not readable
+            (code ACCESS_DENIED)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: A trainingId does not exist (code RESOURCE_NOT_FOUND)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/plans/active:
+    get:
+      operationId: getActivePlan
+      summary: Dashboard summary of the caller's ACTIVE plan
+      description: >
+        A plan the caller created, else one assigned to them. Counts are the caller's own workouts
+        when they follow the plan, else every athlete's (a coach's own plan).
+      responses:
+        "200":
+          description: Active plan summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivePlanSummary"
+        "204":
+          description: The caller has no active plan
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/plans/{id}:
+    parameters:
+      - $ref: "#/components/parameters/PlanId"
+    get:
+      operationId: getPlan
+      summary: Get a plan, optionally with its workouts resolved
+      parameters:
+        - name: populate
+          in: query
+          required: false
+          description: >
+            When true, returns TrainingPlanPopulated: each day also carries the full Training objects
+            (only those the plan's creator can read; missing ones are skipped)
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: The plan (TrainingPlan, or TrainingPlanPopulated when populate=true)
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: "#/components/schemas/TrainingPlan"
+                  - $ref: "#/components/schemas/TrainingPlanPopulated"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/NoPlanAccess"
+        "404":
+          $ref: "#/components/responses/PlanNotFound"
+    put:
+      operationId: updatePlan
+      summary: Partially update a plan (creator only)
+      description: >
+        Only fields that are present and non-null are applied; durationWeeks only when > 0 and weeks
+        only when non-empty (an empty or missing weeks list keeps the current structure). Only
+        trainingIds new to the plan are access-checked. When the plan is ACTIVE and weeks change, the
+        future PENDING scheduled workouts are rebuilt from the new structure. id, createdBy, status,
+        createdAt and activatedAt are ignored.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TrainingPlanWrite"
+      responses:
+        "200":
+          description: Updated plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrainingPlan"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: >
+            The caller is not the plan's creator or an added athleteId is not coached by them (code
+            FORBIDDEN), or an added trainingId is not readable (code ACCESS_DENIED)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Plan or an added trainingId not found (code RESOURCE_NOT_FOUND)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deletePlan
+      summary: Delete a plan (creator only)
+      description: Deleting an ACTIVE plan also deletes its PENDING scheduled workouts.
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/NotPlanOwner"
+        "404":
+          $ref: "#/components/responses/PlanNotFound"
+
+  /api/plans/{id}/activate:
+    parameters:
+      - $ref: "#/components/parameters/PlanId"
+    post:
+      operationId: activatePlan
+      summary: Activate a DRAFT or PAUSED plan (creator only)
+      description: >
+        Creates the scheduled workouts in the calendars of the plan's athletes (the caller when the
+        plan has none), sets status ACTIVE and activatedAt. Assigned athletes also receive the
+        workouts and a PLAN_ACTIVATED notification. The body is optional.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActivatePlanRequest"
+      responses:
+        "200":
+          description: Activated plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrainingPlan"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: >
+            Code FORBIDDEN: the caller is not the creator, the plan is not DRAFT or PAUSED, no start
+            date is known (neither in the body nor on the plan), or an athleteId is not coached by the
+            caller. Code ACCESS_DENIED: a referenced training is not readable by the caller.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/PlanNotFound"
+
+  /api/plans/{id}/pause:
+    parameters:
+      - $ref: "#/components/parameters/PlanId"
+    post:
+      operationId: pausePlan
+      summary: Pause an ACTIVE plan (creator only)
+      description: Cancels the plan's future PENDING scheduled workouts and sets status PAUSED.
+      responses:
+        "200":
+          description: Paused plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrainingPlan"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Not the creator, or the plan is not ACTIVE (code FORBIDDEN)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/PlanNotFound"
+
+  /api/plans/{id}/complete:
+    parameters:
+      - $ref: "#/components/parameters/PlanId"
+    post:
+      operationId: completePlan
+      summary: Mark an ACTIVE plan COMPLETED (creator only)
+      responses:
+        "200":
+          description: Completed plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrainingPlan"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          description: Not the creator, or the plan is not ACTIVE (code FORBIDDEN)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          $ref: "#/components/responses/PlanNotFound"
+
+  /api/plans/{id}/progress:
+    parameters:
+      - $ref: "#/components/parameters/PlanId"
+      - $ref: "#/components/parameters/AthleteScope"
+    get:
+      operationId: getPlanProgress
+      summary: Workout completion counts of a plan
+      responses:
+        "200":
+          description: Progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanProgress"
+        "400":
+          $ref: "#/components/responses/AthleteNotOnPlan"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/NoPlanAccess"
+        "404":
+          $ref: "#/components/responses/PlanNotFound"
+
+  /api/plans/{id}/analytics:
+    parameters:
+      - $ref: "#/components/parameters/PlanId"
+      - $ref: "#/components/parameters/AthleteScope"
+    get:
+      operationId: getPlanAnalytics
+      summary: Completion and TSS adherence of a plan, overall and per week
+      responses:
+        "200":
+          description: Analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlanAnalytics"
+        "400":
+          $ref: "#/components/responses/AthleteNotOnPlan"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/NoPlanAccess"
+        "404":
+          $ref: "#/components/responses/PlanNotFound"
+
   /api/plans/notation/preview:
     post:
       operationId: previewPlanNotation
@@ -23,6 +320,7 @@ paths:
         `@alias = [SPORT |] [Title |] [TYPE |] notation` workouts, then weeks (`W1 label | tss N`,
         ranges `W2-W4`, copies `W5 = W1`) with one line per day (`MON @alias ; lib:"Title" ; note: x`).
         `lib:` references resolve against the caller's library by title. Max 52 weeks.
+        Rate limited to 300 previews per user per 10 minutes (shared with the workout notation previews).
       requestBody:
         required: true
         content:
@@ -36,11 +334,22 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PlanPreviewResponse"
+        "400":
+          description: Bean-validation failure, e.g. missing or too long text (code VALIDATION_FAILED)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
 
   /api/plans/notation:
     post:
       operationId: createPlanFromNotation
       summary: Create a DRAFT plan and its new workouts from text (all-or-nothing)
+      description: Rate limited to 60 imports per user per hour (shared with workout batch import).
       requestBody:
         required: true
         content:
@@ -56,10 +365,26 @@ paths:
                 $ref: "#/components/schemas/PlanImportResponse"
         "400":
           description: The text has errors (code NOTATION_INVALID); nothing was created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "403":
           description: goalId is not one of the caller's goals; nothing was created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: goalId does not exist; nothing was created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
 
   /api/plans/ai/generate:
     post:
@@ -85,10 +410,20 @@ paths:
                 $ref: "#/components/schemas/PlanGenerationResponse"
         "400":
           description: Invalid answers (e.g. race date outside the plan)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "429":
-          description: Daily generation limit reached (Retry-After set)
+          $ref: "#/components/responses/TooManyRequests"
         "502":
           description: The AI service failed, declined or returned no plan
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 
 components:
   securitySchemes:
@@ -97,7 +432,599 @@ components:
       scheme: bearer
       bearerFormat: JWT
 
+  parameters:
+    PlanId:
+      name: id
+      in: path
+      required: true
+      description: Plan id
+      schema:
+        type: string
+    AthleteScope:
+      name: athleteId
+      in: query
+      required: false
+      description: >
+        Plan creator only: scope the figures to one athlete who follows the plan. Without it the
+        creator sees every athlete aggregated (or their own figures when the plan has no athletes).
+        Ignored for an assigned athlete, who always sees their own figures.
+      schema:
+        type: string
+
+  headers:
+    Retry-After:
+      description: Seconds to wait before retrying
+      schema:
+        type: integer
+        minimum: 0
+
+  responses:
+    Unauthorized:
+      description: Missing, invalid or revoked bearer token (Spring Boot default error body, not ErrorResponse)
+    BadRequest:
+      description: Malformed body or parameter (code MALFORMED_REQUEST)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    PlanNotFound:
+      description: No plan with this id (code RESOURCE_NOT_FOUND)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NoPlanAccess:
+      description: The caller neither created the plan nor is assigned to it (code FORBIDDEN)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotPlanOwner:
+      description: The caller is not the plan's creator (code FORBIDDEN)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    AthleteNotOnPlan:
+      description: >
+        athleteId does not follow the plan (code VALIDATION_ERROR), or a malformed parameter (code
+        MALFORMED_REQUEST)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    TooManyRequests:
+      description: Rate limit reached (code RATE_LIMIT_EXCEEDED)
+      headers:
+        Retry-After:
+          $ref: "#/components/headers/Retry-After"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
   schemas:
+    ErrorResponse:
+      type: object
+      required: [status, error, code, message, path, timestamp]
+      properties:
+        status:
+          type: integer
+          description: HTTP status code
+        error:
+          type: string
+          description: HTTP reason phrase
+        code:
+          type: string
+          description: Machine-readable error code (e.g. RESOURCE_NOT_FOUND, FORBIDDEN, VALIDATION_ERROR)
+        message:
+          type: string
+        path:
+          type: string
+          description: Request URI
+        timestamp:
+          type: string
+          format: date-time
+          description: UTC
+        fieldErrors:
+          type: object
+          description: Field name to message, only for bean-validation failures (code VALIDATION_FAILED)
+          additionalProperties:
+            type: string
+
+    PlanStatus:
+      type: string
+      enum: [DRAFT, ACTIVE, PAUSED, COMPLETED, CANCELLED]
+
+    DayOfWeek:
+      type: string
+      enum: [MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUNDAY]
+
+    LocalDateTime:
+      type: string
+      description: >
+        ISO-8601 local date-time without offset (server clock, UTC in production), e.g.
+        2026-03-02T07:00:00.123
+      pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?$"
+
+    PlanDay:
+      type: object
+      required: [dayOfWeek, trainingIds, notes, scheduledWorkoutIds]
+      properties:
+        dayOfWeek:
+          $ref: "#/components/schemas/DayOfWeek"
+        trainingIds:
+          type: array
+          description: Workouts of the day, in order
+          items:
+            type: string
+        notes:
+          type: [string, "null"]
+        scheduledWorkoutIds:
+          type: array
+          description: >
+            Calendar entries created by activation, parallel to trainingIds. Cleared on create;
+            stored as sent on update (send back what was read).
+          items:
+            type: string
+
+    PlanWeek:
+      type: object
+      required: [weekNumber, label, targetTss, days]
+      properties:
+        weekNumber:
+          type: integer
+          minimum: 1
+          description: 1-based
+        label:
+          type: [string, "null"]
+          description: e.g. "Base Phase 1", "Recovery"
+        targetTss:
+          type: [integer, "null"]
+          minimum: 0
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlanDay"
+
+    TrainingPlan:
+      type: object
+      required:
+        - id
+        - title
+        - description
+        - sportType
+        - createdBy
+        - startDate
+        - durationWeeks
+        - status
+        - weeks
+        - goalRaceId
+        - targetFtp
+        - athleteIds
+        - createdAt
+        - activatedAt
+      properties:
+        id:
+          type: string
+        title:
+          type: [string, "null"]
+        description:
+          type: [string, "null"]
+        sportType:
+          $ref: "#/components/schemas/SportType"
+        createdBy:
+          type: string
+          description: User id of the creator (owner)
+        startDate:
+          type: [string, "null"]
+          format: date
+          description: Monday of week 1; required to activate
+        durationWeeks:
+          type: integer
+          minimum: 0
+        status:
+          $ref: "#/components/schemas/PlanStatus"
+        weeks:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlanWeek"
+        goalRaceId:
+          type: [string, "null"]
+          description: Linked RaceGoal id
+        targetFtp:
+          type: [integer, "null"]
+          description: Target FTP at plan end, in watts
+        athleteIds:
+          type: array
+          description: Athletes the plan is assigned to (empty = the creator's own plan)
+          items:
+            type: string
+        createdAt:
+          $ref: "#/components/schemas/LocalDateTime"
+        activatedAt:
+          oneOf:
+            - $ref: "#/components/schemas/LocalDateTime"
+            - type: "null"
+          description: Last activation; null until activated
+      example:
+        id: 6650e0a1b2c3d4e5f6a7b8c9
+        title: Spring base
+        description: null
+        sportType: CYCLING
+        createdBy: 6650a0b1c2d3e4f5a6b7c8d9
+        startDate: "2026-03-02"
+        durationWeeks: 1
+        status: DRAFT
+        weeks:
+          - weekNumber: 1
+            label: Base 1
+            targetTss: 350
+            days:
+              - dayOfWeek: TUESDAY
+                trainingIds: [6650c0a1b2c3d4e5f6a7b8c9]
+                notes: null
+                scheduledWorkoutIds: []
+        goalRaceId: null
+        targetFtp: 280
+        athleteIds: []
+        createdAt: "2026-02-20T10:15:30.123"
+        activatedAt: null
+
+    TrainingPlanWrite:
+      type: object
+      description: >
+        Body of create and update. No field is required. Server-managed fields (id, createdBy,
+        status, createdAt, activatedAt) are ignored if sent.
+      properties:
+        title:
+          type: [string, "null"]
+        description:
+          type: [string, "null"]
+        sportType:
+          $ref: "#/components/schemas/SportType"
+        startDate:
+          type: [string, "null"]
+          format: date
+        durationWeeks:
+          type: integer
+          minimum: 0
+        weeks:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlanWeekWrite"
+        goalRaceId:
+          type: [string, "null"]
+        targetFtp:
+          type: [integer, "null"]
+          description: Watts
+        athleteIds:
+          type: array
+          description: The caller or athletes they coach (403 otherwise)
+          items:
+            type: string
+
+    PlanWeekWrite:
+      type: object
+      properties:
+        weekNumber:
+          type: integer
+          minimum: 1
+        label:
+          type: [string, "null"]
+        targetTss:
+          type: [integer, "null"]
+          minimum: 0
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlanDayWrite"
+
+    PlanDayWrite:
+      type: object
+      properties:
+        dayOfWeek:
+          $ref: "#/components/schemas/DayOfWeek"
+        trainingIds:
+          type: array
+          items:
+            type: string
+        notes:
+          type: [string, "null"]
+        scheduledWorkoutIds:
+          type: array
+          description: Ignored on create; stored as sent on update
+          items:
+            type: string
+
+    DayPopulated:
+      type: object
+      required: [dayOfWeek, trainingIds, notes, scheduledWorkoutIds, trainings]
+      properties:
+        dayOfWeek:
+          $ref: "#/components/schemas/DayOfWeek"
+        trainingIds:
+          type: array
+          items:
+            type: string
+        notes:
+          type: [string, "null"]
+        scheduledWorkoutIds:
+          type: array
+          items:
+            type: string
+        trainings:
+          type: array
+          description: Resolved workouts, in trainingIds order; unreadable or deleted ones are skipped
+          items:
+            $ref: "./trainings.yaml#/components/schemas/Training"
+
+    WeekPopulated:
+      type: object
+      required: [weekNumber, label, targetTss, days]
+      properties:
+        weekNumber:
+          type: integer
+          minimum: 1
+        label:
+          type: [string, "null"]
+        targetTss:
+          type: [integer, "null"]
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/DayPopulated"
+
+    TrainingPlanPopulated:
+      type: object
+      description: TrainingPlan with each day's workouts resolved (GET /api/plans/{id}?populate=true)
+      required:
+        - id
+        - title
+        - description
+        - sportType
+        - createdBy
+        - startDate
+        - durationWeeks
+        - status
+        - weeks
+        - goalRaceId
+        - targetFtp
+        - athleteIds
+        - createdAt
+        - activatedAt
+      properties:
+        id:
+          type: string
+        title:
+          type: [string, "null"]
+        description:
+          type: [string, "null"]
+        sportType:
+          $ref: "#/components/schemas/SportType"
+        createdBy:
+          type: string
+        startDate:
+          type: [string, "null"]
+          format: date
+        durationWeeks:
+          type: integer
+          minimum: 0
+        status:
+          $ref: "#/components/schemas/PlanStatus"
+        weeks:
+          type: array
+          items:
+            $ref: "#/components/schemas/WeekPopulated"
+        goalRaceId:
+          type: [string, "null"]
+        targetFtp:
+          type: [integer, "null"]
+          description: Watts
+        athleteIds:
+          type: array
+          items:
+            type: string
+        createdAt:
+          $ref: "#/components/schemas/LocalDateTime"
+        activatedAt:
+          oneOf:
+            - $ref: "#/components/schemas/LocalDateTime"
+            - type: "null"
+
+    ActivatePlanRequest:
+      type: object
+      properties:
+        startDate:
+          type: [string, "null"]
+          format: date
+          description: Overrides the plan's start date (lets a plan be reused as a template)
+        athleteIds:
+          type: [array, "null"]
+          description: When non-empty, replaces the plan's athletes (the caller or athletes they coach)
+          items:
+            type: string
+
+    ActivePlanSummary:
+      type: object
+      required:
+        - planId
+        - title
+        - status
+        - currentWeek
+        - totalWeeks
+        - weekLabel
+        - completionPercent
+        - weekWorkoutsRemaining
+        - weekTargetTss
+        - weekActualTss
+      properties:
+        planId:
+          type: string
+        title:
+          type: [string, "null"]
+        status:
+          $ref: "#/components/schemas/PlanStatus"
+        currentWeek:
+          type: integer
+          minimum: 0
+          description: 1-based week the plan is in today (from startDate); 0 before the start
+        totalWeeks:
+          type: integer
+          minimum: 0
+        weekLabel:
+          type: [string, "null"]
+          description: Label of the current week; null when the plan has no such week
+        completionPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Completed scheduled workouts / all, percent (rounded down)
+        weekWorkoutsRemaining:
+          type: integer
+          minimum: 0
+          description: PENDING workouts of the current week
+        weekTargetTss:
+          type: [integer, "null"]
+        weekActualTss:
+          type: integer
+          minimum: 0
+          description: TSS of the current week's completed workouts
+
+    PlanProgress:
+      type: object
+      required:
+        - planId
+        - totalWorkouts
+        - completedWorkouts
+        - skippedWorkouts
+        - pendingWorkouts
+        - missedWorkouts
+        - completionPercent
+        - currentWeek
+      properties:
+        planId:
+          type: string
+        totalWorkouts:
+          type: integer
+          minimum: 0
+          description: completed + skipped + pending + missed
+        completedWorkouts:
+          type: integer
+          minimum: 0
+        skippedWorkouts:
+          type: integer
+          minimum: 0
+        pendingWorkouts:
+          type: integer
+          minimum: 0
+        missedWorkouts:
+          type: integer
+          minimum: 0
+        completionPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: completed / total, rounded; 0 when there are no workouts
+        currentWeek:
+          type: integer
+          minimum: 0
+          description: 1-based week the plan is in today; 0 before the start or without a start date
+
+    PlanWeekAnalytics:
+      type: object
+      required:
+        - weekNumber
+        - label
+        - targetTss
+        - actualTss
+        - workoutsCompleted
+        - workoutsTotal
+        - adherencePercent
+        - adherenceRawPercent
+      properties:
+        weekNumber:
+          type: integer
+          minimum: 1
+        label:
+          type: [string, "null"]
+        targetTss:
+          type: [integer, "null"]
+        actualTss:
+          type: integer
+          minimum: 0
+        workoutsCompleted:
+          type: integer
+          minimum: 0
+        workoutsTotal:
+          type: integer
+          minimum: 0
+        adherencePercent:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: actual / target TSS, percent, capped at 100 (0 without a target)
+        adherenceRawPercent:
+          type: number
+          minimum: 0
+          description: Uncapped actual / target TSS, percent (> 100 = overreaching)
+
+    PlanAnalytics:
+      type: object
+      required:
+        - planId
+        - planTitle
+        - status
+        - currentWeek
+        - totalWeeks
+        - overallCompletionPercent
+        - overallAdherencePercent
+        - overallAdherenceRawPercent
+        - totalTargetTss
+        - totalActualTss
+        - weeklyBreakdown
+        - athleteId
+      properties:
+        planId:
+          type: string
+        planTitle:
+          type: [string, "null"]
+        status:
+          $ref: "#/components/schemas/PlanStatus"
+        currentWeek:
+          type: integer
+          minimum: 0
+          description: 1-based week the plan is in today; 0 before the start or without a start date
+        totalWeeks:
+          type: integer
+          minimum: 0
+        overallCompletionPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        overallAdherencePercent:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: Total actual / target TSS, percent, capped at 100
+        overallAdherenceRawPercent:
+          type: number
+          minimum: 0
+          description: Uncapped total actual / target TSS, percent
+        totalTargetTss:
+          type: integer
+          minimum: 0
+        totalActualTss:
+          type: integer
+          minimum: 0
+        weeklyBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlanWeekAnalytics"
+        athleteId:
+          type: [string, "null"]
+          description: Athlete the figures are scoped to; null when they aggregate every athlete
+
     SportType:
       type: string
       enum: [CYCLING, RUNNING, SWIMMING, BRICK]
@@ -368,6 +1295,5 @@ components:
         preview:
           $ref: "#/components/schemas/PlanPreviewResponse"
         goalId:
-          type: string
-          nullable: true
+          type: [string, "null"]
           description: The goal to pass as goalId when creating the plan (null when none was chosen)

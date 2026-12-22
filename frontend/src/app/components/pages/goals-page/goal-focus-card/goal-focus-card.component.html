@@ -1,5 +1,5 @@
 @if (view(); as v) {
-  <article class="focus" aria-labelledby="goal-focus-title">
+  <article class="focus ui-hero" aria-labelledby="goal-focus-title">
     <div class="focus__head">
       <div class="focus__text">
         <div class="section-label focus__eyebrow">
@@ -57,7 +57,7 @@
     <app-goal-next-steps [view]="v" [planId]="planId()" (edit)="edit.emit($event)" />
   </article>
 } @else {
-  <div class="focus focus--empty">
+  <div class="focus focus--empty ui-panel">
     <div class="focus__text">
       <div class="section-label focus__eyebrow">{{ 'GOALS.FOCUS_LABEL_NEXT' | translate }}</div>
       <p class="focus__empty-text">{{ 'GOALS.FOCUS_EMPTY' | translate }}</p>

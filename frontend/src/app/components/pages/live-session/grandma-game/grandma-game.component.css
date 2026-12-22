@@ -26,15 +26,15 @@
 .game-viewport {
   /* Overlay surfaces shared by the HUD, the cards and the toolbar. */
   /*
-   * The drawing is bright paper: the cards need body to stay readable over it, whatever
-   * passes behind them. No backdrop blur: it would re-blur the live picture behind every
-   * card on every frame, and a near-opaque card reads as well (better: its contrast no
-   * longer depends on the scenery). Only a hint of the picture's colour comes through: any
-   * more, and the ink lines of the road run across the cards and the workout chart.
+   * Ink laid over the picture: dense enough for paper-coloured words to read over a white sky
+   * (AA with the brightest cloud behind), thin enough to let the country through. No backdrop
+   * blur: it would blur the moving picture again behind every card on every frame.
    */
-  --hud-surface: color-mix(in srgb, var(--bg-color) 96%, transparent);
-  --hud-edge: color-mix(in srgb, var(--text-color) 12%, transparent);
+  --hud-surface: color-mix(in srgb, var(--bg-color) 84%, transparent);
+  --hud-edge: color-mix(in srgb, var(--text-color) 14%, transparent);
+  --hud-line: color-mix(in srgb, var(--text-color) 16%, transparent);
   --hud-blur: none;
+  --hud-shadow: 0 6px 24px rgb(8 22 27 / 0.28);
   position: relative;
   width: 100%;
   height: 100%;
@@ -101,7 +101,7 @@
 
 /* The companion card above grows by one row when a ghost is raced. */
 .side-stack.below-ghost {
-  top: calc(180px * var(--hud-scale, 1) + var(--safe-t));
+  top: calc(172px * var(--hud-scale, 1) + var(--safe-t));
 }
 
 /*
@@ -114,7 +114,7 @@ app-junction-card,
 app-map-mode,
 .side-stack,
 .bottom-dock {
-  --hud-top-h: 124px;
+  --hud-top-h: 142px;
 }
 
 @container game (max-width: 560px) {
@@ -143,7 +143,7 @@ app-map-mode,
   .side-stack,
   .bottom-dock {
     --hud-scale: 1.3;
-    --hud-top-h: 160px;
+    --hud-top-h: 182px;
     --text-xs: 0.8125rem;
     --text-sm: 0.875rem;
     --text-base: 1.0625rem;
@@ -180,7 +180,7 @@ app-map-mode,
 .side-stack {
   position: absolute;
   right: calc(var(--space-sm) + var(--safe-r));
-  top: calc(148px * var(--hud-scale, 1) + var(--safe-t));
+  top: calc(136px * var(--hud-scale, 1) + var(--safe-t));
   width: var(--side-w);
   display: flex;
   flex-direction: column;
@@ -191,7 +191,7 @@ app-map-mode,
 /* The column's width, also read by what opens beside it (the settings card). */
 .side-stack,
 .bottom-dock {
-  --side-w: calc(240px * var(--hud-scale, 1));
+  --side-w: calc(248px * var(--hud-scale, 1));
 }
 
 /*
@@ -217,7 +217,9 @@ app-map-mode,
   bottom: calc(var(--space-sm) + var(--safe-b));
   display: flex;
   align-items: stretch;
-  gap: var(--space-sm);
+  border-radius: var(--radius-xl);
+  background: var(--hud-surface);
+  box-shadow: var(--hud-shadow);
   z-index: 3;
 }
 
@@ -255,7 +257,7 @@ app-map-mode,
   .bottom-dock {
     flex-direction: column;
     align-items: stretch;
-    gap: var(--space-xs);
+    border-radius: var(--radius-lg);
     left: calc(var(--space-xs) + var(--safe-l));
     right: calc(var(--space-xs) + var(--safe-r));
     bottom: calc(var(--space-xs) + var(--safe-b));
@@ -274,7 +276,7 @@ app-junction-card.hidden {
 
 /* Wide screens: under the power card. Its roads scroll when the dock is too close. */
 app-junction-card {
-  --junction-list-max: calc(100cqh - var(--dock-h) - 330px * var(--hud-scale, 1));
+  --junction-list-max: calc(100cqh - var(--dock-h) - 350px * var(--hud-scale, 1));
 }
 
 /*
@@ -392,6 +394,6 @@ app-map-mode {
     left: calc(var(--space-xs) + var(--safe-l));
     right: calc(var(--space-xs) + var(--safe-r));
     bottom: calc(var(--space-xs) + var(--safe-b));
-    gap: var(--space-xs);
+    border-radius: var(--radius-lg);
   }
 }

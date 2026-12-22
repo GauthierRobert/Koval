@@ -70,10 +70,6 @@ app-session-alignment-panel:empty {
   white-space: nowrap;
 }
 
-.meta li:first-child::first-letter {
-  text-transform: uppercase;
-}
-
 .strava-link {
   display: inline-block;
   padding-block: 8px;
@@ -105,6 +101,11 @@ app-session-alignment-panel:empty {
   min-width: 0;
 }
 
+/* French dates start with a lowercase weekday. */
+.meta li:first-child::first-letter {
+  text-transform: uppercase;
+}
+
 .kpi:first-child {
   padding-left: 0;
 }
@@ -128,7 +129,7 @@ app-session-alignment-panel:empty {
 
 .kpi-value {
   font-family: var(--font-display);
-  font-size: var(--text-3xl);
+  font-size: var(--text-4xl);
   font-weight: 700;
   letter-spacing: var(--tracking-tight);
   line-height: 1.1;
@@ -297,7 +298,24 @@ app-session-alignment-panel:empty {
   }
 }
 
-@media (max-width: 900px) {
+/* Four in a row next to the list: the figures shrink with the panel instead of overlapping. */
+@media (min-width: 769px) {
+  @container analysis (max-width: 1000px) {
+    .kpi {
+      padding-inline: var(--space-md);
+    }
+
+    .kpi:first-child {
+      padding-left: 0;
+    }
+
+    .kpi-value {
+      font-size: clamp(var(--text-2xl), 4cqi, var(--text-4xl));
+    }
+  }
+}
+
+@container analysis (max-width: 640px) {
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-md) 0;
@@ -305,7 +323,20 @@ app-session-alignment-panel:empty {
 
   .kpi:nth-child(3) {
     padding-left: 0;
-    border-left: 0;
+  }
+}
+
+/* A tablet with the menu and the list open leaves a very narrow panel. */
+@media (min-width: 769px) {
+  @container analysis (max-width: 300px) {
+    .kpis {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .kpi,
+    .kpi:first-child {
+      padding-inline: 0;
+    }
   }
 }
 

@@ -41,7 +41,7 @@ h2 {
 
 .summary dd {
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);
   color: var(--text-color);

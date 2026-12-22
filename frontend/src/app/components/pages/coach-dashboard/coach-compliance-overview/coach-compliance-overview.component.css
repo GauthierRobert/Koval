@@ -100,13 +100,11 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border-radius: var(--radius-lg);
-  background: var(--surface-elevated);
-  overflow: hidden;
+  border-top: 2px solid var(--text-color);
 }
 
 .list > li + li {
-  border-top: 1px solid var(--overlay-5);
+  border-top: 1px solid var(--overlay-8);
 }
 
 .row-skeleton {

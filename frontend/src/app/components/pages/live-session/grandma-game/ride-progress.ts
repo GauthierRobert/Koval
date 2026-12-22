@@ -12,6 +12,7 @@ import {
 } from './engine/career';
 import { Challenge, challengeOf, dayKey } from './engine/daily-challenge';
 import { newlyUnlocked, Outfit, OutfitId, unlockedOutfits } from './engine/outfits';
+import type { WonderId } from './engine/wonders';
 import type { RideRecap } from './engine/game-session';
 import type { CareerCheckpoint } from './engine/ride-checkpoint';
 import { REGION_IDS } from './maps/world/world-regions';
@@ -23,6 +24,8 @@ export interface RideOutcome extends RideRecap {
   level: Level;
   /** Levels gained on this ride. */
   levelsGained: number;
+  /** Wonders met on this ride. */
+  wonders: WonderId[];
 }
 
 /**
@@ -34,6 +37,7 @@ export class RideProgress {
   private readonly career: Career;
   private tracker?: CareerTracker;
   private badges: BadgeId[] = [];
+  private wonders: WonderId[] = [];
   private startLevel = 1;
 
   constructor(private readonly store: CareerStore = localCareerStore()) {
@@ -48,6 +52,7 @@ export class RideProgress {
   startRide(ambiance: string, resume?: CareerCheckpoint): void {
     this.tracker = new CareerTracker(this.career, ambiance, REGION_IDS);
     this.badges = [];
+    this.wonders = [];
     this.startLevel = levelOf(experience(this.career)).level;
     if (!resume) {
       delete this.career.riding;
@@ -62,6 +67,15 @@ export class RideProgress {
   checkpoint(): CareerCheckpoint {
     const counting = this.tracker?.counting ?? { last: null, counted: false };
     return { ...counting, badges: [...this.badges], startLevel: this.startLevel };
+  }
+
+  /** Notes a wonder met on the road; true the first time ever. */
+  meet(wonder: WonderId): boolean {
+    if (!this.wonders.includes(wonder)) this.wonders.push(wonder);
+    if (this.career.wonders.includes(wonder)) return false;
+    this.career.wonders.push(wonder);
+    this.store.save(this.career);
+    return true;
   }
 
   /** Today's challenge, to announce when the ride starts (null once it is done). */
@@ -96,6 +110,7 @@ export class RideProgress {
         badges: [...this.badges],
         level,
         levelsGained: level.level - this.startLevel,
+        wonders: [...this.wonders],
       },
       won: BADGES.filter((b) => ids.includes(b.id)),
       challengeWon,

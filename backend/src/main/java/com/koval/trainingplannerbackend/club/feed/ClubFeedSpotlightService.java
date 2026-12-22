@@ -9,6 +9,8 @@ import com.koval.trainingplannerbackend.club.membership.ClubAuthorizationService
 import com.koval.trainingplannerbackend.club.membership.ClubMemberStatus;
 import com.koval.trainingplannerbackend.club.membership.ClubMembership;
 import com.koval.trainingplannerbackend.club.membership.ClubMembershipRepository;
+import com.koval.trainingplannerbackend.config.exceptions.ForbiddenOperationException;
+import com.koval.trainingplannerbackend.config.exceptions.ResourceNotFoundException;
 import com.koval.trainingplannerbackend.media.MediaPurpose;
 import com.koval.trainingplannerbackend.media.MediaService;
 import com.koval.trainingplannerbackend.media.dto.MediaResponse;
@@ -178,13 +180,13 @@ public class ClubFeedSpotlightService {
         ClubFeedEvent event = feedEventRepository.findById(feedEventId)
                 .filter(e -> clubId.equals(e.getClubId()))
                 .filter(e -> e.getType() == ClubFeedEventType.MEMBER_SPOTLIGHT)
-                .orElseThrow(() -> new IllegalArgumentException("Spotlight not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Spotlight not found"));
 
         // Author may always edit; OWNER may also edit anyone's spotlight.
         boolean isAuthor = userId.equals(event.getAuthorId());
         boolean isOwner = authorizationService.isActiveOwner(userId, clubId);
         if (!isAuthor && !isOwner) {
-            throw new IllegalStateException("Only the author or club owner can edit this spotlight");
+            throw new ForbiddenOperationException("Only the author or club owner can edit this spotlight");
         }
 
         LocalDateTime now = LocalDateTime.now();
@@ -234,7 +236,7 @@ public class ClubFeedSpotlightService {
         ClubFeedEvent event = feedEventRepository.findById(feedEventId)
                 .filter(e -> clubId.equals(e.getClubId()))
                 .filter(e -> e.getType() == ClubFeedEventType.MEMBER_SPOTLIGHT)
-                .orElseThrow(() -> new IllegalArgumentException("Spotlight not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Spotlight not found"));
 
         feedEventRepository.deleteById(feedEventId);
 

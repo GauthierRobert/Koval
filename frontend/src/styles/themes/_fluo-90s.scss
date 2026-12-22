@@ -81,7 +81,7 @@
   --focus-ring-color: #ff2e93;
 
   // Light variant — white lycra, fluo everywhere
-  &[data-theme='light'] {
+  @at-root [data-theme-pack='fluo-90s'][data-theme='light'] {
     // Text in the accent or a status colour: dark enough to read on this pack's light surfaces.
     --accent-text: color-mix(in srgb, var(--accent-color) 44%, black);
     --text-tint-mix: 46%;

@@ -61,7 +61,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   background: color-mix(in srgb, var(--series) 14%, transparent);
-  color: var(--series);
+  color: color-mix(in srgb, var(--series) 35%, var(--text-color));
 }
 
 .ref-tag--short {

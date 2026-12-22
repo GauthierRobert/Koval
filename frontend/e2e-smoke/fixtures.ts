@@ -158,7 +158,7 @@ export async function expectNoHorizontalOverflow(page: Page): Promise<void> {
 }
 
 /**
- * Waits until the live ride clock (`.total-progress`, "Total Elapsed: m:ss") reaches at least
+ * Waits until the ride clock in the game's HUD (`.stat.time`, "m:ss") reaches at least
  * `seconds`. The clock keeps ticking, so waiting for one exact value misses it on a slow runner.
  */
 export async function expectRideElapsedAtLeast(
@@ -169,7 +169,7 @@ export async function expectRideElapsedAtLeast(
   await expect
     .poll(
       async () => {
-        const text = (await page.locator('.total-progress').textContent()) ?? '';
+        const text = (await page.locator('.stat.time b').textContent()) ?? '';
         const parts =
           text
             .match(/(\d+(?::\d{2})+)/)?.[1]
@@ -180,4 +180,12 @@ export async function expectRideElapsedAtLeast(
       { timeout },
     )
     .toBeGreaterThanOrEqual(seconds);
+}
+
+/** Start, then the loading screen until the (simulated) rider's pedalling sets off. */
+export async function startRide(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Start workout' }).click();
+  await expect(page.getByRole('heading', { name: /^On the way to/ })).toBeVisible();
+  await expect(page.locator('app-ride-loading')).toHaveCount(0, { timeout: 60_000 });
+  await expect(page.locator('app-grandma-game')).toBeVisible();
 }

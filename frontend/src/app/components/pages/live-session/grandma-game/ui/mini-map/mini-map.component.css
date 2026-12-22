@@ -1,4 +1,8 @@
+/* The colours of the road by its gradient. */
 :host {
+  --grade-up: #f0ae4a;
+  --grade-steep: #ea6248;
+  --grade-down: #67b7dc;
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
@@ -60,6 +64,7 @@
 
 .legend {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-sm);
   font-size: var(--text-xs);
@@ -126,4 +131,57 @@
   stroke: color-mix(in srgb, var(--bg-color) 92%, transparent);
   stroke-width: 3px;
   stroke-linejoin: round;
+}
+
+/* The country around the rider, faint enough for every line to stay readable over it. */
+.ground {
+  opacity: 0.22;
+}
+
+/* The ride's road by gradient, over its plain line: the course as it climbs and falls. */
+.grade {
+  fill: none;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.grade-flat {
+  stroke: var(--text-color);
+}
+
+.grade-up {
+  stroke: var(--grade-up);
+  background: var(--grade-up);
+}
+
+.grade-steep {
+  stroke: var(--grade-steep);
+  background: var(--grade-steep);
+}
+
+.grade-down {
+  stroke: var(--grade-down);
+  background: var(--grade-down);
+}
+
+.grade-key {
+  border-radius: 2px;
+  width: 10px;
+  height: 4px;
+  vertical-align: middle;
+}
+
+/* A kilometre of the ride: its number in a small disc on the road. */
+.km circle {
+  fill: var(--bg-color);
+  stroke: var(--text-color);
+  stroke-width: 1;
+}
+
+.km text {
+  fill: var(--text-color);
+  font-size: 5px;
+  font-weight: 700;
+  text-anchor: middle;
 }

@@ -1,129 +1,129 @@
-@if (!state.training) {
-  <app-ride-choices [ftp]="ftp" (freeRide)="freeRide.emit()" (ride)="ride.emit($event)">
-    <ng-container [ngTemplateOutlet]="sensors" />
-  </app-ride-choices>
-} @else {
-  <section class="setup-card" aria-labelledby="ride-setup-title">
-    <header class="setup-head">
-      <span class="kicker">{{
-        (free ? 'LIVE_SESSION.FREE_RIDE_TITLE' : 'LIVE_SESSION.SETUP_WORKOUT_KICKER') | translate
-      }}</span>
-      <h1 id="ride-setup-title" class="setup-title">
-        {{ free ? ('LIVE_SESSION.SETUP_FREE_TITLE' | translate) : state.training.title }}
+<div class="world">
+  @if (gameStrings()) {
+    <nav class="views" [attr.aria-label]="'LIVE_SESSION.SETUP_TABS_LABEL' | translate">
+      <div
+        class="ways"
+        role="radiogroup"
+        appRovingRadios
+        [attr.aria-label]="'GRANDMA_GAME.PICK_BY_LABEL' | translate"
+      >
+        @for (way of ways; track way.id) {
+          <button
+            type="button"
+            role="radio"
+            class="view"
+            [class.on]="view() === way.id"
+            [attr.aria-checked]="view() === way.id"
+            (click)="view.set(way.id)"
+          >
+            <svg [appIcon]="way.icon" width="18" height="18" aria-hidden="true"></svg>
+            {{ way.labelKey | translate }}
+          </button>
+        }
+      </div>
+      <div class="pages">
+        @for (page of pages; track page.id) {
+          <button
+            type="button"
+            class="view"
+            [class.on]="view() === page.id"
+            [attr.aria-pressed]="view() === page.id"
+            (click)="view.set(page.id)"
+          >
+            <svg [appIcon]="page.icon" width="18" height="18" aria-hidden="true"></svg>
+            {{ page.labelKey | translate }}
+          </button>
+        }
+      </div>
+    </nav>
+    <div class="shown" [class.map]="view() === 'map'">
+      @if (picker(); as way) {
+        <app-start-picker
+          [view]="way"
+          [start]="startPlace()"
+          [ridden]="career.routes"
+          [summits]="career.summits"
+          (startChange)="startPlaceChange.emit($event)"
+        />
+      } @else if (view() === 'wonders') {
+        <app-wonders-book [met]="career.wonders" />
+      } @else {
+        <app-career-card [career]="career" />
+      }
+    </div>
+  }
+</div>
+
+<section class="ride" aria-labelledby="ride-setup-title">
+  <div class="ride-body">
+    <header>
+      <h1 id="ride-setup-title">
+        {{ free() ? ('LIVE_SESSION.SETUP_FREE_TITLE' | translate) : state().training?.title }}
       </h1>
-      @if (!free) {
-        <p class="setup-meta">
+      <p class="meta">
+        @if (free()) {
+          {{ 'LIVE_SESSION.FREE_RIDE_DESC' | translate }}
+        } @else {
           {{
-            (state.flatBlocks.length === 1
+            (state().flatBlocks.length === 1
               ? 'LIVE_SESSION.SETUP_META_ONE'
               : 'LIVE_SESSION.SETUP_META'
-            ) | translate: { minutes: totalMinutes, blocks: state.flatBlocks.length }
+            ) | translate: { minutes: totalMinutes(), blocks: state().flatBlocks.length }
           }}
-        </p>
-      }
+        }
+      </p>
     </header>
 
-    @if (!free) {
-      <div class="preview">
+    @if (!free()) {
+      <div class="chart">
         <app-ride-chart
-          [blocks]="state.flatBlocks"
-          [ftp]="ftp"
-          [intensityPercent]="state.intensityPercent"
+          [blocks]="state().flatBlocks"
+          [ftp]="ftp()"
+          [intensityPercent]="state().intensityPercent"
           [ariaLabel]="'LIVE_SESSION.RIDE_CHART_LABEL' | translate"
         />
       </div>
     }
 
-    @if (canPlay) {
-      <div class="field">
-        <span class="field-label">{{ 'LIVE_SESSION.SETUP_HOW' | translate }}</span>
-        <div
-          class="segmented ui-seg"
-          role="radiogroup"
-          appRovingRadios
-          [attr.aria-label]="'LIVE_SESSION.VIEW_LABEL' | translate"
-        >
-          <button
-            type="button"
-            role="radio"
-            class="ui-seg__btn"
-            [class.active]="view === 'game'"
-            [class.is-active]="view === 'game'"
-            [attr.aria-checked]="view === 'game'"
-            (click)="viewChange.emit('game')"
-          >
-            <svg appIcon="grandma" width="16" height="16" aria-hidden="true"></svg>
-            {{ 'LIVE_SESSION.VIEW_GRANDMA' | translate }}
-          </button>
-          <button
-            type="button"
-            role="radio"
-            class="ui-seg__btn"
-            [class.active]="view === 'data'"
-            [class.is-active]="view === 'data'"
-            [attr.aria-checked]="view === 'data'"
-            (click)="viewChange.emit('data')"
-          >
-            <svg appIcon="bar-chart" width="16" height="16" aria-hidden="true"></svg>
-            {{ 'LIVE_SESSION.VIEW_DATA' | translate }}
-          </button>
+    @if (gameStrings()) {
+      <div class="from">
+        <img
+          [src]="'assets/ride/regions/' + region().id + '-card.webp'"
+          alt=""
+          width="480"
+          height="270"
+        />
+        <div>
+          <h2>{{ 'GRANDMA_GAME.START_FROM' | translate: { place: placeName() } }}</h2>
+          <p>{{ region().nameKey | translate }}</p>
         </div>
       </div>
-
-      @if (view === 'game' && gameStrings) {
-        <div class="field">
-          <span class="field-label">{{ 'LIVE_SESSION.SETUP_ROUTE' | translate }}</span>
-          <app-start-picker
-            [start]="startPlace"
-            [ridden]="career.routes"
-            [summits]="career.summits"
-            (startChange)="startPlaceChange.emit($event)"
-          />
-        </div>
-        <app-career-card [career]="career" />
-      }
+      <app-first-road [start]="startPlace()" (startChange)="startPlaceChange.emit($event)" />
     }
 
-    <ng-container [ngTemplateOutlet]="sensors" />
-
-    <footer class="setup-actions">
-      <button type="button" class="btn-ghost-neutral" (click)="cancelled.emit()">
-        {{ 'COMMON.CANCEL' | translate }}
+    <div class="sensors" [class.ready]="connectedSensors() > 0">
+      <svg appIcon="bluetooth" width="18" height="18" aria-hidden="true"></svg>
+      <span>{{
+        connectedSensors() > 0
+          ? ((connectedSensors() === 1
+              ? 'LIVE_SESSION.SENSORS_CONNECTED_ONE'
+              : 'LIVE_SESSION.SENSORS_CONNECTED'
+            ) | translate: { count: connectedSensors() })
+          : ('LIVE_SESSION.SENSORS_NONE' | translate)
+      }}</span>
+      <button type="button" class="link" (click)="openDevices.emit()">
+        {{ 'LIVE_SESSION.BTN_DEVICES' | translate }}
       </button>
-      <button
-        type="button"
-        class="btn-primary start-btn"
-        [disabled]="loading"
-        [attr.aria-busy]="loading"
-        (click)="start.emit()"
-      >
-        @if (loading) {
-          <span class="btn-spinner" aria-hidden="true"></span>
-          {{ 'LIVE_SESSION.BTN_LOADING_RIDE' | translate }}
-        } @else {
-          <svg appIcon="play" width="18" height="18" aria-hidden="true"></svg>
-          {{
-            (free ? 'LIVE_SESSION.BTN_START_RIDE' : 'LIVE_SESSION.BTN_START_WORKOUT') | translate
-          }}
-        }
-      </button>
-    </footer>
-  </section>
-}
-
-<ng-template #sensors>
-  <div class="sensors" [class.ready]="connectedSensors > 0">
-    <svg appIcon="bluetooth" width="18" height="18" aria-hidden="true"></svg>
-    <span class="sensors-text">{{
-      connectedSensors > 0
-        ? ((connectedSensors === 1
-            ? 'LIVE_SESSION.SENSORS_CONNECTED_ONE'
-            : 'LIVE_SESSION.SENSORS_CONNECTED'
-          ) | translate: { count: connectedSensors })
-        : ('LIVE_SESSION.SENSORS_NONE' | translate)
-    }}</span>
-    <button type="button" class="btn-ghost-neutral sensors-btn" (click)="openDevices.emit()">
-      {{ 'LIVE_SESSION.BTN_DEVICES' | translate }}
-    </button>
+    </div>
   </div>
-</ng-template>
+
+  <footer>
+    <button type="button" class="back" (click)="cancelled.emit()">
+      {{ 'COMMON.CANCEL' | translate }}
+    </button>
+    <button type="button" class="go" [disabled]="!gameStrings()" (click)="start.emit()">
+      <svg appIcon="play" width="20" height="20" aria-hidden="true"></svg>
+      {{ (free() ? 'LIVE_SESSION.BTN_START_RIDE' : 'LIVE_SESSION.BTN_START_WORKOUT') | translate }}
+    </button>
+  </footer>
+</section>

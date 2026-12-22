@@ -89,7 +89,7 @@ public class NotificationController {
         Page<Notification> result = notificationService.listNotifications(
                 userId, PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100)));
         return ResponseEntity.ok(new NotificationListResponse(
-                result.getContent(), result.getTotalElements(), page, size));
+                result.getContent(), result.getTotalElements(), result.getNumber(), result.getSize()));
     }
 
     @GetMapping("/unread-count")

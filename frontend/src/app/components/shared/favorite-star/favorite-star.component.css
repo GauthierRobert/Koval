@@ -33,7 +33,7 @@
 }
 
 .fav-btn.active svg {
-  filter: drop-shadow(0 0 6px color-mix(in oklch, var(--accent-color) 40%, transparent));
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--accent-color) 40%, transparent));
 }
 
 .fav-btn:focus-visible {

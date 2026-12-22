@@ -64,7 +64,7 @@
   --transition-slow: 0.8s var(--ease-out-expo);
 
   // Light variant — fresh sheets, mid-afternoon nap
-  &[data-theme='light'] {
+  @at-root [data-theme-pack='recovery'][data-theme='light'] {
     // Text in the accent or a status colour: dark enough to read on this pack's light surfaces.
     --text-tint-mix: 46%;
     --primary-color: oklch(0.7 0.13 300);

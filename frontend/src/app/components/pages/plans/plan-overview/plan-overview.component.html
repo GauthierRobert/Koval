@@ -1,25 +1,25 @@
 @let p = plan();
 @let t = totals();
 @let known = library() === 'ready';
-<section class="overview ui-panel" [attr.aria-label]="'PLANS.OVERVIEW' | translate">
+<section class="overview ui-hero" [attr.aria-label]="'PLANS.OVERVIEW' | translate">
   @if (p.description) {
     <p class="description">{{ p.description }}</p>
   }
 
   <div class="glance">
-    <dl class="ui-stats ui-stats--flat figures">
-      <div class="ui-stat">
+    <dl class="ui-figures figures">
+      <div>
         <dt>{{ 'PLANS.DURATION' | translate }}</dt>
         <dd>
           {{ p.weeks.length }} <small>{{ 'PLANS.WEEKS' | translate }}</small>
         </dd>
       </div>
-      <div class="ui-stat">
+      <div>
         <dt>{{ 'PLANS.WORKOUTS' | translate }}</dt>
         <dd>{{ t.workouts }}</dd>
       </div>
       @if (library() !== 'failed') {
-        <div class="ui-stat">
+        <div>
           <dt>{{ 'PLANS.PLANNED_TIME' | translate }}</dt>
           <dd>
             @if (known) {
@@ -29,7 +29,7 @@
             }
           </dd>
         </div>
-        <div class="ui-stat">
+        <div>
           <dt>{{ 'PLANS.PLANNED_LOAD' | translate }}</dt>
           <dd>
             @if (known) {

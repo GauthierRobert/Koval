@@ -74,7 +74,7 @@
   }
 
   // Light variant — lunch on the terrace
-  &[data-theme='light'] {
+  @at-root [data-theme-pack='carbo-loading'][data-theme='light'] {
     --gingham: rgba(214, 64, 44, 0.07);
     --primary-color: #c83a24;
     --accent-color: #c83a24;

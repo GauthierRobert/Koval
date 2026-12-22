@@ -22,7 +22,7 @@
   width: 30px;
   height: 30px;
   border-radius: var(--radius-sm);
-  background: color-mix(in oklch, var(--accent-color) 18%, transparent);
+  background: color-mix(in srgb, var(--accent-color) 18%, transparent);
   color: var(--accent-text);
 }
 
@@ -32,7 +32,7 @@
   font-weight: var(--weight-semibold);
   padding: 3px 8px;
   border-radius: var(--radius-pill);
-  background: color-mix(in oklch, var(--accent-color) 22%, transparent);
+  background: color-mix(in srgb, var(--accent-color) 22%, transparent);
   color: var(--accent-text);
 }
 

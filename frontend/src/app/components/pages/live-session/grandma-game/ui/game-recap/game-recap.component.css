@@ -1,50 +1,33 @@
 .recap {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-md);
 }
 
-.recap-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
+.recap-title,
+h3 {
   margin: 0;
-  font-size: var(--text-sm);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
   font-weight: 700;
-  color: var(--text-color);
+  line-height: 1.15;
 }
 
-.recap-title svg {
-  color: var(--accent-text);
+h3 {
+  margin-top: var(--space-sm);
+  font-size: 1.125rem;
 }
 
 .recap-stats {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-sm);
+  gap: var(--space-md) var(--space-xl);
   margin: 0;
 }
 
-.recap-stat {
-  flex: 1 1 110px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-md);
-  background: var(--overlay-5);
-}
-
-.recap-stat.wide {
-  flex-basis: 220px;
-}
-
 .recap-stat dt {
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-dim);
+  font-size: 0.875rem;
+  color: var(--text-muted);
 }
 
 .recap-stat dd {
@@ -52,20 +35,34 @@
   align-items: center;
   gap: var(--space-xs);
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-lg);
-  font-weight: 600;
-  color: var(--text-color);
+  font-family: var(--font-figures);
+  font-size: 1.5rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .recap-stat dd.text {
   font-family: inherit;
-  font-size: var(--text-sm);
+  font-size: 1rem;
 }
 
-.recap-stat.highlight dd {
-  color: var(--accent-text);
+.recap-wonders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.recap-wonders img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: var(--space-xs);
+  border-radius: var(--radius-md);
 }
 
 .recap-career {
@@ -76,16 +73,16 @@
 
 .recap-level {
   flex: none;
-  font-size: var(--text-sm);
+  font-size: 1rem;
   font-weight: 700;
   color: var(--text-color);
 }
 
 .recap-level-bar {
   flex: 1;
-  height: 4px;
-  border-radius: var(--radius-sm);
-  background: var(--overlay-10);
+  height: 6px;
+  border-radius: 3px;
+  background: var(--overlay-12);
   overflow: hidden;
 }
 
@@ -113,6 +110,140 @@
   border-radius: var(--radius-pill, 999px);
   background: var(--accent-subtle);
   color: var(--accent-text);
-  font-size: var(--text-xs);
+  font-size: 0.8125rem;
   font-weight: 700;
+}
+
+/* ---- The ride's line, its profile and its moments ------------------------ */
+
+.recap-route {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+}
+
+[data-kind] {
+  --mark: var(--accent-color);
+}
+
+[data-kind='caught'],
+[data-kind='ghost'] {
+  --mark: var(--success-color);
+}
+
+[data-kind='escaped'] {
+  --mark: var(--danger-color);
+}
+
+.recap-map {
+  width: 100%;
+  max-height: 260px;
+}
+
+.route-line {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.route-start {
+  fill: var(--surface-color, #fff);
+  stroke: var(--text-muted);
+  stroke-width: 2;
+}
+
+.route-end {
+  fill: var(--text-color);
+}
+
+.mark {
+  fill: var(--mark);
+  stroke: var(--surface-color, #fff);
+  stroke-width: 1.5;
+}
+
+.recap-profile {
+  width: 100%;
+  height: 48px;
+}
+
+.profile-area {
+  fill: color-mix(in srgb, var(--accent-color) 22%, transparent);
+  stroke: var(--accent-color);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.mark-line {
+  stroke: var(--mark);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.recap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-sm);
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.legend-item,
+.shot-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.legend-item svg,
+.shot-caption svg {
+  color: var(--mark);
+}
+
+.legend-item b {
+  color: var(--text-color);
+}
+
+/* ---- The pictures taken at those moments --------------------------------- */
+
+.recap-shots {
+  display: flex;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0 0 var(--space-xs);
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.recap-shot {
+  flex: 0 0 min(220px, 70%);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  scroll-snap-align: start;
+}
+
+.recap-shot img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  background: var(--overlay-10);
+}
+
+.shot-caption {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text-color);
+}
+
+.shot-caption small {
+  margin-left: auto;
+  font-weight: 600;
+  color: var(--text-muted);
 }

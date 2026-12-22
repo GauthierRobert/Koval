@@ -4,6 +4,7 @@ import type { Badge } from './engine/career';
 import type { Outfit } from './engine/outfits';
 import type { Challenge } from './engine/daily-challenge';
 import type { GameNarrator } from './engine/game-narrator';
+import { WonderId, wonderKey, wonderPool } from './engine/wonders';
 import { Moment, placesOf } from './engine/quote-situations';
 import type { QuotePool } from './engine/grandma-quotes';
 import type { GameSession, SessionTick } from './engine/game-session';
@@ -11,6 +12,7 @@ import { bannerAhead, RideStage, StageClock, toBanner } from './engine/workout-s
 import { climbText, monumentClimb } from './maps/world/monument-climbs';
 import { decimalIn } from './game-typography';
 import { badgeKey } from './ride-progress';
+import type { Banner } from './sketch/sketch-world';
 
 /** The screens where the toasts sit in the sky her bubble uses (see the HUD's styles). */
 const SMALL_SCREEN = '(max-width: 560px), (max-height: 540px)';
@@ -140,13 +142,17 @@ export class RideNarration {
     stage: RideStage | null,
     race: { riderSpeed: number; rideSeconds: number },
     translate: (key: string) => string,
-  ): { ahead: number; label: string } | null {
+  ): Banner | null {
     if (!stage) return null;
     const ahead = bannerAhead(stage, race.riderSpeed, this.clock.left(stage, race.rideSeconds));
     if (ahead === null) return null;
     const key = stage.next ? `STAGE_KIND_${stage.next.toUpperCase()}` : 'STAGE_FINISH';
     const label = translate(`GRANDMA_GAME.${key}`);
-    return { ahead, label: label.toLocaleUpperCase(this.lang() ?? undefined) };
+    return {
+      ahead,
+      label: label.toLocaleUpperCase(this.lang() ?? undefined),
+      paint: paintOf(stage, translate),
+    };
   }
 
   /** Announces what the ride so far just won: an outfit, today's challenge, a new badge. */
@@ -169,6 +175,19 @@ export class RideNarration {
     if (!badge) return;
     this.audio.fanfare();
     this.narrator.badgeWon(badge.icon, `GRANDMA_GAME.BADGE_${badgeKey(badge.id)}_NAME`, now);
+  }
+
+  /** A wonder comes in sight: a word from her; its name, softly, only the `first` time ever. */
+  wonder(id: WonderId, first: boolean, now: number): void {
+    this.narrator.sayFrom(wonderPool(id), now, 7);
+    if (!first) return;
+    this.audio.bell();
+    this.narrator.notice(
+      'sparkles',
+      'GRANDMA_GAME.TOAST_WONDER',
+      now,
+      `GRANDMA_GAME.WONDER_${wonderKey(id)}_NAME`,
+    );
   }
 
   /**
@@ -261,4 +280,20 @@ export class RideNarration {
 
 function outfitToastKey(id: string): string {
   return 'GRANDMA_GAME.TOAST_OUTFIT_' + id.replace(/[A-Z]/g, (c) => '_' + c).toUpperCase();
+}
+
+/**
+ * What the next block asks, painted on the road past the banner: "95%", "80→110%"; null at
+ * the finish or when the next block has no target.
+ */
+export function paintOf(stage: RideStage, translate: (key: string) => string): string | null {
+  const next = stage.nextTarget;
+  if (!next || next.percent == null) return null;
+  const words =
+    next.from != null
+      ? translate('GRANDMA_GAME.STAGE_RAMP')
+          .replace('{{from}}', String(next.from))
+          .replace('{{to}}', String(next.percent))
+      : translate('GRANDMA_GAME.PERCENT').replace('{{value}}', String(next.percent));
+  return words;
 }

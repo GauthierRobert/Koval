@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-90 -108 182 116" data-height-m="6" fill="none" stroke="#2a2622" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-  <!-- A big cloud mound sitting on the cloud ground: billowing white puffs, lavender in its shade and along its base. -->
-  <g data-role="blob" data-hatch-from="200" fill="#fbf8f0" stroke-width="1.2" stroke="#8a87a8">
+  <!-- A big cloud mound sitting on the cloud ground: billowing white puffs, each lit on its upper left with a lavender crescent of shade below, lavender along its base. -->
+  <g data-role="blob" data-hatch-from="200" fill="#ddd6ee" stroke-width="1.2" stroke="#8a87a8">
     <circle cx="-4" cy="-62" r="36"/>
     <circle cx="-38" cy="-42" r="28"/>
     <circle cx="-62" cy="-20" r="20"/>
@@ -16,6 +16,37 @@
     <circle cx="32" cy="-16" r="16"/>
     <circle cx="56" cy="-13" r="13"/>
   </g>
+  <!-- Billow by billow, the highest first: its lavender shade, then the lobe lit on its upper
+       left over it, so each keeps a cool crescent on its lower right and the one in front of it
+       stands out against that shade. -->
+  <circle cx="20" cy="-82" r="14" fill="#ddd6ee" stroke="none"/>
+  <circle cx="18.2" cy="-84.1" r="12" fill="#fbf8f0" stroke="none"/>
+  <circle cx="-30" cy="-70" r="12" fill="#ddd6ee" stroke="none"/>
+  <circle cx="-31.6" cy="-71.8" r="10.3" fill="#fbf8f0" stroke="none"/>
+  <circle cx="-4" cy="-62" r="36" fill="#ddd6ee" stroke="none"/>
+  <circle cx="-8.7" cy="-67.4" r="31" fill="#fbf8f0" stroke="none"/>
+  <circle cx="34" cy="-48" r="30" fill="#ddd6ee" stroke="none"/>
+  <circle cx="30.1" cy="-52.5" r="25.8" fill="#fbf8f0" stroke="none"/>
+  <circle cx="-38" cy="-42" r="28" fill="#ddd6ee" stroke="none"/>
+  <circle cx="-41.6" cy="-46.2" r="24.1" fill="#fbf8f0" stroke="none"/>
+  <circle cx="62" cy="-24" r="22" fill="#ddd6ee" stroke="none"/>
+  <circle cx="59.1" cy="-27.3" r="18.9" fill="#fbf8f0" stroke="none"/>
+  <circle cx="-62" cy="-20" r="20" fill="#ddd6ee" stroke="none"/>
+  <circle cx="-64.6" cy="-23" r="17.2" fill="#fbf8f0" stroke="none"/>
+  <circle cx="-20" cy="-16" r="16" fill="#ddd6ee" stroke="none"/>
+  <circle cx="-22.1" cy="-18.4" r="13.8" fill="#fbf8f0" stroke="none"/>
+  <circle cx="6" cy="-16" r="16" fill="#ddd6ee" stroke="none"/>
+  <circle cx="3.9" cy="-18.4" r="13.8" fill="#fbf8f0" stroke="none"/>
+  <circle cx="32" cy="-16" r="16" fill="#ddd6ee" stroke="none"/>
+  <circle cx="29.9" cy="-18.4" r="13.8" fill="#fbf8f0" stroke="none"/>
+  <circle cx="-44" cy="-14" r="14" fill="#ddd6ee" stroke="none"/>
+  <circle cx="-45.8" cy="-16.1" r="12" fill="#fbf8f0" stroke="none"/>
+  <circle cx="56" cy="-13" r="13" fill="#ddd6ee" stroke="none"/>
+  <circle cx="54.3" cy="-14.9" r="11.2" fill="#fbf8f0" stroke="none"/>
+  <circle cx="80" cy="-9" r="10" fill="#ddd6ee" stroke="none"/>
+  <circle cx="78.7" cy="-10.5" r="8.6" fill="#fbf8f0" stroke="none"/>
+  <circle cx="-78" cy="-8" r="10" fill="#ddd6ee" stroke="none"/>
+  <circle cx="-79.3" cy="-9.5" r="8.6" fill="#fbf8f0" stroke="none"/>
   <!-- Shade: a soft band under the billows, deeper along the flat base and down the right. -->
   <path d="M-62 -12 C-54 -28 -36 -30 -26 -22 C-16 -36 2 -36 10 -25 C20 -40 40 -42 48 -29 C56 -42 72 -42 80 -24 C84 -15 76 -9 64 -8 L-56 -8 Z" fill="#e8e4f1" stroke="none"/>
   <path d="M-57.2 -14 A13.2 13.2 0 0 0 -30.8 -14 Z" fill="#e8e4f1" stroke="none"/>

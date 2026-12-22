@@ -28,10 +28,11 @@
 }
 
 .gc-days {
-  font-family: var(--font-mono);
-  font-size: 3.25rem;
-  line-height: 1;
-  color: var(--accent-text);
+  font-family: var(--font-figures);
+  font-size: var(--text-5xl);
+  font-weight: var(--weight-semibold);
+  line-height: 0.9;
+  color: var(--text-color);
 }
 
 .gc-unit {
@@ -51,7 +52,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-size: var(--text-xl);
   font-weight: var(--weight-semibold);
   color: var(--text-color);
 }

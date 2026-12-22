@@ -59,7 +59,7 @@
 }
 
 .countdown__value {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-2xl);
   font-weight: var(--weight-bold);
   line-height: 1.1;

@@ -1,0 +1,22 @@
+<header>
+  <h2>{{ 'GRANDMA_GAME.WONDERS_TITLE' | translate }}</h2>
+  <span class="count">{{
+    'GRANDMA_GAME.WONDERS_COUNT' | translate: { met: met().length, total }
+  }}</span>
+  <p>{{ 'GRANDMA_GAME.WONDERS_HINT' | translate }}</p>
+</header>
+<ul>
+  @for (page of pages(); track page.id) {
+    <li [class.met]="page.met">
+      <div class="plate">
+        <img [src]="page.picture" alt="" width="640" height="400" loading="lazy" />
+      </div>
+      <h3>
+        {{ (page.met ? page.key + '_NAME' : 'GRANDMA_GAME.WONDER_UNKNOWN') | translate }}
+      </h3>
+      @if (page.met) {
+        <p>{{ page.key + '_DESC' | translate }}</p>
+      }
+    </li>
+  }
+</ul>

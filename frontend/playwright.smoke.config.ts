@@ -28,9 +28,18 @@ export default defineConfig({
     trace: 'off',
     screenshot: 'only-on-failure',
     // Optional: point at a pre-installed Chromium when it differs from Playwright's pinned build.
-    launchOptions: process.env['PW_CHROMIUM_PATH']
-      ? { executablePath: process.env['PW_CHROMIUM_PATH'] }
-      : {},
+    // The new headless mode: the old headless shell loses WebGPU once a canvas is shown.
+    channel: process.env['PW_CHROMIUM_PATH'] ? undefined : 'chromium',
+    launchOptions: {
+      executablePath: process.env['PW_CHROMIUM_PATH'] || undefined,
+      // The ride game draws with WebGPU: headless Chromium has it on SwiftShader (the CPU).
+      args: [
+        '--enable-unsafe-webgpu',
+        '--enable-unsafe-swiftshader',
+        '--use-webgpu-adapter=swiftshader',
+        '--enable-features=Vulkan',
+      ],
+    },
   },
 
   projects: [
