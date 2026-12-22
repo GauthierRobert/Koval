@@ -24,7 +24,7 @@ import { failureMessage } from '../../../../utils/failure-message.util';
 import { loadState } from '../../../../utils/load-state.util';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
-import { formatTimeText } from '../../../shared/format/format.utils';
+import { formatDuration } from '../../../shared/format/format.utils';
 import { uiLocale } from '../../../../utils/locale.util';
 import { formatPaceSeconds, paceFromSpeed } from '../comparison.utils';
 import { ChartDisplay, ResolvedZones } from '../comparison-timeline/chart-display';
@@ -180,7 +180,7 @@ export class ComparisonSessionChartComponent implements OnChanges {
     const out: Stat[] = [
       {
         labelKey: 'SESSION_COMPARE.METRIC_DURATION',
-        value: formatTimeText(m.durationSec),
+        value: formatDuration(m.durationSec),
         unit: '',
       },
     ];

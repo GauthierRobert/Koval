@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ComparisonSessionEntry } from '../../../../services/session-comparison.service';
-import { formatShortDuration } from '../../workout-history/history-list.utils';
+import { formatDuration } from '../../../shared/format/format.utils';
 import { uiLocale } from '../../../../utils/locale.util';
 import { formatPaceSeconds, paceFromSpeed, sessionIdentity } from '../comparison.utils';
 
@@ -57,7 +57,7 @@ export class ComparisonLineupComponent {
 
   private statsFor(s: ComparisonSessionEntry): string[] {
     const sport = this.sportType();
-    const out = [formatShortDuration(s.totalDurationSeconds)];
+    const out = [formatDuration(s.totalDurationSeconds)];
     if (s.tss) out.push(`${Math.round(s.tss)} TSS`);
     if (sport === 'CYCLING') {
       const power = s.normalizedPower || s.avgPower;

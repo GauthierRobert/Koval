@@ -5,13 +5,9 @@ import { SavedSession, sessionMovingSeconds } from '../../../../services/history
 import { alignmentZone, effectiveAlignmentScore } from '../../../../models/alignment.model';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { SessionActionKind } from '../../session-analysis/session-action-panel/session-action-panel.component';
-import {
-  formatDistanceKm,
-  formatRowDate,
-  formatShortDuration,
-  sessionTss,
-  sportColor,
-} from '../history-list.utils';
+import { formatDistanceKm, formatRowDate, sessionTss } from '../history-list.utils';
+import { formatDuration } from '../../../shared/format/format.utils';
+import { sportColor } from '../../../../utils/sport-color.util';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
 
@@ -54,7 +50,7 @@ export class HistorySessionRowComponent {
   menuOpen = false;
 
   readonly date = computed(() => formatRowDate(this.session().date));
-  readonly duration = computed(() => formatShortDuration(sessionMovingSeconds(this.session())));
+  readonly duration = computed(() => formatDuration(sessionMovingSeconds(this.session())));
   readonly distance = computed(() => formatDistanceKm(this.session().totalDistance));
   readonly tss = computed(() => sessionTss(this.session()));
   readonly alignment = computed(() => {

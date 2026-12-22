@@ -23,7 +23,7 @@ import { formatTimeOfDay } from '../../../../utils/date.utils';
 import { loadState } from '../../../../utils/load-state.util';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { SaveErrorComponent } from '../../../shared/save-error/save-error.component';
-import { formatShortDuration } from '../history-list.utils';
+import { formatDuration } from '../../../shared/format/format.utils';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
 
@@ -106,7 +106,7 @@ export class LinkSessionsModalComponent implements OnChanges {
   }
 
   duration(session: SavedSession): string {
-    return formatShortDuration(sessionMovingSeconds(session));
+    return formatDuration(sessionMovingSeconds(session));
   }
 
   /** Sessions in the previous group that the user has un-checked. */

@@ -20,12 +20,20 @@ export function formatTimeHMS(seconds: number): string {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-/** Format seconds as human-readable text: "1h 23m", "45 min" */
-export function formatTimeText(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m} min`;
+/**
+ * How long something lasts, everywhere in the app: "45 min" ("45m" reads as metres next to a
+ * swim), "1h 05m", "2h", "40 s" under a minute.
+ * Not for the clock of a recording (formatTimeHMS) nor for intervals. Nothing known: "\u2014".
+ */
+export function formatDuration(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined || Number.isNaN(seconds)) return '\u2014';
+  const total = Math.max(0, Math.round(seconds));
+  if (total > 0 && total < 60) return `${total} s`;
+  const minutes = Math.floor(total / 60); // as the clock 40:40 reads
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h}h` : `${h}h ${String(m).padStart(2, '0')}m`;
 }
 
 /** Format total seconds as pace "M:SS" */
@@ -50,15 +58,6 @@ export function formatPaceWithUnit(secPerUnit: number | null, sport: string): st
   const sec = Math.round(secPerUnit % 60);
   const unit = sport === 'SWIMMING' ? '/100m' : '/km';
   return `${min}:${String(sec).padStart(2, '0')}${unit}`;
-}
-
-/** Format training duration: "1h 23m" or "45m", returns "—" for ≤0 */
-export function formatTrainingDuration(s: number): string {
-  if (s <= 0) return '\u2014';
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
 }
 
 /** Calculate days from today to a target date string (YYYY-MM-DD) */

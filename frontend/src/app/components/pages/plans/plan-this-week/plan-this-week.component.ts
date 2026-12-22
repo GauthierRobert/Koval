@@ -4,7 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { TrainingPlan } from '../../../../models/plan.model';
 import { ScheduledWorkout } from '../../../../services/coach.service';
 import { formatDayHeader, toDateKey } from '../../../../utils/date.utils';
-import { formatTimeText } from '../../../shared/format/format.utils';
+import { formatDuration } from '../../../shared/format/format.utils';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { mondayOf, nextWorkout, PlanTiming, shiftKey, workoutStatus } from '../plan-status';
@@ -28,7 +28,7 @@ export class PlanThisWeekComponent {
   readonly schedule = input<ScheduledWorkout[]>([]);
   readonly opened = output<ScheduledWorkout>();
 
-  readonly duration = formatTimeText;
+  readonly duration = formatDuration;
   private readonly today = toDateKey(new Date());
 
   readonly view = computed(() => {

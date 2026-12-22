@@ -1,14 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { IconShapeComponent } from '../icon/icon.component';
+import { sportColor } from '../../../utils/sport-color.util';
 import { Sport, SPORT_SHAPES } from './sport-icon.shapes';
-
-const SPORT_COLORS: Record<Sport, string> = {
-  CYCLING: 'var(--success-color)',
-  RUNNING: 'var(--danger-color)',
-  SWIMMING: 'var(--secondary-color)',
-  BRICK: 'var(--accent-color)',
-  GYM: 'var(--text-muted)',
-};
 
 @Component({
   selector: 'app-sport-icon',
@@ -43,7 +36,5 @@ export class SportIconComponent {
   readonly className = input<string>('');
 
   readonly shape = computed(() => SPORT_SHAPES[this.sport()] ?? SPORT_SHAPES.CYCLING);
-  readonly resolvedColor = computed(
-    () => this.color() || SPORT_COLORS[this.sport()] || 'currentColor',
-  );
+  readonly resolvedColor = computed(() => this.color() || sportColor(this.sport()));
 }

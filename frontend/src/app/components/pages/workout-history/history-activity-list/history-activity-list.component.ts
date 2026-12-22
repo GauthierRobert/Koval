@@ -18,7 +18,8 @@ import {
   weekKeyOf,
 } from '../workout-history-grouping';
 import { formatWeekRange } from '../../../../utils/date.utils';
-import { formatShortDuration, pendingActionFor } from '../history-list.utils';
+import { pendingActionFor } from '../history-list.utils';
+import { formatDuration } from '../../../shared/format/format.utils';
 import { hasAnyFilter } from '../history-filters.store';
 import {
   HistorySessionRowComponent,
@@ -86,7 +87,7 @@ export class HistoryActivityListComponent {
   });
 
   readonly formatWeekRange = formatWeekRange;
-  readonly formatShortDuration = formatShortDuration;
+  readonly formatDuration = formatDuration;
 
   isOpen(weekKey: string): boolean {
     return !this.folded().has(weekKey);

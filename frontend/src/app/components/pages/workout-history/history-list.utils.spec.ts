@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { SavedSession } from '../../../services/history.service';
 import {
   formatDistanceKm,
-  formatShortDuration,
   linkPatches,
   localDayKey,
   pendingActionFor,
@@ -21,14 +20,6 @@ const session = (over: Partial<SavedSession> = {}): SavedSession =>
   }) as SavedSession;
 
 describe('history list utils', () => {
-  it('formats short durations', () => {
-    expect(formatShortDuration(2440)).toBe('40m');
-    expect(formatShortDuration(4200)).toBe('1h 10m');
-    expect(formatShortDuration(3900)).toBe('1h 05m');
-    expect(formatShortDuration(7200)).toBe('2h 00m');
-    expect(formatShortDuration(null)).toBe('0m');
-  });
-
   it('formats distances in km and hides missing ones', () => {
     expect(formatDistanceKm(8364)).toBe('8.4 km');
     expect(formatDistanceKm(152_400)).toBe('152 km');

@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { TranslatePipe } from '@ngx-translate/core';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { SessionGroup } from '../workout-history-grouping';
-import { formatRowDate, formatShortDuration, sessionTss } from '../history-list.utils';
+import { formatRowDate, sessionTss } from '../history-list.utils';
+import { formatDuration } from '../../../shared/format/format.utils';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
 
@@ -24,7 +25,7 @@ export class HistoryGroupRowComponent {
   readonly open = output<SessionGroup>();
 
   readonly date = computed(() => formatRowDate(this.group().startTime));
-  readonly duration = computed(() => formatShortDuration(this.group().movingSeconds));
+  readonly duration = computed(() => formatDuration(this.group().movingSeconds));
   readonly tss = computed(() =>
     this.group().sessions.reduce((acc, s) => acc + (sessionTss(s) ?? 0), 0),
   );

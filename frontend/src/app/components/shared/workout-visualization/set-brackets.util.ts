@@ -50,7 +50,7 @@ export function isRepeatSet(el: WorkoutBlock): boolean {
 }
 
 /** Compact duration in workout shorthand: 10″, 2′, 2′20″. */
-export function formatShortDuration(seconds: number): string {
+export function formatDuration(seconds: number): string {
   if (seconds < 60) return `${seconds}″`;
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
@@ -63,7 +63,7 @@ function formatShortDistance(meters: number): string {
 
 function describeLeaf(el: WorkoutBlock, words: SetLabelWords): string {
   const amount = el.durationSeconds
-    ? formatShortDuration(el.durationSeconds)
+    ? formatDuration(el.durationSeconds)
     : el.distanceMeters
       ? formatShortDistance(el.distanceMeters)
       : '';
@@ -85,7 +85,7 @@ export function describeElement(el: WorkoutBlock, words: SetLabelWords = DEFAULT
   const reps = el.repetitions ?? 1;
   const rest =
     el.restDurationSeconds && el.restDurationSeconds > 0 && reps > 1
-      ? ` / ${formatShortDuration(el.restDurationSeconds)} ${words.rest}`
+      ? ` / ${formatDuration(el.restDurationSeconds)} ${words.rest}`
       : '';
   return `${reps} × (${inner})${rest}`;
 }

@@ -2,7 +2,7 @@ import {
   ComparisonAlignedBlock,
   ComparisonSessionEntry,
 } from '../../../services/session-comparison.service';
-import { formatTimeText } from '../../shared/format/format.utils';
+import { formatDuration } from '../../shared/format/format.utils';
 import { BarItem, buildBarItems, positive, round } from './comparison.utils';
 
 /** Bar rows for the power tab (best efforts) and the intervals tab. */
@@ -81,7 +81,7 @@ export function buildIntervalRows(
         meta: (i) => {
           const c = cells[i];
           if (!c) return undefined;
-          const parts = [formatTimeText(c.durationSeconds)];
+          const parts = [formatDuration(c.durationSeconds)];
           if (metric === 'power' && c.actualHR > 0) parts.push(`${Math.round(c.actualHR)} bpm`);
           return parts.join(' · ');
         },

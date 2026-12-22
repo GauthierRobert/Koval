@@ -49,7 +49,7 @@
                   : 'WORKOUT_HISTORY.WEEK_SESSION_COUNT_PLURAL'
                 ) | translate: { count: row.count }
               }}
-              · {{ formatShortDuration(row.durationSeconds) }}
+              · {{ formatDuration(row.durationSeconds) }}
               @if (row.tss > 0) {
                 · {{ row.tss }} TSS
               }

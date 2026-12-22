@@ -1,7 +1,7 @@
 import { PmcDataPoint } from '../../../services/metrics.service';
 import { SavedSession, sessionMovingSeconds } from '../../../services/history.service';
 import { SessionData } from '../../../models/session-types.model';
-import { formatTrainingDuration } from '../../shared/format/format.utils';
+import { formatDuration } from '../../shared/format/format.utils';
 import { formatWeekRange, getMonday, getSunday } from '../../../utils/date.utils';
 
 export const PMC_WINDOW_DAYS = 90;
@@ -142,7 +142,7 @@ export type CoachSession = SessionData & { movingTimeSeconds?: number | null };
 
 /** "1h 05m" / "45m" spent moving, the duration shown for a recorded session everywhere. */
 export function sessionDuration(s: CoachSession): string {
-  return formatTrainingDuration(
+  return formatDuration(
     sessionMovingSeconds({
       movingTime: s.movingTimeSeconds ?? undefined,
       totalDuration: s.totalDurationSeconds,

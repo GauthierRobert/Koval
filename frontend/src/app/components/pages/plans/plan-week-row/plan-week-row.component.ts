@@ -21,7 +21,7 @@ import { ScheduledWorkout } from '../../../../services/coach.service';
 import { toDateKey } from '../../../../utils/date.utils';
 import { uiLocale } from '../../../../utils/locale.util';
 import { MENU_BELOW_END } from '../../../../utils/menu-positions.util';
-import { formatTimeText } from '../../../shared/format/format.utils';
+import { formatDuration } from '../../../shared/format/format.utils';
 import { dateOfKey, mondayOf, workoutStatus } from '../plan-status';
 import { PLAN_DAYS, weekTotals, WeekTotals, WorkoutSlot } from '../plan-editing';
 
@@ -147,7 +147,7 @@ export class PlanWeekRowComponent {
   }
 
   formatDuration(sec: number | undefined): string {
-    return sec ? formatTimeText(sec) : '';
+    return sec ? formatDuration(sec) : '';
   }
 
   loadPercent(tss: number): number {

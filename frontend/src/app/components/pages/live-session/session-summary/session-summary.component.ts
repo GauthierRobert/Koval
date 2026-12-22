@@ -20,7 +20,7 @@ import { HistoryService } from '../../../../services/history.service';
 import { FitExportService } from '../../../../services/fit-export.service';
 import { StravaUploadService } from '../../../../services/strava-upload.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
-import { formatTimeHMS, formatTimeText } from '../../../shared/format/format.utils';
+import { formatTimeHMS, formatDuration } from '../../../shared/format/format.utils';
 import type { RideOutcome } from '../grandma-game/ride-progress';
 import { GameRecapComponent } from '../grandma-game/ui/game-recap/game-recap.component';
 
@@ -80,10 +80,7 @@ export class SessionSummaryComponent {
     return this.endedEarly ? 'SESSION_SUMMARY.ENDED_EARLY' : 'SESSION_SUMMARY.WORKOUT_COMPLETE';
   }
 
-  /** "1h 6m", "45 min", or seconds under a minute. */
-  formatSpan(seconds: number): string {
-    return seconds < 60 ? `${Math.round(seconds)} s` : formatTimeText(seconds);
-  }
+  readonly formatSpan = formatDuration;
 
   retryStrava(): void {
     this.stravaUpload.retry();

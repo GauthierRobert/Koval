@@ -20,7 +20,7 @@ import {
   SessionComparisonService,
   SimilarSessionDto,
 } from '../../../services/session-comparison.service';
-import { formatShortDuration } from '../../pages/workout-history/history-list.utils';
+import { formatDuration } from '../format/format.utils';
 import { HistoryService } from '../../../services/history.service';
 import { uiLocale } from '../../../utils/locale.util';
 import {
@@ -142,7 +142,7 @@ export class SessionPickerModalComponent implements OnChanges {
       this.baseIds = this.existingIds.length ? [...this.existingIds] : [this.anchor.id];
       this.maxSelectable = Math.max(0, MAX_COMPARED_SESSIONS - this.baseIds.length);
       this.anchorIdentity = sessionIdentity(0);
-      this.anchorMeta = `${this.formatDate(this.anchor.date)} · ${formatShortDuration(this.anchor.movingTime || this.anchor.totalDuration)}`;
+      this.anchorMeta = `${this.formatDate(this.anchor.date)} · ${formatDuration(this.anchor.movingTime || this.anchor.totalDuration)}`;
       if (changes['open']) {
         this.selected = [];
         this.query$.next('');
@@ -211,7 +211,7 @@ export class SessionPickerModalComponent implements OnChanges {
 
   private toCandidate(s: SimilarSessionDto): PickerCandidate {
     // Most telling first: on phones only the first two stats are shown.
-    const stats = [formatShortDuration(s.totalDurationSeconds)];
+    const stats = [formatDuration(s.totalDurationSeconds)];
     if (s.tss) stats.push(`${Math.round(s.tss)} TSS`);
     const power = s.normalizedPower || s.avgPower;
     if (power) stats.push(`${Math.round(power)} W`);

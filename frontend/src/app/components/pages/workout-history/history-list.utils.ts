@@ -4,15 +4,6 @@ import { uiLocale } from '../../../utils/locale.util';
 import type { SessionActionKind } from '../session-analysis/session-action-panel/session-action-panel.component';
 import type { LinkChange } from './link-sessions-modal/link-sessions-modal.component';
 
-/** "40m" / "1h 05m": duration used across the activity list. */
-export function formatShortDuration(seconds: number | null | undefined): string {
-  const total = Math.max(0, Math.round(seconds ?? 0));
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
-  return `${m}m`;
-}
-
 /** Short "Dec 2" date. */
 export function formatShortDate(date: Date | string): string {
   return new Date(date).toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
@@ -46,18 +37,6 @@ export function formatDistanceKm(meters: number | null | undefined): string | nu
   if (!meters || meters <= 0) return null;
   const km = meters / 1000;
   return km >= 100 ? `${Math.round(km)} km` : `${km.toFixed(1)} km`;
-}
-
-const SPORT_COLORS: Record<string, string> = {
-  CYCLING: 'var(--success-color)',
-  RUNNING: 'var(--danger-color)',
-  SWIMMING: 'var(--secondary-color)',
-  BRICK: 'var(--accent-color)',
-};
-
-/** Sport colour, matching the one `app-sport-icon` paints the icon with. */
-export function sportColor(sport: string | null | undefined): string {
-  return SPORT_COLORS[sport ?? ''] ?? 'var(--text-muted)';
 }
 
 /** Local YYYY-MM-DD key, the format of race goal dates. */

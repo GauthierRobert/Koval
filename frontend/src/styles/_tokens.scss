@@ -317,14 +317,17 @@
   --ai-border: rgba(99, 102, 241, 0.25);
   --ai-border-strong: rgba(99, 102, 241, 0.45);
 
-  // Sport identity
-  --sport-cycling: var(--success-color);
-  --sport-swimming: var(--info-text);
+  // Sport identity: the same in every theme pack, never a status colour (red = missed or failed).
+  // In TypeScript use sportColor() from utils/sport-color.util.ts.
+  --sport-cycling: #34d399;
   --sport-running: #fb923c;
-  --sport-triathlon: var(--accent-color);
-  --sport-running-subtle: rgba(251, 146, 60, 0.15);
-  --sport-cycling-subtle: rgba(52, 211, 153, 0.15);
-  --sport-swimming-subtle: rgba(56, 189, 248, 0.15);
+  --sport-swimming: #38bdf8;
+  --sport-triathlon: #a78bfa;
+  --sport-gym: #f472b6;
+  --sport-cycling-subtle: color-mix(in srgb, var(--sport-cycling) 15%, transparent);
+  --sport-running-subtle: color-mix(in srgb, var(--sport-running) 15%, transparent);
+  --sport-swimming-subtle: color-mix(in srgb, var(--sport-swimming) 15%, transparent);
+  --sport-triathlon-subtle: color-mix(in srgb, var(--sport-triathlon) 15%, transparent);
 
   // Workout block type colors
   --block-warmup: var(--secondary-color);
@@ -347,6 +350,13 @@
 // their pack file using `&[data-theme='light']`.
 // ═══════════════════════════════════════════════════════════════
 [data-theme='light'] {
+  // Sport identity, readable as text on white
+  --sport-cycling: #047857;
+  --sport-running: #c2410c;
+  --sport-swimming: #0369a1;
+  --sport-triathlon: #6d28d9;
+  --sport-gym: #be185d;
+
   --accent-text: color-mix(in srgb, var(--accent-color) 58%, black);
   --text-tint-mix: 56%;
   --text-tint-target: black;

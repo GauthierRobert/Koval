@@ -4,7 +4,7 @@ import { LinkCandidate } from '../../../../services/history.service';
 import { formatDayHeader } from '../../../../utils/date.utils';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
-import { formatShortDuration } from '../history-list.utils';
+import { formatDuration } from '../../../shared/format/format.utils';
 import { matchLabelKey, matchReasonKeys } from './plan-link.store';
 
 /** The planned workouts an activity may have been, best match first: pick one. */
@@ -27,8 +27,6 @@ export class PlanLinkOptionsComponent {
   /** "Tue 1 Dec · 1h 6m" */
   meta(c: LinkCandidate): string {
     const day = formatDayHeader(c.scheduledDate);
-    return c.plannedDurationSeconds
-      ? `${day} · ${formatShortDuration(c.plannedDurationSeconds)}`
-      : day;
+    return c.plannedDurationSeconds ? `${day} · ${formatDuration(c.plannedDurationSeconds)}` : day;
   }
 }

@@ -19,7 +19,7 @@ import { TrainingService } from '../../../../services/training.service';
 import { toDateKey } from '../../../../utils/date.utils';
 import { loadState } from '../../../../utils/load-state.util';
 import { uiLocale } from '../../../../utils/locale.util';
-import { formatTimeText } from '../../../shared/format/format.utils';
+import { formatDuration } from '../../../shared/format/format.utils';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { scheduledDayLabel } from '../../../shared/workout-detail-modal/workout-detail.utils';
@@ -100,7 +100,7 @@ export class RideChoicesComponent implements OnInit {
     const seconds =
       blocks.reduce((sum, b) => sum + (b.durationSeconds || 0), 0) || t.estimatedDurationSeconds;
     return [
-      seconds ? formatTimeText(seconds) : null,
+      seconds ? formatDuration(seconds) : null,
       t.estimatedTss ? `${Math.round(t.estimatedTss)} TSS` : null,
     ]
       .filter(Boolean)

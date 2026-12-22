@@ -1,5 +1,5 @@
 import { ComparisonSessionEntry } from '../../../services/session-comparison.service';
-import { formatTimeText } from '../../shared/format/format.utils';
+import { formatDuration } from '../../shared/format/format.utils';
 import {
   DeltaTone,
   SessionIdentity,
@@ -74,7 +74,7 @@ export function buildInsights(sessions: ComparisonSessionEntry[], sport: string)
             dur > refDur
               ? 'SESSION_COMPARE.INSIGHT_DURATION_LONGER'
               : 'SESSION_COMPARE.INSIGHT_DURATION_SHORTER',
-          params: { ...common, diff: formatTimeText(Math.abs(dur - refDur)) },
+          params: { ...common, diff: formatDuration(Math.abs(dur - refDur)) },
         });
       }
     }

@@ -1,6 +1,6 @@
 import { SavedSession, sessionMovingSeconds } from '../../../services/history.service';
 import { ComparisonSessionEntry } from '../../../services/session-comparison.service';
-import { formatShortDuration } from '../workout-history/history-list.utils';
+import { formatDuration } from '../../shared/format/format.utils';
 
 /**
  * Pure logic behind the session comparison page: session identities (letter + colour) and metric
@@ -138,7 +138,7 @@ const METRICS: MetricDef[] = [
     labelKey: 'SESSION_COMPARE.METRIC_DURATION',
     unit: () => '',
     value: (s) => positive(s.totalDurationSeconds),
-    format: (v) => formatShortDuration(v),
+    format: (v) => formatDuration(v),
     better: null,
   },
   {

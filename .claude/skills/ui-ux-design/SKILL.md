@@ -91,6 +91,9 @@ Shared blocks live in `styles/_patterns.scss` (prefix `ui-`). Use them before wr
 | Unsaved changes on a page | `.ui-save-bar` + `__text`, undo, one primary "Save"; `.ui-save-bar--done` confirms. Text the user typed also needs `confirmLeaveGuard` on the route |
 | Nothing to show | `<app-empty-state>`; `[level]="2"` when it stands alone under the page title, `[bare]="true"` inside a panel |
 | A load failed | `<app-load-error (retry)="load()">` (same `level`/`bare`): never the empty state, never an endless skeleton. `utils/loadable.util.ts` keeps `phase$` (loading, failed, ready) for you |
+| How long something lasts | `{{ seconds \| duration }}` / `formatDuration()`: "45 min", "1h 05m", "2h". No local formatter; recordings keep the clock (`formatTimeHMS`), intervals their own notation |
+| A sport's colour | `sportColor(sport)` / `var(--sport-*)`, `sportCanvasColor()` on a canvas: same in every pack, never a success/danger/accent colour |
+| A dialog opened by the user | `@defer (on immediate)` with `@error { <app-open-failed> }`: a bare `@defer` waits for an idle browser and the tap seems dead |
 
 Dates and times: `utils/date.utils.ts` (`formatTimeOfDay`, `formatDayTime`, `formatWeekRange`) or the pipes `timeOfDay`, `dayTime`, `weekRange` (`components/shared/format/when.pipes.ts`). Never a hand-written pattern such as `'MMM d, HH:mm'`: the order and the 12/24 h clock follow the language.
 
