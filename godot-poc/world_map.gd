@@ -239,7 +239,11 @@ static func _trees(s: Scenery) -> void:
 			if kind[o] < 0 or road_km[o] < 0.30 or heights[o] > 15.0:
 				continue
 			var clump := clampf(Course.n2.get_noise_2d(x * 1.6, z * 1.6) * 1.6 + 0.62, 0.0, 1.4)
-			for f: Array in flora.get(regions[kind[o]].id, []):
+			# Near a border, trees of the next country stand among these.
+			var beside := kind[_i(x + (rng.randf() + rng.randf() - 1.0) * 26.0, z + (rng.randf() + rng.randf() - 1.0) * 26.0)]
+			if beside < 0:
+				beside = kind[o]
+			for f: Array in flora.get(regions[beside].id, []):
 				if roll < f[3] * clump:
 					if not groups.has(f[0]):
 						groups[f[0]] = []

@@ -11,7 +11,7 @@ uniform sampler2D rivers_tex : filter_nearest; // two rows a piece: ends, then h
 uniform int river_count;
 uniform vec4 cones[4]; // x km, y km, height, radius km (a negative height has a crater)
 const float AMP[21] = float[21](0.4, 1.2, 4.5, 1.0, 13.0, 9.0, 3.5, 5.0, 12.0, 20.0, 8.0, 2.5, 2.0, 7.0, 4.0, 6.0, 14.0, 0.3, 0.0, 1.5, 1.2);
-struct Land { float h; float road; float shore; int region; vec3 tint; float peak; float river; };
+struct Land { float h; float road; float shore; int region; vec3 tint; float peak; float river; int other; float mine; };
 vec2 to_km(vec2 uv) { vec2 u = (uv - 0.5) * 1200.0; return vec2(u.x / 8.6 + 30.0, 20.0 - u.y / 8.6); }
 float seg(vec2 p, vec4 s) { vec2 a = p - s.xy; vec2 b = s.zw - s.xy; return length(a - b * clamp(dot(a, b) / max(dot(b, b), 1e-6), 0.0, 1.0)); }
 Land survey(vec2 p) {
@@ -28,6 +28,20 @@ Land survey(vec2 p) {
 		cw += c; col += c * texelFetch(nodes_tex, ivec2(i, 1), 0).rgb;
 		if (d2 < near) { near = d2; o.region = int(n.w + 0.5); }
 	}
+	// The nearest other region, and how much of this place is still ours: near a border the two
+	// reach into each other in tongues.
+	float far = 1e9;
+	o.other = o.region;
+	for (int i = 0; i < node_count; i++) {
+		vec4 n = texelFetch(nodes_tex, ivec2(i, 0), 0);
+		if (int(n.w + 0.5) != o.region) {
+			float d2 = dot(q - n.xy, q - n.xy);
+			if (d2 < far) { far = d2; o.other = int(n.w + 0.5); }
+		}
+	}
+	float lead = (sqrt(far) - sqrt(near)) / 6.0;
+	float tongue = fbm(p / 1.5 + 410.0, 4096.0, 4) - 0.5;
+	o.mine = smoothstep(0.05, 0.95, 0.5 + lead * 0.5 + tongue * 1.9 * smoothstep(1.0, 0.2, lead));
 	z /= sw; amp /= sw; o.tint = col / cw;
 	float road = 1e9; float coast = 1e9;
 	for (int i = 0; i < seg_count; i++) {
@@ -67,7 +81,9 @@ Land survey(vec2 p) {
 		}
 	}
 	h = mix(0.0, max(h, 0.0), smoothstep(-0.02, 0.05, o.shore));
-	if (o.region == 18) { h = 0.0; } // the reef lies under clear water
+	float reef = (o.region == 18 ? o.mine : 0.0) + (o.other == 18 && o.region != 18 ? 1.0 - o.mine : 0.0);
+	h *= smoothstep(0.55, 0.35, reef);
+	if (reef > 0.55) { h = 0.0; } // the reef lies under clear water
 	o.h = h;
 	return o;
 }

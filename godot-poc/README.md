@@ -39,6 +39,9 @@ the lake. Keys: `M` map, `C` camera, `H` hides the numbers, `Esc` pause.
   keeps its place in the world and takes the colour of the land under it.
 - The whole lap is shown once behind the title, so no material is met for the first time later.
 
+Zones melt into each other: `Course.band` and `Course.zone` say how much a place belongs to each, and
+the land, the crops, the woods, the trees, the paving and the light (`mood`) all follow.
+
 ## Run
 
 ```bash

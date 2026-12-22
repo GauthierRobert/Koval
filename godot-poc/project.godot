@@ -24,6 +24,10 @@ air_k={
 "type": "float",
 "value": 1.0
 }
+mood={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
 drift_k={
 "type": "float",
 "value": 1.0

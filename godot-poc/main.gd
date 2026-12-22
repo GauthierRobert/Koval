@@ -8,12 +8,16 @@ extends Node3D
 ## times and quits; --at=0.3 starts at that share of the lap; --cam=chase|side|front|high|low
 ## keeps one camera; --shots=dir saves a tour of the lap; --shot=file saves the last frame;
 ## --try plays the interface with real key and mouse events and checks what happens; --map measures
-## with the map open; --ui=dir saves every screen of the interface; --found=N opens the notebook with N stamps;
+## with the map open; --ui=dir saves every screen of the interface;
+## --stops=0.12,0.23 gives --shots other places to stop at; --found=N opens the notebook with N stamps;
 ## --lap spreads one whole lap over those N frames; --free lifts the
 ## 60 frames a second cap (to see what a frame really costs); --nohud.
 
 const CAMS := ["chase", "side", "front", "low", "high"]
 const TOUR := [[0.03, "chase"], [0.085, "high"], [0.155, "chase"], [0.19, "low"], [0.25, "chase"], [0.285, "front"], [0.36, "chase"], [0.40, "side"], [0.44, "high"], [0.52, "chase"], [0.635, "chase"], [0.685, "high"], [0.735, "high"], [0.79, "side"], [0.87, "chase"], [0.95, "front"]]
+
+# The light of each country: [stretch of the lap, tint].
+const MOODS := [[Course.MEADOW, Vector3(1.02, 1.01, 0.97)], [Course.BLOSSOM, Vector3(1.05, 0.98, 1.00)], [Course.VILLAGE, Vector3(1.03, 1.00, 0.95)], [Course.SHORE, Vector3(0.96, 1.01, 1.05)], [Course.FOREST, Vector3(0.90, 1.02, 0.95)], [Course.WHEAT, Vector3(1.07, 1.00, 0.88)], [Course.LAVENDER, Vector3(1.01, 0.97, 1.05)]]
 
 var scenery: Scenery
 var you: Rider
@@ -368,10 +372,21 @@ func _process(delta: float) -> void:
 		g[0].set_shader_parameter("centre", here + flat * g[1] * 0.40)
 	sky.position = cam.position
 	var s := fposmod(dist / Course.length, 1.0)
-	var bloom := smoothstep(0.125, 0.14, s) * (1.0 - smoothstep(0.225, 0.24, s))
+	var bloom := Course.band(s, Course.BLOSSOM, 0.025)
+	var golden := Course.band(s, Course.WHEAT, 0.030)
+	var lilac := Course.band(s, Course.LAVENDER, 0.030)
+	# The light turns slowly from one country to the next.
+	var tone := Vector3.ZERO
+	var all := 0.001
+	for m: Array in MOODS:
+		var k := Course.band(s, m[0], 0.038)
+		tone += m[1] * k
+		all += k
+	tone = (tone + Vector3.ONE * 0.001) / all
+	RenderingServer.global_shader_parameter_set("mood", tone.lerp(Vector3.ONE, map.lift if map.visible else 0.0))
 	drift.set_shader_parameter("centre", cam.position + f * 10.0)
-	drift.set_shader_parameter("amount", lerpf(0.10, 1.0, bloom))
-	drift.set_shader_parameter("petal", Paint.k("fff3d2").lerp(Paint.k("fbd3dd"), bloom))
+	drift.set_shader_parameter("amount", clampf(0.10 + bloom * 0.9 + golden * 0.18 + lilac * 0.14, 0.0, 1.0))
+	drift.set_shader_parameter("petal", Paint.k("fff3d2").lerp(Paint.k("f2cf7c"), golden * 0.8).lerp(Paint.k("d9c4f0"), lilac * 0.8).lerp(Paint.k("fbd3dd"), bloom))
 	for sails in scenery.spinning:
 		sails.rotate_object_local(Vector3.BACK, delta * 0.5)
 	if mode != "title":
@@ -498,9 +513,14 @@ func _measure() -> void:
 func _tour(dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	cam_fixed = true
-	for i in TOUR.size():
-		dist = TOUR[i][0] * Course.length
-		cam_kind = TOUR[i][1]
+	var stops := TOUR.duplicate()
+	if opts.has("stops"):
+		stops = []
+		for s: String in opts["stops"].split(","):
+			stops.append([float(s), opts.get("cam", "chase")])
+	for i in stops.size():
+		dist = stops[i][0] * Course.length
+		cam_kind = stops[i][1]
 		snap = true
 		for f in 40:
 			await get_tree().process_frame

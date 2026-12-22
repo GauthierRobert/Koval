@@ -27,6 +27,10 @@ static var pts := PackedVector3Array()
 static var dirs := PackedVector3Array()
 static var length := 0.0
 static var data := PackedFloat32Array() # GRID x GRID x (height, signed distance, lap share, wood)
+# How much each place belongs to the fields, the village and the wood (0..1), on a coarse grid:
+# zones melt into each other over some thirty metres instead of ending on a line.
+const ZONES := 256
+static var zones := PackedFloat32Array() # ZONES x ZONES x (wheat, lavender, village, wood)
 static var n1: FastNoiseLite
 static var n2: FastNoiseLite
 static var ridge: FastNoiseLite
@@ -132,6 +136,62 @@ static func within(s: float, part: Vector2) -> bool:
 	return s >= part.x and s <= part.y
 
 
+## How much a share of the lap belongs to a part, easing in and out over `soft` on each side.
+static func band(s: float, part: Vector2, soft: float) -> float:
+	var out := 0.0
+	for turn: float in [-1.0, 0.0, 1.0]: # the lap closes on itself
+		out = maxf(out, smoothstep(part.x - soft, part.x + soft, s + turn) * (1.0 - smoothstep(part.y - soft, part.y + soft, s + turn)))
+	return out
+
+
+static func zone(x: float, z: float) -> Color:
+	var fx := clampf((x / WORLD + 0.5) * ZONES - 0.5, 0.0, ZONES - 1.01)
+	var fz := clampf((z / WORLD + 0.5) * ZONES - 0.5, 0.0, ZONES - 1.01)
+	var o := (int(fz) * ZONES + int(fx)) * 4
+	var out := Color(0, 0, 0, 0)
+	for k in 4:
+		var a := lerpf(zones[o + k], zones[o + 4 + k], fx - int(fx))
+		var b := lerpf(zones[o + ZONES * 4 + k], zones[o + ZONES * 4 + 4 + k], fx - int(fx))
+		out[k] = lerpf(a, b, fz - int(fz))
+	return out
+
+
+## Spreads one channel of a square grid (box blur, twice).
+static func _blur(grid: PackedFloat32Array, side: int, channels: int, k: int, r: int) -> void:
+	var line := PackedFloat32Array()
+	line.resize(side)
+	for turn in 2:
+		for way in 2: # rows, then columns
+			for j in side:
+				var at := (j * side if way == 0 else j) * channels + k
+				var step := channels if way == 0 else side * channels
+				var sum := grid[at] * (r + 1)
+				for i in r:
+					sum += grid[at + i * step]
+				for i in side:
+					sum += grid[at + mini(i + r, side - 1) * step] - (grid[at] if i <= r else line[i - r - 1])
+					line[i] = grid[at + i * step]
+					grid[at + i * step] = sum / (2 * r + 1)
+
+
+static func _zones() -> void:
+	zones.resize(ZONES * ZONES * 4)
+	for j in ZONES:
+		for i in ZONES:
+			var x := (i + 0.5) / ZONES * WORLD - WORLD * 0.5
+			var z := (j + 0.5) / ZONES * WORLD - WORLD * 0.5
+			var s := share(x, z) + n2.get_noise_2d(x * 1.7, z * 1.7) * 0.012
+			var d := absf(lane_distance(x, z)) + n2.get_noise_2d(x + 400.0, z) * 16.0
+			var o := (j * ZONES + i) * 4
+			var far := 1.0 - smoothstep(48.0, 104.0, d)
+			zones[o] = band(s, WHEAT, 0.013) * far
+			zones[o + 1] = band(s, LAVENDER, 0.013) * far
+			zones[o + 2] = band(s, VILLAGE, 0.010) * (1.0 - smoothstep(24.0, 46.0, d))
+			zones[o + 3] = band(s, FOREST, 0.012) * (1.0 - smoothstep(45.0, 95.0, d))
+	for k in 4:
+		_blur(zones, ZONES, 4, k, 4)
+
+
 ## Computes the whole grid (bake only: it takes a while).
 static func compute() -> void:
 	var cell := WORLD / GRID
@@ -180,24 +240,25 @@ static func compute() -> void:
 			var lane := pts[i].y + t.y * clampf(along, -2.0, 2.0)
 			var s := float(i) / n
 			var a := absf(lat)
-			var wide := 34.0 if within(s, VILLAGE) else 7.0
+			var wide := lerpf(7.0, 34.0, band(s, VILLAGE, 0.014))
 			var h := lerpf(lane - 0.1, wild(x, z), smoothstep(wide, wide + 30.0, a))
-			if within(s, SHORE) and lat > 0.0 and h > WATER: # the bank falls gently to the lake
-				h = minf(h, lerpf(lane - 0.1, WATER + 0.9, smoothstep(6.0, 42.0, a)))
+			var bank := band(s, SHORE, 0.022) if lat > 0.0 else 0.0
+			if bank > 0.0 and h > WATER: # the bank falls gently to the lake
+				h = lerpf(h, minf(h, lerpf(lane - 0.1, WATER + 0.9, smoothstep(6.0, 42.0, a))), bank)
 			var w := smoothstep(0.02, 0.3, wood.get_noise_2d(x, z) + smoothstep(330.0, 520.0, Vector2(x, z).length()) * 0.45)
-			if within(s, FOREST):
-				w = maxf(w, smoothstep(95.0, 45.0, a))
-			else:
-				w *= smoothstep(18.0, 60.0, a)
-			if within(s, WHEAT) or within(s, LAVENDER) or within(s, VILLAGE):
-				w *= smoothstep(75.0, 110.0, a)
-			if within(s, SHORE) and lat > 0.0: # the view over the lake stays open
-				w = 0.0
-			w *= smoothstep(WATER + 0.6, WATER + 2.0, h)
+			var wooded := band(s, FOREST, 0.018)
+			w = lerpf(w * smoothstep(18.0, 60.0, a), maxf(w, smoothstep(95.0, 45.0, a)), wooded)
+			var open := maxf(band(s, Vector2(WHEAT.x, LAVENDER.y), 0.012), band(s, VILLAGE, 0.018))
+			w *= lerpf(1.0, smoothstep(75.0, 110.0, a), open)
+			w *= 1.0 - bank # the view over the lake stays open
 			data[o] = h
 			data[o + 1] = lat
 			data[o + 2] = s
 			data[o + 3] = w
+	_blur(data, GRID, 4, 3, 7)
+	for i in GRID * GRID: # no wood in the water
+		data[i * 4 + 3] *= smoothstep(WATER + 0.6, WATER + 2.0, data[i * 4])
+	_zones()
 
 
 static func _px(x: float, z: float) -> int:

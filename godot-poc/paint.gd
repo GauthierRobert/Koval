@@ -23,7 +23,7 @@ static func webp(name: String) -> Image:
 
 
 static func ready() -> bool:
-	for f: String in ["grid", "land", "shadow", "noise", "leaf", "sky", "plan", "world"]:
+	for f: String in ["grid", "land", "shadow", "noise", "leaf", "sky", "plan", "world", "zones"]:
 		if not FileAccess.file_exists("res://baked/%s.bin" % f):
 			return false
 	return true
@@ -32,6 +32,7 @@ static func ready() -> bool:
 static func load_grid() -> void:
 	var size := Course.GRID * Course.GRID * 16
 	Course.data = _bytes("grid").decompress(size, FileAccess.COMPRESSION_ZSTD).to_float32_array()
+	Course.zones = _bytes("zones").decompress(Course.ZONES * Course.ZONES * 16, FileAccess.COMPRESSION_ZSTD).to_float32_array()
 	set_height()
 
 

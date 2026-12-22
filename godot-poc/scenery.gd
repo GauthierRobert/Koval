@@ -156,7 +156,7 @@ func _lane() -> void:
 		for k in count + 1:
 			var d := (i + k) * Course.length / n
 			var s := fposmod(d / Course.length, 1.0)
-			var set_k := smoothstep(0.232, 0.236, s) * (1.0 - smoothstep(0.313, 0.317, s))
+			var set_k := Course.band(s, Vector2(0.233, 0.315), 0.009)
 			for l: float in lats:
 				var p := Course.at(d, l)
 				p.y += 0.03 - 0.2 * smoothstep(1.9, 2.7, absf(l)) + 0.03 * (1.0 - absf(l) / 2.7)
@@ -430,37 +430,42 @@ func _woods() -> void:
 			var w := Course.woods(x, z)
 			var d := absf(Course.lane_distance(x, z))
 			var s := Course.share(x, z)
-			var deep := Course.within(s, Course.FOREST) and d < 95.0
-			if d < (4.6 if deep else 7.0) or Course.height(x, z) < Course.WATER + 0.8:
+			var zone := Course.zone(x, z)
+			var deep := zone.a
+			if d < lerpf(7.0, 4.6, smoothstep(0.2, 0.6, deep)) or Course.height(x, z) < Course.WATER + 0.8:
 				continue
 			if roll < w * (0.62 if d < 220.0 else 0.4):
 				var kind := 0 if pick < 0.36 else (1 if pick < 0.72 else 3)
-				plant(kind, x, z, sc * (1.25 if deep and kind != 3 else 1.0), rng)
-			elif roll > 0.9965 and d > 14.0 and not Course.within(s, Course.SHORE) and not Course.within(s, Course.VILLAGE) and not Course.within(s, Course.LAVENDER):
+				plant(kind, x, z, sc * (lerpf(1.0, 1.25, deep) if kind != 3 else 1.0) * lerpf(0.72, 1.0, smoothstep(0.1, 0.55, w)), rng)
+			elif roll > 0.9965 + 0.0035 * maxf(zone.g, zone.b) and d > 14.0 and not Course.within(s, Course.SHORE):
 				plant(4 if pick < 0.4 else 0, x, z, sc * 1.1, rng) # lone trees in the fields
-			elif roll > 0.984 and d > 5.0 and d < 160.0 and not Course.within(s, Course.LAVENDER) and not Course.within(s, Course.WHEAT):
-				plant(5, x, z, sc, rng)
+			elif roll > 0.984 - 0.075 * smoothstep(0.06, 0.2, w) * (1.0 - smoothstep(0.4, 0.7, w)) + 0.016 * maxf(zone.r, zone.g) and d > 5.0 and d < 160.0:
+				plant(5, x, z, sc, rng) # and a belt of bushes where the wood begins
 
 
 func _blossom() -> void:
 	# An avenue of cherries over the lane, then strays in the grass.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 90
-	var d := Course.BLOSSOM.x * Course.length + 8.0
-	while d < Course.BLOSSOM.y * Course.length - 6.0:
+	# It begins with a tree here and there, small ones, and thins out again before the village.
+	var d := Course.BLOSSOM.x * Course.length - 110.0
+	while d < Course.BLOSSOM.y * Course.length + 24.0:
+		var full := Course.band(d / Course.length, Course.BLOSSOM + Vector2(0.004, -0.002), 0.024)
 		for sg: float in [-1.0, 1.0]:
-			var p := Course.at(d + rng.randf_range(-1.5, 1.5), sg * rng.randf_range(4.6, 5.8))
-			plant(2, p.x, p.z, rng.randf_range(1.05, 1.4), rng)
+			if rng.randf() > full * 1.15:
+				continue
+			var p := Course.at(d + rng.randf_range(-1.5, 1.5), sg * (rng.randf_range(4.6, 5.8) + (1.0 - full) * rng.randf() * 12.0))
+			plant(2, p.x, p.z, rng.randf_range(1.05, 1.4) * lerpf(0.66, 1.0, full), rng)
 			if rng.randf() < 0.55:
 				p = Course.at(d + rng.randf_range(-3, 3), sg * rng.randf_range(12, 34))
 				plant(2, p.x, p.z, rng.randf_range(0.8, 1.25), rng)
 		d += 10.5
 	# Poplars along the lake, one line.
-	d = Course.SHORE.x * Course.length
-	while d < Course.SHORE.y * Course.length:
-		if rng.randf() < 0.72:
+	d = Course.SHORE.x * Course.length - 40.0
+	while d < Course.SHORE.y * Course.length + 60.0:
+		if rng.randf() < 0.78 * Course.band(d / Course.length, Course.SHORE, 0.020):
 			var p := Course.at(d, -rng.randf_range(6.5, 7.5))
-			plant(4, p.x, p.z, rng.randf_range(0.9, 1.2), rng)
+			plant(4, p.x, p.z, rng.randf_range(0.9, 1.2) * lerpf(0.7, 1.0, Course.band(d / Course.length, Course.SHORE, 0.020)), rng)
 		d += 9.0
 
 
@@ -533,7 +538,10 @@ func _flowers() -> void:
 		flowers[key][1].append([Transform3D(b, Course.ground(x, z)), Paint.k(tint)])
 	var spread := func(part: Vector2, count: int, reach: float, kind: int, tints: Array, clump: float) -> void:
 		for i in count:
-			var d := rng.randf_range(part.x, part.y) * Course.length
+			var share := rng.randf_range(part.x - 0.022, part.y + 0.022) # each reaches into the next
+			if rng.randf() > Course.band(share, part, 0.022):
+				continue
+			var d := share * Course.length
 			var lat := (2.5 + pow(rng.randf(), 1.7) * reach) * (-1.0 if rng.randf() < 0.5 else 1.0)
 			var p := Course.at(d, lat)
 			if not Course.clear(p, lat) or Course.n2.get_noise_2d(p.x * 3.0, p.z * 3.0) < clump or Course.height(p.x, p.z) < Course.WATER + 0.7:
@@ -551,22 +559,21 @@ func _flowers() -> void:
 	for sg: float in [-1.0, 1.0]:
 		var lat := 5.5
 		while lat < 42.0:
-			var d := (Course.LAVENDER.x + 0.002) * Course.length
-			while d < (Course.LAVENDER.y - 0.002) * Course.length:
+			var d := (Course.LAVENDER.x - 0.014) * Course.length
+			while d < (Course.LAVENDER.y + 0.014) * Course.length:
 				var p := Course.at(d + rng.randf_range(-0.1, 0.1), sg * lat)
-				if Course.clear(p, lat):
-					put.call(1, p.x, p.z, ["7a5fb8", "8a6cc6", "9a80d2"][rng.randi() % 3], rng.randf_range(1.15, 1.5))
+				var much := Course.zone(p.x, p.z).g
+				if rng.randf() < smoothstep(0.22, 0.62, much) and Course.clear(p, lat):
+					put.call(1, p.x, p.z, ["7a5fb8", "8a6cc6", "9a80d2"][rng.randi() % 3], rng.randf_range(1.15, 1.5) * lerpf(0.6, 1.0, much))
 				d += 0.62
 			lat += 2.2
-	for i in 15000:
-		var d := rng.randf_range(Course.WHEAT.x, Course.WHEAT.y) * Course.length
+	for i in 18000:
+		var d := rng.randf_range(Course.WHEAT.x - 0.014, Course.WHEAT.y + 0.014) * Course.length
 		var lat := (5.4 + pow(rng.randf(), 1.4) * 30.0) * (-1.0 if rng.randf() < 0.5 else 1.0)
-		var parcel := int(d / Course.length * 3000.0 / 62.0) % 3
-		if parcel == 2 and lat > 0.0:
-			continue
 		var p := Course.at(d, lat)
-		if Course.clear(p, lat):
-			put.call(2, p.x, p.z, ["d9ad55", "e6c06a", "cf9c48"][rng.randi() % 3], rng.randf_range(0.9, 1.25))
+		var much := Course.zone(p.x, p.z).r
+		if rng.randf() < smoothstep(0.22, 0.62, much) and Course.clear(p, lat):
+			put.call(2, p.x, p.z, ["d9ad55", "e6c06a", "cf9c48"][rng.randi() % 3], rng.randf_range(0.9, 1.25) * lerpf(0.7, 1.0, much))
 
 
 # --- Built things ---------------------------------------------------------------------------
@@ -680,6 +687,13 @@ func _village() -> void:
 				var p := Course.at(d + 6.0, sg * rng.randf_range(13, 16))
 				plant(rng.randi() % 3, p.x, p.z, rng.randf_range(0.7, 1.0), rng)
 			d += rng.randf_range(11.0, 13.5)
+	# Farms stand apart before the first houses and after the last.
+	for farm: Array in [[-22.0, -25.0], [-58.0, 19.0], [20.0, -16.0], [52.0, -22.0]]:
+		var fd: float = (Course.VILLAGE.x if farm[0] < 0.0 else Course.VILLAGE.y) * Course.length + farm[0]
+		_house(_prop(fd), _stand(fd, farm[1], rng.randf_range(-0.7, 0.7)), rng)
+		for i in 3:
+			var p := Course.at(fd + rng.randf_range(-7, 7), farm[1] + signf(farm[1]) * rng.randf_range(-6, 7))
+			plant(5 if i else 0, p.x, p.z, rng.randf_range(0.7, 1.0), rng)
 	# The church: a square tower with its clock, a steep blue roof.
 	var cd := 0.275 * Course.length
 	var b := _prop(cd)
