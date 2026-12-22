@@ -23,7 +23,9 @@
     const type = files[url.pathname.split('/').pop()];
     if (!type) return plain(input, init);
     url.pathname += '.gz';
-    const packed = await plain(url, init);
+    // The page may have fetched it already (ride3d-files.ts).
+    const kept = page.kovalRide3d?.take(url.pathname.split('/').pop());
+    const packed = kept ? new Response(kept) : await plain(url, init);
     if (!packed.ok || !packed.body) return packed;
     // A server may already have unpacked it (Content-Encoding: gzip).
     const [peek, whole] = packed.body.tee();
@@ -44,7 +46,8 @@
     focusCanvas: false,
     experimentalVK: false,
     fileSizes: window.RIDE_SIZES ?? {},
-    onProgress: (done, total) => tell({ type: 'progress', done: total > 0 ? (0.6 * done) / total : 0.1 }),
+    onProgress: (done, total) =>
+      tell({ type: 'progress', step: 'engine', done: total > 0 ? done / total : 0.1 }),
     onPrintError: (...text) => console.warn('[ride3d]', ...text),
   });
   window.addEventListener('error', (event) => tell({ type: 'failed', why: String(event.message) }));

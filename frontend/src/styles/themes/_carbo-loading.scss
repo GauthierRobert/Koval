@@ -4,8 +4,7 @@
 // candle in a wine bottle. Italic serif titles, warm and round.
 // ═══════════════════════════════════════════════════════════════
 
-[data-theme-pack='carbo-loading'],
-[data-theme-pack='carbo-loading'] app-live-dashboard {
+[data-theme-pack='carbo-loading'] {
   --gingham: rgba(214, 64, 44, 0.06);
 
   --primary-color: #e8553a; // pomodoro
@@ -72,8 +71,7 @@
   }
 
   // Light variant — lunch on the terrace
-  @at-root [data-theme-pack='carbo-loading'][data-theme='light'],
-    [data-theme-pack='carbo-loading'][data-theme='light'] app-live-dashboard {
+  @at-root [data-theme-pack='carbo-loading'][data-theme='light'] {
     --gingham: rgba(214, 64, 44, 0.07);
     --primary-color: #c83a24;
     --accent-color: #c83a24;

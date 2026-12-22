@@ -28,8 +28,10 @@ whatever the active theme says (`--accent-color`), so never assume "orange".
 - **A 2px `--text-color` rule** opens a list or board (`.month__title`, compliance lists); rows below are split by hairlines.
 - **Big condensed figures** (`--font-figures`) with a small plain label.
 
-The ride screen (`live-session/`, "Ride with grandma") keeps its own frozen values in
-`styles/_ride-tokens.scss`: a change to `_tokens.scss` must not alter it, and new tokens it uses go there.
+The ride screen (`live-session/`, "Ride with grandma") is a world of its own, the same in every theme and
+scheme: ink, paper and lamplight, titles in Averia Serif Libre, its own pictures behind them. Its values
+are in `styles/_ride-tokens.scss`: a change to `_tokens.scss` or a theme pack must not alter it, and new
+tokens it uses go there.
 
 ## Reuse the global classes
 

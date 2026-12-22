@@ -3,6 +3,8 @@ import type { Course } from '../sketch/sketch-course';
 import { EMPTY_COURSE } from '../sketch/sketch-course';
 import type { SceneOptions } from '../sketch/sketch-scene';
 import type { RideState } from '../sketch/sketch-world';
+import { loadedShare } from './loading-steps';
+import { Ride3dFiles } from './ride3d-files';
 import { Ride3dScene } from './ride3d-scene';
 
 const COURSE = { ...EMPTY_COURSE, id: 'ride-1', length: 10 } as Course;
@@ -20,6 +22,7 @@ describe('Ride3dScene', () => {
   let posted: { type: string; [key: string]: unknown }[];
   const changed = vi.fn();
   const failed = vi.fn();
+  const met = vi.fn();
 
   const frame = () => stage.querySelector('iframe')!;
   const say = (data: object, from: Window | null = frame().contentWindow) =>
@@ -37,7 +40,8 @@ describe('Ride3dScene', () => {
     failed.mockReset();
     stage = document.createElement('div');
     document.body.append(stage);
-    scene = new Ride3dScene(changed, failed);
+    const here = Object.assign(new Ride3dFiles(), { ready: true });
+    scene = new Ride3dScene(changed, failed, undefined, met, here);
     scene.start(stage, COURSE, OPTIONS);
     posted = [];
     vi.spyOn(frame().contentWindow!, 'postMessage').mockImplementation(((text: string) => {
@@ -62,12 +66,38 @@ describe('Ride3dScene', () => {
   });
 
   it('is loading until the first frame is drawn', () => {
-    expect(scene.loading).toBe(0);
-    say({ type: 'progress', done: 0.5 });
-    say({ type: 'progress', done: 0.2 });
-    expect(scene.loading).toBe(0.5);
+    expect(scene.loading).toBe(loadedShare('engine', 0));
+    say({ type: 'progress', step: 'world', done: 0.5 });
+    say({ type: 'progress', step: 'world', done: 0.2 });
+    expect(scene.loading).toBe(loadedShare('world', 0.5));
+    expect(scene.step).toBe('world');
     say({ type: 'drawn' });
     expect(scene.loading).toBeNull();
+  });
+
+  it('opens its frame once the engine is here, unless the ride was left meanwhile', async () => {
+    let come: (all: boolean) => void = () => undefined;
+    const files = new Ride3dFiles();
+    vi.spyOn(files, 'load').mockReturnValue(new Promise((resolve) => (come = resolve)));
+    const other = document.createElement('div');
+    const late = new Ride3dScene(changed, failed, undefined, met, files);
+    late.start(other, COURSE, OPTIONS);
+    expect([late.step, other.childElementCount]).toEqual(['files', 0]);
+    late.teardown();
+    come(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(other.childElementCount).toBe(0);
+    late.start(other, COURSE, OPTIONS);
+    come(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(other.querySelector('iframe')).not.toBeNull();
+    late.dispose();
+  });
+
+  it('tells the wonders it knows', () => {
+    say({ type: 'wonder', kind: 'whales' });
+    say({ type: 'wonder', kind: 'unicorn' });
+    expect(met.mock.calls).toEqual([['whales']]);
   });
 
   it('sends a setting only when it changes', () => {
@@ -80,8 +110,8 @@ describe('Ride3dScene', () => {
   });
 
   it('hears only its own frame', () => {
-    say({ type: 'progress', done: 0.7 }, window);
-    expect(scene.loading).toBe(0);
+    say({ type: 'progress', step: 'road', done: 0.7 }, window);
+    expect(scene.step).toBe('engine');
   });
 
   it('gives up when the engine fails, or says nothing for too long', () => {

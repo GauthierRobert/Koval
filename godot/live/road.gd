@@ -57,6 +57,20 @@ static func from(c: Dictionary, before: Road) -> Road:
 	return r
 
 
+## True when this stretch follows `before` and has not turned off anywhere on the way: only the
+## far end is new.
+func goes_on(before: Road) -> bool:
+	if before == null or before.id != id:
+		return false
+	var last := minf(before.origin + (before.pts.size() - 1) * STEP, origin + (pts.size() - 1) * STEP)
+	var d := origin
+	while d < last:
+		if at(d).distance_squared_to(before.at(d)) > 0.25:
+			return false
+		d += 60.0
+	return at(last - 5.0).distance_squared_to(before.at(last - 5.0)) < 0.25
+
+
 ## Look keys read "polder" or "polder>flanders@38" (38 % of the way from one to the other).
 ## `seen`: the regions of the stretch before, so that a place keeps its number.
 func _countries(c: Dictionary, seen: Array, start: int) -> void:

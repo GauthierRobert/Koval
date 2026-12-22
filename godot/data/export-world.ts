@@ -1,5 +1,5 @@
 // Writes data/world.json for the map screen from the game's own world (TypeScript). From frontend/:
-//   npx esbuild ../godot-poc/data/export-world.ts --bundle --platform=node --outfile=/tmp/w.cjs \
+//   npx esbuild ../godot/data/export-world.ts --bundle --platform=node --outfile=/tmp/w.cjs \
 //     --alias:@g=./src/app/components/pages/live-session/grandma-game && node /tmp/w.cjs <out.json>
 import { WORLD } from '@g/maps/world/world-map';
 import { REGIONS, REGION_IDS } from '@g/maps/world/world-regions';

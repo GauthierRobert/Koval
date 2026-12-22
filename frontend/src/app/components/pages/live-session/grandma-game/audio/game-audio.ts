@@ -103,6 +103,25 @@ export class GameAudio {
     this.ctx = this.master = undefined;
   }
 
+  /** Opens the sound card ahead of the ride: the first time takes a browser up to a second. */
+  prepare(): void {
+    if (this.silent) return;
+    try {
+      this.open();
+    } catch {
+      // No audio in this browser: the ride stays silent.
+    }
+  }
+
+  private open(): { ctx: AudioContext; out: GainNode } {
+    const ctx = (this.ctx ??= new AudioContext());
+    if (!this.master) {
+      this.master = ctx.createGain();
+      this.master.connect(ctx.destination);
+    }
+    return { ctx, out: this.master };
+  }
+
   /**
    * Plays a sound made by `make`, which connects its nodes to `out`. A context that sleeps
    * (no click yet, the page in the background) keeps what is scheduled on it and would
@@ -111,12 +130,7 @@ export class GameAudio {
   private play(make: (ctx: AudioContext, out: AudioNode) => void): void {
     if (this.silent) return;
     try {
-      const ctx = (this.ctx ??= new AudioContext());
-      if (!this.master) {
-        this.master = ctx.createGain();
-        this.master.connect(ctx.destination);
-      }
-      const out = this.master;
+      const { ctx, out } = this.open();
       if (ctx.state === 'running') return make(ctx, out);
       const asked = performance.now();
       void ctx.resume().then(

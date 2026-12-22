@@ -1,0 +1,25 @@
+<section class="home" aria-labelledby="ride-home-title">
+  <img class="picture" src="assets/ride/home.webp" alt="" width="1920" height="1080" />
+  <div class="words">
+    <h1 id="ride-home-title">{{ 'LIVE_SESSION.SETUP_CHOOSE_TITLE' | translate }}</h1>
+    <p class="lead">{{ 'LIVE_SESSION.SETUP_CHOOSE_LEAD' | translate }}</p>
+  </div>
+  <div class="ways">
+    <button type="button" class="way" (click)="freeRide.emit()">
+      <span class="way-title">{{ 'LIVE_SESSION.FREE_RIDE_TITLE' | translate }}</span>
+      <span class="way-text">{{ 'LIVE_SESSION.FREE_RIDE_DESC' | translate }}</span>
+      <span class="way-go main">
+        <svg appIcon="bike" width="18" height="18" aria-hidden="true"></svg>
+        {{ 'LIVE_SESSION.BTN_CHOOSE_FREE' | translate }}
+      </span>
+    </button>
+    <a class="way" routerLink="/trainings">
+      <span class="way-title">{{ 'LIVE_SESSION.WORKOUT_RIDE_TITLE' | translate }}</span>
+      <span class="way-text">{{ 'LIVE_SESSION.WORKOUT_RIDE_DESC' | translate }}</span>
+      <span class="way-go">
+        <svg appIcon="timer" width="18" height="18" aria-hidden="true"></svg>
+        {{ 'LIVE_SESSION.BTN_CHOOSE_WORKOUT' | translate }}
+      </span>
+    </a>
+  </div>
+</section>

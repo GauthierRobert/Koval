@@ -1,13 +1,15 @@
 /**
  * The painted picture of the world (public/ride3d/world.webp, a diorama of the 21 regions built
  * and photographed by the Godot project: /godot/world_map.gd) and where each place lies on it.
+ * The roads are those the picture shows (`painted-ways.json`, written by scripts/ride3d/export.mjs):
+ * a way out of a place lies on its painted road, never beside it.
  * The numbers are those of its camera: change them together.
  */
-import { designOf } from '../../../maps/world/road-design';
-import { WORLD, WORLD_INDEX } from '../../../maps/world/world-map';
+import { WORLD } from '../../../maps/world/world-map';
 import { REGIONS } from '../../../maps/world/world-regions';
 import type { RegionId } from '../../../maps/world/world-types';
-import { Point, smoothPath, WorldGeometry } from '../../map-geometry';
+import { Point, WorldGeometry } from '../../map-geometry';
+import WAYS from './painted-ways.json';
 
 export const WORLD_PICTURE = 'ride3d/world.webp';
 /** Diorama units a kilometre, the camera's tilt (radians) and what it covers, in units. */
@@ -31,18 +33,8 @@ export function onPicture(x: number, y: number, z = 0): Point {
 /** The world's places and roads laid on the picture (built once). */
 export function paintedWorld(): WorldGeometry {
   if (painted) return painted;
-  const roads = WORLD.roads.map((road) => {
-    const from = WORLD_INDEX.node(road.from)!;
-    const to = WORLD_INDEX.node(road.to)!;
-    const plan = designOf(road).plan;
-    const last = Math.max(1, plan.length - 1);
-    return {
-      id: road.id,
-      d: smoothPath(
-        plan.map(([x, y], i) => onPicture(x, y, from.z + ((to.z - from.z) * i) / last)),
-      ),
-    };
-  });
+  const ways: Readonly<Record<string, string>> = WAYS;
+  const roads = WORLD.roads.map(({ id }) => ({ id, d: ways[id] ? `M${ways[id]}` : '' }));
   const places = WORLD.nodes.map((n) => ({
     id: n.id,
     name: n.name,

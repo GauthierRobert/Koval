@@ -5,8 +5,7 @@
 // background. Serif headlines, like the morning paper.
 // ═══════════════════════════════════════════════════════════════
 
-[data-theme-pack='maillot-jaune'],
-[data-theme-pack='maillot-jaune'] app-live-dashboard {
+[data-theme-pack='maillot-jaune'] {
   --mj-yellow: #ffd400;
   --mj-polka: rgba(215, 38, 30, 0.1);
 
@@ -76,8 +75,7 @@
   }
 
   // Light variant — the yellow jersey itself
-  @at-root [data-theme-pack='maillot-jaune'][data-theme='light'],
-    [data-theme-pack='maillot-jaune'][data-theme='light'] app-live-dashboard {
+  @at-root [data-theme-pack='maillot-jaune'][data-theme='light'] {
     --mj-polka: rgba(215, 38, 30, 0.08);
     --accent-color: #f2c200;
 

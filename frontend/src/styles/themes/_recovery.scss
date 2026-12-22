@@ -4,8 +4,7 @@
 // slowly. No uppercase, no shouting: today we rest.
 // ═══════════════════════════════════════════════════════════════
 
-[data-theme-pack='recovery'],
-[data-theme-pack='recovery'] app-live-dashboard {
+[data-theme-pack='recovery'] {
   --primary-color: oklch(0.8 0.1 300); // lavender
   --secondary-color: oklch(0.82 0.1 170); // mint
   --success-color: oklch(0.8 0.12 160);
@@ -65,8 +64,7 @@
   --transition-slow: 0.8s var(--ease-out-expo);
 
   // Light variant — fresh sheets, mid-afternoon nap
-  @at-root [data-theme-pack='recovery'][data-theme='light'],
-    [data-theme-pack='recovery'][data-theme='light'] app-live-dashboard {
+  @at-root [data-theme-pack='recovery'][data-theme='light'] {
     --primary-color: oklch(0.7 0.13 300);
     --accent-color: oklch(0.7 0.13 300);
     --accent-glow: oklch(0.7 0.13 300 / 0.25);

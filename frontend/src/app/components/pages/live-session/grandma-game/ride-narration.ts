@@ -4,6 +4,7 @@ import type { Badge } from './engine/career';
 import type { Outfit } from './engine/outfits';
 import type { Challenge } from './engine/daily-challenge';
 import type { GameNarrator } from './engine/game-narrator';
+import { WonderId, wonderKey, wonderPool } from './engine/wonders';
 import { Moment, placesOf } from './engine/quote-situations';
 import type { QuotePool } from './engine/grandma-quotes';
 import type { GameSession, SessionTick } from './engine/game-session';
@@ -174,6 +175,19 @@ export class RideNarration {
     if (!badge) return;
     this.audio.fanfare();
     this.narrator.badgeWon(badge.icon, `GRANDMA_GAME.BADGE_${badgeKey(badge.id)}_NAME`, now);
+  }
+
+  /** A wonder comes in sight: a word from her; its name, softly, only the `first` time ever. */
+  wonder(id: WonderId, first: boolean, now: number): void {
+    this.narrator.sayFrom(wonderPool(id), now, 7);
+    if (!first) return;
+    this.audio.bell();
+    this.narrator.notice(
+      'sparkles',
+      'GRANDMA_GAME.TOAST_WONDER',
+      now,
+      `GRANDMA_GAME.WONDER_${wonderKey(id)}_NAME`,
+    );
   }
 
   /**

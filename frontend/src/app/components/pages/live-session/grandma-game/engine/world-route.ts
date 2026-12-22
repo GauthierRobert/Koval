@@ -272,7 +272,27 @@ export class WorldRoute {
     this.version++;
   }
 
-  /** Opens the junction at the end of the last committed leg, with a road picked at random. */
+  /**
+   * The road grandma takes when the rider does not choose: one not ridden yet on this ride, and
+   * rather one that leads to a place she can leave by a new road too, so that the ride goes
+   * round and never back over its own tracks while there is another way. Once every road here
+   * has been ridden, the one ridden longest ago.
+   */
+  private wayOn(options: readonly RoadOption[]): number {
+    const isNew = (road: WorldRoad) => !this.ridden.has(road.id);
+    const goesOn = (o: RoadOption) =>
+      this.index.roadsAt(o.to.id).some((road) => road !== o.road && isNew(road));
+    const fresh = options.filter((o) => isNew(o.road));
+    const best = fresh.filter(goesOn);
+    const from = best.length ? best : fresh;
+    if (from.length) return options.indexOf(from[this.rng.int(0, from.length - 1)]);
+    const last = options.map((o) =>
+      Math.max(this.taken.lastIndexOf(`${o.road.id}>`), this.taken.lastIndexOf(`${o.road.id}<`)),
+    );
+    return last.indexOf(Math.min(...last));
+  }
+
+  /** Opens the junction at the end of the last committed leg, with a road picked for it. */
   private openJunction(): void {
     const arriving = this.legs[this.committed - 1];
     const node = arriving.to;
@@ -301,7 +321,7 @@ export class WorldRoute {
       })
       .sort((a, b) => b.angle - a.angle);
     oneStraight(options);
-    const chosen = this.rng.int(0, options.length - 1);
+    const chosen = this.wayOn(options);
     this.open = { node, at, options, chosen, byUser: false };
     this.legs.length = this.committed;
     this.legs.push(this.legFor(options[chosen], at));

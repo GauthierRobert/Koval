@@ -129,6 +129,11 @@ export class Ambience {
     master.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, on ? 1.5 : 0.25);
   }
 
+  /** Opens the sound card and makes the long sounds ahead of the ride (see `GameAudio`). */
+  prepare(): void {
+    if (!this.ctx && !this.silent && this.kind !== 'off') this.open();
+  }
+
   private open(): void {
     try {
       const ctx = new AudioContext();

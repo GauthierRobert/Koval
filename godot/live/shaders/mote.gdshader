@@ -11,6 +11,7 @@ uniform float amount = 1.0;
 uniform float size = 1.0;
 uniform float flutter = 1.0;
 uniform float shine = 0.0;
+uniform float pulse = 0.0; // fireflies: each lights up in its own time
 uniform float streak = 0.0; // rain: long thin lines along the fall
 varying vec3 col;
 void vertex() {
@@ -29,9 +30,10 @@ void vertex() {
 	}
 	vec3 e = abs(p - centre) / (box * 0.5);
 	float keep = (1.0 - smoothstep(0.7, 1.0, max(e.x, max(e.y, e.z)))) * step(id, amount) * smoothstep(1.0, 3.0, distance(p, CAMERA_POSITION_WORLD));
-	VERTEX = p + rel * keep * size;
+	float lamp = pow(max(sin(TIME * (0.9 + id) + id * 90.0), 0.0), 3.0);
+	VERTEX = p + rel * keep * size * mix(1.0, lamp, pulse);
 	float to_sun = pow(max(dot(normalize(p - CAMERA_POSITION_WORLD), SUN), 0.0), 3.0);
 	float sun = 1.0 - shaded(p.xz) * 0.8;
-	col = mix(lit(mix(tint, tint2, fract(id * 9.7)), sun) * (1.0 + 1.6 * to_sun * sun), mix(tint, tint2, fract(id * 9.7)) * 2.2, shine);
+	col = mix(lit(mix(tint, tint2, fract(id * 9.7)), sun) * (1.0 + 1.6 * to_sun * sun), mix(tint, tint2, fract(id * 9.7)) * 2.2, max(shine, pulse));
 }
 void fragment() { ALBEDO = film(col); }

@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, Input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import type { UiIconName } from '../../../../../shared/icon/ui-icon.shapes';
 import { IconComponent } from '../../../../../shared/icon/icon.component';
@@ -18,7 +18,7 @@ interface BadgeView {
 
 /**
  * The rider's career with grandma: level, totals over all rides and the badges, won or
- * still to win (with how far along each is). Shown on the ride's start screen.
+ * still to win (with how far along each is). A page of the ride's start screen.
  */
 @Component({
   selector: 'app-career-card',
@@ -29,7 +29,6 @@ interface BadgeView {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CareerCardComponent {
-  readonly open = signal(false);
   stats!: Career;
   level: Level = levelOf(0);
   badges: BadgeView[] = [];

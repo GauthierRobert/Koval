@@ -3,6 +3,7 @@
 #include "country.gdshaderinc"
 #include "edge.gdshaderinc"
 uniform sampler2D leaf_tex : filter_linear_mipmap, repeat_disable; // 2 x 2: broad, needles, blossom, small
+uniform float drop = 1.0; // 0: not on the ground (an island in the sky, the limbs of a giant)
 varying vec3 dark;
 varying vec3 light;
 varying vec3 glow;
@@ -12,7 +13,7 @@ varying float grain; // how much leaf stands out from leaf: far off a crown is o
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	float s = length(MODEL_MATRIX[1].xyz);
-	VERTEX.y += near_grid(root.xz).r - root.y;
+	if (drop > 0.5) { VERTEX.y += near_grid(root.xz).r - root.y; }
 	vec3 n = normalize(NORMAL);
 	float r = COLOR.r;
 	float up = COLOR.g;

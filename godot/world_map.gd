@@ -102,6 +102,9 @@ static func bake(b: Bake) -> void:
 	print("  %d stretches of road, %d of river" % [w.size() / 4, ends.size() / 4])
 	await _survey(b, params)
 	_count_km()
+	var out := FileAccess.open("res://data/painted-ways.json", FileAccess.WRITE)
+	out.store_string(JSON.stringify(WorldWays.follow()))
+	out.close()
 	var size := Course.GRID * Course.GRID
 	var grid := PackedFloat32Array()
 	grid.resize(size * 4)

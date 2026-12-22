@@ -68,17 +68,19 @@
     </g>
   }
 </svg>
-<div class="legend">
-  <span><i class="key rider-key"></i>{{ 'GRANDMA_GAME.LEGEND_YOU' | translate }}</span>
-  <span><i class="key grandma-key"></i>{{ 'GRANDMA_GAME.LEGEND_GRANDMA' | translate }}</span>
-  <span><i class="key grade-key grade-up"></i>{{ 'GRANDMA_GAME.LEGEND_CLIMB' | translate }}</span>
-  <span
-    ><i class="key grade-key grade-steep"></i>{{ 'GRANDMA_GAME.LEGEND_STEEP' | translate }}</span
-  >
-  <span
-    ><i class="key grade-key grade-down"></i>{{ 'GRANDMA_GAME.LEGEND_DESCENT' | translate }}</span
-  >
-  @if (ghost) {
-    <span><i class="key ghost-key"></i>{{ 'GRANDMA_GAME.LEGEND_GHOST' | translate }}</span>
-  }
-</div>
+@if (legend) {
+  <div class="legend">
+    <span><i class="key rider-key"></i>{{ 'GRANDMA_GAME.LEGEND_YOU' | translate }}</span>
+    <span><i class="key grandma-key"></i>{{ 'GRANDMA_GAME.LEGEND_GRANDMA' | translate }}</span>
+    <span><i class="key grade-key grade-up"></i>{{ 'GRANDMA_GAME.LEGEND_CLIMB' | translate }}</span>
+    <span
+      ><i class="key grade-key grade-steep"></i>{{ 'GRANDMA_GAME.LEGEND_STEEP' | translate }}</span
+    >
+    <span
+      ><i class="key grade-key grade-down"></i>{{ 'GRANDMA_GAME.LEGEND_DESCENT' | translate }}</span
+    >
+    @if (ghost) {
+      <span><i class="key ghost-key"></i>{{ 'GRANDMA_GAME.LEGEND_GHOST' | translate }}</span>
+    }
+  </div>
+}

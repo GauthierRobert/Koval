@@ -34,6 +34,8 @@ export class SessionSummaryComponent {
   /** The ride with grandma, when the workout was ridden in the game. */
   @Input() gameRecap: RideOutcome | null = null;
   @Input() gameHighlights: RideHighlights | null = null;
+  /** The country the ride started in, as a picture over the title. */
+  @Input() picture = '';
   @Output() closed = new EventEmitter<void>();
   @Output() retrySave = new EventEmitter<void>();
   private fitExport = inject(FitExportService);

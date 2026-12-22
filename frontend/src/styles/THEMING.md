@@ -38,15 +38,14 @@ global utility classes on top.
 | `data-theme-pack`  | a slug from `THEME_PACKS` (`btc`, `pain-cave`, …) \| `custom`  |
 | _(no attribute)_   | default pack                                                    |
 
-Each pack also targets the ride screen, which would otherwise keep its frozen default values.
+The ride screen keeps one look of its own in every pack and scheme (`_ride-tokens.scss`): packs do
+not target it.
 Packs may declare their own light variant inside their file:
 
 ```scss
-[data-theme-pack='btc'],
-[data-theme-pack='btc'] app-live-dashboard {
+[data-theme-pack='btc'] {
   // dark variant tokens
-  @at-root [data-theme-pack='btc'][data-theme='light'],
-    [data-theme-pack='btc'][data-theme='light'] app-live-dashboard {
+  @at-root [data-theme-pack='btc'][data-theme='light'] {
     // light variant tokens
   }
 }

@@ -9,7 +9,9 @@ class_name WorldWays
 ## Rivers run from the high ground to the sea the same way.
 
 const CELLS := 480
-const LOOP := 2.2 # a link is kept when the way round is this many times longer
+const LOOP := 1.35 # a link is drawn when the way round is this many times longer
+
+const SHARED := 9.0 # what riding along a road already there costs: the less, the more they merge
 
 static var grid: AStarGrid2D
 static var used := {}
@@ -115,34 +117,73 @@ static func _road(a: Vector2, b: Vector2, steep: float) -> void:
 	var path := grid.get_id_path(_cell(a), _cell(b))
 	if path.size() < 2:
 		return
-	# Only the stretches that are new; the rest follows roads already drawn.
+	# Only the stretches that are new are drawn; the rest is the road already there. A stretch
+	# leaves and joins it where it was really laid, not where its cells are: else the shared part
+	# would show twice, one line beside the other.
 	var run := PackedVector2Array()
+	var cells: Array[Vector2i] = []
 	for i in path.size():
-		var old := used.has(path[i])
-		var p := a if i == 0 else (b if i == path.size() - 1 else _km(path[i]))
-		if used.has(path[i]) and i > 0 and i < path.size() - 1:
-			p = used[path[i]]
-		run.append(p)
-		if old and run.size() > 1:
-			_lay(run, steep)
-			run = PackedVector2Array([p])
-		elif old:
-			run = PackedVector2Array([p])
-	if run.size() > 1:
-		_lay(run, steep)
+		var c := path[i]
+		var old := used.has(c)
+		run.append(a if i == 0 else (b if i == path.size() - 1 else (used[c] if old else _km(c))))
+		cells.append(c)
+		if old or i == path.size() - 1:
+			if cells.any(func(q: Vector2i) -> bool: return not used.has(q)):
+				_settle(cells, _lay(run, steep))
+			run = PackedVector2Array([run[-1]])
+			cells = [c]
 	for c in path:
-		if not used.has(c):
-			used[c] = _km(c)
-		grid.set_point_weight_scale(c, 2.4)
+		grid.set_point_weight_scale(c, SHARED)
 	for c in path: # on a road or well away from it, never alongside
 		for y in range(-4, 5):
 			for x in range(-4, 5):
 				var o := c + Vector2i(x, y)
 				if grid.is_in_boundsv(o) and not used.has(o) and not beside.has(o):
 					beside[o] = true
-					grid.set_point_weight_scale(o, grid.get_point_weight_scale(o) + 9.0)
+					grid.set_point_weight_scale(o, grid.get_point_weight_scale(o) + 14.0)
 	used[_cell(a)] = a
 	used[_cell(b)] = b
+
+
+## Remembers where a road was laid, for those that will share it.
+static func _settle(cells: Array[Vector2i], line: PackedVector2Array) -> void:
+	for i in cells.size():
+		if used.has(cells[i]):
+			continue
+		var p := _km(cells[i])
+		var best: Vector2 = line[0]
+		for q in line:
+			if q.distance_squared_to(p) < best.distance_squared_to(p):
+				best = q
+		used[cells[i]] = best
+
+
+## Every road of the game as it goes on the picture, over the painted ones: "from-to" -> points in
+## the units of its frame (SPAN). The start picker draws the ways out of a place with them.
+static func follow() -> Dictionary:
+	for y in CELLS:
+		for x in CELLS:
+			var c := Vector2i(x, y)
+			grid.set_point_weight_scale(c, 1.0 if used.has(c) else 500.0)
+	var spot := {}
+	for n: Array in WorldMap.nodes:
+		spot[n[0]] = Vector2(n[1], n[2])
+	var out := {}
+	for road: Dictionary in WorldMap.roads:
+		var a: Vector2 = spot[road.from]
+		var b: Vector2 = spot[road.to]
+		var line := PackedVector2Array()
+		for c in grid.get_id_path(_cell(a), _cell(b)):
+			var p: Vector2 = used.get(c, _km(c))
+			if line.is_empty() or line[-1].distance_to(p) > 0.05:
+				line.append(p)
+		var pts := []
+		for p in _soft(line, 2):
+			var i := _at(_cell(p))
+			var at := WorldMap.on_picture(p, WorldMap.heights[i] / 0.0085) * WorldMap.SPAN
+			pts.append_array([snappedf(at.x, 0.1), snappedf(at.y, 0.1)])
+		out["%s-%s" % [road.from, road.to]] = pts
+	return out
 
 
 static func _even(line: PackedVector2Array, step: float) -> PackedVector2Array:
@@ -173,11 +214,11 @@ static func _soft(line: PackedVector2Array, times: int) -> PackedVector2Array:
 	return line
 
 
-static func _lay(run: PackedVector2Array, steep: float) -> void:
+## Lays a stretch on the land and tells where it went.
+static func _lay(run: PackedVector2Array, steep: float) -> PackedVector2Array:
 	if run.size() < 3 or run[0].distance_to(run[-1]) < 0.35:
-		if run.size() > 1:
-			WorldMap.ways.append(run)
-		return
+		WorldMap.ways.append(run)
+		return run
 	var line := _soft(_even(run, 0.12), 26)
 	var n := line.size()
 	var wander := FastNoiseLite.new()
@@ -193,9 +234,10 @@ static func _lay(run: PackedVector2Array, steep: float) -> void:
 		if steep > 0.045 and n * 0.12 > 2.0:
 			var t := float(i) / n
 			var zone := smoothstep(0.22, 0.32, t) * (1.0 - smoothstep(0.68, 0.78, t))
-			off = lerpf(off, sin(i * 0.12 * TAU / 1.0) * 0.46, zone)
+			off = lerpf(off, sin(i * 0.12 * TAU / 1.3) * 0.34, zone)
 		out[i] = line[i] + side * off
 	WorldMap.ways.append(out)
+	return out
 
 
 static func _rivers() -> void:

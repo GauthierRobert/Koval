@@ -7,6 +7,8 @@ extends Node3D
 ##   godot --path . res://live/live.tscn -- --course=C:/…/alpine.json [--at=800] [--hour=golden]
 ##     [--shots=dir --stops=200,900] [--frames=N --free] [--rain]
 ##     [--near=30 [--her] [--away=2.6] [--outfits=7]]: a close look at a rider, 30 degrees off straight behind
+##     [--wonder=airship [--age=12] [--side=-1]]: a visitor, so many seconds into its visit; [--slots]: where the others stand;
+##     [--look=6,30]: a close look at the nearest, at a height of 6 m from 30 m
 
 var scene: LiveScene
 var cam: Camera3D
@@ -25,8 +27,10 @@ var lead := 4.0
 var time := 0.0
 var lean := 0.0
 var back := 6.0
-var ready_told := false
-var drawn := 0
+var preparing := 0 # which preparation runs; 0: none, the ride is on
+var asked := 0
+var fps_cap := 60
+var gaze := 0.0 # the camera looks up at who passes, 0..1
 var shown := true
 var events := {} # id -> Node3D
 var calm := 0.0 # the camera draws back to let the country be seen, 0..1
@@ -37,6 +41,8 @@ var gust_due := 14.0
 var gust_for := 0.0
 var wave_due := 24.0
 var wave_for := 0.0
+var dare_due := 11.0
+var dare_for := 0.0
 
 var opts := {}
 var frame_ms := PackedFloat32Array()
@@ -72,6 +78,7 @@ func _ready() -> void:
 	scene = LiveScene.new()
 	add_child(scene)
 	scene.ready_casts()
+	scene.wonders.seen = func(kind: String) -> void: _tell({"type": "wonder", "kind": kind})
 	cam = Camera3D.new()
 	cam.near = 0.12
 	cam.far = 6000.0
@@ -133,12 +140,10 @@ func _listen() -> void:
 func _take(m: Dictionary) -> void:
 	match m.type:
 		"course":
-			var fresh: bool = scene.road == null or scene.road.id != m.course.id
-			if fresh:
-				dist = float(m.get("at", 0.0))
-				ready_told = false
-				drawn = 0
-			scene.set_course(m.course, dist)
+			if scene.road == null or scene.road.id != m.course.id:
+				_prepare(m.course, float(m.get("at", 0.0)))
+			else:
+				scene.set_course(m.course, dist)
 		"state":
 			state = m.state
 			if absf(float(state.riderD) - dist) > 30.0:
@@ -147,15 +152,93 @@ func _take(m: Dictionary) -> void:
 			var s: Dictionary = m.settings
 			scene.hour = s.get("ambiance", "day")
 			target_ms = 1000.0 / maxf(float(s.get("maxFps", 60)), 5.0)
-			Engine.max_fps = int(s.get("maxFps", 60))
+			fps_cap = int(s.get("maxFps", 60))
 			most_pixels = float(s.get("pixels", 1.6e6))
 			you.dress(0)
 			her.dress(int(s.get("outfits", 0)))
 			perf = bool(s.get("perf", false))
 			shown = bool(s.get("visible", true))
-			RenderingServer.render_loop_enabled = shown
+			if preparing == 0:
+				Engine.max_fps = fps_cap
+				RenderingServer.render_loop_enabled = shown
 		"capture":
 			_capture(int(m.id))
+
+
+const LETTERS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 .,;:!?’«»()-…% ÀÂÇÉÈÊËÎÏÔÙÛÜŒ àâçéèêëîïôùûüœ"
+const TURN_US := 30000 # work between two frames while the loading screen is up
+
+
+## Makes ready all that a ride can meet, behind the app's loading screen: every shape of the world,
+## then the country around the start, then each of them drawn once. A little at a time, telling
+## how far it is, so that the screen keeps living.
+func _prepare(course: Dictionary, at: float) -> void:
+	asked += 1
+	var mine := asked
+	preparing = mine
+	Engine.max_fps = 0
+	RenderingServer.render_loop_enabled = false
+	dist = at
+	lead = 4.0
+	var t := Time.get_ticks_usec()
+	var began := t
+	var todo := LiveScene.shapes()
+	for i in todo.size():
+		todo[i].call()
+		if Time.get_ticks_usec() - t > TURN_US:
+			_tell({"type": "progress", "step": "world", "done": float(i) / todo.size()})
+			await get_tree().process_frame
+			if mine != preparing:
+				return
+			t = Time.get_ticks_usec()
+	_note("shapes", began)
+	scene.set_course(course, at)
+	while not scene.settled():
+		scene.tend(at, TURN_US)
+		_tell({"type": "progress", "step": "road", "done": scene.built()})
+		await get_tree().process_frame
+		if mine != preparing:
+			return
+	_note("country", began)
+	RenderingServer.render_loop_enabled = true
+	her.boost(true)
+	var told := state
+	state = _cruise()
+	# Her words and a banner too: every letter, so that none is drawn for the first time on the road.
+	state["speech"] = LETTERS
+	state["banner"] = {"ahead": 14.0, "label": LETTERS.substr(0, 26), "paint": "0123456789 %→"}
+	# Twice: a little smaller with four samples an edge, as the ride may fall back to (see `_pace`),
+	# then as it starts. A graphics card prepares its programs for each.
+	var parts := LiveScene.REHEARSALS
+	for i in parts * 2 + 3:
+		get_viewport().msaa_3d = Viewport.MSAA_4X if i < parts else Viewport.MSAA_8X
+		get_viewport().scaling_3d_scale = scale_3d * 0.9 if i < parts else scale_3d
+		_follow(0.016)
+		ghost.visible = true
+		_place(ghost, dist + 6.0, 1.9, 0.016)
+		if i < parts * 2:
+			scene.rehearse(cam.position - cam.global_basis.z * 6.0, i % parts)
+		else:
+			scene.rehearsed()
+			state = _cruise()
+		_tell({"type": "progress", "step": "light", "done": float(i) / (parts * 2 + 3)})
+		await RenderingServer.frame_post_draw
+		if mine != preparing:
+			return
+	_note("rehearsal", began)
+	her.boost(false)
+	ghost.visible = false
+	state = told
+	dist = at
+	preparing = 0
+	Engine.max_fps = fps_cap
+	RenderingServer.render_loop_enabled = shown
+	_tell({"type": "drawn"})
+
+
+func _note(what: String, since: int) -> void:
+	if perf or not web:
+		print("%s ready after %d ms" % [what, (Time.get_ticks_usec() - since) / 1000])
 
 
 func _capture(id: int) -> void:
@@ -170,12 +253,12 @@ func _capture(id: int) -> void:
 func _process(delta: float) -> void:
 	if web:
 		_listen()
-	if scene == null or scene.road == null or not shown:
+	if scene == null or scene.road == null or preparing > 0 or not shown:
 		return
 	delta = minf(delta, 0.1)
 	time += delta
 	if state.is_empty():
-		state = {"riderD": dist, "speed": 7.8, "grandmaLead": 4.0 + sin(time * 0.2) * 1.6, "leadRate": 0.0, "cadence": 84.0, "paused": false}
+		state = _cruise()
 		if not opts.has("still"):
 			dist += float(state.speed) * delta
 			state.riderD = dist
@@ -188,6 +271,11 @@ func _process(delta: float) -> void:
 	_measure()
 
 
+## A quiet ride, when nobody tells how it goes.
+func _cruise() -> Dictionary:
+	return {"riderD": dist, "speed": 7.8, "grandmaLead": 4.0 + sin(time * 0.2) * 1.6, "leadRate": 0.0, "cadence": 84.0, "paused": false}
+
+
 func _follow(delta: float) -> void:
 	# The ride goes on at its speed between two reports, and slides onto each new one.
 	speed = lerpf(speed, float(state.speed), 1.0 - exp(-delta * 4.0))
@@ -198,7 +286,7 @@ func _follow(delta: float) -> void:
 	if opts.has("rain") and opts.has("shots"):
 		scene.rain = 1.0
 	scene.rain = move_toward(scene.rain, 1.0 if _on("rain") or opts.has("rain") else 0.0, delta * 0.3)
-	scene.tend(dist, 1800 if ready_told or not web else 12000)
+	scene.tend(dist, 1800)
 	scene.light(dist)
 	_breathe(delta)
 	_riders(delta)
@@ -207,16 +295,6 @@ func _follow(delta: float) -> void:
 	_events()
 	_speech()
 	_gantry()
-	if not ready_told:
-		drawn += 1
-		if drawn == 1:
-			scene.rehearse(cam.position - cam.global_basis.z * 6.0)
-			_tell({"type": "progress", "done": 0.8})
-		if drawn == 5:
-			scene.rehearsed()
-		if drawn > 8 and scene.settled():
-			ready_told = true
-			_tell({"type": "drawn"})
 
 
 ## What nothing in the ride asks for, and that makes it a place: a gust now and then that lays
@@ -240,8 +318,16 @@ func _breathe(delta: float) -> void:
 	if wave_due <= 0.0 and gust < 0.1 and lead > 1.0 and lead < 22.0:
 		wave_for = 3.4
 		wave_due = randf_range(45.0, 90.0)
-	her.holds = move_toward(her.holds, 1.0 if gust > 0.45 and wave_for <= 0.0 else 0.0, delta * 2.2)
-	her.waves = move_toward(her.waves, 1.0 if wave_for > 0.0 or opts.has("wave") else 0.0, delta * 2.0) if her.holds < 0.01 else 0.0
+	dare_due -= delta
+	dare_for -= delta
+	if dare_due <= 0.0 and wave_for <= 0.0 and lead > 0.5 and lead < 22.0:
+		dare_for = 2.2
+		dare_due = randf_range(18.0, 40.0)
+	var flying := bool(state.get("boosting", false)) or opts.has("boost")
+	her.braces = move_toward(her.braces, 1.0 if flying or gust > 0.45 else 0.0, delta * 1.8)
+	her.climbs = flying or opts.has("stand")
+	her.waves = move_toward(her.waves, 1.0 if wave_for > 0.0 and not flying or opts.has("wave") else 0.0, delta * 2.0)
+	her.dares = move_toward(her.dares, 1.0 if dare_for > 0.0 and not flying or opts.has("dare") else 0.0, delta * 2.4)
 	her.gust = gust
 	you.gust = gust * 0.5
 	var rise := (scene.road.at(dist + 12.0).y - scene.road.at(dist - 4.0).y) / 16.0
@@ -255,6 +341,15 @@ func _breathe(delta: float) -> void:
 		calm_due = randf_range(65.0, 110.0)
 	if busy or not open:
 		calm_for = minf(calm_for, 0.0)
+	if opts.has("wonder") and scene.wonders.visit == "":
+		scene.wonders.start(opts.wonder, dist, float(opts.get("age", "0")), float(opts.get("side", "0")))
+	scene.wonders.waiting = preparing > 0 or bool(state.get("paused", false))
+	scene.wonders.follow(dist, delta, busy or calm_for > 0.0, scene.dark)
+	var guest := scene.wonders.visit
+	var up: bool = guest in ["airship", "whales"] and scene.wonders.visit_age > 5.0 and scene.wonders.visit_age < Wonders.LASTS[guest] * 0.72
+	if up and open and not busy: # room to look at it
+		calm_for = maxf(calm_for, 1.0)
+	gaze = move_toward(gaze, 1.0 if up else 0.0, delta * 0.22)
 	calm = move_toward(calm, 1.0 if calm_for > 0.0 or opts.has("calm") else 0.0, delta * (0.24 if calm_for > 0.0 else 0.34))
 
 
@@ -275,10 +370,6 @@ func _riders(delta: float) -> void:
 	if ghost.visible:
 		_place(ghost, dist + float(g), 1.9, delta)
 		ghost.pose(delta, speed, beat, time)
-	if not ready_told and drawn < 5: # drawn once behind the loading screen, so that none costs a long frame later
-		ghost.visible = true
-		_place(ghost, dist + 6.0, 1.9, delta)
-		her.boost(true)
 
 
 func _place(r: Rider, d: float, lat: float, delta: float) -> void:
@@ -308,11 +399,19 @@ func _camera(delta: float) -> void:
 		from.y = maxf(from.y, scene.land.height(from.x, from.z) + 0.6)
 	var to := road.side(dist + 13.0, 0.0)
 	to.y = lerpf(under.y + 1.25, to.y + 1.25, 0.72) + 3.0 * far
+	to.y += 5.2 * smoothstep(0.0, 1.0, gaze)
 	from += Vector3(sin(time * 0.7), sin(time * 0.53) * 0.6, 0) * 0.018 # a breath of the hand
 	if opts.has("near"): # --near=<degrees>: a close look at the riders
 		var who := her if opts.has("her") else you
 		to = who.position + Vector3.UP * 0.85
 		from = to + road.dir(dist).rotated(Vector3.UP, deg_to_rad(float(opts.near) + 180.0)) * float(opts.get("away", "2.6")) + Vector3.UP * 0.5
+	if opts.has("look"): # --look=<height>,<distance>: a close look at the nearest wonder, from the road's side
+		var o: PackedStringArray = str(opts.look).split(",")
+		var it := scene.wonders.nearest(dist)
+		if it:
+			to = it.global_position + Vector3.UP * float(o[0])
+			from = to + ((road.at(dist) - to) * Vector3(1, 0, 1)).normalized() * float(o[1]) + Vector3.UP * float(o[1]) * 0.10
+			from.y = maxf(from.y, scene.land.height(from.x, from.z) + 0.5)
 	cam.position = from
 	cam.look_at(to)
 	cam.fov = 56.0 if get_viewport().get_visible_rect().size.aspect() > 1.0 else 74.0
@@ -488,15 +587,20 @@ func _alone() -> void:
 	her.dress(int(opts.get("outfits", "0")))
 	var c: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(opts["course"]))
 	dist = float(opts.get("at", "60"))
-	var t := Time.get_ticks_msec()
-	scene.set_course(c, dist)
-	print("%s ready in %d ms" % [opts["course"].get_file(), Time.get_ticks_msec() - t])
+	await _prepare(c, dist)
+	if opts.has("free"):
+		Engine.max_fps = 0
+	if opts.has("slots"):
+		for k: int in scene.wonders.slots:
+			var s: Array = scene.wonders.slots[k]
+			print("%s at %d m, %s" % [s[0], s[1], "right" if s[2] > 0 else "left"])
 	if opts.has("shots"):
 		DirAccess.make_dir_recursive_absolute(opts["shots"])
 		opts["still"] = "1"
 		for s: String in opts.get("stops", "60").split(","):
 			dist = float(s)
 			back = 5.4
+			scene.wonders.visit = "" # comes again, here
 			scene.set_course(c, dist)
 			scene.tend(dist, 1 << 40)
 			for i in 24:

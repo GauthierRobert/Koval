@@ -1,7 +1,5 @@
 <div class="game-viewport">
-  @if (phase() === 'loading') {
-    <app-loading-screen [region]="region" [tip]="tip()" />
-  } @else {
+  @if (phase() === 'racing') {
     @let snapshot = hud();
     @let mini = markers.miniMap();
     @let prefs = settings.prefs;
@@ -11,14 +9,6 @@
       [class.hidden]="!view.shown"
       [attr.data-ambiance]="settings.ambiance"
     ></div>
-    @if (view.loading !== null) {
-      <app-loading-screen
-        class="loading-over"
-        [region]="region"
-        [tip]="tip()"
-        [progress]="view.loading"
-      />
-    }
     @if (view.perf; as perf) {
       <!-- Frame times of the picture, for whoever asked with ?perf=1: figures, no words. -->
       <output class="perf-readout" aria-hidden="true">

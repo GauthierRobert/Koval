@@ -59,9 +59,9 @@ static func _image(data: PackedFloat32Array, side: int) -> Image:
 	return Image.create_from_data(side, side, false, Image.FORMAT_RGBAF, data.to_byte_array())
 
 
-## A new stretch of road: everything the change can reach is computed again, nearest first.
-func set_road(r: Road, d: float) -> void:
-	var fresh := road == null or road.id != r.id
+## A new stretch of road. When it only goes on from the last one (`further`) the land already laid
+## stays; else everything the change can reach is computed again, nearest first (see `work`).
+func set_road(r: Road, d: float, further := false) -> void:
 	road = r
 	_near_at = -1e9
 	water.clear()
@@ -71,12 +71,12 @@ func set_road(r: Road, d: float) -> void:
 		if look.get("water") != null and not water.has(u):
 			water[u] = look.water
 	sample = clampi(int((d - r.origin) / Road.STEP), 0, r.pts.size() - 1)
-	mid = Vector2i(1 << 20, 0)
-	fmid = mid
-	jobs.clear()
+	hint = clampi(hint, 0, r.pts.size() - 1)
+	if not further:
+		mid = Vector2i(1 << 20, 0)
+		fmid = mid
+		jobs.clear()
 	follow(d)
-	if fresh:
-		work(1 << 40)
 
 
 func follow(d: float) -> void:

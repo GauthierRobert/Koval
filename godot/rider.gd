@@ -2,8 +2,8 @@ class_name Rider
 extends Node3D
 ## A rider on a bicycle. The figures are modelled once (sculpt/, baked/figures.bin): one soft
 ## skin, moved here by a few bones that follow the cranks, the bars and the breath. You: a
-## professional racer, low on a carbon machine. Grandma: small and round on her town bicycle,
-## straw hat, apron tied behind, bread in front and her cat in the back.
+## professional racer, low on a carbon machine. Grandma: small, round and fearless, in a flying
+## jacket and goggles; bread in front, a rocket on each side, her cat in the back.
 
 const WHEEL := 0.34
 const CRANK := 0.17
@@ -32,7 +32,8 @@ var light := 1.0
 var gale := 0.0
 var stood := 0.0 # out of the saddle, 0..1
 var gust := 0.0 # how hard the wind blows on top of the ride's own, 0..1
-var holds := 0.0 # her hand on her hat, 0..1
+var braces := 0.0 # she puts her head down into the wind, 0..1
+var dares := 0.0 # she looks back at you, one eyebrow up, 0..1
 var waves := 0.0 # she turns round and waves, 0..1
 var climbs := false # the road asks for it: out of the saddle now and then
 var size := 1.0
@@ -136,8 +137,8 @@ static func _about(p: Vector3, b: Basis) -> Transform3D:
 
 
 func _town_bicycle() -> void:
-	var paint := Paint.k("3f7f74")
-	var cream := Paint.k("efe4c8")
+	var paint := Paint.k("2f5f5c")
+	var cream := Paint.k("d9a94a")
 	var steel := Paint.k("c4c4bf")
 	var hide := Paint.k("8a5530")
 	var rear := Vector3(0, WHEEL, 0.50)
@@ -278,6 +279,7 @@ func _drive(b: Builder, rear: Vector3, dark: Color, steel: Color) -> void:
 func _bicycle() -> void:
 	if grandma:
 		_town_bicycle()
+		_rockets()
 	else:
 		_race_bicycle()
 	var cream := Paint.k("efe4c8")
@@ -369,10 +371,12 @@ func pose(delta: float, speed: float, cadence: float, t: float) -> void:
 	var hips := _about(j.hip * Vector3(0, 1, 1), Basis(Vector3.BACK, push * 0.030 * go) * Basis(Vector3.UP, push * 0.05 * go))
 	hips.origin += Vector3(push * 0.006, beat * 0.004, 0) * go + Vector3(push * 0.035, 0.075 + beat * 0.012, -0.150) * up
 	var breath := sin(t * 2.1) * 0.012
-	var chest := hips * _about(j.waist, Basis(Vector3.BACK, -push * (0.030 if grandma else 0.045) * go) * Basis(Vector3.UP, -push * 0.06 * go) * Basis(Vector3.RIGHT, breath + beat * 0.012 * go + 0.10 * up - 0.06 * holds) * Basis(Vector3.UP, -0.42 * waves))
+	var lean := (0.13 + 0.16 * braces + 0.10 * up) if grandma else 0.0 # she rides at the wind, not under it
+	var chest := hips * _about(j.waist, Basis(Vector3.BACK, -push * (0.030 if grandma else 0.045) * go) * Basis(Vector3.UP, -push * 0.06 * go) * Basis(Vector3.RIGHT, breath + beat * 0.012 * go + 0.10 * up - lean) * Basis(Vector3.UP, -0.42 * waves - 0.30 * dares))
 	var look := Vector3(-0.03 + sin(t * 0.9) * 0.03, sin(t * 0.43 + (2.0 if grandma else 0.0)) * 0.14 + sin(t * 0.17) * 0.10, sin(t * 0.61) * 0.03)
 	look = look.lerp(Vector3(0.02, -1.55 - 0.10 * sin(t * 2.0), 0.10), waves) # over her shoulder
-	look.x -= 0.14 * holds + 0.10 * up
+	look = look.lerp(Vector3(0.10, -1.30, 0.16 + 0.04 * sin(t * 1.7)), dares * (1.0 - waves))
+	look.x += lean * 0.75 - 0.10 * up
 	var head := chest * _about(j.neck, Basis.from_euler(look) * Basis(Vector3.BACK, push * 0.02 * go))
 	bones.set_bone_pose(HIPS, hips)
 	bones.set_bone_pose(CHEST, chest)
@@ -395,15 +399,12 @@ func pose(delta: float, speed: float, cadence: float, t: float) -> void:
 		var s: Vector3 = chest * (j.shoulder * m)
 		var hand: Vector3 = j.hand * m
 		var grip := Transform3D.IDENTITY
-		if i == 1 and grandma and maxf(holds, waves) > 0.001:
-			# Her right hand leaves the bars: up to the brim of the hat, or high in the air to wave.
-			var k := maxf(holds, waves)
-			var brim: Vector3 = head * (_v(more.hat) + Vector3(0.235, 0.0, -0.045))
+		if i == 1 and grandma and waves > 0.001:
+			# Her right hand leaves the bars: come on, then!
 			var high: Vector3 = chest * (_v([0.40, 1.60, 0.10]) + Vector3(0.10 * sin(t * 9.0), 0.03 * cos(t * 9.0), 0))
-			var to := brim if holds > waves else high
-			var turned := Basis(Vector3.BACK, 0.25 if holds > waves else -0.2 + 0.3 * sin(t * 9.0)) * Basis(Vector3.RIGHT, 1.35)
-			var ease := smoothstep(0.0, 1.0, k)
-			var at := hand.lerp(to, ease) + Vector3(0.14, 0.0, -0.05) * sin(PI * ease)
+			var turned := Basis(Vector3.BACK, -0.2 + 0.3 * sin(t * 9.0)) * Basis(Vector3.RIGHT, 1.35)
+			var ease := smoothstep(0.0, 1.0, waves)
+			var at := hand.lerp(high, ease) + Vector3(0.14, 0.0, -0.05) * sin(PI * ease)
 			var b := Basis.IDENTITY.slerp(turned.orthonormalized(), ease)
 			grip = Transform3D(b, at - b * hand)
 			hand = at
@@ -511,34 +512,68 @@ func dress(bits: int) -> void:
 		extras.tree_exiting.connect(mi.queue_free)
 
 
-## Her rockets.
+## Her rockets: always there, one on each side of the cat; `boost` lights them.
+func _rockets() -> void:
+	var b := Builder.new()
+	var red := Paint.k("a83a2c")
+	var brass := Paint.k("c9983f")
+	var cream := Paint.k("efe3c8")
+	var soot := Paint.k("3a3230")
+	for sg: float in [-1.0, 1.0]:
+		var o := Vector3(sg * ROCKET.x, ROCKET.y, 0)
+		var n := Vector3(0, 0, 0.30)
+		b.tube(o + n, o + Vector3(0, 0, 0.80), 0.078, 0.078, red, 18)
+		b.ball(o + n, Vector3(0.078, 0.078, 0.175), red, 10, 18)
+		b.ball(o + Vector3(0, 0, 0.165), Vector3(0.028, 0.028, 0.050), brass, 7, 12)
+		for z: float in [0.33, 0.58, 0.79]:
+			b.tube(o + Vector3(0, 0, z - 0.014), o + Vector3(0, 0, z + 0.014), 0.083, 0.083, brass, 18)
+		b.tube(o + Vector3(0, 0, 0.80), o + Vector3(0, 0, 0.86), 0.055, 0.055, soot, 14)
+		b.tube(o + Vector3(0, 0, 0.86), o + Vector3(0, 0, 0.96), 0.052, 0.088, brass * 0.75, 18, false)
+		b.tube(o + Vector3(0, 0, 0.955), o + Vector3(0, 0, 0.90), 0.082, 0.040, soot, 18)
+		for i in 3: # fins
+			var a := i * TAU / 3.0 + PI * 0.5
+			var out := Vector3(cos(a), sin(a), 0)
+			var side := Vector3(-out.y, out.x, 0) * 0.006
+			for q: float in [-1.0, 1.0]:
+				b.quad(o + out * 0.07 + side * q + Vector3(0, 0, 0.62), o + out * 0.155 + side * q + Vector3(0, 0, 0.80), o + out * 0.155 + side * q + Vector3(0, 0, 0.90), o + out * 0.07 + side * q + Vector3(0, 0, 0.80), brass, side * q)
+		for i in 9: # teeth, painted on by hand
+			var a := lerpf(-0.35, -PI + 0.35, i / 8.0)
+			var at := func(da: float, z: float) -> Vector3:
+				var rr := 0.0795 * sqrt(maxf(1.0 - pow((0.30 - z) / 0.175, 2.0), 0.0))
+				return o + Vector3(cos(a + da) * rr, sin(a + da) * rr, z)
+			var normal := Vector3(cos(a), sin(a), -0.3).normalized()
+			b.tri(at.call(-0.15, 0.235), at.call(0.15, 0.235), at.call(0.0, 0.285), normal, normal, normal, cream)
+		var eye := o + Vector3(sg * 0.062, 0.030, 0.235)
+		b.ball(eye, Vector3(0.010, 0.020, 0.022), cream, 6, 10)
+		b.ball(eye + Vector3(sg * 0.006, -0.002, -0.006), Vector3(0.007, 0.010, 0.011), soot, 5, 8)
+		for z: float in [0.44, 0.70]: # what holds them
+			b.tube(o + Vector3(-sg * 0.07, 0, z), Vector3(sg * 0.075, 0.735, z), 0.010, 0.010, soot, 6)
+	_part(b, self)
+
+
+const ROCKET := Vector2(0.245, 0.60)
+
+
 func boost(on: bool) -> void:
 	if on and flame == null:
-		var b := Builder.new()
-		for sg: float in [-1.0, 1.0]:
-			var o := Vector3(sg * 0.215, 0.70, 0)
-			b.tube(o + Vector3(0, 0, 0.42), o + Vector3(0, 0, 0.80), 0.050, 0.055, Paint.k("c94a33"), 14)
-			b.ball(o + Vector3(0, 0, 0.42), Vector3(0.050, 0.050, 0.095), Paint.k("efe4c8"), 8, 14)
-			b.tube(o + Vector3(0, 0, 0.80), o + Vector3(0, 0, 0.86), 0.040, 0.060, Paint.k("6a5a50"), 14)
-		flame = _part(b, self)
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for sg: float in [-1.0, 1.0]:
-			var o := Vector3(sg * 0.215, 0.70, 0.85)
+			var o := Vector3(sg * ROCKET.x, ROCKET.y, 0.94)
 			for i in 8:
 				for q in 14:
 					for k: Vector2 in [Vector2(i, q), Vector2(i + 1, q + 1), Vector2(i, q + 1), Vector2(i, q), Vector2(i + 1, q), Vector2(i + 1, q + 1)]:
 						var t := k.x / 8.0
 						var a := TAU * k.y / 14.0
-						var r := 0.052 * (1.0 + 1.3 * t) * sqrt(maxf(1.0 - t, 0.0)) + 0.002
+						var r := 0.080 * (1.0 + 1.5 * t) * sqrt(maxf(1.0 - t, 0.0)) + 0.002
 						st.set_normal(Vector3(cos(a), sin(a), 0.25).normalized())
 						st.set_uv(Vector2(t, 0))
-						st.add_vertex(o + Vector3(cos(a) * r, sin(a) * r, t * 0.85))
-		var fire := MeshInstance3D.new()
-		fire.mesh = st.commit()
-		fire.material_override = Paint.mat("flame")
-		fire.extra_cull_margin = 2.0
-		flame.add_child(fire)
+						st.add_vertex(o + Vector3(cos(a) * r, sin(a) * r, t * 1.45))
+		flame = MeshInstance3D.new()
+		flame.mesh = st.commit()
+		flame.material_override = Paint.mat("flame")
+		flame.extra_cull_margin = 2.0
+		add_child(flame)
 	if flame:
 		flame.visible = on
 

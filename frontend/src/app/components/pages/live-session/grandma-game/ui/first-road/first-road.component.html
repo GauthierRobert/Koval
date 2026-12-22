@@ -1,0 +1,35 @@
+<div
+  class="roads"
+  role="radiogroup"
+  appRovingRadios
+  [attr.aria-label]="'GRANDMA_GAME.FIRST_ROAD' | translate"
+>
+  <button
+    type="button"
+    role="radio"
+    class="road"
+    [class.on]="!start().road"
+    [attr.aria-checked]="!start().road"
+    (click)="pick(null)"
+  >
+    <span class="to">{{ 'GRANDMA_GAME.FIRST_ROAD_RANDOM' | translate }}</span>
+  </button>
+  @for (road of roads(); track road.id) {
+    <button
+      type="button"
+      role="radio"
+      class="road"
+      [class.on]="start().road === road.id"
+      [attr.aria-checked]="start().road === road.id"
+      (click)="pick(road.id)"
+    >
+      <span class="to">{{ road.to }}</span>
+      @if (road.climb) {
+        <app-climb-figures class="why" [climb]="road.climb" />
+      } @else if (road.regionKey) {
+        <span class="why">{{ road.regionKey | translate }}</span>
+      }
+      <span class="km">{{ road.km | number: '1.1-1' }} km</span>
+    </button>
+  }
+</div>

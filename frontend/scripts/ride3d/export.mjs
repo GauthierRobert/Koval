@@ -13,38 +13,21 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  readdirSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import sharp from 'sharp';
+import { findGodot, frontend, project } from './godot.mjs';
 import { sourceHash } from './source-hash.mjs';
 
-const frontend = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const project = path.resolve(frontend, '..', 'godot');
 const out = path.join(frontend, 'public', 'ride3d');
-
-function godot() {
-  if (process.env.GODOT) return process.env.GODOT;
-  const packages = path.join(homedir(), 'AppData', 'Local', 'Microsoft', 'WinGet', 'Packages');
-  if (existsSync(packages)) {
-    const folder = readdirSync(packages).find((name) =>
-      name.startsWith('GodotEngine.GodotEngine_'),
-    );
-    const exe =
-      folder && readdirSync(path.join(packages, folder)).find((f) => f.endsWith('_console.exe'));
-    if (exe) return path.join(packages, folder, exe);
-  }
-  return 'godot';
-}
 
 const tmp = mkdtempSync(path.join(tmpdir(), 'ride3d-'));
 const run = (...args) =>
-  execFileSync(godot(), ['--headless', '--path', project, ...args], {
+  execFileSync(findGodot(), ['--headless', '--path', project, ...args], {
     stdio: ['ignore', 'ignore', 'inherit'],
   });
 run('--import');
@@ -78,4 +61,36 @@ await sharp(path.join(project, 'baked', 'world.bin'))
   .modulate({ saturation: 0.8, brightness: 0.95 })
   .webp({ quality: 80 })
   .toFile(path.join(out, 'world.webp'));
+// And the game's roads as that map paints them (godot/world_ways.gd), without the points a line
+// can do without: the picker draws the ways out of a place over the painted roads.
+const painted = JSON.parse(readFileSync(path.join(project, 'data', 'painted-ways.json'), 'utf8'));
+const lines = Object.entries(painted).map(([id, flat]) => {
+  const points = [];
+  for (let i = 0; i < flat.length; i += 2) points.push([flat[i], flat[i + 1]]);
+  return [id, thin(points, 0.35).map(([x, y]) => `${x} ${y}`).join('L')];
+});
+writeFileSync(
+  path.join(
+    frontend,
+    'src/app/components/pages/live-session/grandma-game/ui/start-picker/world-map/painted-ways.json',
+  ),
+  `${JSON.stringify(Object.fromEntries(lines), null, 2)}\n`,
+);
+
+/** The points that keep a line within `most` of itself (Douglas-Peucker). */
+function thin(points, most) {
+  if (points.length < 3) return points;
+  const [ax, ay] = points[0];
+  const [bx, by] = points.at(-1);
+  const long = Math.hypot(bx - ax, by - ay) || 1e-9;
+  let far = 0;
+  let at = 0;
+  for (let i = 1; i < points.length - 1; i++) {
+    const [x, y] = points[i];
+    const off = Math.abs((bx - ax) * (ay - y) - (ax - x) * (by - ay)) / long;
+    if (off > far) [far, at] = [off, i];
+  }
+  if (far <= most) return [points[0], points.at(-1)];
+  return [...thin(points.slice(0, at + 1), most).slice(0, -1), ...thin(points.slice(at), most)];
+}
 rmSync(tmp, { recursive: true, force: true });

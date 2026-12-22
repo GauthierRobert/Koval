@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import {
   expect,
   expectNoHorizontalOverflow,
@@ -585,17 +586,24 @@ test.describe.skip('club gazette reader', () => {
   });
 });
 
+/** Start, then the loading screen until the (simulated) rider's pedalling sets off. */
+async function startRide(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Start workout' }).click();
+  await expect(page.getByRole('heading', { name: /^On the way to/ })).toBeVisible();
+  await expect(page.locator('app-ride-loading')).toHaveCount(0, { timeout: 60_000 });
+  await expect(page.locator('app-grandma-game')).toBeVisible();
+}
+
 test.describe('live session (simulated trainer)', () => {
-  // The ride's world is prepared before Start is enabled: about 10 s on a CPU-only (SwiftShader) runner.
+  // The loading screen prepares the ride's world: about 10 s on a CPU-only (SwiftShader) runner.
   test.describe.configure({ timeout: 90_000 });
   test.beforeEach(() => resetMockApi());
 
   test('records a ride, shows the device manager and saves on stop', async ({ page, problems }) => {
     // ?demo=1 loads the first cycling workout and turns on simulated sensor data.
     await page.goto('/active-session?demo=1');
-    // One Start button on the start screen; cycling rides open on the full-screen grandma ride.
-    await page.getByRole('button', { name: 'Start workout' }).click();
-    await expect(page.locator('app-grandma-game')).toBeVisible();
+    // Start opens the loading screen; once the world is there the ride is on the full screen.
+    await startRide(page);
     // The frame-time readout is for ?perf=1 only.
     await expect(page.locator('.perf-readout')).toHaveCount(0);
     // The game's HUD carries the live numbers.
@@ -642,16 +650,19 @@ test.describe('live session (simulated trainer)', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByText('Start from Orchies')).toBeVisible();
     await page.getByRole('button', { name: 'Zoom out' }).click();
-    await page.getByRole('button', { name: 'Start workout' }).click();
-    await expect(page.locator('app-grandma-game')).toBeVisible();
+    // What the world keeps for the rider: nothing met yet, and the career.
+    await page.getByRole('button', { name: 'Wonders' }).click();
+    await expect(page.getByText('0 of 8')).toBeVisible();
+    await page.getByRole('button', { name: 'Career' }).click();
+    await expect(page.getByText('Level 1')).toBeVisible();
+    await startRide(page);
     expect(problems.errors).toEqual([]);
   });
 
   test('rides in another season and relights the world at dusk', async ({ page, problems }) => {
     // ?season=autumn shows the autumn colours whatever the date.
     await page.goto('/active-session?demo=1&perf=1&season=autumn');
-    await page.getByRole('button', { name: 'Start workout' }).click();
-    await expect(page.locator('app-grandma-game')).toBeVisible();
+    await startRide(page);
     await expect(page.locator('.perf-readout')).toContainText(/\d+ fps/, { timeout: 30_000 });
     const shots = process.env['GAME_SHOTS'];
     if (shots) await page.screenshot({ path: `${shots}/ride-autumn.png` });
@@ -666,9 +677,9 @@ test.describe('live session (simulated trainer)', () => {
   });
 
   test('shows the frame-time readout with ?perf=1', async ({ page, problems }) => {
-    await page.goto('/active-session?demo=1&perf=1');
-    await page.getByRole('button', { name: 'Start workout' }).click();
-    await expect(page.locator('app-grandma-game')).toBeVisible();
+    // The painting, whatever the machine: a computer with a graphics card would draw in 3D.
+    await page.goto('/active-session?demo=1&perf=1&picture=painting');
+    await startRide(page);
     // One report a second: frames a second, the tier, the canvas and where it is drawn.
     await expect(page.locator('.perf-readout')).toContainText(/\d+ fps/, { timeout: 30_000 });
     await expect(page.locator('.perf-readout')).toContainText(/low|medium|high|ultra/);

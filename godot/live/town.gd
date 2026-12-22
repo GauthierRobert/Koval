@@ -32,14 +32,13 @@ static func style(region: String, pick: int) -> int:
 	return ways[pick % ways.size()]
 
 
-static func all() -> void:
+## Every house there is, one a call.
+static func recipes() -> Array[Callable]:
+	var out: Array[Callable] = [of.bind(0, 2, true), of.bind(0, 3, true)]
 	for s in STYLES:
 		for f in range(1, 6):
-			of(s, f, false)
-	of(0, 2, true)
-	of(0, 3, true)
-	washing()
-	puffs()
+			out.append(of.bind(s, f, false))
+	return out
 
 
 static func of(s: int, floors: int, flat: bool) -> Array:

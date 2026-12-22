@@ -5,6 +5,7 @@ extends Node3D
 
 const TREE_CELL := 64.0
 const TREE_REACH := 7 # cells each way
+const CELLS := 150 # woods within reach: the ride may start
 const ROAD_PART := 100.0
 const SHADE_SPAN := 170.0
 const SHADE_STEP := 14.0
@@ -49,6 +50,7 @@ var rain := 0.0
 var gust := 0.0 # a gust passing, 0..1
 var detail := 1.0 # share of the meadows drawn
 var here := 0.0
+var wonders: Wonders
 
 
 func _ready() -> void:
@@ -70,6 +72,9 @@ func _ready() -> void:
 	_motes()
 	_birds()
 	_shade()
+	wonders = Wonders.new()
+	add_child(wonders)
+	wonders.setup(self)
 
 
 func mat(kind: String, params := {}) -> ShaderMaterial:
@@ -366,15 +371,17 @@ func _shade() -> void:
 
 # --- The ride's road ------------------------------------------------------------------------
 
+## A stretch of road to ride. What stands on the last one stays where the road only goes on.
+## The first of a ride is only laid out here: `shapes` and `tend` then build it.
 func set_course(c: Dictionary, d: float) -> void:
-	var fresh: bool = road == null or road.id != c.id
-	road = Road.from(c, road)
-	land.set_road(road, d)
+	var before := road
+	road = Road.from(c, before)
+	var fresh := before == null or before.id != road.id
+	var further := road.goes_on(before)
+	land.set_road(road, d, further)
+	here = d
 	first = -1
 	_countries(d)
-	for k in parts:
-		parts[k].queue_free()
-	parts.clear()
 	placed.clear()
 	for i in road.course.scenery.size():
 		var s: Dictionary = road.course.scenery[i]
@@ -384,6 +391,12 @@ func set_course(c: Dictionary, d: float) -> void:
 	for i in road.course.get("houses", []).size():
 		var h: Dictionary = road.course.houses[i]
 		_put({"kind": "home", "house": h, "size": 1.0}, float(h.d) + float(h.length) * 0.5, float(h.side) * (float(h.out) + float(h.depth) * 0.5), i)
+	wonders.lay_out(d, further)
+	if further:
+		return
+	for k in parts:
+		parts[k].queue_free()
+	parts.clear()
 	if fresh:
 		for k in cells:
 			cells[k].queue_free()
@@ -394,73 +407,73 @@ func set_course(c: Dictionary, d: float) -> void:
 			if Vector2((k.x + 0.5) * TREE_CELL - p.x, (k.y + 0.5) * TREE_CELL - p.z).length() > 200.0:
 				cells[k].queue_free()
 				cells.erase(k)
-	here = d
-	if fresh:
-		_grow_all()
-		tend(d, 1 << 40)
 
 
-## Grows every kind of tree and builds every kind of thing this ride will meet, before it starts:
-## the first of a kind met on the road would otherwise cost a long frame.
-func _grow_all() -> void:
-	for id: String in road.order:
-		for s: Array in Country.of(id).species:
-			if Flora.has(s[0]):
-				Flora.of(s[0])
-	Flora.of("bush")
-	Flora.of("ivy")
-	Flora.of("spruce")
-	Town.all()
-	var seen := {}
-	for s: Dictionary in road.course.scenery:
-		if seen.has(s.kind):
-			continue
-		seen[s.kind] = true
-		if Flora.has(s.kind):
-			Flora.of(s.kind)
-		else:
-			for v in Props.VARIANTS.get(s.kind, 1):
-				Props.of(s.kind, v)
-	for v in 5:
-		Props.of("rock", v)
-	for kind: String in ["cow", "sheep", "highlandcow", "geese", "elephant", "camel", "penguin", "marmot", "fan", "cart", "tractor", "cat", "seagull", "fish", "balloon"]:
-		for v in Props.VARIANTS.get(kind, 1): # what may cross the road
-			Props.of(kind, v)
+## Every tree, house, animal and wonder of the world, one a call: made before the ride starts, so
+## that none costs a long frame on the road, however far it goes.
+static func shapes() -> Array[Callable]:
+	var out: Array[Callable] = []
+	for kind: String in Flora.BARK.keys() + Flora.LEAF.keys():
+		if Flora.has(kind):
+			out.append(Flora.of.bind(kind))
+	for kind: String in Props.ALL:
+		for v in Props.VARIANTS.get(kind, 1):
+			out.append(Props.of.bind(kind, v))
+	out.append_array(Town.recipes())
+	out.append(Town.washing)
+	out.append(Town.puffs)
+	out.append_array(WonderShapes.recipes())
+	return out
 
 
 var rehearsal: Node3D
+const REHEARSALS := 6
 
 
-## Draws every mesh of the ride once, all sizes of it, in front of the camera while the loading
-## screen is up: a browser prepares a mesh the first time it is drawn, and that takes a while.
-func rehearse(at: Vector3) -> void:
+## Draws every shape once, all sizes of it, in front of the camera while the loading screen is
+## up: a browser prepares a mesh the first time it is drawn, and that takes a while. In
+## `REHEARSALS` parts, a frame each.
+func rehearse(at: Vector3, part: int) -> void:
+	rehearsed()
 	rehearsal = Node3D.new()
 	add_child(rehearsal)
 	var spot := [[Transform3D(Basis.from_scale(Vector3.ONE * 0.2), at), Color(1, 1, 1, 0)]]
-	for kind: String in Flora.made:
-		for mesh: Mesh in Flora.made[kind]:
-			_batch(rehearsal, mesh, spot, 50.0, 0.0, 0.0, true, true)
+	if part == 0:
+		wonders.rehearse(rehearsal, at)
+		flock.visible = true
+		water.visible = true
+		water.position = at - Vector3.UP * 2.0
+		var stones := Builder.new()
+		stones.box(Vector3.ZERO, Vector3.ONE, Color.GRAY)
+		_add(stones.mesh(), stone_mat, rehearsal).position = at
+		shade_due = true
+		return
+	var solids: Array[Mesh] = [Town.washing(), Town.puffs()]
 	for key: String in Props.made:
-		if Props.made[key] == null:
-			continue
-		_batch(rehearsal, Props.made[key], spot, 50.0, 0.0, 0.0, true, false)
-		var one := _add(Props.made[key], lifted_mat, rehearsal)
-		one.transform = spot[0][0]
+		if Props.made[key]:
+			solids.append(Props.made[key])
 	for two: Array in Town.made.values():
 		for mesh: Mesh in two:
-			_batch(rehearsal, mesh, spot, 50.0, 0.0, 0.0, true, false)
-	for mesh: Mesh in [Town.washing(), Town.puffs()]:
-		_batch(rehearsal, mesh, spot, 50.0, 0.0, 0.0, true, false)
-	flock.visible = true
-	var stones := Builder.new()
-	stones.box(Vector3.ZERO, Vector3.ONE, Color.GRAY)
-	_add(stones.mesh(), stone_mat, rehearsal).position = at
-	shade_due = true
+			solids.append(mesh)
+	for i in solids.size():
+		if i % (REHEARSALS - 1) == part - 1:
+			_batch(rehearsal, solids[i], spot, 50.0, 0.0, 0.0, true, false)
+			_add(solids[i], lifted_mat, rehearsal).transform = spot[0][0]
+	var kinds := Flora.made.keys()
+	for i in kinds.size():
+		if i % (REHEARSALS - 1) == part - 1:
+			for mesh: Mesh in Flora.made[kinds[i]]:
+				_batch(rehearsal, mesh, spot, 50.0, 0.0, 0.0, true, true)
 
 
 ## True when all that can be seen from here is built.
 func settled() -> bool:
-	return land.jobs.is_empty() and cells.size() >= 150
+	return land.jobs.is_empty() and cells.size() >= CELLS
+
+
+## How much of it is, 0..1.
+func built() -> float:
+	return clampf(1.0 - land.jobs.size() / float(Land.N + Land.FN), 0.0, 1.0) * 0.6 + minf(cells.size() / float(CELLS), 1.0) * 0.4
 
 
 func rehearsed() -> void:
@@ -534,7 +547,7 @@ func tend(d: float, usec: int) -> void:
 
 func _water_level(d: float, p: Vector3) -> void:
 	var u := roundi(road.country(d))
-	var wet := land.water.has(u)
+	var wet: bool = land.water.has(u) and road.region(u).kind.w != 2.0 # the reef lies under it all
 	var y := land.level_at(d) if wet else 0.0
 	if not wet: # a river under the next bridge
 		for e: Dictionary in road.course.get("features", []):
@@ -709,7 +722,7 @@ func _cell(k: Vector2i) -> Node3D:
 			var away := land.away(x, z)
 			var c := land.country(x, z) + (rng.randf() - 0.5) * 0.5 # neighbours mingle
 			var reg := road.region(roundi(c))
-			if away < 6.0:
+			if away < 6.0 or away < 45.0 and not wonders.clear_of(x, z):
 				continue
 			if roll < w * 0.80:
 				var kind := _species(reg, pick)
@@ -783,6 +796,8 @@ func _thing(things: Dictionary, kind: String, x: float, z: float, sc: float, tur
 func _stand(trees: Dictionary, things: Dictionary, root: Node3D, e: Array, rng: RandomNumberGenerator) -> void:
 	var s: Dictionary = e[0]
 	var p: Vector3 = e[1]
+	if not s.kind in ["arch", "sign", "home"] and not wonders.clear_of(p.x, p.z):
+		return
 	var turn: float = e[2]
 	var lat: float = e[3]
 	var kind: String = s.kind
@@ -1001,6 +1016,7 @@ func start_birds(d: float, delta: float) -> void:
 	m.set_shader_parameter("age", flock_age)
 
 
+var dark := 0.0 # how much lamps show: 0 at noon, 1 at dusk
 var _mist := 0.0
 var _air := Vector4(0.0006, 0.9, 0.1, 0)
 
@@ -1042,6 +1058,10 @@ func light(d: float) -> void:
 	rs.global_shader_parameter_set("haze_far", haze)
 	rs.global_shader_parameter_set("haze_sun", toward)
 	rs.global_shader_parameter_set("gust_k", lerpf(1.0, 0.0, space) * (1.0 + rain * 0.5) * lerpf(1.0, 0.7, sea) * (0.85 + 0.95 * gust))
+	dark = {"day": 0.0, "morning": 0.10, "golden": 0.30, "overcast": 0.35, "dusk": 1.0}[hour]
+	dark = maxf(dark, maxf(space, sea * 0.7))
+	sky_mat.set_shader_parameter("night", (1.0 if hour == "dusk" else 0.0) * (1.0 - space) * (1.0 - sea) * (1.0 - rain))
+	sky_mat.set_shader_parameter("moon", {"day": 0.30, "morning": 0.42, "golden": 0.40, "overcast": 0.0, "dusk": 1.0}[hour] * (1.0 - space) * (1.0 - sea) * (1.0 - rain))
 	sky_mat.set_shader_parameter("zenith", h[5])
 	sky_mat.set_shader_parameter("rim", h[6])
 	sky_mat.set_shader_parameter("cover", h[7])
@@ -1060,6 +1080,10 @@ func _drift(reg: Dictionary, space: float, sea: float) -> void:
 	g.set_shader_parameter("size", 0.32)
 	g.set_shader_parameter("drift", Vector3(0.5, 0.03, -0.25))
 	g.set_shader_parameter("amount", (0.55 if reg.snow < 0.9 else 0.0) * (1.0 - space) * (1.0 - sea) * (1.0 - rain))
+	if hour == "dusk" and reg.snow < 0.9: # fireflies
+		for p: Array in [["tint", Vector3(0.90, 0.95, 0.35)], ["tint2", Vector3(1.0, 0.75, 0.28)], ["size", 0.75], ["drift", Vector3(0.12, 0.02, -0.08)], ["amount", 0.42 * (1.0 - space) * (1.0 - sea) * (1.0 - rain)]]:
+			g.set_shader_parameter(p[0], p[1])
+	g.set_shader_parameter("pulse", 1.0 if hour == "dusk" else 0.0)
 	var f: ShaderMaterial = motes[1]
 	var a := reg.pal[9] as Vector3
 	var b := reg.pal[2] as Vector3

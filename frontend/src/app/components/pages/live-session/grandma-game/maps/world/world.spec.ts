@@ -5,6 +5,7 @@ import { climbFigures, monumentClimb } from './monument-climbs';
 import { roadTrack } from './road-design';
 import { WORLD, WORLD_INDEX } from './world-map';
 import { REGIONS, REGION_IDS } from './world-regions';
+import type { WorldRoad } from './world-types';
 
 describe('the world', () => {
   it('is much bigger than a route: close to two thousand kilometres of road', () => {
@@ -40,6 +41,15 @@ describe('the world', () => {
   it('offers a choice at most places', () => {
     const forks = WORLD.nodes.filter((n) => WORLD_INDEX.roadsAt(n.id).length >= 3).length;
     expect(forks).toBeGreaterThan(WORLD.nodes.length * 0.5);
+  });
+
+  it('has a way round from every place: never the same road out and back', () => {
+    for (const start of WORLD.nodes) {
+      const roads = WORLD_INDEX.roadsAt(start.id);
+      expect(roads.length, start.name).toBeGreaterThanOrEqual(2);
+      const loops = roads.map((first) => shortestLoop(start.id, first));
+      expect(Math.min(...loops) / 1000, start.name).toBeLessThan(45);
+    }
   });
 
   it('offers every region once, the fantastic ones last', () => {
@@ -86,3 +96,30 @@ describe('the world', () => {
     }
   });
 });
+
+/** How long each road is, worked out once: laying a road out takes a while. */
+const lengths = new Map<string, number>();
+function lengthOf(road: WorldRoad): number {
+  if (!lengths.has(road.id)) lengths.set(road.id, roadTrack(road).length);
+  return lengths.get(road.id)!;
+}
+
+/** Metres of the shortest ride out of a place by `first` and back by another road. */
+function shortestLoop(start: string, first: WorldRoad): number {
+  const far = new Map([[WORLD_INDEX.otherEnd(first, start).id, lengthOf(first)]]);
+  const open = [...far.keys()];
+  while (open.length) {
+    open.sort((a, b) => far.get(a)! - far.get(b)!);
+    const here = open.shift()!;
+    if (here === start) return far.get(start)!;
+    for (const road of WORLD_INDEX.roadsAt(here)) {
+      if (road === first) continue;
+      const next = WORLD_INDEX.otherEnd(road, here).id;
+      const d = far.get(here)! + lengthOf(road);
+      if (d >= (far.get(next) ?? Infinity)) continue;
+      far.set(next, d);
+      if (!open.includes(next)) open.push(next);
+    }
+  }
+  return Infinity;
+}

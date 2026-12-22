@@ -1,15 +1,19 @@
 /** What goes over to the 3D ride and what comes back (see /godot/live/live.gd). Plain JSON. */
 import type { Course } from '../sketch/sketch-course';
 import { SAMPLE_M } from '../sketch/sketch-course';
+import type { WonderId } from '../engine/wonders';
+import type { LoadingStep } from './loading-steps';
 import type { PerfReport } from '../sketch/sketch-engine';
 import type { QualityLevel } from '../sketch/sketch-quality';
 
 export type Ride3dReply =
   | { type: 'awake' }
-  | { type: 'progress'; done: number }
+  | { type: 'progress'; step: LoadingStep; done: number }
   | { type: 'drawn' }
   /** A gust goes through the picture, this long. */
   | { type: 'gust'; seconds: number }
+  /** A wonder of the road comes in sight, for the first time on this ride. */
+  | { type: 'wonder'; kind: WonderId }
   | { type: 'failed'; why?: string }
   | { type: 'capture'; id: number; data: string }
   | { type: 'perf'; report: Omit<PerfReport, 'quality'> };

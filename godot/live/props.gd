@@ -3,6 +3,9 @@ class_name Props
 ## things, modelled in the round in the same painted matter as the land. One mesh a kind (a few
 ## variants for houses and rocks), feet at y = 0, facing -Z, in metres.
 
+## Every kind that can stand by a road somewhere in the world, or cross it.
+const ALL := ["cow", "highlandcow", "sheep", "camel", "elephant", "giraffe", "penguin", "marmot", "cat", "geese", "seagull", "fish", "jellyfish", "fan", "house", "cottage", "hobbithole", "barn", "chalet", "villa", "hut", "tent", "igloo", "bakery", "church", "castle", "skycastle", "windmill", "lighthouse", "pagoda", "torii", "ruin", "pyramid", "rock", "lavarock", "monolith", "stones", "serac", "iceberg", "icearch", "coralarch", "crater", "fumarole", "coral", "volcano", "terril", "peak", "milestone", "pole", "bale", "flag", "lantern", "umbrella", "boat", "tractor", "cactus", "snowman", "headframe", "skilift", "rocket", "rover", "floatisle", "balloon", "shipwreck", "bench", "cart"]
+
 static var made := {}
 static var matter: ShaderMaterial
 

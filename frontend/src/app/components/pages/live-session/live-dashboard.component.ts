@@ -14,13 +14,13 @@ import {
 } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslateService } from '@ngx-translate/core';
 import { map, tap } from 'rxjs/operators';
 import {
   ActiveSessionState,
   WorkoutExecutionService,
 } from '../../../services/workout-execution.service';
-import { BluetoothService } from '../../../services/bluetooth.service';
+import { BluetoothService, LiveMetrics } from '../../../services/bluetooth.service';
 import { TrainingService } from '../../../services/training.service';
 import { AuthService } from '../../../services/auth.service';
 import { freeRideTraining, isFreeRide } from '../../../services/free-ride';
@@ -33,18 +33,34 @@ import { GameI18nService } from './grandma-game/game-i18n.service';
 import type { RideOutcome } from './grandma-game/ride-progress';
 import type { RideHighlights } from './grandma-game/ride-highlights';
 import { loadPreferences, savePreferences } from './grandma-game/game-preferences';
-import type { RouteStart } from './grandma-game/maps/world/world-starts';
+import { WORLD_INDEX } from './grandma-game/maps/world/world-map';
+import { regionOf, RouteStart } from './grandma-game/maps/world/world-starts';
+import { ride3dFiles } from './grandma-game/ride3d/ride3d-files';
+import { canRide3d } from './grandma-game/ride3d/ride3d-support';
 import { RidePip, startDemoRide } from './ride-pip';
 import { RideControlBarComponent } from './ride-control-bar/ride-control-bar.component';
 import { RideGameActionsComponent } from './ride-game-actions/ride-game-actions.component';
+import { RideHomeComponent } from './ride-home/ride-home.component';
+import {
+  RideLoading,
+  RideLoadingComponent,
+  TIP_COUNT,
+} from './ride-loading/ride-loading.component';
 import { RideNoticesComponent } from './ride-notices/ride-notices.component';
 import { RideSetupComponent } from './ride-setup/ride-setup.component';
 import { SessionSummaryComponent } from './session-summary/session-summary.component';
 
 /**
- * The home-trainer ride: a start screen (free ride or workout, where in grandma's world,
- * sensors, one Start button), then the ride itself on the full-screen grandma game, its HUD
- * carrying the numbers (and a picture-in-picture window for them on request).
+ * Where a ride stands on this page: nothing picked, getting ready to set off, the world being
+ * loaded, on the road, over.
+ */
+type RidePhase = 'home' | 'setup' | 'loading' | 'riding' | 'summary';
+
+/**
+ * The home-trainer ride, one screen after the other: what to ride, where to start in grandma's
+ * world, the loading screen (everything the ride needs is fetched and built there, never on the
+ * road), then the ride itself on the full-screen game, its HUD carrying the numbers (and a
+ * picture-in-picture window for them on request), and the summary.
  */
 @Component({
   selector: 'app-live-dashboard',
@@ -57,10 +73,11 @@ import { SessionSummaryComponent } from './session-summary/session-summary.compo
     GrandmaGameComponent,
     RideControlBarComponent,
     RideGameActionsComponent,
+    RideHomeComponent,
+    RideLoadingComponent,
     RideNoticesComponent,
     RideSetupComponent,
     SessionSummaryComponent,
-    TranslatePipe,
   ],
   templateUrl: './live-dashboard.component.html',
   styleUrl: './live-dashboard.component.css',
@@ -78,7 +95,7 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   private readonly gameI18n = inject(GameI18nService);
   private readonly cdr = inject(ChangeDetectorRef);
 
-  /** Once shown, the game stays mounted for the rest of the ride. */
+  /** From Start on, the game stays mounted for the rest of the ride. */
   gameMounted = false;
   readonly state$ = this.execution.state$.pipe(tap((s) => this.syncGame(s)));
   /** The game's strings are loaded: it and its route picker wait for them (see the service). */
@@ -91,11 +108,16 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
     map((devices) => Object.values(devices).filter((d) => d.status === 'connected').length),
   );
 
-  startPlace: RouteStart = loadPreferences().start;
+  readonly startPlace = signal<RouteStart>(loadPreferences().start);
+  readonly region = computed(() => regionOf(this.startPlace()));
+  readonly placeName = computed(() => WORLD_INDEX.node(this.startPlace().node)?.name ?? '');
   readonly showExitConfirm = signal(false);
   readonly ridePip = new RidePip(() => this.endRide());
-  /** The grandma world is built: until then Start stays locked behind its loading screen. */
+  /** The world is built and drawn: until then the loading screen stands before it. */
   readonly gameReady = signal(false);
+  readonly loading = signal<RideLoading>({ done: 0, step: 'files' });
+  /** What grandma says on the loading screen: another tip each ride. */
+  readonly tip = signal(1);
   /** The ride with grandma so far (refreshed by the game), for the end summary. */
   readonly gameRecap = signal<RideOutcome | null>(null);
   /** The ride's line, moments and pictures (refreshed by the game), for the end summary. */
@@ -105,9 +127,13 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
     const recap = this.gameRecap();
     return recap && recap.rideSeconds >= 30 ? recap : null;
   });
-  /** The ride whose Start was pressed (its clock shows 0:00 for up to a second). */
+  /** The ride whose Start was pressed: its world is loading, or it is on the road. */
+  private launched: unknown = null;
+  /** The ride that set off (its clock shows 0:00 for up to a second). */
   private startedTraining: unknown = null;
   private resumeOnCancel = false;
+  private fetching = false;
+  private resumeWhenReady = false;
 
   constructor() {
     // The strings arrived between two ticks of the ride: the game can be mounted now.
@@ -147,14 +173,33 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
     return rideStage(state.flatBlocks, state.currentBlockIndex, state.remainingBlockSeconds);
   }
 
-  /** Mounts the game once a ride is loaded and the game's strings are there. */
+  phaseOf(state: ActiveSessionState): RidePhase {
+    if (state.finalSummary) return 'summary';
+    if (!state.training) return 'home';
+    if (!this.hasStarted(state) && this.launched !== state.training) return 'setup';
+    return this.gameReady() && this.hasStarted(state) ? 'riding' : 'loading';
+  }
+
+  /**
+   * What the ride needs starts coming as soon as one is picked; the game is mounted, behind the
+   * loading screen, once Start is pressed (or at once for a ride that comes back).
+   */
   private syncGame(s: ActiveSessionState): void {
-    if (s.isActive) this.gameI18n.load();
-    this.gameMounted = s.isActive && this.gameStrings();
+    if (s.isActive) this.fetchAhead();
+    const launched = this.launched === s.training || this.hasStarted(s);
+    this.gameMounted = s.isActive && launched && this.gameStrings();
+  }
+
+  /** The game's words, and the 3D ride where it can be drawn: fetched while the rider chooses. */
+  private fetchAhead(): void {
+    this.gameI18n.load();
+    if (this.fetching) return;
+    this.fetching = true;
+    if (canRide3d()) void ride3dFiles().load();
   }
 
   setStart(start: RouteStart): void {
-    this.startPlace = start;
+    this.startPlace.set(start);
     savePreferences({ ...loadPreferences(), start });
   }
 
@@ -164,22 +209,59 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
     );
   }
 
-  onGameReady(ready: boolean): void {
-    this.gameReady.set(ready);
+  /** Start: full screen (the browser wants a click for it), and the world begins to load. */
+  launch(): void {
+    const state = this.execution.currentState;
+    if (!state.training || !this.gameStrings()) return;
+    this.launched = state.training;
+    this.loading.set({ done: 0, step: 'files' });
+    this.tip.set(1 + (loadPreferences().rides % TIP_COUNT));
+    this.syncGame(state);
+    void document.documentElement.requestFullscreen?.().catch(() => undefined);
   }
 
-  /** The one Start button: full screen for the game, slope mode for a free ride, go. */
+  /**
+   * The world is being built again under a ride (another quality was chosen): the ride waits for
+   * it, so that no block goes by unseen.
+   */
+  onLoading(loading: RideLoading, state: ActiveSessionState): void {
+    if (this.gameReady() && this.hasStarted(state) && !state.isPaused) {
+      this.resumeWhenReady = true;
+      this.execution.pauseWorkout();
+    }
+    this.loading.set(loading);
+  }
+
+  onReady(ready: boolean): void {
+    this.gameReady.set(ready);
+    if (!ready || !this.resumeWhenReady) return;
+    this.resumeWhenReady = false;
+    this.execution.resumeWorkout();
+  }
+
+  /** Turning the pedals for good: not a sensor's murmur, not a foot being clipped in. */
+  pedalling(metrics: LiveMetrics | null): boolean {
+    return !!metrics && (metrics.power >= 30 || metrics.cadence >= 30);
+  }
+
+  backToSetup(): void {
+    this.launched = null;
+    this.gameReady.set(false);
+    this.syncGame(this.execution.currentState);
+    this.exitFullscreen();
+  }
+
+  /** All is ready and the rider sets off: slope mode for a free ride, and the clock runs. */
   start(state: ActiveSessionState): void {
-    // The button is locked meanwhile; this also covers a keyboard or stale click.
-    if (!(this.gameReady() && this.gameStrings())) return;
+    if (!this.gameReady() || this.hasStarted(state)) return;
     this.startedTraining = state.training;
-    void document.documentElement.requestFullscreen?.().catch(() => undefined);
     if (this.isFree(state) && this.bluetooth.currentErgState.simulationSupported)
       this.bluetooth.setResistanceMode('sim');
     this.execution.resumeWorkout();
   }
 
   cancelSetup(): void {
+    this.launched = this.startedTraining = null;
     this.execution.discardWorkout();
   }
 
@@ -230,6 +312,8 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
   }
 
   private leaveRide(): void {
+    this.launched = this.startedTraining = null;
+    this.resumeWhenReady = false;
     this.exitFullscreen();
     this.ridePip.close();
   }

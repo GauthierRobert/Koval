@@ -28,8 +28,7 @@ import { openRide, readRideCheckpoint, rideCheckpoint } from './engine/ride-resu
 import { isHardEffort, type RideStage } from './engine/workout-stage';
 import { loadPreferences } from './game-preferences';
 import { GameSettings } from './game-settings';
-import type { Region } from './maps/world/world-types';
-import { regionOf, RouteStart, sameStart } from './maps/world/world-starts';
+import { RouteStart, sameStart } from './maps/world/world-starts';
 import { HighlightRecorder, type RideHighlights } from './ride-highlights';
 import { RideJournal } from './ride-journal';
 import { every, HIDDEN_HZ, HUD_INTERVAL_S, RIDE_HZ, RideLoop } from './ride-loop';
@@ -37,13 +36,14 @@ import { RideCourse } from './ride-course';
 import { RideMarkers } from './ride-markers';
 import { RideNarration } from './ride-narration';
 import type { RideOutcome } from './ride-progress';
+import type { WonderId } from './engine/wonders';
+import type { LoadingStep } from './ride3d/loading-steps';
 import { RideScene } from './ride3d/ride-scene';
 import { watchBattery } from './sketch/power-source';
 import { rideReport } from './sketch/ride-report';
 import { GameHudComponent } from './ui/game-hud/game-hud.component';
 import { GameMenuComponent } from './ui/game-menu/game-menu.component';
 import { JunctionCardComponent } from './ui/junction-card/junction-card.component';
-import { LoadingScreenComponent, TIP_COUNT } from './ui/loading-screen/loading-screen.component';
 import { MapModeComponent } from './ui/map-mode/map-mode.component';
 import { RideCamera } from './ui/photo';
 import { RideSideStackComponent } from './ui/side-stack/side-stack.component';
@@ -63,7 +63,6 @@ import { trackHeight } from './ui/track-height';
     GameMenuComponent,
     MapModeComponent,
     RideSideStackComponent,
-    LoadingScreenComponent,
     JunctionCardComponent,
   ],
   templateUrl: './grandma-game.component.html',
@@ -91,6 +90,8 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   @Output() gradeChange = new EventEmitter<number>();
   /** True once the world is drawn (or the 2D map when the browser cannot draw it). */
   @Output() readyChange = new EventEmitter<boolean>();
+  /** How far the world is from ready while it is not, for the page's loading screen. */
+  @Output() loadingChange = new EventEmitter<{ done: number; step: LoadingStep }>();
   /** The ride so far in a few numbers, refreshed every few seconds, for the end summary. */
   @Output() recapChange = new EventEmitter<RideOutcome>();
   /** The ride's line, its moments and the pictures taken at them, for the end summary. */
@@ -123,17 +124,15 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
       }),
     (level, pace) => this.settings.rememberTier(level, pace),
     (seconds) => this.ambience.gust(seconds),
+    (wonder) => this.meet(wonder),
   );
   readonly settings: GameSettings = new GameSettings(this.view, this.audio, this.ambience, () =>
     this.buildScene(),
   );
   readonly phase = signal<'loading' | 'racing'>('loading');
-  /** The region the ride starts in. */
-  region: Region = regionOf(this.settings.prefs.start);
   readonly hud = signal<HudSnapshot | null>(null);
   readonly markers = new RideMarkers();
   readonly narrator = new GameNarrator(Math.random, localQuoteMemory());
-  readonly tip = signal(1);
   readonly camera = new RideCamera(() => this.view.capture());
   private readonly highlights = new HighlightRecorder(
     () => this.view.capture(),
@@ -204,6 +203,8 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
 
   /** Emitted on change only; `phase` and `view.loading` together say the ride is ready. */
   private emitReady(): void {
+    if (this.view.loading !== null && !this.destroyed)
+      this.loadingChange.emit({ done: this.view.loading, step: this.view.step });
     const ready = !this.destroyed && this.phase() === 'racing' && this.view.loading === null;
     if (ready === this.ready) return;
     this.ready = ready;
@@ -215,13 +216,13 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     this.stopRide();
     const saved = readRideCheckpoint(kept);
     if (!saved) this.settings.startRide(start);
-    this.region = regionOf(start);
-    this.tip.set(1 + (this.settings.prefs.rides % TIP_COUNT));
     this.phase.set('loading');
     this.emitReady();
     // Let the loading screen paint before the (synchronous) world build.
     await new Promise((resolve) => setTimeout(resolve, 30));
     if (this.destroyed) return;
+    this.audio.prepare();
+    this.ambience.prepare();
     const mass = this.auth.currentUser?.weightKg;
     const { session, career } = openRide(saved, start, mass, this.records);
     // The checkpoint was of no use after all: this is a new ride like any other.
@@ -272,6 +273,14 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     session.choose(index);
     this.slideCourse(session);
     this.refreshHud();
+  }
+
+  /** A wonder came in sight: noted in the rider's book, with a word from grandma. */
+  private meet(wonder: WonderId): void {
+    const session = this.session;
+    if (!session || !this.started) return;
+    const first = this.journal.progress.meet(wonder);
+    this.narration.wonder(wonder, first, session.race.rideSeconds);
   }
 
   /** Hands the picture the next stretch of road when there is one (see `RideCourse`). */

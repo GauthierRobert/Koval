@@ -57,6 +57,7 @@ export class SketchScene implements RidePicture {
   activeQuality: QualityLevel | null = null;
   /** How far the ride's preparation has got (0..1), null once the first frame is on screen. */
   loading: number | null = null;
+  readonly step = 'world';
   /** How the picture was drawn over the last second, when the readout was asked for. */
   perf: PerfReport | null = null;
   private host?: SketchHost;

@@ -123,6 +123,29 @@ describe('WorldRoute', () => {
     });
   });
 
+  it('goes round, left to itself: no road is ridden twice while a new one leaves the place', () => {
+    let again = 0;
+    let junctions = 0;
+    // A start in each corner of the world: laying the roads out takes a while.
+    for (const node of WORLD_INDEX.world.nodes.filter((_, i) => i % 12 === 0)) {
+      const route = new WorldRoute({ node: node.id, road: null }, 7);
+      const ridden = new Set([route.heldLegs[0].road.id]);
+      for (let i = 0; i < 15; i++) {
+        const j = route.junction;
+        const road = j.options[j.chosen].road.id;
+        if (ridden.has(road)) {
+          again++;
+          expect(j.options.every((o) => ridden.has(o.road.id))).toBe(true);
+        }
+        ridden.add(road);
+        junctions++;
+        route.update(j.at + 1);
+      }
+    }
+    // Some 150 km a ride: hardly ever back over a road already taken.
+    expect(again / junctions).toBeLessThan(0.02);
+  });
+
   it('never calls two roads "straight on", nor another road a U-turn', () => {
     let crowded = 0;
     for (const road of WORLD_INDEX.world.roads)

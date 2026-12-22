@@ -4,6 +4,7 @@ import { IconComponent } from '../../../../../shared/icon/icon.component';
 import type { UiIconName } from '../../../../../shared/icon/ui-icon.shapes';
 import { formatTimeHMS } from '../../../../../shared/format/format.utils';
 import { BADGES } from '../../engine/career';
+import { wonderKey } from '../../engine/wonders';
 import { badgeKey, type RideOutcome } from '../../ride-progress';
 import {
   type MomentKind,
@@ -76,6 +77,14 @@ export class GameRecapComponent {
     return BADGES.filter((b) => this.recap.badges.includes(b.id)).map((b) => ({
       key: badgeKey(b.id),
       icon: b.icon,
+    }));
+  }
+
+  /** The wonders met on this ride, with their plate of the book. */
+  get wonders(): { key: string; picture: string }[] {
+    return this.recap.wonders.map((id) => ({
+      key: wonderKey(id),
+      picture: `assets/ride/wonders/${id}.webp`,
     }));
   }
 

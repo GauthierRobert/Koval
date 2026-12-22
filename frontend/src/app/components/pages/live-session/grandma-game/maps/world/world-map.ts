@@ -457,6 +457,25 @@ const ROADS: RoadRow[] = [
   // Reef: the sunken city
   ['U2', 'U5'],
   ['U3', 'U5'],
+  // Ways round: they close the long loops, so that a ride comes home by another road.
+  ['L10', 'K3', { bends: 0.4 }],
+  ['K6', 'K2'],
+  ['C5', 'C1'],
+  ['C5', 'L5'],
+  ['L2', 'L6'],
+  ['L3', 'L4'],
+  ['I4', 'F5'],
+  ['F5', 'H1'],
+  ['F5', 'F2'],
+  ['H4', 'H3'],
+  ['H7', 'H6'],
+  ['M1', 'S1'],
+  ['M1', 'M3'],
+  ['M5', 'J0'],
+  ['S7', 'Y6', { bends: 0.3 }],
+  ['R6', 'R3'],
+  ['R6', 'V3'],
+  ['X6', 'X3'],
 ];
 
 export const WORLD: World = {

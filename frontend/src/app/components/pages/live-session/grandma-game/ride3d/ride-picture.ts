@@ -7,6 +7,7 @@ import type { OutfitId } from '../engine/outfits';
 import type { Course } from '../sketch/sketch-course';
 import type { PerfReport, SketchSettings } from '../sketch/sketch-engine';
 import type { QualityLevel } from '../sketch/sketch-quality';
+import type { LoadingStep } from './loading-steps';
 import type { SceneOptions } from '../sketch/sketch-scene';
 import type { RideState } from '../sketch/sketch-world';
 
@@ -18,6 +19,8 @@ export interface RidePicture {
   readonly activeQuality: QualityLevel | null;
   /** How far the ride's preparation has got (0..1), null once the first frame is on screen. */
   readonly loading: number | null;
+  /** What it is busy with while it loads. */
+  readonly step: LoadingStep;
   /** How the picture was drawn over the last second, when the readout was asked for. */
   readonly perf: PerfReport | null;
   start(stage: HTMLElement, course: Course, options: SceneOptions): void;

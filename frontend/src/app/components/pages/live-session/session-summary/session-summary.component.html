@@ -1,28 +1,35 @@
-<div class="summary-overlay">
-  <div class="summary-card">
+<div class="ride-end">
+  <div class="ride-end-sheet">
     <header class="summary-header">
-      <h1>{{ 'SESSION_SUMMARY.WORKOUT_COMPLETE' | translate }}</h1>
-      <p class="workout-title">{{ summary.title }}</p>
+      @if (picture) {
+        <img [src]="picture" alt="" />
+      }
+      <div class="words">
+        <p class="over">{{ 'SESSION_SUMMARY.WORKOUT_COMPLETE' | translate }}</p>
+        <h1>{{ summary.title }}</h1>
+      </div>
     </header>
 
-    <div class="top-stats">
-      <div class="stat-item">
-        <span class="label">{{ 'SESSION_SUMMARY.STAT_TOTAL_TIME' | translate }}</span>
-        <span class="value">{{ formatTime(summary.totalDuration) }}</span>
+    <dl class="top-stats">
+      <div>
+        <dt>{{ 'SESSION_SUMMARY.STAT_TOTAL_TIME' | translate }}</dt>
+        <dd>{{ formatTime(summary.totalDuration) }}</dd>
       </div>
-      <div class="stat-item">
-        <span class="label">{{ getSportLabel() }}</span>
-        <span class="value">{{ summary.avgPower }}{{ getSportUnit() }}</span>
+      <div>
+        <dt>{{ getSportLabel() }}</dt>
+        <dd>
+          {{ summary.avgPower }} <small>{{ getSportUnit() }}</small>
+        </dd>
       </div>
-      <div class="stat-item">
-        <span class="label">{{ 'SESSION_SUMMARY.STAT_AVG_HR' | translate }}</span>
-        <span class="value hr">{{ summary.avgHR > 0 ? summary.avgHR : '--' }}</span>
+      <div>
+        <dt>{{ 'SESSION_SUMMARY.STAT_AVG_HR' | translate }}</dt>
+        <dd>{{ summary.avgHR > 0 ? summary.avgHR : '--' }} <small>bpm</small></dd>
       </div>
-      <div class="stat-item">
-        <span class="label">{{ 'SESSION_SUMMARY.STAT_AVG_CADENCE' | translate }}</span>
-        <span class="value">{{ summary.avgCadence }} RPM</span>
+      <div>
+        <dt>{{ 'SESSION_SUMMARY.STAT_AVG_CADENCE' | translate }}</dt>
+        <dd>{{ summary.avgCadence }} <small>rpm</small></dd>
       </div>
-    </div>
+    </dl>
 
     @if (gameRecap) {
       <app-game-recap [recap]="gameRecap" [highlights]="gameHighlights" />

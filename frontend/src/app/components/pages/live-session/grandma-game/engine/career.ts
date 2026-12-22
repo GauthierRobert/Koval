@@ -4,6 +4,7 @@ import { readGameItem, writeGameItem } from '../game-storage';
 import { MONUMENT_CLIMB_IDS } from '../maps/world/monument-climbs';
 import type { RideRecap } from './game-session';
 import { isRecap } from './ride-checkpoint';
+import { WONDER_IDS, WonderId } from './wonders';
 
 /**
  * What a rider has done with grandma over all rides: totals, a level and badges. Fed with
@@ -29,7 +30,8 @@ export type BadgeId =
   | 'monuments'
   | 'allWeather'
   | 'inseparable'
-  | 'longHaul';
+  | 'longHaul'
+  | 'dreamer';
 
 /** A region counts as visited once a km has been ridden in it (or, before the world, a lap). */
 export function visited(routes: Career['routes'], id: string): boolean {
@@ -63,6 +65,8 @@ export interface Career {
   ambiances: string[];
   /** Famous climbs ridden to the top. */
   summits: string[];
+  /** The wonders met on the road, on any ride (see `wonders.ts`). */
+  wonders: WonderId[];
   /** Badge → when it was won (epoch ms). */
   badges: Partial<Record<BadgeId, number>>;
   /** Weeks in a row with a ride, up to `lastWeek` (see `liveWeekStreak`). */
@@ -122,6 +126,11 @@ export const BADGES: readonly Badge[] = [
   },
   { id: 'inseparable', icon: 'users', progress: (c) => towards(c.bestTogether, 90) },
   { id: 'longHaul', icon: 'timer', progress: (c) => towards(c.longestRide, 3600) },
+  {
+    id: 'dreamer',
+    icon: 'sparkles',
+    progress: (c) => towards(c.wonders.length, WONDER_IDS.length),
+  },
 ];
 
 export function emptyCareer(): Career {
@@ -139,6 +148,7 @@ export function emptyCareer(): Career {
     routes: {},
     ambiances: [],
     summits: [],
+    wonders: [],
     badges: {},
     weekStreak: 0,
     lastWeek: 0,
@@ -335,6 +345,8 @@ export function sanitizeCareer(raw: unknown): Career {
     career.ambiances = [...new Set(saved.ambiances.filter((a) => typeof a === 'string'))];
   if (Array.isArray(saved.summits))
     career.summits = MONUMENT_CLIMB_IDS.filter((id) => saved.summits!.includes(id));
+  if (Array.isArray(saved.wonders))
+    career.wonders = WONDER_IDS.filter((id) => saved.wonders!.includes(id));
   if (saved.badges && typeof saved.badges === 'object')
     for (const badge of BADGES) {
       const at = count(saved.badges[badge.id]);

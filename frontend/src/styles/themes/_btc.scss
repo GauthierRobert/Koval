@@ -26,8 +26,7 @@
   @return url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' preserveAspectRatio='none'%3E%3Cg fill-opacity='#{$alpha}'%3E#{$polygons}%3C/g%3E%3C/svg%3E");
 }
 
-[data-theme-pack='btc'],
-[data-theme-pack='btc'] app-live-dashboard {
+[data-theme-pack='btc'] {
   --btc-blue: #2f7fd6;
   --btc-orange: #f07d1f;
   --btc-yellow: #f5c518;
@@ -106,8 +105,7 @@
   }
 
   // Light variant — the white training top, same band.
-  @at-root [data-theme-pack='btc'][data-theme='light'],
-    [data-theme-pack='btc'][data-theme='light'] app-live-dashboard {
+  @at-root [data-theme-pack='btc'][data-theme='light'] {
     --btc-band: #{btc-band(0.28)};
 
     --bg-color: #f6f6f4;

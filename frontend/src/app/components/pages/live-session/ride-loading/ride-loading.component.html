@@ -1,0 +1,89 @@
+<div class="picture" aria-hidden="true">
+  <img [src]="'assets/ride/regions/' + region().id + '.webp'" alt="" />
+</div>
+
+<div class="words">
+  <h1>{{ 'GRANDMA_GAME.LOADING_TO' | translate: { place: place() } }}</h1>
+  <p class="region">{{ region().descriptionKey | translate }}</p>
+</div>
+
+<div class="wait">
+  <figure class="tip">
+    <figcaption class="visually-hidden">
+      {{ 'GRANDMA_GAME.LOADING_QUOTED' | translate }}
+    </figcaption>
+    <blockquote>
+      {{ 'GRANDMA_GAME.QUOTED' | translate: { text: ('GRANDMA_GAME.TIP_' + tip() | translate) } }}
+    </blockquote>
+  </figure>
+
+  <svg class="way" viewBox="0 0 1000 110" aria-hidden="true">
+    <path
+      #road
+      class="road"
+      d="M20 70 C120 70 130 28 230 30 S350 92 460 84 S560 22 680 26 S800 84 880 74 S950 48 980 48"
+    />
+    <path
+      class="done"
+      pathLength="1"
+      [style.stroke-dashoffset]="1 - share()"
+      d="M20 70 C120 70 130 28 230 30 S350 92 460 84 S560 22 680 26 S800 84 880 74 S950 48 980 48"
+    />
+    <circle class="end" [class.lit]="ready()" cx="980" cy="48" r="9" />
+    <g class="rider" [attr.transform]="rider()">
+      <circle r="17" cy="-22" />
+      <svg appIcon="grandma" x="-12" y="-34" width="24" height="24"></svg>
+    </g>
+  </svg>
+
+  <div class="line">
+    <div class="told" role="status">
+      @if (ready()) {
+        <strong>{{ 'GRANDMA_GAME.LOADING_READY' | translate }}</strong>
+        @if (!riding()) {
+          <span>{{ 'GRANDMA_GAME.LOADING_READY_HINT' | translate }}</span>
+        }
+      } @else {
+        <strong>{{ stepKey() | translate }}</strong>
+      }
+    </div>
+    @if (fetched(); as files) {
+      <span class="bytes">{{
+        'GRANDMA_GAME.LOADING_MB'
+          | translate
+            : {
+                done: (files.done | number: '1.1-1'),
+                total: (files.total | number: '1.1-1'),
+              }
+      }}</span>
+    }
+    <span
+      class="percent"
+      role="progressbar"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-valuenow]="percent()"
+      [attr.aria-label]="'GRANDMA_GAME.LOADING_TO' | translate: { place: place() }"
+      >{{ 'GRANDMA_GAME.PERCENT' | translate: { value: percent() } }}</span
+    >
+  </div>
+
+  @if (!riding()) {
+    <div class="buttons">
+      <button type="button" class="back" (click)="back.emit()">
+        {{ 'GRANDMA_GAME.LOADING_BACK' | translate }}
+      </button>
+      <button
+        type="button"
+        class="go"
+        [disabled]="!ready()"
+        [appFocusWhen]="ready()"
+        (click)="go.emit()"
+      >
+        <svg appIcon="play" width="20" height="20" aria-hidden="true"></svg>
+        {{ 'GRANDMA_GAME.LOADING_GO' | translate }}
+      </button>
+    </div>
+  }
+  <ng-content />
+</div>

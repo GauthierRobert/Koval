@@ -262,8 +262,7 @@ export class ThemeService {
 
   private injectCustomTokens(tokens: Record<string, string>): void {
     const css =
-      ':root[data-theme-pack="custom"],\n' +
-      ':root[data-theme-pack="custom"] app-live-dashboard {\n' +
+      ':root[data-theme-pack="custom"] {\n' +
       Object.entries(tokens)
         .map(([k, v]) => `  --${k.replace(/^--/, '')}: ${v};`)
         .join('\n') +

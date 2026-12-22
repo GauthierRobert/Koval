@@ -9,6 +9,8 @@ import type { PerfReport } from '../sketch/sketch-engine';
 import type { QualityLevel } from '../sketch/sketch-quality';
 import { SceneOptions, SketchScene } from '../sketch/sketch-scene';
 import type { RideState } from '../sketch/sketch-world';
+import type { WonderId } from '../engine/wonders';
+import type { LoadingStep } from './loading-steps';
 import type { RidePicture, SettingsChange } from './ride-picture';
 import { Ride3dScene } from './ride3d-scene';
 import { canRide3d } from './ride3d-support';
@@ -22,17 +24,19 @@ export class RideScene implements RidePicture {
   /**
    * `onChange` is called whenever `shown`, `loading`, `perf` or `activeQuality` change;
    * `onLower` when slow frames made the painting step down to a lower tier; `onGust` when a
-   * gust of so many seconds goes through the 3D ride.
+   * gust of so many seconds goes through the 3D ride, `onWonder` when one of its wonders comes
+   * in sight.
    */
   constructor(
     private readonly onChange: () => void,
     private readonly onLower: (level: QualityLevel, paceMs?: number) => void = () => undefined,
     onGust: (seconds: number) => void = () => undefined,
+    onWonder: (wonder: WonderId) => void = () => undefined,
     supported: () => boolean = canRide3d,
   ) {
     this.threeD = supported();
     this.picture = this.threeD
-      ? new Ride3dScene(onChange, (why) => this.paintInstead(why), onGust)
+      ? new Ride3dScene(onChange, (why) => this.paintInstead(why), onGust, onWonder)
       : new SketchScene(onChange, onLower);
   }
 
@@ -44,6 +48,9 @@ export class RideScene implements RidePicture {
   }
   get loading(): number | null {
     return this.picture.loading;
+  }
+  get step(): LoadingStep {
+    return this.picture.step;
   }
   get perf(): PerfReport | null {
     return this.picture.perf;
