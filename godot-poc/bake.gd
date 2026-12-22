@@ -9,6 +9,10 @@ const TILE := 512
 
 func run(world_only := false) -> void:
 	var t := Time.get_ticks_msec()
+	if OS.get_cmdline_user_args().has("--bake=leaf4"):
+		var one := await _draw("../live/shaders/bake_leaf4", Vector2i(512, 512), {}, Image.FORMAT_RGBA8)
+		_save("leaf4", one.save_webp_to_buffer(false))
+		return
 	if world_only:
 		Paint.load_all()
 		await WorldMap.bake(self)
@@ -24,6 +28,8 @@ func run(world_only := false) -> void:
 	_save("noise", noise.save_webp_to_buffer(false))
 	var leaf := await _draw("bake_leaf", Vector2i(256, 256), {}, Image.FORMAT_RGBA8)
 	_save("leaf", leaf.save_webp_to_buffer(false))
+	var four := await _draw("../live/shaders/bake_leaf4", Vector2i(512, 512), {}, Image.FORMAT_RGBA8)
+	_save("leaf4", four.save_webp_to_buffer(false))
 	Paint.load_small()
 	print("small ", Time.get_ticks_msec() - t, " ms")
 	var grid := ImageTexture.create_from_image(Image.create_from_data(Course.GRID, Course.GRID, false, Image.FORMAT_RGBAF, Course.data.to_byte_array()))

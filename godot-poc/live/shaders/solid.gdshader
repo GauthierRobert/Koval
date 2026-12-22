@@ -1,0 +1,46 @@
+// Bark, stone, walls, roofs: colours per vertex, weathered: strokes, damp at the foot, moss on
+// what faces up in the shade. `drop` sets things on the ground of their own place.
+shader_type spatial;
+render_mode unshaded, world_vertex_coords, cull_disabled;
+#include "country.gdshaderinc"
+uniform float drop = 1.0;
+uniform float brush = 1.0;
+uniform float moss = 0.6;
+uniform float figure = 0.0;
+uniform float figure_light = 1.0;
+varying vec3 wp;
+varying vec3 nn;
+varying float foot;
+varying vec3 tone;
+void vertex() {
+	vec3 root = MODEL_MATRIX[3].xyz;
+	if (drop > 0.5) { VERTEX.y += near_grid(root.xz).r - root.y; }
+	foot = VERTEX.y - near_grid(VERTEX.xz).r;
+	if (COLOR.a < 0.5) {
+		float f = 1.0 - COLOR.a * 2.0;
+		VERTEX += vec3(0.6, 0.5, 0.6) * sin(TIME * 7.0 + f * 5.0) * f * 0.09;
+	}
+	tone = drop > 0.5 ? mix(vec3(1.0), INSTANCE_CUSTOM.rgb, INSTANCE_CUSTOM.a) : vec3(1.0);
+	wp = VERTEX;
+	nn = NORMAL;
+}
+void fragment() {
+	vec3 n = normalize(nn);
+	vec2 uv = abs(n.y) > 0.8 ? wp.xz : vec2(wp.x + wp.z, wp.y);
+	vec3 st = texture(noise_tex, uv / 3.1).rgb;
+	vec3 st2 = texture(noise_tex, uv / 0.9).rgb;
+	vec3 c = COLOR.rgb * tone * mix(1.0, (0.70 + 0.44 * st.g) * (0.86 + 0.28 * st2.b), brush);
+	if (figure < 0.5) {
+		c *= mix(0.62, 1.0, smoothstep(-0.1, 1.3, foot + (st.r - 0.5) * 1.2)); // damp
+		vec3 w = mixing(near_grid(wp.xz).b, 0.5);
+		c = mix(c, hue(0, w) * 1.1, moss * smoothstep(0.50, 0.68, st.r * 0.6 + st.g * 0.4 + n.y * 0.16) * smoothstep(-0.2, 0.7, n.y + (1.6 - foot) * 0.3) * 0.75);
+	}
+	float d = dot(n, SUN);
+	float k = smoothstep(0.02, 0.34, d + (st.g - 0.5) * 0.14 * brush);
+	k *= mix(cloud_light(wp.xz, TIME) * (1.0 - shaded(wp.xz) * smoothstep(3.5, 0.4, foot)), figure_light, figure);
+	vec3 o = lit(c, k);
+	o += c * vec3(0.07, 0.09, 0.03) * max(-n.y, 0.0);
+	float rim = pow(1.0 - max(dot(n, normalize(CAMERA_POSITION_WORLD - wp)), 0.0), 3.0);
+	o += sun_colour * vec3(0.55, 0.46, 0.30) * rim * figure * 0.5 * smoothstep(-0.4, 0.5, d) * figure_light;
+	ALBEDO = film(air(o, wp, CAMERA_POSITION_WORLD));
+}

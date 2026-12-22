@@ -10,7 +10,12 @@ const THIGH := 0.46
 const SHIN := 0.46
 const BB := Vector3(0, 0.30, 0.06) # bottom bracket
 
+static var kit := Callable() # makes a material (the live scene has its own light)
+
 var grandma := false
+var flame: MeshInstance3D
+var bike_paint := Color.WHITE
+var extras: Node3D
 var solid: ShaderMaterial
 var cast: ShaderMaterial
 var wheels: Array[Node3D] = []
@@ -25,7 +30,7 @@ var hip := Vector3(0, 0.99, 0.24)
 
 func setup(is_grandma: bool) -> void:
 	grandma = is_grandma
-	solid = Paint.mat("solid", {"brush": 0.25, "figure": 1.0})
+	solid = kit.call("solid", {"brush": 0.45, "figure": 1.0, "drop": 0.0, "moss": 0.0}) if kit.is_valid() else Paint.mat("solid", {"brush": 0.25, "figure": 1.0})
 	var line := Paint.mat("outline")
 	cast = Paint.mat("cast")
 	solid.next_pass = line
@@ -352,3 +357,75 @@ func _face(h: Builder, c: Vector3, r: Vector3, brow: Color, skin: Color) -> void
 		var a := lerpf(-0.22, 0.22, i / 6.0)
 		var b := lerpf(-0.22, 0.22, (i + 1) / 6.0)
 		h.tube(on.call(a, -0.44 + a * a * 2.2, 1.005), on.call(b, -0.44 + b * b * 2.2, 1.005), 0.0036, 0.0036, mouth, 5)
+
+
+## Stands the rider at a place (the live ride's road), leaning into its bends.
+func stand(p: Vector3, fwd: Vector3, bend: float, sun: float, delta: float) -> void:
+	var up := Vector3(-fwd.z, 0, fwd.x).normalized().cross(fwd).normalized()
+	transform = Transform3D(Basis.looking_at(fwd, up) * Basis(Vector3.BACK, -bend), p)
+	light = lerpf(light, sun, 1.0 - exp(-delta * 7.0))
+	solid.set_shader_parameter("figure_light", light)
+	cast.set_shader_parameter("plane_at", p)
+	cast.set_shader_parameter("plane_n", up)
+	cast.set_shader_parameter("strength", light * 0.9)
+
+
+var worn := -1
+
+
+## What grandma has earned over the kilometres: 1 a hat full of flowers, 2 a spotted cardigan,
+## 4 a golden bicycle.
+func dress(bits: int) -> void:
+	if bits == worn:
+		return
+	worn = bits
+	if extras:
+		extras.queue_free()
+	extras = Node3D.new()
+	head.add_child(extras)
+	if not grandma:
+		return
+	if bits & 1:
+		var b := Builder.new()
+		for i in 14:
+			var a := i * TAU / 14.0
+			b.ball(Vector3(cos(a) * 0.135, 0.262 + 0.012 * (i % 2), 0.01 + sin(a) * 0.135), Vector3.ONE * (0.026 + 0.006 * (i % 3)), Paint.k(["c9604f", "e6d9b8", "d9a24a", "a97aa8"][i % 4]), 5, 7)
+		_part(b, extras)
+	if bits & 2:
+		var b := Builder.new()
+		for i in 34:
+			var a := i * 2.4
+			var y := 1.05 + 0.32 * fposmod(i * 0.37, 1.0)
+			b.ball(Vector3(cos(a) * 0.196, y, 0.21 + sin(a) * 0.180), Vector3(0.018, 0.022, 0.018), Paint.k("4a3424"), 4, 6)
+		var mi := _part(b, body)
+		extras.tree_exiting.connect(mi.queue_free)
+	if bits & 4:
+		var b := Builder.new()
+		for p: Array in [[BB, Vector3(0, 0.86, 0.26)], [BB + Vector3(0, 0.05, 0), Vector3(0, 0.44, -0.16)], [Vector3(0, 0.44, -0.16), Vector3(0, 0.74, -0.36)]]:
+			b.tube(p[0], p[1], 0.029, 0.029, Paint.k("d9a83a"))
+		var mi := _part(b, self)
+		extras.tree_exiting.connect(mi.queue_free)
+
+
+## Her rockets.
+func boost(on: bool) -> void:
+	if on and flame == null:
+		var b := Builder.new()
+		for sg: float in [-1.0, 1.0]:
+			b.tube(Vector3(sg * 0.17, 0.80, 0.42), Vector3(sg * 0.17, 0.80, 0.86), 0.055, 0.065, Paint.k("8c4434"), 9)
+			b.tube(Vector3(sg * 0.17, 0.80, 0.86), Vector3(sg * 0.17, 0.80, 1.55), 0.055, 0.004, Color(Color(6.0, 2.6, 0.6), 0.3), 8)
+		flame = _part(b, self)
+	if flame:
+		flame.visible = on
+
+
+## A pale rider: your best ride, going along with you.
+func fade() -> void:
+	for n in find_children("*", "MeshInstance3D", true, false):
+		(n as MeshInstance3D).transparency = 0.0
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.85, 0.93, 1.0, 0.30)
+	for n in find_children("*", "MeshInstance3D", true, false):
+		(n as MeshInstance3D).material_override = m

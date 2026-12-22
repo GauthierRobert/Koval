@@ -1,0 +1,426 @@
+extends Node3D
+## The ride as the Koval app plays it: the app (TypeScript) owns the road, the race, the workout
+## and the numbers; this draws them. Messages come through `window.koval` (see web/bridge.js):
+## a stretch of road, the state of the ride a few times a second, settings, a photo.
+##
+## Without a browser it rides a recorded stretch by itself, to work on the picture:
+##   godot --path . res://live/live.tscn -- --course=C:/…/alpine.json [--at=800] [--hour=golden]
+##     [--shots=dir --stops=200,900] [--frames=N --free] [--rain]
+
+var scene: LiveScene
+var cam: Camera3D
+var you: Rider
+var her: Rider
+var ghost: Rider
+var web: Object # window.koval, in a browser
+var bubble: Label
+var banner: Node3D
+var banner_label := ""
+
+var state := {}
+var dist := 0.0 # what is drawn: carried on from the last report
+var speed := 0.0
+var lead := 4.0
+var time := 0.0
+var lean := 0.0
+var back := 6.0
+var ready_told := false
+var drawn := 0
+var shown := true
+var events := {} # id -> Node3D
+
+var opts := {}
+var frame_ms := PackedFloat32Array()
+var last_us := 0
+var slow := 0.0 # how far frames run late, smoothed (ms)
+var target_ms := 16.7
+var scale_3d := 1.0
+var most_pixels := 1.6e6
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		opts[a.get_slice("=", 0).trim_prefix("--")] = a.get_slice("=", 1) if "=" in a else "1"
+	if opts.has("free"):
+		Engine.max_fps = 0
+	Paint.load_live()
+	Ui.ready()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("9fb4bd")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	scene = LiveScene.new()
+	add_child(scene)
+	scene.ready_casts()
+	cam = Camera3D.new()
+	cam.near = 0.12
+	cam.far = 6000.0
+	cam.cull_mask = 1
+	add_child(cam)
+	cam.make_current()
+	Rider.kit = scene.mat
+	you = Rider.new()
+	add_child(you)
+	you.setup(false)
+	her = Rider.new()
+	add_child(her)
+	her.setup(true)
+	her.turn = 1.3
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	bubble = Label.new()
+	bubble.add_theme_font_override("font", Ui.serif_plain)
+	bubble.add_theme_font_size_override("font_size", 19)
+	bubble.add_theme_color_override("font_color", Ui.WHITE)
+	bubble.add_theme_color_override("font_outline_color", Color(Ui.INK, 0.85))
+	bubble.add_theme_constant_override("outline_size", 9)
+	bubble.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bubble.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bubble.visible = false
+	layer.add_child(bubble)
+	if OS.has_feature("web"):
+		web = JavaScriptBridge.get_interface("koval")
+		_tell({"type": "awake"})
+	elif opts.has("course"):
+		_alone()
+
+
+# --- The app's messages ---------------------------------------------------------------------
+
+func _tell(m: Dictionary) -> void:
+	if web:
+		web.tell(JSON.stringify(m))
+
+
+func _listen() -> void:
+	while true:
+		var raw: Variant = web.take()
+		if raw == null or str(raw) == "":
+			return
+		var m: Variant = JSON.parse_string(str(raw))
+		if m is Dictionary:
+			_take(m)
+
+
+func _take(m: Dictionary) -> void:
+	match m.type:
+		"course":
+			var fresh: bool = scene.road == null or scene.road.id != m.course.id
+			if fresh:
+				dist = float(m.get("at", 0.0))
+				ready_told = false
+				drawn = 0
+			scene.set_course(m.course, dist)
+		"state":
+			state = m.state
+			if absf(float(state.riderD) - dist) > 30.0:
+				dist = float(state.riderD)
+		"settings":
+			var s: Dictionary = m.settings
+			scene.hour = s.get("ambiance", "day")
+			target_ms = 1000.0 / maxf(float(s.get("maxFps", 60)), 5.0)
+			Engine.max_fps = int(s.get("maxFps", 60))
+			most_pixels = float(s.get("pixels", 1.6e6))
+			you.dress(0)
+			her.dress(int(s.get("outfits", 0)))
+			shown = bool(s.get("visible", true))
+			RenderingServer.render_loop_enabled = shown
+		"capture":
+			_capture(int(m.id))
+
+
+func _capture(id: int) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	_tell({"type": "capture", "id": id, "data": Marshalls.raw_to_base64(img.save_jpg_to_buffer(0.92))})
+
+
+# --- Each frame -----------------------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	if web:
+		_listen()
+	if scene == null or scene.road == null or not shown:
+		return
+	delta = minf(delta, 0.1)
+	time += delta
+	if state.is_empty():
+		state = {"riderD": dist, "speed": 7.8, "grandmaLead": 4.0 + sin(time * 0.2) * 1.6, "leadRate": 0.0, "cadence": 84.0, "paused": false}
+		if not opts.has("still"):
+			dist += float(state.speed) * delta
+			state.riderD = dist
+		_follow(delta)
+		state = {}
+	else:
+		_follow(delta)
+	_pace(delta)
+	_measure()
+
+
+func _follow(delta: float) -> void:
+	# The ride goes on at its speed between two reports, and slides onto each new one.
+	speed = lerpf(speed, float(state.speed), 1.0 - exp(-delta * 4.0))
+	state.riderD = float(state.riderD) + (float(state.speed) * delta if web else 0.0)
+	dist = lerpf(dist + speed * delta if web else dist, float(state.riderD), 1.0 - exp(-delta * 3.0))
+	state.grandmaLead = float(state.grandmaLead) + float(state.get("leadRate", 0.0)) * delta
+	lead = lerpf(lead, float(state.grandmaLead), 1.0 - exp(-delta * 4.0))
+	scene.rain = move_toward(scene.rain, 1.0 if _on("rain") or opts.has("rain") else 0.0, delta * 0.3)
+	scene.tend(dist, 1800 if ready_told or not web else 12000)
+	scene.light(dist)
+	_riders(delta)
+	_camera(delta)
+	scene.look(cam, dist)
+	_events()
+	_speech()
+	_gantry()
+	if not ready_told:
+		drawn += 1
+		if drawn == 2:
+			_tell({"type": "progress", "done": 0.8})
+		if drawn > 5:
+			ready_told = true
+			_tell({"type": "drawn"})
+
+
+func _riders(delta: float) -> void:
+	var beat: float = float(state.get("cadence", 0.0)) / 60.0
+	if beat <= 0.0 and speed > 1.0:
+		beat = clampf(speed / 5.4, 0.9, 1.7)
+	_place(you, dist, 0.70, delta)
+	you.pose(delta, speed, beat if speed > 0.3 else 0.0, time)
+	var near: bool = absf(lead) < 420.0
+	her.visible = near
+	if near:
+		_place(her, dist + lead, -0.75, delta)
+		her.pose(delta, speed, clampf(speed / 6.4, 0.7, 1.5) if speed > 0.3 else 0.0, time)
+		her.boost(bool(state.get("boosting", false)))
+	var g: Variant = state.get("ghostGap")
+	if g != null and ghost == null:
+		ghost = Rider.new()
+		add_child(ghost)
+		ghost.setup(false)
+		ghost.fade()
+	if ghost:
+		ghost.visible = g != null and absf(float(g)) < 250.0
+		if ghost.visible:
+			_place(ghost, dist + float(g), 1.9, delta)
+			ghost.pose(delta, speed, beat, time)
+
+
+func _place(r: Rider, d: float, lat: float, delta: float) -> void:
+	var road := scene.road
+	var p := road.side(d, lat)
+	var f := road.dir(d)
+	var bend := road.dir(d + 8.0).signed_angle_to(f, Vector3.UP)
+	var tunnel := scene.land.tunnel(p.x, p.z)
+	var w := scene.land.wooded(p.x - 4.0, p.z + 4.0) + scene.land.wooded(p.x + 4.0, p.z + 4.0)
+	var dapple := smoothstep(0.35, 0.7, scene.land.fine.get_noise_2d(p.x * 4.0, p.z * 4.0) * 0.5 + 0.5)
+	var lamp := fposmod(d, 20.0)
+	lamp = minf(lamp, 20.0 - lamp)
+	var light := tunnel * 0.55 * exp(-lamp * lamp / 26.0) + (1.0 - tunnel) * lerpf(1.0, dapple * 0.7, clampf(w * 0.6, 0.0, 0.85))
+	r.stand(p + Vector3.UP * 0.06, f, clampf(bend * 0.7, -0.22, 0.22), light, delta)
+
+
+func _camera(delta: float) -> void:
+	var road := scene.road
+	# Behind the rider, backing off to keep grandma in the picture when she drops back.
+	var want := 5.4 + clampf(-lead, 0.0, 7.0)
+	back = lerpf(back, want, 1.0 - exp(-delta * 1.2))
+	var from := road.side(dist - back, 0.95)
+	var under := road.at(dist)
+	from.y = clampf(from.y + 1.95, under.y + 1.15, under.y + 2.9)
+	if scene.land.tunnel(from.x, from.z) < 0.02:
+		from.y = maxf(from.y, scene.land.height(from.x, from.z) + 0.6)
+	var to := road.side(dist + 13.0, 0.0)
+	to.y = lerpf(under.y + 1.25, to.y + 1.25, 0.72)
+	from += Vector3(sin(time * 0.7), sin(time * 0.53) * 0.6, 0) * 0.018 # a breath of the hand
+	cam.position = from
+	cam.look_at(to)
+	cam.fov = 56.0 if get_viewport().get_visible_rect().size.aspect() > 1.0 else 74.0
+
+
+func _on(kind: String) -> bool:
+	for e: Dictionary in state.get("events", []):
+		if e.kind == kind:
+			return true
+	return false
+
+
+## The road's little events: animals crossing, people cheering. [mesh, how many, crossing?]
+const CAST := {"cows": ["cow", 5, true], "sheep": ["sheep", 14, true], "highlandCows": ["highlandcow", 4, true], "geese": ["geese", 9, true], "elephants": ["elephant", 3, true], "camels": ["camel", 5, true], "penguins": ["penguin", 12, true], "marmots": ["marmot", 6, false], "spectators": ["fan", 22, false], "iceCream": ["cart", 1, false], "tractor": ["tractor", 1, false], "cat": ["cat", 1, true], "seagull": ["seagull", 6, false], "fish": ["fish", 26, true], "balloon": ["balloon", 1, false]}
+
+
+func _events() -> void:
+	var on := {}
+	for e: Dictionary in state.get("events", []):
+		if not CAST.has(e.kind):
+			continue
+		var id: int = int(e.id)
+		on[id] = true
+		if not events.has(id):
+			events[id] = _gather(e.kind, id, dist + 46.0)
+		var n: Node3D = events[id]
+		var t := float(e.progress)
+		var c: Array = CAST[e.kind]
+		for i in n.get_child_count():
+			var a: Node3D = n.get_child(i)
+			var at: float = a.get_meta("at")
+			var lat: float = a.get_meta("lat")
+			if c[2]: # over the road from one side to the other
+				lat = lerpf(-11.0, 13.0, clampf(t * 1.5 - 0.25 + lat * 0.012, 0.0, 1.0)) + lat * 0.35
+			var p := scene.road.side(at, lat)
+			var hop := absf(sin(time * 5.0 + i * 1.7)) * (0.05 if c[2] else (0.16 if e.kind == "spectators" else 0.0))
+			var lift := 14.0 + sin(time * 0.4) if e.kind == "balloon" else (1.6 + sin(time * 1.3 + i) * 0.8 if e.kind == "fish" else hop)
+			a.position = Vector3(p.x, (scene.land.height(p.x, p.z) if absf(lat) > 4.0 else p.y) + lift, p.z)
+	for id: int in events.keys():
+		if not on.has(id):
+			events[id].queue_free()
+			events.erase(id)
+
+
+func _gather(kind: String, id: int, at: float) -> Node3D:
+	var n := Node3D.new()
+	add_child(n)
+	var c: Array = CAST[kind]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = id * 77 + 5
+	for i in c[1]:
+		var mesh := Props.of(c[0], rng.randi())
+		if mesh == null:
+			break
+		var mi := MeshInstance3D.new()
+		mi.mesh = mesh
+		mi.material_override = scene.lifted_mat
+		var d := at + rng.randf_range(-7.0, 9.0) + (rng.randf_range(-24.0, 24.0) if kind == "spectators" else 0.0)
+		var side := 1.0 if rng.randf() < 0.5 else -1.0
+		var lat := rng.randf_range(-6.0, 6.0) if c[2] else side * rng.randf_range(4.2, 6.0)
+		if kind == "balloon":
+			lat = 38.0
+		mi.set_meta("at", d)
+		mi.set_meta("lat", lat)
+		var f := scene.road.dir(d)
+		var facing := atan2(-f.x, -f.z)
+		mi.rotation.y = facing - PI * 0.5 + rng.randf_range(-0.3, 0.3) if c[2] else facing + side * PI * 0.5
+		mi.scale = Vector3.ONE * rng.randf_range(0.88, 1.10)
+		n.add_child(mi)
+	return n
+
+
+func _speech() -> void:
+	var words: Variant = state.get("speech")
+	bubble.visible = words != null and str(words) != "" and her.visible and not cam.is_position_behind(her.global_position)
+	if not bubble.visible:
+		return
+	bubble.text = str(words)
+	var at := cam.unproject_position(her.global_position + Vector3.UP * 2.15)
+	var s := get_viewport().get_visible_rect().size
+	bubble.size = Vector2(minf(360.0, s.x - 24.0), 0)
+	bubble.position = Vector2(clampf(at.x - bubble.size.x * 0.5, 12, s.x - bubble.size.x - 12), clampf(at.y - bubble.get_minimum_size().y - 6, 64, s.y * 0.6))
+
+
+## The banner that closes a block of the workout, and what the next asks, painted past it.
+func _gantry() -> void:
+	var b: Variant = state.get("banner")
+	if b == null:
+		if banner:
+			banner.queue_free()
+			banner = null
+		return
+	var at := dist + float(b.ahead)
+	if banner == null or banner_label != b.label:
+		if banner:
+			banner.queue_free()
+		banner_label = b.label
+		banner = Node3D.new()
+		add_child(banner)
+		var k := Builder.new()
+		var wood := Paint.k("6e5a46")
+		for sg: float in [-1.0, 1.0]:
+			k.tube(Vector3(sg * 3.9, -0.3, 0), Vector3(sg * 3.8, 5.0, 0), 0.12, 0.09, wood, 7)
+		k.box(Vector3(0, 4.55, 0), Vector3(7.8, 0.95, 0.06), Paint.k("8f3f32"))
+		var mi := MeshInstance3D.new()
+		mi.mesh = k.mesh()
+		mi.material_override = scene.lifted_mat
+		banner.add_child(mi)
+		var l := scene.lettering(b.label, 0.52, Vector3(0, 4.55, 0.05), 7.2)
+		l.modulate = Color("f0e6cf")
+		l.rotation.y = 0.0
+		banner.add_child(l)
+		if b.get("paint") != null:
+			var p := scene.lettering(str(b.paint), 1.5, Vector3(0, 0.12, -7.0), 4.2)
+			p.modulate = Color("e6dfcc")
+			p.rotation = Vector3(-PI * 0.5, 0, 0)
+			banner.add_child(p)
+	banner.transform = Transform3D(Basis.looking_at(scene.road.dir(at), Vector3.UP), scene.road.at(at))
+
+
+## Holds the frame rate: when frames run late the picture is drawn a little smaller, then the
+## meadows a little thinner; both come back when there is time to spare.
+func _pace(delta: float) -> void:
+	if not web and not opts.has("pace"):
+		return
+	slow = lerpf(slow, delta * 1000.0 - target_ms, 0.03)
+	var px := get_viewport().get_visible_rect().size * get_viewport().get_screen_transform().get_scale()
+	var most := minf(1.0, sqrt(most_pixels / maxf(px.x * px.y, 1.0)))
+	if time > 3.0 and Engine.get_process_frames() % 20 == 0:
+		if slow > target_ms * 0.12:
+			scale_3d = maxf(scale_3d - 0.05, most * 0.55)
+			if scale_3d <= most * 0.60:
+				scene.thin(maxf(scene.detail - 0.1, 0.35))
+			slow *= 0.5
+		elif slow < target_ms * 0.03:
+			if scene.detail < 1.0:
+				scene.thin(minf(scene.detail + 0.02, 1.0))
+			else:
+				scale_3d = minf(scale_3d + 0.005, most)
+	scale_3d = minf(scale_3d, most)
+	if absf(get_viewport().scaling_3d_scale - scale_3d) > 0.02:
+		get_viewport().scaling_3d_scale = scale_3d
+
+
+# --- Without the app ------------------------------------------------------------------------
+
+func _alone() -> void:
+	scene.hour = opts.get("hour", "day")
+	var c: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(opts["course"]))
+	dist = float(opts.get("at", "60"))
+	var t := Time.get_ticks_msec()
+	scene.set_course(c, dist)
+	print("%s ready in %d ms" % [opts["course"].get_file(), Time.get_ticks_msec() - t])
+	if opts.has("shots"):
+		DirAccess.make_dir_recursive_absolute(opts["shots"])
+		opts["still"] = "1"
+		for s: String in opts.get("stops", "60").split(","):
+			dist = float(s)
+			back = 5.4
+			scene.set_course(c, dist)
+			scene.tend(dist, 1 << 40)
+			for i in 24:
+				await get_tree().process_frame
+				scene.tend(dist, 1 << 30)
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/%s-%s.png" % [opts["shots"], opts["course"].get_file().get_basename(), s])
+		get_tree().quit()
+
+
+func _measure() -> void:
+	if not opts.has("frames"):
+		return
+	var now := Time.get_ticks_usec()
+	if last_us > 0:
+		frame_ms.append((now - last_us) / 1000.0)
+	last_us = now
+	if frame_ms.size() < int(opts["frames"]):
+		return
+	var s := frame_ms.slice(20)
+	var sum := 0.0
+	for v in s:
+		sum += v
+	s.sort()
+	print("frames %d  mean %.2f  p50 %.2f  p95 %.2f  p99 %.2f  max %.2f ms" % [s.size(), sum / s.size(), s[s.size() / 2], s[int(s.size() * 0.95)], s[int(s.size() * 0.99)], s[-1]])
+	print("draws %d  triangles %d" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+	get_tree().quit()
