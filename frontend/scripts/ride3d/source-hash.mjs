@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
 /** Text whatever the checkout's line endings; bytes for what is not text. */
-const TEXT = /\.(gd|gdshader|gdshaderinc|tscn|godot|cfg|html|css|js)$/;
+const TEXT = /\.(gd|gdshader|gdshaderinc|tscn|godot|cfg|html|css|js|json|txt|md)$/;
 /** What the exported ride is made of, inside the Godot project. */
 const PARTS = [
   'live',
