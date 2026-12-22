@@ -80,13 +80,11 @@
 .day-name {
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wider);
   color: var(--text-dim);
 }
 
 .day-num {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-lg);
   font-weight: var(--weight-medium);
   color: var(--text-color);
@@ -259,12 +257,12 @@
 
 .feeling[data-feeling='4'],
 .feeling[data-feeling='5'] {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .feeling[data-feeling='1'],
 .feeling[data-feeling='2'] {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .feedback-comment {

@@ -58,7 +58,7 @@ const TRIATHLON: SportMeta = {
 };
 
 const BRICK: SportMeta = {
-  color: 'var(--accent-color)',
+  color: 'var(--sport-triathlon)',
   labelKey: 'SPORT.BRICK',
   gpxDisciplines: ['bike', 'run'],
   distanceUnit: 'kilometers',

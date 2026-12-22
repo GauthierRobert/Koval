@@ -97,7 +97,7 @@
   background: color-mix(in srgb, var(--type-color) 12%, transparent);
   color: color-mix(
     in srgb,
-    var(--type-color) var(--text-tint-mix, 75%),
+    var(--type-color) calc(var(--text-tint-mix, 75%) - 12%),
     var(--text-tint-target, white)
   );
   font-size: var(--text-xs);

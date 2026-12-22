@@ -1,8 +1,8 @@
 import { ThemeColors } from './fit-timeseries-chart.utils';
 
 /** Canvas font for tick labels and lane titles (the canvas can't read CSS variables). */
-export const AXIS_FONT = '500 10px Inter, system-ui, -apple-system, "Segoe UI", sans-serif';
-export const TITLE_FONT = '600 10px Inter, system-ui, -apple-system, "Segoe UI", sans-serif';
+export const AXIS_FONT = '500 12px Archivo, system-ui, -apple-system, "Segoe UI", sans-serif';
+export const TITLE_FONT = '600 12px Archivo, system-ui, -apple-system, "Segoe UI", sans-serif';
 
 /** Room above each lane's plot for its title, so the title never covers the data. */
 export const LANE_TOP_MARGIN = 18;

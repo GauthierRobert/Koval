@@ -16,7 +16,7 @@ h3 {
   gap: var(--space-sm);
   padding: var(--card-padding);
   border-radius: var(--card-radius);
-  background: var(--accent-subtle);
+  background: color-mix(in oklch, var(--accent-color) 12%, var(--surface-color));
 }
 
 .suggest-title {
@@ -43,12 +43,12 @@ h3 {
 }
 
 .saved a {
-  color: var(--success-color);
+  color: var(--success-text);
   font-weight: var(--weight-medium);
 }
 
 .error {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .cs {
@@ -129,5 +129,5 @@ dd {
 }
 
 .confidence[data-confidence='HIGH'] {
-  color: var(--success-color);
+  color: var(--success-text);
 }

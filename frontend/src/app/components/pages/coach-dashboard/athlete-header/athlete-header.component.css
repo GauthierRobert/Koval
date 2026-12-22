@@ -67,7 +67,7 @@
 }
 
 .alias {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   color: var(--text-dim);
   margin-right: 2px;
 }
@@ -103,7 +103,7 @@
 
 .group-remove:hover {
   background: var(--danger-subtle);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 @media (hover: hover) {
@@ -222,8 +222,6 @@
 .kpi dt {
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wider);
   color: var(--text-dim);
 }
 
@@ -237,7 +235,7 @@
 }
 
 .kpi-value {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-2xl);
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
@@ -273,11 +271,11 @@
 }
 
 .kpi-trend.up {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .kpi-trend.down {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .form-tag {
@@ -291,12 +289,12 @@
 
 .form-tag[data-state='fresh'] {
   background: var(--success-subtle);
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .form-tag[data-state='tired'] {
   background: var(--danger-subtle);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 /* ── Tablet ─────────────────────────────────────────── */

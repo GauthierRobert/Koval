@@ -49,7 +49,6 @@ export interface ZoneChip {
         border-radius: var(--radius-sm);
         font-size: var(--text-sm);
         font-weight: var(--weight-semibold);
-        letter-spacing: 0.05em;
         cursor: pointer;
         transition: all var(--transition-fast);
         opacity: 0.55;

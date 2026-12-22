@@ -28,7 +28,7 @@
   height: 20px;
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--series) 18%, transparent);
-  color: var(--series);
+  color: color-mix(in srgb, var(--series) 35%, var(--text-color));
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
 }
@@ -85,11 +85,11 @@
 }
 
 .delta[data-tone='better'] {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .delta[data-tone='worse'] {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .delta[data-tone='same'] {

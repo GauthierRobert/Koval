@@ -37,11 +37,11 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
-  line-height: 1;
-  color: var(--set-color);
+  line-height: 1.1;
+  color: color-mix(in srgb, var(--set-color) 45%, var(--text-color));
   z-index: 1;
 }
 

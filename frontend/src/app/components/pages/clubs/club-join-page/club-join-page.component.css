@@ -70,13 +70,13 @@
 .join-mark--success,
 .success-icon {
   background: var(--success-subtle);
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .join-mark--error,
 .error-icon {
   background: var(--danger-subtle);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .join-icon svg {
@@ -123,7 +123,7 @@
   padding: 2px var(--space-sm);
   border-radius: var(--radius-sm);
   background: var(--overlay-5);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-sm);
   color: var(--text-muted);
 }

@@ -49,7 +49,7 @@
 .club-header__brand {
   display: flex;
   flex: 1 1 320px;
-  align-items: flex-end;
+  align-items: center;
   gap: var(--space-md);
   min-width: 0;
 }
@@ -114,14 +114,14 @@
 .invite-code {
   margin-left: var(--space-xs);
   padding-left: var(--space-sm);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-sm);
   color: var(--text-muted);
   letter-spacing: 0.02em;
 }
 
 .leave-btn:hover:not(:disabled) {
-  color: var(--danger-color);
+  color: var(--danger-text);
   background: var(--danger-subtle);
 }
 

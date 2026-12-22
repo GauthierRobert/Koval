@@ -57,7 +57,7 @@
 
 .ref-tag {
   background: color-mix(in srgb, var(--series) 14%, transparent);
-  color: var(--series);
+  color: color-mix(in srgb, var(--series) 35%, var(--text-color));
 }
 
 .spacer {
@@ -105,7 +105,7 @@
 
 .icon-btn--danger:hover {
   background: var(--danger-subtle);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .title {

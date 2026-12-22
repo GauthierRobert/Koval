@@ -9,7 +9,7 @@
    Done / recorded / going = sport-tinted fill, the chip turns solid, numbers stand out.
    Missed = faint red fill. Skipped / cancelled = almost transparent, struck through. */
 .card {
-  --card-fill: var(--overlay-5);
+  --card-fill: var(--card-rest, var(--overlay-5));
   position: relative;
   /* Nested in a day card: none of the global .card glass frame. */
   padding: 0;
@@ -160,7 +160,7 @@
 }
 
 .card[data-state='going'] .status-badge {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 /* Round green check at the end of the head row (hidden behind the hover actions). */
@@ -186,7 +186,7 @@
 
 .status-badge--missed,
 .card[data-state='cancelled'] .status-badge {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .card-title {
@@ -220,7 +220,7 @@
 
 .card-meta abbr {
   text-decoration: none;
-  color: var(--text-dim);
+  color: var(--text-muted);
 }
 
 .card[data-state='done'] .card-num,
@@ -298,7 +298,7 @@
 .card-rsvp {
   height: 24px;
   padding: 0 var(--space-sm);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   border: 0;
   background: var(--overlay-8);
   color: var(--text-muted);
@@ -367,7 +367,7 @@
 }
 
 .icon-btn--done:hover:not(:disabled) {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .icon-btn:disabled {
@@ -421,7 +421,7 @@
 }
 
 .card-menu-item.is-danger {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 /* ── Compact chip (month grid) ─────────────────────────────────── */
@@ -468,7 +468,7 @@
 }
 
 .mini-check {
-  color: var(--success-color);
+  color: var(--success-text);
   flex-shrink: 0;
 }
 
@@ -490,5 +490,12 @@
     content: '';
     position: absolute;
     inset: -8px;
+  }
+}
+
+/* Phones: the day list has no board behind it, so entries are cards on the page. */
+@media (max-width: 768px) {
+  :host {
+    --card-rest: var(--card-bg);
   }
 }

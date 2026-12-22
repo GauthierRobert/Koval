@@ -1,8 +1,8 @@
-<section class="ws glass" aria-labelledby="ws-title">
+<section class="ws ui-panel" aria-labelledby="ws-title">
   <header class="ws-head">
     <div class="ws-summary">
       <h2 id="ws-title" class="section-label">{{ 'DASHBOARD.WEEK_TITLE' | translate }}</h2>
-      <span class="ws-total mono">
+      <span class="ws-total">
         <strong>{{ duration(view.progress.doneSeconds) }}</strong>
         @if (view.progress.plannedSeconds > 0) {
           <span class="ws-of">
@@ -28,11 +28,30 @@
     </div>
   </header>
 
+  <!-- The week as a stage profile: one climb per day, as high as the day is long. -->
+  <div class="ws-profile" aria-hidden="true">
+    <svg [attr.viewBox]="'0 0 ' + profile.width + ' ' + profile.height" preserveAspectRatio="none">
+      <path class="ws-ridge" [attr.d]="profile.planned" />
+      <path class="ws-ridge ws-ridge--done" [attr.d]="profile.done" />
+    </svg>
+    @for (peak of profile.peaks; track peak.key) {
+      @if (peak.seconds > 0) {
+        <span
+          class="ws-summit"
+          [style.left.%]="(peak.x / profile.width) * 100"
+          [style.top.%]="(peak.y / profile.height) * 100"
+          ><span class="ws-summit-day">{{ view.days[$index].date | date: 'EEEEE' }}</span
+          >{{ duration(peak.seconds) }}</span
+        >
+      }
+    }
+  </div>
+
   <ol class="ws-days">
     @for (day of view.days; track day.key) {
       <li class="ws-day" [class.is-today]="day.isToday">
         <div class="ws-day-head">
-          <span class="ws-dow mono">{{ day.date | date: 'EEE d' }}</span>
+          <span class="ws-dow">{{ day.date | date: 'EEE d' }}</span>
           @if (day.isToday) {
             <span class="ui-tag ui-tag--accent">{{ 'DASHBOARD.WEEK_TODAY' | translate }}</span>
           }
@@ -51,7 +70,7 @@
                 item.title || ('DASHBOARD.DEFAULT_WORKOUT_TITLE' | translate)
               }}</span>
             </span>
-            <span class="ws-item-meta mono">
+            <span class="ws-item-meta">
               <span>{{ item.seconds > 0 ? duration(item.seconds) : '' }}</span>
               <span class="ws-status">
                 @if (item.kind === 'done' || item.kind === 'unplanned') {

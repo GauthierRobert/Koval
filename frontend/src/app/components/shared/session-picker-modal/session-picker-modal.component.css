@@ -276,7 +276,7 @@
 }
 
 .match[data-level='high'] .match-value {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .match[data-level='high'] .match-fill {

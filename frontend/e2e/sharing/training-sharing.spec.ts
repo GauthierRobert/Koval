@@ -66,8 +66,8 @@ async function expectDetailVisible(page: Page, title: string) {
 }
 
 async function expectDetailHidden(page: Page, title: string) {
-  // Unreadable workouts fall back to the library's empty state.
-  await expect(page.locator('.empty-state-centered')).toBeVisible();
+  // Unreadable workouts fall back to the library.
+  await expect(page.locator('app-workout-selection .browse')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: title })).toHaveCount(0);
 }
 

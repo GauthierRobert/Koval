@@ -101,7 +101,7 @@
 }
 
 .cue[data-state='full'] {
-  color: var(--success-color);
+  color: var(--success-text);
   background: var(--success-subtle);
   border-color: var(--success-border);
 }

@@ -1,6 +1,6 @@
 ---
 name: ui-ux-design
-description: Use when creating or modifying HTML templates and SCSS/CSS for Angular components, global styles, design tokens or theme packs. Enforces the token-driven dark-first glassmorphism design language, visual hierarchy, spacing rhythm, responsive layout down to 320px, accessibility and interaction patterns.
+description: Use when creating or modifying HTML templates and SCSS/CSS for Angular components, global styles, design tokens or theme packs. Enforces the token-driven petrol-and-orange design language (flat panels, one dark hero per page, workouts drawn as profiles), visual hierarchy, spacing rhythm, responsive layout down to 320px, accessibility and interaction patterns.
 paths:
   - "frontend/src/**/*.html"
   - "frontend/src/**/*.scss"
@@ -11,7 +11,7 @@ paths:
 
 ## Overview
 
-This project uses a dark-first glassmorphism design language. Every UI element must feel intentional, consistent, and accessible. Design for the smallest screen first in your head, then implement desktop-first with `max-width` breakpoints.
+The look borrows from a race road book: petrol surfaces, one signal orange, big figures, and training drawn as a stage profile. Every UI element must feel intentional, consistent, and accessible. Design for the smallest screen first in your head, then implement desktop-first with `max-width` breakpoints.
 
 The look is driven **entirely by CSS custom properties**: the canonical token surface is
 `frontend/src/styles/_tokens.scss`, theme packs in `styles/themes/` only override tokens (read
@@ -21,6 +21,16 @@ Component CSS consumes tokens and never re-declares colours: Stylelint
 fill, stroke and shadow properties — `npm run lint:styles` must stay clean. The accent colour is
 whatever the active theme says (`--accent-color`), so never assume "orange".
 
+**Signature elements**, use them before inventing something new:
+
+- **One dark panel per page** (`.ui-hero`): the thing the page is about (today's workout, the main goal, form, a session, a workout, a plan). It carries light-on-dark token values in both schemes, so its children need no override. Tokens derived in `:host` of a component keep the page's values: derive them on the hero element.
+- **Training as a profile**: a week, a plan or a workout is drawn (`dashboard-week-strip`, `.plan-shape`, `app-workout-chart-bar`), not only listed.
+- **A 2px `--text-color` rule** opens a list or board (`.month__title`, compliance lists); rows below are split by hairlines.
+- **Big condensed figures** (`--font-figures`) with a small plain label.
+
+The ride screen (`live-session/`, "Ride with grandma") keeps its own frozen values in
+`styles/_ride-tokens.scss`: a change to `_tokens.scss` must not alter it, and new tokens it uses go there.
+
 ## Reuse the global classes
 
 Never redefine these in component CSS; component styles hold layout (grid, flex, position) and
@@ -28,9 +38,10 @@ component-unique elements only.
 
 | Class | Purpose |
 |---|---|
-| `.glass`, `.card` | Glass card / standard card (bg + border + radius [+ padding]) |
+| `.glass`, `.card` | Panel / standard card (bg + radius [+ padding]) |
+| `.ui-hero`, `.ui-figures`, `.ui-panel`, `.ui-list`, `.ui-seg`, `.ui-meta`, `.ui-tag`, `.ui-fold` (`styles/_patterns.scss`) | Dark lead panel, row of figures, panel, hairline list, segmented control, meta line, tag, folded section |
 | `.page`, `.page-header`, `.page-title`, `.page-subtitle` | Page container and header typography |
-| `.section-label` | Small uppercase group label |
+| `.section-label` | Group title (sentence case, `--label-*` tokens) |
 | `.empty-state`, `.skeleton` | Empty content, shimmer placeholder |
 | `.stat-value` / `.stat-label` | Big number + small label |
 | `.btn-primary`, `.btn-ghost`, `.btn-ghost-neutral`, `.btn-danger`, `.btn-info`, `.btn-success`, `.premium-button` | Button variants (`styles/_buttons.scss`, mixin `btn-colors($prefix)`, `%btn-base`) |
@@ -54,7 +65,7 @@ Token families: colours and tints (`--accent-*`, `--success-*`, `--danger-*`, `-
 
 ## Copy & Casing
 
-- **Sentence case** for all copy: titles, buttons, tabs, menu items ("Create workout", not "CREATE WORKOUT"). Translation strings are written in sentence case; if a tiny label must be uppercase, do it in CSS (`text-transform: uppercase`) so the string stays reusable.
+- **Sentence case** for all copy: titles, buttons, tabs, menu items ("Create workout", not "CREATE WORKOUT"). No `text-transform: uppercase` and no positive letter-spacing, labels included.
 - Keep acronyms and brands as-is (FTP, TSS, CTL, Strava, Garmin).
 - No gradient-filled text for titles — solid `--text-color`; use `--accent-color` on at most one highlighted word.
 
@@ -66,8 +77,8 @@ Every screen must have a clear reading order. Users scan in an F-pattern: top-le
 
 | Level | Purpose | Styling |
 |-------|---------|---------|
-| **1. Page title** | What page am I on? | `--font-display`, `--text-2xl`, weight 700, `--tracking-tight`, `--text-color` |
-| **2. Section label** | What group is this? | `--text-xs`, weight 700, uppercase, `--text-dim`, letter-spacing 0.1em |
+| **1. Page title** | What page am I on? | `.page-title` (`--font-display`, `--page-title-size`) |
+| **2. Section label** | What group is this? | `.section-label` (`--label-size`, `--label-weight`, `--label-color`) |
 | **3. Card title** | What is this item? | 13-15px, weight 700, `--text-color` |
 | **4. Body text** | Details and descriptions | `--text-sm`, weight 400-500, `--text-color` |
 | **5. Meta/secondary** | Supporting info | `--text-xs` to `--text-sm`, `--text-muted` |
@@ -103,7 +114,7 @@ Use the spacing scale consistently. Never use arbitrary pixel values.
 
 ## Card Design
 
-Cards are the primary content container. Follow the glassmorphism system.
+Cards are flat panels on the page background. Content inside a panel sits on it directly: split it with hairlines, never with a second level of filled tiles.
 
 ### Anatomy
 
@@ -114,9 +125,8 @@ Cards are the primary content container. Follow the glassmorphism system.
 │ [icon] TITLE                    │  ← identity: what is this
 │ meta · meta · meta              │  ← supporting context
 │                                 │
-│ ┌─metric──┐ ┌─metric──┐        │  ← data: quantitative info
-│ │ 45m DUR │ │ 120 TSS │        │
-│ └─────────┘ └─────────┘        │
+│ Duration │ TSS                  │  ← data: label, then a big figure
+│ 45m      │ 120                  │     split by hairlines, no tiles
 │                                 │
 │ ─── footer / action bar ─────  │  ← action: what can I do
 └─────────────────────────────────┘
@@ -126,9 +136,9 @@ Cards are the primary content container. Follow the glassmorphism system.
 
 - **One accent color per card** — use `--card-color` CSS variable pattern for theming (border, pills, actions all derive from one color)
 - **No coloured left accent borders** (`border-left: 3px …`, side bars via `::before`) — prohibited, reads as AI slop. Show type/status with a tag, an icon or the text itself
-- **Glass background** — use `.glass` class or `var(--glass-bg)` + `var(--glass-border)`
-- **No heavy borders or shadows on cards** — use subtle `--glass-border` and soft shadows
-- **Hover: subtle lift** — `translateY(-1px)` + soft `box-shadow`, never dramatic transforms
+- **Background** — `var(--card-bg)` (`.ui-panel`, `.glass`); no blur, glow or gradient mesh
+- **No borders or shadows on resting cards** — the page/panel contrast separates them
+- **Hover** — a `--surface-hover` fill
 - **Status as a compact tag** — a tinted `Going` / `Waitlist` / `Cancelled` tag, never a coloured card edge
 
 ## Color Usage
@@ -155,10 +165,10 @@ Cards are the primary content container. Follow the glassmorphism system.
 
 ### Rules
 
-- **Fonts come from tokens only**: `--font-body` (Inter) for text, `--font-display` (Space Grotesk) for page titles and big metrics, `--font-mono` for numbers that must align. Never write a `font-family` literal or load another font.
+- **Fonts come from tokens only**: `--font-body` (Archivo) for text, `--font-display` (Archivo Wide) for page titles and hero figures, `--font-figures` (Archivo Narrow, tabular) for numbers in panels and tables, `--font-mono` only for code, URLs and invite codes. Never write a `font-family` literal or load another font.
 - **Weight scale:** 400 (body), 500 (emphasis), 600 (subheadings), 700 (headings), 800 (display/metrics)
-- **Uppercase is for:** section labels, badges, pill tags, status indicators — **never for body text or titles longer than 3 words**
-- **Letter-spacing:** 0.5-1px only on uppercase text. Never on regular text.
+- **No uppercase styling and no positive letter-spacing**, tags and labels included
+- **Nothing under 12px** (`--text-xs`)
 - **Line-height:** 1.2 for headings, 1.4-1.5 for body text
 - **Truncation:** use `text-overflow: ellipsis` + `white-space: nowrap` + `overflow: hidden` for all titles in constrained layouts. Never let text wrap and break card height.
 
@@ -266,7 +276,7 @@ focus trap + restore; safe-area and on-screen-keyboard handling; enter/exit anim
 - **Position: absolute** relative to trigger button
 - **z-index: 100+** to escape card `overflow`
 - **Click outside to close** — register document listener on open, remove on close
-- **Glass background** with shadow: `var(--surface-color)` + `var(--shadow-md)`
+- **Solid background** with shadow: `var(--surface-color)` + `var(--shadow-md)`
 
 ## Empty States
 

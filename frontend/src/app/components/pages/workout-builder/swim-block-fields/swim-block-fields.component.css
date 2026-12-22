@@ -11,8 +11,6 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
   color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
   margin-bottom: 3px;
 }
 

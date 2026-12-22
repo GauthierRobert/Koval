@@ -49,11 +49,11 @@
 }
 
 .t-error {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .t-ok {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .t-help-toggle {

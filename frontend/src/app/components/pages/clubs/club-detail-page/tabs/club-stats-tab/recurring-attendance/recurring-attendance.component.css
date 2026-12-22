@@ -148,7 +148,7 @@
 
 .ra__yes {
   vertical-align: middle;
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .ra__no,
@@ -160,7 +160,7 @@
   display: block;
   font-size: var(--text-xs);
   font-weight: var(--weight-regular);
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 /* Signed up without a matching activity: a hollow ring, distinct from the attended check. */

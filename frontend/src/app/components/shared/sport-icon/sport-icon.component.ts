@@ -3,10 +3,10 @@ import { IconShapeComponent } from '../icon/icon.component';
 import { Sport, SPORT_SHAPES } from './sport-icon.shapes';
 
 const SPORT_COLORS: Record<Sport, string> = {
-  CYCLING: 'var(--success-color)',
-  RUNNING: 'var(--danger-color)',
-  SWIMMING: 'var(--secondary-color)',
-  BRICK: 'var(--accent-color)',
+  CYCLING: 'var(--sport-cycling)',
+  RUNNING: 'var(--sport-icon-running, var(--sport-running))',
+  SWIMMING: 'var(--sport-icon-swimming, var(--sport-swimming))',
+  BRICK: 'var(--sport-triathlon)',
   GYM: 'var(--text-muted)',
 };
 

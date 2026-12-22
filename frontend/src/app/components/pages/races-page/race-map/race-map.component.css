@@ -139,7 +139,6 @@ app-race-map {
 .race-map__sport-count {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  opacity: 0.7;
 }
 
 .race-map__reset {
@@ -195,7 +194,7 @@ app-race-map {
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;

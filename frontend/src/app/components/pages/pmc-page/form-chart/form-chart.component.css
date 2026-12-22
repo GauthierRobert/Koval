@@ -207,7 +207,7 @@ svg {
   text-overflow: ellipsis;
   border-radius: var(--radius-sm);
   background: var(--surface-color);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .ticks {
@@ -227,4 +227,9 @@ svg {
 
 .tick:first-child {
   transform: none;
+}
+
+/* Every other race one line down: neighbouring names do not cover each other. */
+.goal.lower .vline-label {
+  top: 38px;
 }

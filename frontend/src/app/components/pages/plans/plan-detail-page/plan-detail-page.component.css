@@ -42,7 +42,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-sm);
   color: var(--text-muted);
   text-decoration: none;
@@ -81,7 +81,7 @@
 /* ── Status tags (.ui-tag + a tone per status) ───────────── */
 .status-active {
   background: var(--success-subtle);
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .status-paused {
@@ -96,7 +96,7 @@
 
 .status-cancelled {
   background: var(--danger-subtle);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .description {
@@ -121,8 +121,6 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-widest);
 }
 
 .form-input {
@@ -161,7 +159,7 @@
 }
 
 .progress-percent {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-2xl);
   font-weight: var(--weight-semibold);
   line-height: 1;
@@ -206,7 +204,7 @@
 }
 
 .stat.completed {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 .stat.pending {
   color: var(--text-muted);
@@ -217,9 +215,9 @@
 
 /* ── Plan overview ───────────────────────────────────────── */
 .overview {
-  flex-direction: row;
+  display: flex;
   align-items: stretch;
-  gap: var(--space-lg);
+  gap: var(--space-2xl);
 }
 
 .overview-stats {
@@ -236,8 +234,8 @@
 }
 
 .ov-value {
-  font-family: var(--font-mono);
-  font-size: var(--text-xl);
+  font-family: var(--font-figures);
+  font-size: var(--text-4xl);
   font-weight: var(--weight-semibold);
   line-height: 1;
   color: var(--text-color);
@@ -246,8 +244,6 @@
 .ov-label {
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-widest);
   color: var(--text-dim);
 }
 
@@ -257,7 +253,7 @@
   gap: var(--space-xs);
   flex: 1;
   min-width: 0;
-  height: 64px;
+  height: 96px;
 }
 
 .load-col {
@@ -266,7 +262,7 @@
   align-items: center;
   gap: 2px;
   flex: 1;
-  max-width: 40px;
+  max-width: 88px;
   height: 100%;
   padding: 0;
   border: none;
@@ -279,14 +275,12 @@
   align-items: flex-end;
   width: 100%;
   flex: 1;
-  border-radius: 3px;
-  background: var(--overlay-5);
+  border-bottom: 2px solid var(--text-color);
 }
 
 .load-col-fill {
   width: 100%;
-  min-height: 2px;
-  border-radius: 3px;
+  border-radius: 3px 3px 0 0;
   background: var(--accent-color);
   transition: height 0.2s;
 }
@@ -300,7 +294,7 @@
 }
 
 .load-col-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-xs);
   color: var(--text-dim);
 }
@@ -378,6 +372,11 @@
 
 /* ── Responsive ──────────────────────────────────────────── */
 @media (max-width: 768px) {
+  .load-chart {
+    flex: none;
+    height: 72px;
+  }
+
   .overview {
     flex-direction: column;
     gap: var(--space-md);

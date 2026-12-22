@@ -78,12 +78,11 @@
 
 .badge {
   padding: 2px var(--space-sm);
-  border: 1px solid transparent;
   border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--badge) 14%, transparent);
+  color: color-mix(in srgb, var(--badge) 45%, var(--text-color));
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .training-meta {

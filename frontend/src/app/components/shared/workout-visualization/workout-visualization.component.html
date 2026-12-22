@@ -18,7 +18,7 @@
       @if (!compact) {
         <div class="left-panel">
           <!-- Hero card: sport pills, title, description, stat row -->
-          <div class="detail-hero glass">
+          <div class="detail-hero ui-hero">
             <div class="eyebrow-row">
               @if (training.trainingType) {
                 <span
@@ -263,25 +263,6 @@
               [training]="training"
               [currentZoneSystem]="zoneSystem"
             />
-
-            <dl class="summary-row">
-              <div class="s">
-                <dt>{{ 'WORKOUT_VIZ.STAT_DURATION' | translate }}</dt>
-                <dd [class.estimated]="isDurationEstimated()">{{ stats?.totalDuration }}</dd>
-              </div>
-              <div class="s">
-                <dt>{{ 'WORKOUT_VIZ.STAT_TSS' | translate }}</dt>
-                <dd>{{ training.estimatedTss || '–' }}</dd>
-              </div>
-              <div class="s">
-                <dt>{{ 'WORKOUT_VIZ.STAT_IF' | translate }}</dt>
-                <dd>{{ (training.estimatedIf | number: '1.2-2') ?? '–' }}</dd>
-              </div>
-              <div class="s">
-                <dt>{{ 'WORKOUT_VIZ.STAT_BLOCKS' | translate }}</dt>
-                <dd>{{ displayFlatBlocks.length }}</dd>
-              </div>
-            </dl>
 
             @if (stats?.zoneRepartition?.length) {
               <section class="zone-dist">

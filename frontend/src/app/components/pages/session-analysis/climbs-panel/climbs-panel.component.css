@@ -19,7 +19,7 @@ svg {
 
 .tick {
   fill: var(--text-dim);
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
 
@@ -47,7 +47,7 @@ svg {
 
 .climb-num {
   fill: var(--text-color);
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 700;
   pointer-events: none;
 }

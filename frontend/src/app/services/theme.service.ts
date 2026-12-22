@@ -38,10 +38,10 @@ export const THEME_PACKS: readonly ThemePackMeta[] = [
     fallbackLabel: 'Default',
     supportsLight: true,
     preview: {
-      bg: '#0a0a0f',
-      accent: 'oklch(0.75 0.18 65)',
-      surface: '#14141b',
-      text: '#ececf1',
+      bg: '#0e191d',
+      accent: '#ff6b2c',
+      surface: '#1a2a30',
+      text: '#edf3f2',
     },
   },
   {
@@ -262,7 +262,8 @@ export class ThemeService {
 
   private injectCustomTokens(tokens: Record<string, string>): void {
     const css =
-      ':root[data-theme-pack="custom"] {\n' +
+      ':root[data-theme-pack="custom"],\n' +
+      ':root[data-theme-pack="custom"] app-live-dashboard {\n' +
       Object.entries(tokens)
         .map(([k, v]) => `  --${k.replace(/^--/, '')}: ${v};`)
         .join('\n') +

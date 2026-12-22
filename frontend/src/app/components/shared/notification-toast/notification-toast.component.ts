@@ -122,7 +122,7 @@ import type { MessagePayload } from 'firebase/messaging';
       }
       .toast-refuse-btn {
         background: var(--danger-subtle);
-        color: var(--danger-color);
+        color: var(--danger-text);
         border: 1px solid var(--danger-border);
         border-radius: var(--radius-pill);
         padding: var(--space-xs) var(--space-md);
@@ -135,7 +135,7 @@ import type { MessagePayload } from 'firebase/messaging';
         background: var(--danger-hover);
       }
       .toast-cancelled .toast-content strong {
-        color: var(--danger-color);
+        color: var(--danger-text);
       }
       @keyframes slideIn {
         from {

@@ -150,8 +150,6 @@ import { IconComponent } from '../../../../../../shared/icon/icon.component';
       font-size: var(--text-xs);
       font-weight: var(--weight-semibold);
       color: var(--text-dim);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
     }
     .date-num {
       font-size: var(--text-lg);
@@ -196,7 +194,7 @@ import { IconComponent } from '../../../../../../shared/icon/icon.component';
       gap: var(--space-xs);
       font-size: var(--text-sm);
       font-weight: var(--weight-semibold);
-      color: var(--success-color);
+      color: var(--success-text);
       white-space: nowrap;
     }
     .details {

@@ -50,12 +50,12 @@
 .item__mon {
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
-  color: var(--text-dim);
+  color: var(--text-muted);
   text-transform: capitalize;
 }
 
 .item__day {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
   color: var(--text-color);
@@ -87,7 +87,7 @@
 
 .item__verified {
   flex-shrink: 0;
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .item__meta {

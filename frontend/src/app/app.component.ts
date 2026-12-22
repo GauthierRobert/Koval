@@ -23,6 +23,7 @@ import { ConfirmDialogHostComponent } from './components/shared/confirm-dialog/c
 import { ConfirmDialogService } from './components/shared/confirm-dialog/confirm-dialog.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { initialLang } from './utils/locale.util';
+import { ThemeService } from './services/theme.service';
 import { ShellUiService } from './services/shell-ui.service';
 
 /** Routes rendered without the app shell (sidebar / tab bar). */
@@ -71,6 +72,8 @@ export class AppComponent {
   readonly shellCovered = inject(ShellUiService).covered;
 
   private destroyRef = inject(DestroyRef);
+  /** Created here so the theme also applies on pages without the shell (login, onboarding). */
+  private readonly theme = inject(ThemeService);
 
   constructor(
     private trainingService: TrainingService,

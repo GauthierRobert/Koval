@@ -48,7 +48,7 @@
 }
 
 .countdown-value {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-3xl);
   font-weight: var(--weight-medium);
   line-height: 1;
@@ -85,8 +85,6 @@
 .priority {
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wider);
   color: var(--goal-color);
 }
 

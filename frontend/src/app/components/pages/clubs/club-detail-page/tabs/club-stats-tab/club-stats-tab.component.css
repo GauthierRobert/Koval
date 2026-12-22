@@ -60,7 +60,7 @@
   flex-wrap: wrap;
   gap: var(--space-xs) var(--space-sm);
   margin: 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-2xl);
   font-weight: var(--weight-medium);
   color: var(--text-color);
@@ -152,7 +152,7 @@
 }
 
 .trend__delta {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-sm);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;

@@ -70,7 +70,6 @@ export interface MeetingPoint {
         font-size: var(--text-xs);
         color: var(--text-muted);
         font-weight: 600;
-        letter-spacing: 0.3px;
       }
       .coords {
         font-family: monospace;
@@ -90,7 +89,7 @@ export interface MeetingPoint {
         transition: all 0.2s;
       }
       .clear-btn:hover {
-        color: var(--danger-color);
+        color: var(--danger-text);
         border-color: var(--danger-color);
       }
     `,

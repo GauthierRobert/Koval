@@ -15,7 +15,7 @@ textarea {
   border-radius: var(--radius-md);
   background: var(--overlay-5);
   color: var(--accent-text);
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-base);
   line-height: var(--leading-relaxed);
 }
@@ -31,7 +31,7 @@ textarea.invalid {
 }
 
 .error {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .warn {
@@ -55,7 +55,7 @@ textarea.invalid {
 }
 
 dt code {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   color: var(--accent-text);
 }
 

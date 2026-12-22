@@ -298,7 +298,8 @@
   .modal-shell-footer > [modal-footer] > button,
   .modal-shell-footer > [modal-footer] > a {
     flex: 1 1 0;
-    min-width: 0;
+    /* A long label takes the row to itself rather than spilling out of its button. */
+    min-width: min-content;
     min-height: 48px;
   }
 

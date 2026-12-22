@@ -43,7 +43,6 @@ h1 {
   font-family: var(--font-display);
   font-weight: var(--weight-bold);
   font-size: var(--text-xl);
-  letter-spacing: var(--tracking-wide);
   color: var(--text-color);
   margin: 0;
 }
@@ -77,7 +76,7 @@ h1 .accent {
   height: 56px;
   border-radius: var(--radius-circle);
   background: var(--success-hover);
-  color: var(--success-color);
+  color: var(--success-text);
   font-size: var(--text-2xl);
   font-weight: var(--weight-bold);
 }

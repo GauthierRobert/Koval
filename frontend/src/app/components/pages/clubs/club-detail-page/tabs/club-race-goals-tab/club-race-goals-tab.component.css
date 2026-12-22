@@ -186,7 +186,7 @@
 }
 
 .sheet-target {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-sm);
   color: var(--text-muted);
 }

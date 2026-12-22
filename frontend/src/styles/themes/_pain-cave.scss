@@ -5,7 +5,8 @@
 // the only light down there).
 // ═══════════════════════════════════════════════════════════════
 
-[data-theme-pack='pain-cave'] {
+[data-theme-pack='pain-cave'],
+[data-theme-pack='pain-cave'] app-live-dashboard {
   --primary-color: oklch(0.63 0.22 27); // red bulb
   --secondary-color: oklch(0.72 0.15 60); // sweat-soaked amber
   --success-color: oklch(0.74 0.16 145);

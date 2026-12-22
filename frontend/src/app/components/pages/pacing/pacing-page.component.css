@@ -112,13 +112,11 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-md);
-  margin-inline: calc(var(--space-sm) * -1);
-  padding: var(--space-sm);
+  padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--card-padding);
   padding-bottom: max(var(--space-sm), env(safe-area-inset-bottom));
-  border-radius: var(--card-radius);
+  border-top: 2px solid var(--text-color);
+  border-radius: 0 0 var(--card-radius) var(--card-radius);
   background: var(--card-bg);
-  backdrop-filter: var(--glass-filter);
-  -webkit-backdrop-filter: var(--glass-filter);
   box-shadow: var(--shadow-md);
 }
 
@@ -139,7 +137,7 @@
 }
 
 .action-error {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .generate-btn {

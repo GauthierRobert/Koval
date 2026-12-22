@@ -31,8 +31,6 @@ h4 {
   margin: 0;
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--text-muted);
   white-space: nowrap;
 }
@@ -163,7 +161,7 @@ h4 {
 }
 
 .chip-sub.warn {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .target {
@@ -178,7 +176,7 @@ h4 {
   padding: 2px var(--space-sm);
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c) 16%, transparent);
-  color: color-mix(in srgb, var(--c) 70%, var(--text-color));
+  color: color-mix(in srgb, var(--c) 35%, var(--text-color));
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;

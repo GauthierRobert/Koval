@@ -5,7 +5,8 @@
 // heavy block lettering, no glass (it's raining).
 // ═══════════════════════════════════════════════════════════════
 
-[data-theme-pack='flandrien'] {
+[data-theme-pack='flandrien'],
+[data-theme-pack='flandrien'] app-live-dashboard {
   --cobble: rgba(255, 255, 255, 0.025);
 
   --primary-color: #fdda24; // flag yellow
@@ -97,7 +98,8 @@
   }
 
   // Light variant — grey Flemish sky
-  &[data-theme='light'] {
+  @at-root [data-theme-pack='flandrien'][data-theme='light'],
+    [data-theme-pack='flandrien'][data-theme='light'] app-live-dashboard {
     --cobble: rgba(60, 55, 45, 0.05);
     --primary-color: #f5cc00;
     --accent-color: #f5cc00;

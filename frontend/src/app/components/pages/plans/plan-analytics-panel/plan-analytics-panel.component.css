@@ -18,7 +18,7 @@
 }
 
 .analytics-stat-value {
-  font-family: var(--font-mono);
+  font-family: var(--font-figures);
   font-size: var(--text-2xl);
   font-weight: var(--weight-semibold);
   line-height: 1;
@@ -28,8 +28,6 @@
 .analytics-stat-label {
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-widest);
   color: var(--text-dim);
 }
 

@@ -68,7 +68,7 @@
 }
 
 .timeline-empty.is-error .empty-title {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 @media (max-width: 768px) {

@@ -1,31 +1,17 @@
 @if (state$ | async; as state) {
-  <main class="login-page">
+  <main class="login-page ui-hero">
     <div class="backdrop" aria-hidden="true">
-      <div class="glow glow-a"></div>
-      <div class="glow glow-b"></div>
       <svg class="profile" viewBox="0 0 1440 320" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="login-profile-stroke" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0" stop-color="currentColor" stop-opacity="0" />
-            <stop offset="0.5" stop-color="currentColor" stop-opacity="0.55" />
-            <stop offset="1" stop-color="currentColor" stop-opacity="0" />
-          </linearGradient>
-          <linearGradient id="login-profile-fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stop-color="currentColor" stop-opacity="0.08" />
-            <stop offset="1" stop-color="currentColor" stop-opacity="0" />
-          </linearGradient>
-        </defs>
         <path
           class="profile-fill"
           d="M0 250 L120 236 L210 244 L320 190 L400 204 L520 128 L600 150 L690 96 L760 118 L860 60 L930 92 L1030 140 L1120 120 L1220 178 L1320 168 L1440 210 L1440 320 L0 320 Z"
-          fill="url(#login-profile-fill)"
         />
         <path
           class="profile-line"
           d="M0 250 L120 236 L210 244 L320 190 L400 204 L520 128 L600 150 L690 96 L760 118 L860 60 L930 92 L1030 140 L1120 120 L1220 178 L1320 168 L1440 210"
           fill="none"
-          stroke="url(#login-profile-stroke)"
-          stroke-width="2"
+          stroke="currentColor"
+          stroke-width="3"
           vector-effect="non-scaling-stroke"
         />
       </svg>
@@ -39,107 +25,110 @@
     </header>
 
     <section class="panel" aria-labelledby="login-title">
-      <img src="/assets/logo-no-border.svg" alt="" class="hero-mark" width="56" height="56" />
-      <h1 id="login-title" class="title">{{ 'LOGIN.TITLE' | translate }}</h1>
-      <p class="subtitle">{{ 'LOGIN.TAGLINE' | translate }}</p>
-
-      <div class="providers" [attr.aria-busy]="state.pending !== null">
-        <button
-          type="button"
-          class="provider strava"
-          [class.is-pending]="state.pending === 'strava'"
-          [disabled]="state.pending !== null"
-          (click)="signIn('strava')"
-        >
-          <svg class="provider-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"
-            />
-          </svg>
-          <span class="provider-label">{{ 'LOGIN.BTN_CONNECT_STRAVA' | translate }}</span>
-          @if (state.pending === 'strava') {
-            <span class="spinner" aria-hidden="true"></span>
-          }
-        </button>
-
-        <button
-          type="button"
-          class="provider"
-          [class.is-pending]="state.pending === 'google'"
-          [disabled]="state.pending !== null"
-          (click)="signIn('google')"
-        >
-          <svg class="provider-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
-              fill="#4285F4"
-            />
-            <path
-              d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-              fill="#34A853"
-            />
-            <path
-              d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18A11.96 11.96 0 0 0 1 12c0 1.94.46 3.77 1.18 5.07l3.66-2.98z"
-              fill="#FBBC05"
-            />
-            <path
-              d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-              fill="#EA4335"
-            />
-          </svg>
-          <span class="provider-label">{{ 'LOGIN.BTN_CONTINUE_GOOGLE' | translate }}</span>
-          @if (state.pending === 'google') {
-            <span class="spinner" aria-hidden="true"></span>
-          }
-        </button>
-
-        <button
-          type="button"
-          class="provider"
-          [class.is-pending]="state.pending === 'polar'"
-          [disabled]="state.pending !== null"
-          (click)="signIn('polar')"
-        >
-          <svg class="provider-icon" viewBox="155 -2 124 124" aria-hidden="true">
-            <path
-              fill="#e71933"
-              d="m276.785 51.699c2.793 35.691-26.5 67.156-61.977 68.25-37.496 1.16-64.629-31.566-57.223-68.25h119.199m-3.721-16.316c-8.758-22.504-30.45-35.973-54.219-35.352-23.469.605-44.879 14.633-55.52 35.352h109.738"
-            />
-          </svg>
-          <span class="provider-label">{{ 'LOGIN.BTN_CONTINUE_POLAR' | translate }}</span>
-          @if (state.pending === 'polar') {
-            <span class="spinner" aria-hidden="true"></span>
-          }
-        </button>
-
-        <button
-          type="button"
-          class="provider"
-          [class.is-pending]="state.pending === 'garmin'"
-          [disabled]="state.pending !== null"
-          (click)="signIn('garmin')"
-        >
-          <svg class="provider-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="#007cc3" d="M12 3 22 20H2z" />
-          </svg>
-          <span class="provider-label">{{ 'LOGIN.BTN_CONTINUE_GARMIN' | translate }}</span>
-          @if (state.pending === 'garmin') {
-            <span class="spinner" aria-hidden="true"></span>
-          }
-        </button>
+      <div class="intro">
+        <h1 id="login-title" class="title">{{ 'LOGIN.TITLE' | translate }}</h1>
+        <p class="subtitle">{{ 'LOGIN.TAGLINE' | translate }}</p>
       </div>
 
-      @if (state.failed) {
-        <p class="error" role="alert">{{ 'LOGIN.ERROR_UNREACHABLE' | translate }}</p>
-      }
+      <div class="box">
+        <div class="providers" [attr.aria-busy]="state.pending !== null">
+          <button
+            type="button"
+            class="provider strava"
+            [class.is-pending]="state.pending === 'strava'"
+            [disabled]="state.pending !== null"
+            (click)="signIn('strava')"
+          >
+            <svg class="provider-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"
+              />
+            </svg>
+            <span class="provider-label">{{ 'LOGIN.BTN_CONNECT_STRAVA' | translate }}</span>
+            @if (state.pending === 'strava') {
+              <span class="spinner" aria-hidden="true"></span>
+            }
+          </button>
 
-      <p class="soon">
-        <span class="soon-badge">{{ 'LOGIN.COMING_SOON' | translate }}</span>
-        <span>Suunto · COROS</span>
-      </p>
+          <button
+            type="button"
+            class="provider"
+            [class.is-pending]="state.pending === 'google'"
+            [disabled]="state.pending !== null"
+            (click)="signIn('google')"
+          >
+            <svg class="provider-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
+                fill="#4285F4"
+              />
+              <path
+                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                fill="#34A853"
+              />
+              <path
+                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18A11.96 11.96 0 0 0 1 12c0 1.94.46 3.77 1.18 5.07l3.66-2.98z"
+                fill="#FBBC05"
+              />
+              <path
+                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+                fill="#EA4335"
+              />
+            </svg>
+            <span class="provider-label">{{ 'LOGIN.BTN_CONTINUE_GOOGLE' | translate }}</span>
+            @if (state.pending === 'google') {
+              <span class="spinner" aria-hidden="true"></span>
+            }
+          </button>
 
-      <p class="hint">{{ 'LOGIN.NEW_ACCOUNT_HINT' | translate }}</p>
+          <button
+            type="button"
+            class="provider"
+            [class.is-pending]="state.pending === 'polar'"
+            [disabled]="state.pending !== null"
+            (click)="signIn('polar')"
+          >
+            <svg class="provider-icon" viewBox="155 -2 124 124" aria-hidden="true">
+              <path
+                fill="#e71933"
+                d="m276.785 51.699c2.793 35.691-26.5 67.156-61.977 68.25-37.496 1.16-64.629-31.566-57.223-68.25h119.199m-3.721-16.316c-8.758-22.504-30.45-35.973-54.219-35.352-23.469.605-44.879 14.633-55.52 35.352h109.738"
+              />
+            </svg>
+            <span class="provider-label">{{ 'LOGIN.BTN_CONTINUE_POLAR' | translate }}</span>
+            @if (state.pending === 'polar') {
+              <span class="spinner" aria-hidden="true"></span>
+            }
+          </button>
+
+          <button
+            type="button"
+            class="provider"
+            [class.is-pending]="state.pending === 'garmin'"
+            [disabled]="state.pending !== null"
+            (click)="signIn('garmin')"
+          >
+            <svg class="provider-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#007cc3" d="M12 3 22 20H2z" />
+            </svg>
+            <span class="provider-label">{{ 'LOGIN.BTN_CONTINUE_GARMIN' | translate }}</span>
+            @if (state.pending === 'garmin') {
+              <span class="spinner" aria-hidden="true"></span>
+            }
+          </button>
+        </div>
+
+        @if (state.failed) {
+          <p class="error" role="alert">{{ 'LOGIN.ERROR_UNREACHABLE' | translate }}</p>
+        }
+
+        <p class="soon">
+          <span class="soon-badge">{{ 'LOGIN.COMING_SOON' | translate }}</span>
+          <span>Suunto · COROS</span>
+        </p>
+
+        <p class="hint">{{ 'LOGIN.NEW_ACCOUNT_HINT' | translate }}</p>
+      </div>
     </section>
 
     <footer class="legal">

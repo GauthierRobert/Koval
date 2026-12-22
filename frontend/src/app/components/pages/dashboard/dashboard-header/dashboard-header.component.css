@@ -9,16 +9,21 @@
 .dh-text {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
   min-width: 0;
+}
+
+.dh-date {
+  font-size: var(--text-base);
+  color: var(--text-muted);
 }
 
 .dh-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-size: var(--page-title-size);
+  letter-spacing: var(--tracking-tight);
   font-weight: var(--weight-display);
-  letter-spacing: var(--tracking-display, -0.02em);
   line-height: 1.1;
   color: var(--text-color);
 }

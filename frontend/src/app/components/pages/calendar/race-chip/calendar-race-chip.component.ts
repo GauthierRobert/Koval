@@ -81,7 +81,7 @@ import { IconComponent } from '../../../shared/icon/icon.component';
       border-radius: 4px;
       background: var(--overlay-10);
       color: var(--text-muted);
-      font-size: 10px;
+      font-size: var(--text-xs);
     }
     .is-a .race-priority {
       background: var(--accent-color);

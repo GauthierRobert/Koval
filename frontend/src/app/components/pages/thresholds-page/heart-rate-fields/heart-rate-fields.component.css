@@ -25,7 +25,7 @@
 .hr-warning {
   margin: 0;
   font-size: var(--text-sm);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 @media (max-width: 480px) {

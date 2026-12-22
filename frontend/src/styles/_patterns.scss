@@ -53,8 +53,8 @@
 }
 
 .ui-panel__link {
-  font-family: var(--font-mono);
   font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   color: var(--text-muted);
   text-decoration: none;
   background: none;
@@ -63,6 +63,70 @@
 
   &:hover {
     color: var(--text-color);
+  }
+}
+
+// Hero: the page's single dark panel. At most one per page, for the thing to act on now.
+.ui-hero {
+  position: relative;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--card-padding);
+  color: var(--text-color);
+  background: var(--hero-bg);
+  border-radius: var(--card-radius);
+}
+
+// Key figures on one surface: columns split by hairlines instead of a card per number.
+// <dl class="ui-figures"><div><dt>Fitness</dt><dd>40<small>TSS/d</small></dd></div>…</dl>
+.ui-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md) var(--space-lg);
+  margin: 0;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  > div + div {
+    padding-left: var(--space-lg);
+    border-left: 1px solid var(--border-color);
+  }
+
+  dt {
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+
+  dd {
+    margin: 0;
+    font-family: var(--font-figures);
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-semibold);
+    line-height: 1.1;
+    color: var(--text-color);
+    white-space: nowrap;
+  }
+
+  small {
+    margin-left: 3px;
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--text-muted);
+  }
+}
+
+@media (max-width: 480px) {
+  .ui-figures {
+    gap: var(--space-md);
+
+    > div + div {
+      padding-left: var(--space-md);
+    }
   }
 }
 
@@ -270,12 +334,12 @@
 
   &--success {
     background: var(--success-subtle);
-    color: var(--success-color);
+    color: var(--success-text);
   }
 
   &--danger {
     background: var(--danger-subtle);
-    color: var(--danger-color);
+    color: var(--danger-text);
   }
 
   &--info {
@@ -314,19 +378,16 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  background: var(--surface-elevated);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
 
   > * + * {
-    border-top: 1px solid var(--overlay-5);
+    border-top: 1px solid var(--overlay-8);
   }
 }
 
 // ── Fold (details/summary disclosure) ──────────────────────────
 // <details class="ui-fold"><summary>Title <span class="ui-fold__aside">…</span></summary>…</details>
 .ui-fold {
-  padding-top: var(--space-md);
+  padding-top: var(--space-xs);
 
   > summary {
     display: flex;
@@ -425,7 +486,7 @@
 // Destructive entry (delete): red label and icon.
 .ui-menu__item--danger,
 .ui-menu__item--danger > svg {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .ui-menu__sep {

@@ -46,12 +46,12 @@
 
 .item[data-tone='better'] .icon {
   background: var(--success-subtle);
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .item[data-tone='worse'] .icon {
   background: var(--danger-subtle);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .letter {
@@ -64,7 +64,7 @@
   margin-top: var(--space-xs);
   border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--series) 18%, transparent);
-  color: var(--series);
+  color: color-mix(in srgb, var(--series) 35%, var(--text-color));
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
 }

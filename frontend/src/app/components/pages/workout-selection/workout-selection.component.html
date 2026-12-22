@@ -34,25 +34,37 @@
         <div class="skeleton skeleton-block detail-skeleton__chart" aria-hidden="true"></div>
       </div>
     } @else {
-      <div class="empty-state-centered">
-        <div class="hero-content glass">
-          <span class="hero-icon" aria-hidden="true">
-            <svg appIcon="mountain" width="28" height="28" aria-hidden="true"></svg>
-          </span>
-          <h2>{{ 'WORKOUT_SELECTION.EMPTY_STATE_HEADING' | translate }}</h2>
-          <p>{{ 'WORKOUT_SELECTION.EMPTY_STATE_DESC' | translate }}</p>
-          <div class="hero-actions">
-            <a class="btn-primary" routerLink="/trainings/new">
-              + {{ 'WORKOUT_SELECTION.BTN_CREATE_WORKOUT' | translate }}
-            </a>
-            <button type="button" class="btn-ghost-neutral" (click)="showAiModal = true">
-              ✦ {{ 'WORKOUT_SELECTION.BTN_CREATE_WITH_AI' | translate }}
-            </button>
+      <div class="browse">
+        <header class="page-header">
+          <div class="page-header__text">
+            <h1 class="page-title">{{ 'WORKOUT_SELECTION.EMPTY_STATE_HEADING' | translate }}</h1>
+            <p class="page-subtitle">{{ 'WORKOUT_SELECTION.EMPTY_STATE_DESC' | translate }}</p>
           </div>
-          <a class="secondary-link" routerLink="/oauth-clients">
-            {{ 'WORKOUT_SELECTION.LINK_CONNECT_AI' | translate }} →
-          </a>
-        </div>
+          <div class="page-header__actions">
+            <button type="button" class="btn-ghost-neutral" (click)="showAiModal = true">
+              {{ 'WORKOUT_SELECTION.BTN_CREATE_WITH_AI' | translate }}
+            </button>
+            <a class="btn-primary" routerLink="/trainings/new">
+              <svg
+                appIcon="plus"
+                width="16"
+                height="16"
+                stroke-width="2.4"
+                aria-hidden="true"
+              ></svg>
+              {{ 'WORKOUT_SELECTION.BTN_CREATE_WORKOUT' | translate }}
+            </a>
+          </div>
+        </header>
+        <!-- Phones hide this column: the profiles are only fetched once it is on screen. -->
+        @defer (on viewport) {
+          <app-workout-gallery />
+        } @placeholder {
+          <div class="gallery-placeholder" aria-hidden="true"></div>
+        }
+        <a class="secondary-link" routerLink="/oauth-clients">
+          {{ 'WORKOUT_SELECTION.LINK_CONNECT_AI' | translate }} →
+        </a>
       </div>
     }
   </main>

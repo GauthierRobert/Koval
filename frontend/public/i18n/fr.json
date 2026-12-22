@@ -517,6 +517,8 @@
     "WEEK_NUMBER": "Semaine {{week}}",
     "HEADER_FORM": "Forme : {{form}}",
     "HEADER_DAYS_TO_GOAL": "{{days}} jours avant {{goal}}",
+    "HEADER_GOAL_TODAY": "{{goal}}, c'est aujourd'hui",
+    "HEADER_GOAL_TOMORROW": "{{goal}}, c'est demain",
     "BTN_NEW_WORKOUT": "Nouvel entraînement",
     "READINESS_TITLE": "État de forme",
     "READINESS_LINK": "Courbe de forme",
@@ -670,7 +672,6 @@
     "EXPORT_EMPTY": "Aucune séance prévue à exporter sur cette période",
     "EXPORT_CAL_NAME": "Séances Koval",
     "SUMMARY_DISTANCE": "Distance",
-    "SPORT_TOTALS_TITLE": "Par sport",
     "SPORT_TOTALS_LABEL": "Réalisé et prévu par sport"
   },
   "CALENDAR_WEEK": {
@@ -2278,6 +2279,7 @@
     "BACK_TO_PLANS": "Retour aux plans",
     "WEEKS": "semaines",
     "WEEK": "Semaine",
+    "ONE_WEEK": "1 semaine",
     "STARTS": "Début",
     "PROGRESS": "Progression",
     "COMPLETED": "terminés",
@@ -2325,7 +2327,6 @@
     "ACTIVATE_DIALOG_BTN": "Activer",
     "ACTIVATE_DIALOG_ATHLETES": "Attribuer à des athlètes",
     "ACTIVATE_DIALOG_NO_ATHLETES": "Aucun athlète dans votre liste",
-    "EYEBROW": "Entraînement · Plans",
     "SAVE_FAILED_REVERTED": "Les modifications du plan n'ont pas pu être enregistrées et ont été annulées.",
     "UNKNOWN_TRAINING": "Séance inconnue",
     "CREATE_HINT_TITLE": "Ajoutez un titre pour créer le plan",

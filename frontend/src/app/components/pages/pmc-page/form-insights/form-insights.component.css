@@ -71,11 +71,11 @@
 }
 
 .insight-body.ok {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .insight-body.warn {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .insight-link {

@@ -13,6 +13,7 @@ import { CreateWithAiModalComponent } from '../../shared/create-with-ai-modal/cr
 import { NotationImportModalComponent } from '../../shared/notation-import-modal/notation-import-modal.component';
 
 import { IconComponent } from '../../shared/icon/icon.component';
+import { WorkoutGalleryComponent } from './workout-gallery/workout-gallery.component';
 
 /**
  * Workout library: the library panel (search, filters, list) next to the selected workout.
@@ -30,6 +31,7 @@ import { IconComponent } from '../../shared/icon/icon.component';
     TrainingHistoryComponent,
     CreateWithAiModalComponent,
     NotationImportModalComponent,
+    WorkoutGalleryComponent,
   ],
   templateUrl: './workout-selection.component.html',
   styleUrl: './workout-selection.component.css',
