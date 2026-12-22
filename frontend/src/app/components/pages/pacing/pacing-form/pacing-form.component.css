@@ -1,0 +1,90 @@
+:host {
+  display: contents;
+}
+
+.section-head {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: var(--space-sm);
+}
+
+.step {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--overlay-8);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.section-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* ── Generate bar ─────────────────────────────────────────────── */
+.action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-md);
+  padding: 12px var(--space-md);
+  border-radius: var(--card-radius);
+  background: var(--surface-color);
+}
+
+.action-bar.is-ready {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  box-shadow: var(--shadow-md);
+}
+
+.action-status {
+  flex: 1;
+  min-width: 0;
+}
+
+.action-hint,
+.action-error {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.action-hint {
+  color: var(--text-muted);
+}
+
+.action-error {
+  color: var(--danger-text);
+}
+
+.generate-btn {
+  flex-shrink: 0;
+  min-height: var(--touch-target-min);
+}
+
+@media (max-width: 480px) {
+  .action-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-sm);
+  }
+
+  .action-status:empty {
+    display: none;
+  }
+
+  .generate-btn {
+    width: 100%;
+  }
+}

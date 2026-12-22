@@ -23,7 +23,8 @@
         }
         @case ('mistake') {
           <span class="error"
-            >{{ 'WORKOUT_BUILDER.TEXT_ERROR' | translate }} — {{ $any(vm.status).message }}</span
+            >{{ 'WORKOUT_BUILDER.TEXT_ERROR' | translate }} —
+            {{ $any(vm.status).message | notationError }}</span
           >
         }
         @case ('offline') {

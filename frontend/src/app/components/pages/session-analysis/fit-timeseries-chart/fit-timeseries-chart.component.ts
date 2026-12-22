@@ -1,3 +1,4 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   AfterViewChecked,
@@ -19,12 +20,7 @@ import { CommonModule } from '@angular/common';
 import { FitRecord } from '../../../../services/metrics.service';
 import { BlockSummary } from '../../../../services/workout-execution.service';
 import { ZoneBlock } from '../../../../services/zone';
-import {
-  marginsForWidth,
-  resolveThemeColors,
-  SelectionStats,
-  ThemeColors,
-} from './fit-timeseries-chart.utils';
+import { marginsForWidth, SelectionStats } from './fit-timeseries-chart.utils';
 import {
   buildTooltipContent,
   TooltipContext,
@@ -39,6 +35,8 @@ import { tooltipAnchor } from './fit-timeseries-chart-hover';
 import { ChartDomListeners } from './fit-timeseries-chart-dom-listeners';
 import { ChartInteractionController } from './fit-timeseries-chart-interaction';
 import { ChartSeries } from './fit-timeseries-chart-series';
+import { ThemeColors, resolveThemeColors } from './fit-timeseries-chart-theme';
+import { themeChange$ } from '../../../../utils/theme-change.util';
 
 /**
  * Stacked FIT timeseries chart (primary, speed, HR, cadence, drift, elevation lanes on
@@ -153,6 +151,10 @@ export class FitTimeseriesChartComponent
     return (
       this.isCycling && this.showSpeed && s.hasSpeed && (this.showSpeedWithPower || !s.hasPower)
     );
+  }
+
+  constructor() {
+    themeChange$.pipe(takeUntilDestroyed()).subscribe(() => this.ready && this.drawAll());
   }
 
   ngAfterViewInit(): void {
@@ -336,7 +338,7 @@ export class FitTimeseriesChartComponent
   }
 
   drawAll(): void {
-    this.theme = resolveThemeColors();
+    this.theme = resolveThemeColors(this.stackRef?.nativeElement);
     const s = this.series;
     const result = drawAll(this.canvases(), {
       records: this.records,

@@ -31,7 +31,7 @@
         <span>{{ date() }}</span>
         <span>{{ duration() }}</span>
         @if (distance(); as d) {
-          <span>{{ d }}</span>
+          <span class="row__distance">{{ d }}</span>
         }
       </span>
     </span>
@@ -46,7 +46,7 @@
           [class.ui-tag--success]="al.zone === 'green'"
           [class.ui-tag--danger]="al.zone === 'red'"
           [title]="'WORKOUT_HISTORY.ALIGNMENT_BADGE_LABEL' | translate: { score: al.score }"
-          >{{ al.score }}%</span
+          >{{ al.score | pct }}</span
         >
       } @else if (pendingAction(); as a) {
         <span class="row__pending">{{

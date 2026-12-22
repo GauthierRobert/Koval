@@ -1,5 +1,7 @@
 import { SavedSession, sessionMovingSeconds } from '../../../../services/history.service';
 import { formatPaceValue } from './series';
+import { formatDuration, formatFixed } from '../../../shared/format/format.utils';
+import { percentSign } from '../../../../utils/percent.util';
 
 /** How far back "usual" looks, and how many sessions it takes to have one. */
 const USUAL_DAYS = 42;
@@ -29,13 +31,8 @@ function median(values: number[]): number {
   return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
 }
 
-const signed = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n);
-
-function duration(seconds: number): string {
-  const min = Math.round(seconds / 60);
-  const h = Math.floor(min / 60);
-  return h ? `${h}h ${String(min % 60).padStart(2, '0')}m` : `${min} min`;
-}
+const signed = (n: number, decimals = 0) =>
+  (n > 0 ? '+' : n < 0 ? '−' : '±') + formatFixed(Math.abs(n), decimals);
 
 /**
  * The session against the athlete's own usual one: the median of their same-sport sessions of
@@ -67,7 +64,7 @@ export function compareWithUsual(
   if (load) {
     figures.push({
       labelKey: 'ANALYSIS.HERO.LOAD',
-      delta: `${signed(Math.round((load.now / load.usual - 1) * 100))}%`,
+      delta: `${signed(Math.round((load.now / load.usual - 1) * 100))}${percentSign()}`,
       usual: `${Math.round(load.usual)} TSS`,
     });
   }
@@ -76,7 +73,7 @@ export function compareWithUsual(
     figures.push({
       labelKey: 'ANALYSIS.HERO.DURATION',
       delta: `${signed(Math.round((time.now - time.usual) / 60))} min`,
-      usual: duration(time.usual),
+      usual: formatDuration(time.usual),
     });
   }
   figures.push(...effortFigure(session.sportType, pair));
@@ -120,8 +117,8 @@ function effortFigure(sport: string, pair: Pair): UsualFigure[] {
     return [
       {
         labelKey: 'ANALYSIS.METRIC_SPEED',
-        delta: `${signed(+((speed.now - speed.usual) * 3.6).toFixed(1))} km/h`,
-        usual: `${(speed.usual * 3.6).toFixed(1)} km/h`,
+        delta: `${signed((speed.now - speed.usual) * 3.6, 1)} km/h`,
+        usual: `${formatFixed(speed.usual * 3.6, 1)} km/h`,
       },
     ];
   }

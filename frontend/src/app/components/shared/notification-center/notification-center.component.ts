@@ -19,6 +19,7 @@ import { formatDayTime, formatTimeOfDay, isToday } from '../../../utils/date.uti
 import { notificationTarget } from '../../../utils/notification-target';
 import { CloseOnEscapeDirective } from '../close-on-escape/close-on-escape.directive';
 import { EmptyStateComponent } from '../empty-state/empty-state.component';
+import { NotificationTextPipe } from '../format/server-text.pipes';
 import { IconComponent } from '../icon/icon.component';
 import { LoadErrorComponent } from '../load-error/load-error.component';
 
@@ -32,6 +33,7 @@ import { LoadErrorComponent } from '../load-error/load-error.component';
     A11yModule,
     CommonModule,
     TranslatePipe,
+    NotificationTextPipe,
     CloseOnEscapeDirective,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,

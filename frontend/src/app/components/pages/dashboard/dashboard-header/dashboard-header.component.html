@@ -5,7 +5,7 @@
       {{ greetingKey | translate }}{{ firstName ? ', ' + firstName : '' }}
     </h1>
     <p class="page-subtitle dh-date">
-      {{ today | date: 'EEEE d MMMM' }} · {{ 'DASHBOARD.WEEK_NUMBER' | translate: { week } }}
+      {{ today | day: 'long' }} · {{ 'DASHBOARD.WEEK_NUMBER' | translate: { week } }}
     </p>
     @if (goalLoading) {
       <!-- A subtitle, so the shared phone layout (title and "+" on one row) also applies here. -->

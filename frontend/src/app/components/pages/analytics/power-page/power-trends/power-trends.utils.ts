@@ -3,6 +3,7 @@ import {
   DurabilityLevel,
   DurabilityMonth,
 } from '../../../../../services/performance-analytics.service';
+import { formatFixed } from '../../../../shared/format/format.utils';
 import { uiLocale } from '../../../../../utils/locale.util';
 
 export const CP_CHART_H = 240;
@@ -140,10 +141,16 @@ export function durabilityBars(levels: DurabilityLevel[]): DurabilityBar[] {
 /** Loss of 5 and 20 min power at the highest work level where both are known. */
 export function durabilityDrop(
   levels: DurabilityLevel[],
-): { kj: number; five: number; twenty: number } | null {
+): { kj: number; five: string; twenty: string } | null {
   const worn = levels.filter((l) => l.afterKj > 0 && l.drop5Pct !== null && l.drop20Pct !== null);
   const last = worn.at(-1);
-  return last ? { kj: last.afterKj, five: last.drop5Pct!, twenty: last.drop20Pct! } : null;
+  return last
+    ? {
+        kj: last.afterKj,
+        five: formatFixed(last.drop5Pct!, 1),
+        twenty: formatFixed(last.drop20Pct!, 1),
+      }
+    : null;
 }
 
 /** Per month: best 5 min fresh and after each work level, with the drop in %. */

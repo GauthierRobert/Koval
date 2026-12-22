@@ -766,7 +766,7 @@ label.ui-row {
 // Destructive entry (delete): red label and icon.
 .ui-menu__item--danger,
 .ui-menu__item--danger > svg {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .ui-menu__sep {

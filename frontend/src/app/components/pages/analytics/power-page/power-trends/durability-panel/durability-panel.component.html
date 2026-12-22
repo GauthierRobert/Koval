@@ -19,7 +19,7 @@
           <span class="val mono">
             5 min {{ b.best5min !== null ? (b.best5min | number: '1.0-0') + ' W' : '—' }}
             @if (b.drop5Pct !== null) {
-              <span class="drop">−{{ b.drop5Pct }} %</span>
+              <span class="drop">−{{ b.drop5Pct | pct: 1 }}</span>
             }
           </span>
         </span>
@@ -30,7 +30,7 @@
           <span class="val mono">
             20 min {{ b.best20min !== null ? (b.best20min | number: '1.0-0') + ' W' : '—' }}
             @if (b.drop20Pct !== null) {
-              <span class="drop">−{{ b.drop20Pct }} %</span>
+              <span class="drop">−{{ b.drop20Pct | pct: 1 }}</span>
             }
           </span>
         </span>
@@ -66,7 +66,7 @@
                 <td class="mono">
                   {{ c.watts !== null ? (c.watts | number: '1.0-0') : '—' }}
                   @if (c.drop !== null) {
-                    <span class="drop">−{{ c.drop }} %</span>
+                    <span class="drop">−{{ c.drop | pct: 1 }}</span>
                   }
                 </td>
               }

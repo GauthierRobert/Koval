@@ -226,7 +226,7 @@
 
 /* ── Group rows (brick / race) share this stylesheet ── */
 .row__icon--group {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .row__chain {
@@ -235,4 +235,15 @@
 
 .row:has(.row__icon--group) .row__main {
   padding-right: 40px;
+}
+
+/* No room for a third value on the smallest phones; the analysis has the distance. */
+@media (max-width: 360px) {
+  .row__meta > .row__distance {
+    display: none;
+  }
+
+  .row__meta > :has(+ .row__distance)::after {
+    content: none;
+  }
 }

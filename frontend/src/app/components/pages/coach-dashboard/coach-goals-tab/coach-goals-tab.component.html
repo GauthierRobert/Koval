@@ -36,7 +36,7 @@
               <h3 class="goal-title">{{ goal.title }}</h3>
               <ul class="ui-meta goal-meta">
                 @if (date) {
-                  <li>{{ date | date: 'EEE d MMM y' }}</li>
+                  <li>{{ date | day: 'year' }}</li>
                 }
                 @if (goal.location) {
                   <li>{{ goal.location }}</li>

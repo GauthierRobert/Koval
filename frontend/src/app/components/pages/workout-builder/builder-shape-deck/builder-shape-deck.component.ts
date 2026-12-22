@@ -34,6 +34,7 @@ export class BuilderShapeDeckComponent {
         return {
           key: s.key,
           nameKey: nameKey(s.key),
+          shortKey: SHORT_NAMES[s.key] ?? '',
           d: icon.d,
           color: icon.pct == null ? 'var(--text-dim)' : units.colorOf(icon.pct, leg),
         };
@@ -50,6 +51,12 @@ export class BuilderShapeDeckComponent {
     this.deck.tap(key);
   }
 }
+
+/** Names too long for a phone's tile. */
+const SHORT_NAMES: Partial<Record<ShapeKey, string>> = {
+  RAMP_UP: 'WORKOUT_BUILDER.SHAPES.WARMUP_SHORT',
+  RAMP_DOWN: 'WORKOUT_BUILDER.SHAPES.COOLDOWN_SHORT',
+};
 
 /** The ramps open and close a workout: they are offered as its warm-up and cool-down. */
 function nameKey(key: ShapeKey): string {

@@ -74,7 +74,7 @@
         (clearFilters)="roster.clearFilters()"
         (toggleMultiSelect)="roster.toggleMultiSelectMode()"
         (toggleAthleteSelection)="roster.toggleAthleteSelection($event)"
-        (bulkAssign)="bulkAssign()"
+        (bulkAssign)="workouts.assign(roster.multiSelectedAthletes())"
       />
     </aside>
   }
@@ -88,7 +88,7 @@
           [compliance]="complianceById.get(selected.id)"
           [compact]="activeTab !== 'performance'"
           (back)="backToRoster()"
-          (assign)="assignWorkout()"
+          (assign)="workouts.assignToOpenAthlete()"
           (messageAthlete)="messageTarget.set(selected)"
           (share)="isShareModalOpen = true"
           (copyWeek)="isCopyWeekOpen = true"
@@ -99,8 +99,8 @@
           [athlete]="selected"
           [activeTab]="activeTab"
           (tabChange)="setTab($event)"
-          (assignWorkout)="assignWorkout($event)"
-          (openWorkout)="openedWorkout.set($event)"
+          (assignWorkout)="workouts.assignToOpenAthlete($event)"
+          (openWorkout)="workouts.open($event)"
           (viewFullPmc)="viewAthletePmc(selected.id)"
         />
       </div>
@@ -134,38 +134,20 @@
         <app-coach-compliance-overview
           (selectAthlete)="selectAthleteById($event)"
           (messageAthlete)="messageAthleteById($event)"
-          (assignTo)="assignToAthlete($event)"
-          (openWorkout)="openedWorkout.set($event)"
+          (assignTo)="workouts.assignTo($event)"
+          (openWorkout)="workouts.open($event)"
         />
       </div>
     }
   </main>
 </div>
 
-<app-training-action-modal
-  [isOpen]="isScheduleModalOpen"
-  mode="coach-assign"
-  [title]="assignTitle"
-  [preselectedDate]="assignDate"
-  [preselectedTrainingId]="assignTrainingId"
-  [preselectedAthletes]="
-    bulkAssignAthletes.length > 0 ? bulkAssignAthletes : selected ? [selected] : undefined
-  "
-  (closed)="closeSchedule()"
-  (completed)="onScheduled()"
+<app-workout-dialogs
+  #workouts
+  [selected]="selected"
+  (messageAthlete)="messageAthleteById($event)"
+  (openSession)="openWorkoutSession($event)"
 />
-
-@if (openedWorkout(); as workout) {
-  <app-coach-workout-modal
-    [workout]="workout"
-    [athleteName]="athleteName(workout.athleteId)"
-    (closed)="openedWorkout.set(null)"
-    (replace)="replaceWorkout(workout)"
-    (planAgain)="planAgain(workout)"
-    (messageAthlete)="messageFromWorkout(workout)"
-    (openSession)="openWorkoutSession(workout, $event)"
-  />
-}
 
 <app-copy-week-modal
   [isOpen]="isCopyWeekOpen"
@@ -183,7 +165,7 @@
   [trainingsPhase]="(trainingsPhase$ | async) ?? 'loading'"
   (retryTrainings)="loadTrainings()"
   (closed)="isAssignGroupOpen = false"
-  (assigned)="onGroupAssigned($event)"
+  (assigned)="onGroupAssigned(); workouts.sayAssigned($event)"
 />
 
 <app-invite-code-modal

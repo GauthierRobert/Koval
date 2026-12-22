@@ -8,7 +8,6 @@ import {
   buildRange,
   EMPTY_PREFS,
   filterClubSessions,
-  formatDurationShort,
   isoWeek,
   periodTitle,
   planWeekAt,
@@ -185,7 +184,7 @@ describe('buildCardView', () => {
     );
     expect(view.state).toBe('done');
     expect(view.tss).toBe(50);
-    expect(view.planned).toEqual({ duration: '1h 00m', tss: 60 });
+    expect(view.planned).toEqual({ duration: '1h', tss: 60 });
     expect(view.draggable).toBe(false);
   });
 
@@ -199,14 +198,6 @@ describe('buildCardView', () => {
     );
     expect(waiting.state).toBe('waitlist');
     expect(waiting.time).toMatch(/^6:00\sPM$/);
-  });
-});
-
-describe('formatDurationShort', () => {
-  it('never shows 60 minutes', () => {
-    expect(formatDurationShort(3599)).toBe('59m');
-    expect(formatDurationShort(3900)).toBe('1h 05m');
-    expect(formatDurationShort(0)).toBe('');
   });
 });
 

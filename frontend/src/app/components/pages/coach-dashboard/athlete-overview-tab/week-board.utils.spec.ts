@@ -3,7 +3,7 @@ import { ScheduledWorkout } from '../../../../services/coach.service';
 import { SessionData } from '../../../../models/session-types.model';
 import {
   buildWeekBoard,
-  compactDuration,
+  plannedDuration,
   sportShares,
   weekTotals,
   workoutTitle,
@@ -57,10 +57,10 @@ describe('week board utils', () => {
   });
 
   it('formats compact durations', () => {
-    expect(compactDuration(0)).toBe('');
-    expect(compactDuration(2700)).toBe('45min');
-    expect(compactDuration(3600)).toBe('1h');
-    expect(compactDuration(5400)).toBe('1h30');
+    expect(plannedDuration(0)).toBe('');
+    expect(plannedDuration(2700)).toBe('45 min');
+    expect(plannedDuration(3600)).toBe('1h');
+    expect(plannedDuration(5400)).toBe('1h 30m');
   });
 
   it('falls back to a short id when a workout has no title', () => {

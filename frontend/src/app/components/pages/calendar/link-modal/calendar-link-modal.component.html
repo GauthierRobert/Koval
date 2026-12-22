@@ -1,7 +1,7 @@
 <app-modal-shell
   #modal
   [title]="titleKey() | translate"
-  [subtitle]="session().title + ' · ' + (session().date | date: 'EEE d MMM')"
+  [subtitle]="session().title + ' · ' + (session().date | day)"
   size="sm"
   [dismissible]="!linking()"
   (closed)="closed.emit()"
@@ -32,7 +32,7 @@
                   c.title || ('CALENDAR_WEEK.WORKOUT_FALLBACK_TITLE' | translate)
                 }}</span>
                 <span class="link-option-when">{{
-                  c.hasTime ? (c.when | dayTime) : (c.when | date: 'EEE d MMM')
+                  c.hasTime ? (c.when | dayTime) : (c.when | day)
                 }}</span>
               </button>
             </li>

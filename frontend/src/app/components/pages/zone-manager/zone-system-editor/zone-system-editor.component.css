@@ -78,7 +78,7 @@ small {
   border-radius: var(--radius-md);
 }
 
-/* Dark label on the zone colours (data colours, light in both themes). */
+/* White label on the darkest zone colours, black on the others. */
 .bar span {
   display: flex;
   align-items: center;
@@ -87,7 +87,9 @@ small {
   overflow: hidden;
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
-  color: color-mix(in srgb, var(--color-black) 80%, transparent);
+  background: var(--zone);
+  color: var(--color-black);
+  color: oklch(from var(--zone) clamp(0, (0.58 - l) * 1000, 1) 0 0);
 }
 
 .zone-row {

@@ -4,28 +4,9 @@ import {
   AerobicTrend,
   PaceRecord,
 } from '../../../../services/running-analytics.service';
-import { uiLocale } from '../../../../utils/locale.util';
 import { formatFixed } from '../../../shared/format/format.utils';
-
-/** Short labels of the pace-curve durations (seconds). */
-export const RUN_DURATION_LABELS: Record<number, string> = {
-  30: '30s',
-  60: '1min',
-  120: '2min',
-  180: '3min',
-  300: '5min',
-  600: '10min',
-  720: '12min',
-  1200: '20min',
-  1800: '30min',
-  2700: '45min',
-  3600: '1h',
-  5400: '1h30',
-  7200: '2h',
-  10800: '3h',
-};
-
-export const durationLabel = (sec: number) => RUN_DURATION_LABELS[sec] ?? `${sec}s`;
+import { formatEffortDuration } from '../../../../utils/effort-duration.util';
+import { formatDayHeader } from '../../../../utils/date.utils';
 
 /** `4:05` from seconds per km. */
 export function formatPace(secPerKm: number | null | undefined): string {
@@ -48,12 +29,7 @@ export function formatRaceTime(sec: number): string {
 
 /** `12 Nov` in the UI language. */
 export function formatDay(date: string | null | undefined): string {
-  return date
-    ? new Date(date + 'T12:00:00').toLocaleDateString(uiLocale(), {
-        day: 'numeric',
-        month: 'short',
-      })
-    : '';
+  return date ? formatDayHeader(date, 'date') : '';
 }
 
 export interface PaceRow {
@@ -74,7 +50,7 @@ export function paceRows(allTime: PaceRecord[], period: PaceRecord[]): PaceRow[]
     const p = byDuration.get(best.durationSeconds) ?? null;
     return {
       duration: best.durationSeconds,
-      label: durationLabel(best.durationSeconds),
+      label: formatEffortDuration(best.durationSeconds),
       best,
       period: p,
       isNew: !!p && p.sessionId === best.sessionId && p.speedMps >= best.speedMps,

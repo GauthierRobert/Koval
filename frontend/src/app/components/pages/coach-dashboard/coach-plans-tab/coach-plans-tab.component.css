@@ -80,3 +80,16 @@
 .skeleton-plan-card {
   height: 120px;
 }
+
+/* Phone: the name gets the whole line, the tags go under it. */
+@media (max-width: 640px) {
+  .plan-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plan-title {
+    white-space: normal;
+  }
+  .plan-right {
+    justify-content: flex-start;
+  }
+}

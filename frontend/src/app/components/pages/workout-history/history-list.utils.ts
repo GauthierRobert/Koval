@@ -3,19 +3,17 @@ import { storedSessionLoad } from '../../../services/training-math.util';
 import { uiLocale } from '../../../utils/locale.util';
 import type { SessionActionKind } from '../session-analysis/session-action-panel/session-action-panel.component';
 import type { LinkChange } from './link-sessions-modal/link-sessions-modal.component';
+import { formatFixed } from '../../shared/format/format.utils';
+import { formatDayHeader } from '../../../utils/date.utils';
 
 /** Short "Dec 2" date. */
 export function formatShortDate(date: Date | string): string {
-  return new Date(date).toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
+  return formatDayHeader(date, 'date');
 }
 
 /** "Tue, Dec 2" date of a list row: athletes look for "Tuesday's run". */
 export function formatRowDate(date: Date | string): string {
-  return new Date(date).toLocaleDateString(uiLocale(), {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
+  return formatDayHeader(date);
 }
 
 /** Weekday + day for the list row date tile: { weekday: 'Tue', day: '2' }. */
@@ -36,7 +34,7 @@ export function sessionTss(session: SavedSession): number | null {
 export function formatDistanceKm(meters: number | null | undefined): string | null {
   if (!meters || meters <= 0) return null;
   const km = meters / 1000;
-  return km >= 100 ? `${Math.round(km)} km` : `${km.toFixed(1)} km`;
+  return km >= 100 ? `${Math.round(km)} km` : `${formatFixed(km, 1)} km`;
 }
 
 /** Local YYYY-MM-DD key, the format of race goal dates. */

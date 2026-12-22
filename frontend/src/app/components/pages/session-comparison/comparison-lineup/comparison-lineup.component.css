@@ -51,7 +51,7 @@
   height: 26px;
   border-radius: var(--radius-sm);
   background: var(--series);
-  color: var(--color-black);
+  color: var(--on-series);
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
 }
@@ -113,7 +113,7 @@
 
 .icon-btn--danger:hover {
   background: var(--danger-subtle);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .title {

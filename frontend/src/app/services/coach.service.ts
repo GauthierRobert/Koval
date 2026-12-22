@@ -5,7 +5,7 @@ import { catchError } from 'rxjs/operators';
 import { User } from './auth.service';
 import { Group } from './group.service';
 import { PmcDataPoint, PmcOptions, pmcParams } from './metrics.service';
-import { PlanAnalytics, PlanProgress } from '../models/plan.model';
+import { PlanAnalytics, PlanProgress, PlanStatus } from '../models/plan.model';
 import { environment } from '../../environments/environment';
 import { pageShowsNotFound } from '../interceptors/error.interceptor';
 import { VolumeEntry } from './analytics.service';
@@ -112,7 +112,7 @@ export interface AthleteImportResult {
 export interface AthletePlanSummary {
   planId: string;
   planTitle: string;
-  status: string;
+  status: PlanStatus;
   sportType: string;
   durationWeeks: number;
   currentWeek: number;

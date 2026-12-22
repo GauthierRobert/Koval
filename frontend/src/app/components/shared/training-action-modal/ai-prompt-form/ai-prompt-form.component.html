@@ -5,9 +5,9 @@
     <label for="ta-sport">{{ 'TRAINING_ACTION.LABEL_SPORT' | translate }}</label>
     <select
       id="ta-sport"
-      [ngModel]="selectedSport"
-      (ngModelChange)="onSportChange($event)"
-      [disabled]="loading"
+      [ngModel]="form().sport$ | async"
+      (ngModelChange)="form().setSport($event)"
+      [disabled]="loading()"
     >
       @for (s of sportOptions; track s.value) {
         <option [ngValue]="s.value">{{ 'SPORT.' + s.value | translate }}</option>
@@ -15,51 +15,51 @@
     </select>
   </div>
 
-  @if (filteredZoneSystems.length > 0) {
+  @if (vm().zoneSystems.length > 0) {
     <div class="modal-field">
       <label for="ta-zone-system">{{ 'TRAINING_ACTION.LABEL_ZONE_SYSTEM' | translate }}</label>
       <select
         id="ta-zone-system"
-        [ngModel]="selectedZoneSystemId"
-        (ngModelChange)="onZoneSystemChange($event)"
-        [disabled]="loading"
+        [ngModel]="vm().selectedZoneSystemId"
+        (ngModelChange)="form().zoneOverride$.next($event)"
+        [disabled]="loading()"
       >
         <option value="">{{ 'TRAINING_ACTION.OPTION_SPORT_DEFAULT' | translate }}</option>
-        @for (z of filteredZoneSystems; track z.id) {
+        @for (z of vm().zoneSystems; track z.id) {
           <option [value]="z.id">{{ z.name }}</option>
         }
       </select>
     </div>
   }
 
-  @if (mode === 'session' && sessionAvailableGroups.length > 0) {
+  @if (target().mode === 'session' && links().groups.length > 0) {
     <div class="modal-field modal-field--full">
       <label for="ta-ai-link-group">{{ 'TRAINING_ACTION.LABEL_LINK_FOR_GROUP' | translate }}</label>
       <select
         id="ta-ai-link-group"
-        [ngModel]="selectedGroupId"
-        (ngModelChange)="onGroupChange($event)"
-        [disabled]="loading"
+        [ngModel]="form().groupId()"
+        (ngModelChange)="form().groupId.set($event)"
+        [disabled]="loading()"
       >
-        @if (sessionShowNoGroupOption) {
+        @if (links().wholeClub) {
           <option value="">{{ 'TRAINING_ACTION.OPTION_ENTIRE_CLUB' | translate }}</option>
         }
-        @for (group of sessionAvailableGroups; track group.id) {
+        @for (group of links().groups; track group.id) {
           <option [value]="group.id">{{ group.name }}</option>
         }
       </select>
     </div>
-  } @else if (availableGroups.length > 0 && clubId && mode !== 'session') {
+  } @else if (vm().groups.length > 0 && target().clubId && target().mode !== 'session') {
     <div class="modal-field modal-field--full">
       <label for="ta-ai-club-group">{{ 'TRAINING_ACTION.LABEL_CLUB_GROUP' | translate }}</label>
       <select
         id="ta-ai-club-group"
-        [ngModel]="selectedGroupId"
-        (ngModelChange)="onGroupChange($event)"
-        [disabled]="loading"
+        [ngModel]="form().groupId()"
+        (ngModelChange)="form().groupId.set($event)"
+        [disabled]="loading()"
       >
         <option value="">{{ 'TRAINING_ACTION.OPTION_NO_GROUP' | translate }}</option>
-        @for (group of availableGroups; track group.id) {
+        @for (group of vm().groups; track group.id) {
           <option [value]="group.id">{{ group.name }}</option>
         }
       </select>
@@ -74,13 +74,13 @@
       rows="5"
       autocomplete="off"
       enterkeyhint="done"
-      [ngModel]="prompt"
-      (ngModelChange)="onPromptChange($event)"
+      [ngModel]="form().prompt()"
+      (ngModelChange)="form().prompt.set($event)"
       [placeholder]="'TRAINING_ACTION.PLACEHOLDER_PROMPT' | translate"
-      [attr.aria-invalid]="missing ? 'true' : null"
-      [disabled]="loading"
+      [attr.aria-invalid]="missing() ? 'true' : null"
+      [disabled]="loading()"
     ></textarea>
-    @if (missing) {
+    @if (missing()) {
       <p class="modal-error" role="alert">{{ 'TRAINING_ACTION.NEED_PROMPT' | translate }}</p>
     }
   </div>

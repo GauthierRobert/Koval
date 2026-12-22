@@ -70,10 +70,7 @@
         </span>
         @if (activeIter.startDate) {
           <span class="period__since">
-            {{
-              'CLUB_TESTS.SINCE'
-                | translate: { date: (activeIter.startDate | date: 'd MMM y' : undefined : locale) }
-            }}
+            {{ 'CLUB_TESTS.SINCE' | translate: { date: (activeIter.startDate | day: 'dateYear') } }}
           </span>
         }
       </div>
@@ -99,11 +96,14 @@
               }
             </h3>
             <div class="section-actions">
+              <!-- An athlete updates their own result: never a blank form. -->
               @if (activeIter.status === 'OPEN' && resultsPhase === 'ready') {
                 <button
                   type="button"
                   class="btn-primary"
-                  (click)="openRecord(myResult)"
+                  (click)="
+                    dialogs.open({ kind: 'result', result: isCoach ? null : (myResult ?? null) })
+                  "
                   data-testid="btn-record-own"
                 >
                   {{
@@ -136,8 +136,8 @@
               [results]="visible"
               [currentUserId]="currentUserId"
               [isCoach]="isCoach"
-              (edit)="openEditExisting($event)"
-              (apply)="openApply($event)"
+              (edit)="dialogs.open({ kind: 'result', result: $event })"
+              (apply)="dialogs.open({ kind: 'apply', result: $event })"
             />
           }
         </section>
@@ -160,7 +160,7 @@
           aria-hidden="true"
         ></svg>
         @if (isCoach) {
-          <button type="button" class="btn-primary" (click)="openNewPeriod()">
+          <button type="button" class="btn-primary" (click)="dialogs.open({ kind: 'period' })">
             {{ 'CLUB_TESTS.START_ITERATION' | translate }}
           </button>
         }
@@ -174,7 +174,7 @@
           class="ui-menu__item"
           cdkMenuItem
           data-testid="btn-edit-test"
-          (cdkMenuItemTriggered)="openEdit()"
+          (cdkMenuItemTriggered)="dialogs.open({ kind: 'edit' })"
         >
           <svg appIcon="edit" aria-hidden="true"></svg>
           {{ 'CLUB_TESTS.EDIT' | translate }}
@@ -184,7 +184,7 @@
           class="ui-menu__item"
           cdkMenuItem
           data-testid="btn-new-period"
-          (cdkMenuItemTriggered)="openNewPeriod()"
+          (cdkMenuItemTriggered)="dialogs.open({ kind: 'period' })"
         >
           <svg appIcon="plus" aria-hidden="true"></svg>
           {{ 'CLUB_TESTS.START_ITERATION' | translate }}
@@ -215,54 +215,16 @@
       </div>
     </ng-template>
 
-    @if (showNewPeriod()) {
-      <app-new-period-modal
-        [saving]="saving()"
-        [saveError]="saveError()"
-        [current]="activeIter?.status === 'OPEN' ? activeIter!.label : null"
-        [taken]="iterations"
-        (closed)="showNewPeriod.set(false)"
-        (start)="startNewIteration($event)"
-      />
-    }
-
-    @if (showEditModal()) {
-      <app-test-form-modal
-        [club]="club"
-        [test]="test"
-        [saving]="saving()"
-        [saveError]="saveError()"
-        (cancelled)="showEditModal.set(false)"
-        (save)="saveEdited($event)"
-      />
-    }
-
-    @if (showResultModal() && activeIter) {
-      <app-result-entry-modal
-        [iteration]="activeIter"
-        [existing]="resultModalResult()"
-        [recorded]="results"
-        [coachMode]="isCoach"
-        [currentUserId]="currentUserId"
-        [saving]="saving()"
-        [saveError]="saveError()"
-        [members]="(members$ | async) ?? []"
-        (cancelled)="showResultModal.set(false)"
-        (save)="saveResult($event, activeIter.id)"
-      />
-    }
-
-    @if (activeIter && applyModalResult(); as applyResult) {
-      <app-apply-references-confirm-modal
-        [iteration]="activeIter"
-        [result]="applyResult"
-        [own]="applyResult.athleteId === currentUserId"
-        [saving]="saving()"
-        [saveError]="saveError()"
-        (cancelled)="applyModalResult.set(null)"
-        (confirm)="applyReferences($event, activeIter.id, applyResult)"
-      />
-    }
+    <app-test-dialogs
+      #dialogs
+      [club]="club"
+      [test]="test"
+      [iterations]="iterations"
+      [iteration]="activeIter"
+      [results]="results"
+      [isCoach]="isCoach"
+      [currentUserId]="currentUserId ?? null"
+    />
   </div>
 } @else if ((testPhase$ | async) === 'failed') {
   <button type="button" class="crumb" (click)="back.emit()">

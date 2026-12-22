@@ -4,7 +4,7 @@ import { SportIconComponent } from '../../../../../../shared/sport-icon/sport-ic
 import { formatTimeOfDay } from '../../../../../../../utils/date.utils';
 import { uiLocale } from '../../../../../../../utils/locale.util';
 import { DAYS_OF_WEEK } from '../session-form-mapper';
-import { formatDuration, sessionSportIcon } from './session-form-format';
+import { minutesLabel, sessionSportIcon } from './session-form-format';
 
 /**
  * Live recap shown under a session dialog's title: what the members will see
@@ -79,7 +79,7 @@ export class SessionSummaryComponent {
   });
 
   readonly extras = computed(() =>
-    [formatDuration(this.durationMinutes()), (this.location() ?? '').trim()].filter(Boolean),
+    [minutesLabel(this.durationMinutes()), (this.location() ?? '').trim()].filter(Boolean),
   );
 }
 

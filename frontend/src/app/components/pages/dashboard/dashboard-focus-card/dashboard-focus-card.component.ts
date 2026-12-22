@@ -22,11 +22,12 @@ import { ScheduledWorkoutActionsService } from '../../../../services/scheduled-w
 import { TrainingService } from '../../../../services/training.service';
 import { SILENT_ERRORS } from '../../../../interceptors/error.interceptor';
 import { Training } from '../../../../models/training.model';
+import { sportColor } from '../../../../utils/sport-color.util';
 import { sportMeta } from '../../../../models/sport.registry';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { WorkoutChartBarComponent } from '../../../shared/workout-visualization/workout-chart-bar/workout-chart-bar.component';
 import { formatTimeOfDay } from '../../../../utils/date.utils';
-import { formatDurationShort } from '../../calendar/calendar.utils';
+import { formatDuration } from '../../../shared/format/format.utils';
 import { formatDistance } from '../../calendar/calendar-totals.util';
 import { FocusState, FocusView } from './focus.utils';
 
@@ -104,7 +105,7 @@ export class DashboardFocusCardComponent {
       tss: main.tss ? String(Math.round(main.tss)) : '',
     };
     const factor = session?.intensityFactor ?? this.plannedIntensity(main);
-    const time = session ? formatDurationShort(sessionMovingSeconds(session)) : planned.time;
+    const time = session ? formatDuration(sessionMovingSeconds(session)) : planned.time;
     const tss = session?.tss ? String(Math.round(session.tss)) : planned.tss;
     return [
       { labelKey: 'DASHBOARD.RAIL_DURATION', value: time, planned: session ? planned.time : '' },
@@ -138,9 +139,7 @@ export class DashboardFocusCardComponent {
       });
   }
 
-  sportColor(sport: string | undefined): string {
-    return sportMeta(sport).color;
-  }
+  readonly sportColor = sportColor;
 
   sportLabelKey(sport: string | undefined): string {
     return sportMeta(sport).labelKey;
@@ -152,7 +151,7 @@ export class DashboardFocusCardComponent {
   }
 
   duration(w: ScheduledWorkout): string {
-    return w.totalDurationSeconds ? formatDurationShort(w.totalDurationSeconds) : w.duration || '—';
+    return w.totalDurationSeconds ? formatDuration(w.totalDurationSeconds) : w.duration || '—';
   }
 
   /** "6:00 PM · Brussels Riders · Place Flagey". */

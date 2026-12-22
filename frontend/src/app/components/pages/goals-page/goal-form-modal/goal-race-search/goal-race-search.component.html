@@ -46,7 +46,7 @@
               <span class="result__title">{{ r.title }}</span>
               <span class="ui-meta result__meta">
                 @if (parseDate(r.scheduledDate); as d) {
-                  <span>{{ d | date: 'd MMM y' : undefined : locale }}</span>
+                  <span>{{ d | day: 'year' }}</span>
                 }
                 @if (r.location) {
                   <span>{{ r.location }}</span>

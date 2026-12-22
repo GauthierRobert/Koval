@@ -82,7 +82,7 @@ describe('TrainingActionModalComponent', () => {
     expect(text()).toContain('TRAINING_ACTION.NEED_WORKOUT');
     expect(calendar.scheduleWorkout).not.toHaveBeenCalled();
 
-    modal.selectTraining(ride);
+    modal.form.toggleTraining(ride);
     fixture.detectChanges();
     expect(text()).not.toContain('TRAINING_ACTION.NEED_WORKOUT');
   });
@@ -93,7 +93,7 @@ describe('TrainingActionModalComponent', () => {
     modal.completed.subscribe(completed);
     modal.closed.subscribe(closed);
     open({ mode: 'self-schedule', preselectedDate: '2026-12-24' });
-    modal.selectTraining(ride);
+    modal.form.toggleTraining(ride);
     await submit();
     expect(calendar.scheduleWorkout).toHaveBeenCalledExactlyOnceWith('t1', '2026-12-24', undefined);
     expect(completed).toHaveBeenCalledWith({ success: true, scheduledWorkoutId: 'sw-1' });
@@ -106,19 +106,19 @@ describe('TrainingActionModalComponent', () => {
     const closed = vi.fn();
     modal.closed.subscribe(closed);
     open({ mode: 'self-schedule', preselectedDate: '2026-12-24' });
-    modal.selectTraining(run);
-    modal.notes.set('easy');
+    modal.form.toggleTraining(run);
+    modal.form.notes.set('easy');
     await submit();
     expect(closed).not.toHaveBeenCalled();
     expect(modal.loading()).toBe(false);
     expect(modal.failure()).toEqual({ status: 503 });
-    expect([modal.selectedTrainingId(), modal.notes()]).toEqual(['t2', 'easy']);
+    expect([modal.form.trainingId(), modal.form.notes()]).toEqual(['t2', 'easy']);
   });
 
   it('sends once, however often it is pressed', async () => {
     calendar.scheduleWorkout.mockReturnValue(NEVER);
     open({ mode: 'self-schedule', preselectedDate: '2026-12-24' });
-    modal.selectTraining(ride);
+    modal.form.toggleTraining(ride);
     await submit();
     await submit();
     expect(calendar.scheduleWorkout).toHaveBeenCalledOnce();
@@ -139,7 +139,7 @@ describe('TrainingActionModalComponent', () => {
 
   it('asks for an athlete before assigning', async () => {
     open({ mode: 'coach-assign', preselectedDate: '2026-12-24', preselectedAthletes: [] });
-    modal.selectTraining(ride);
+    modal.form.toggleTraining(ride);
     await submit();
     expect(modal.missing()).toBe('athlete');
     expect(coach.assignTraining).not.toHaveBeenCalled();
@@ -151,7 +151,7 @@ describe('TrainingActionModalComponent', () => {
     );
     open({ mode: 'coach-assign', preselectedAthletes });
     expect(modal.modalSubtitle).toBe('Ann, Bob, Cleo +1');
-    expect(modal.selectedAthleteIds()).toHaveLength(4);
+    expect(modal.form.athleteIds()).toHaveLength(4);
   });
 
   it('goes on with the workout it generated', async () => {
@@ -159,12 +159,12 @@ describe('TrainingActionModalComponent', () => {
     trainings$.next([ride]);
     open({ mode: 'self-schedule', preselectedDate: '2026-12-24' });
     modal.setTab('ai');
-    modal.prompt.set('60 min tempo run');
+    modal.form.prompt.set('60 min tempo run');
     const vm = await firstValueFrom(modal.vm$);
     trainings$.next([ride, run]);
     modal.submit(vm);
     expect(modal.tab()).toBe('select');
-    expect(modal.selectedTrainingId()).toBe('t2');
+    expect(modal.form.trainingId()).toBe('t2');
   });
 
   it('takes a title that says more than the mode', () => {

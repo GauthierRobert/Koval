@@ -4,12 +4,12 @@
       <h2 id="ws-title" class="section-label">{{ 'DASHBOARD.WEEK_TITLE' | translate }}</h2>
       @if (hasTime) {
         <span class="ws-total mono">
-          <strong>{{ duration(view.progress.doneSeconds) }}</strong>
+          <strong>{{ view.progress.doneSeconds | duration }}</strong>
           @if (view.progress.plannedSeconds > 0) {
             <span class="ws-of">
               {{
                 'DASHBOARD.WEEK_OF_PLANNED'
-                  | translate: { planned: duration(view.progress.plannedSeconds) }
+                  | translate: { planned: (view.progress.plannedSeconds | duration) }
               }}
             </span>
           }
@@ -61,7 +61,9 @@
               }}</span>
             </span>
             <span class="ws-item-meta mono">
-              <span>{{ item.seconds > 0 ? duration(item.seconds) : '' }}</span>
+              @if (item.seconds > 0) {
+                <span class="ws-time">{{ item.seconds | duration }}</span>
+              }
               <span class="ws-status">
                 @if (item.kind === 'done' || item.kind === 'unplanned') {
                   <svg
@@ -72,7 +74,7 @@
                     aria-hidden="true"
                   ></svg>
                 }
-                {{ statusKeys[item.kind] | translate }}
+                <span class="ws-status-text">{{ statusKeys[item.kind] | translate }}</span>
               </span>
             </span>
           </button>

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Race } from '../../../../services/race.service';
@@ -7,7 +7,6 @@ import { LoadErrorComponent } from '../../../shared/load-error/load-error.compon
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { gpxAcceptAttribute } from '../../pacing/gpx-course.util';
 import { countryName } from '../country-name';
-import { uiLocale } from '../../../../utils/locale.util';
 import {
   canSimulate,
   countdownKey,
@@ -24,6 +23,7 @@ import {
 } from '../races-page.utils';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { DayPipe } from '../../../shared/format/when.pipes';
 
 /** Closer to the race, a new plan no longer helps: its briefing does. */
 const MIN_PLAN_DAYS = 14;
@@ -41,7 +41,7 @@ export interface GpxEvent {
   imports: [
     LoadErrorComponent,
     IconComponent,
-    DatePipe,
+    DayPipe,
     DecimalPipe,
     RouterLink,
     TranslatePipe,
@@ -76,7 +76,6 @@ export class RaceDetailComponent {
   readonly retry = output<void>();
 
   readonly accept = gpxAcceptAttribute();
-  readonly locale = uiLocale();
   readonly disciplineIcon = disciplineIcon;
   readonly countdownKey = countdownKey;
   readonly hasGpx = hasGpx;

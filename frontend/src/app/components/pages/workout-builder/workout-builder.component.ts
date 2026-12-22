@@ -7,6 +7,7 @@ import { ShellUiService } from '../../../services/shell-ui.service';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
+import { formatDuration } from '../../shared/format/format.utils';
 import { SaveErrorComponent } from '../../shared/save-error/save-error.component';
 import { BuilderRestoredComponent } from './builder-restored/builder-restored.component';
 import { BuilderStateService } from './builder-state.service';
@@ -20,7 +21,7 @@ import { BuilderShapeDeckComponent } from './builder-shape-deck/builder-shape-de
 import { BuilderDeckService } from './builder-deck.service';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { BuilderTextEditorComponent } from './builder-text-editor/builder-text-editor.component';
-import { computeMetrics, formatClock } from './model/builder-metrics';
+import { computeMetrics } from './model/builder-metrics';
 import { buildSegments } from './model/builder-view';
 
 type Mode = 'BLOCKS' | 'TEXT';
@@ -97,7 +98,7 @@ export class WorkoutBuilderComponent implements OnInit {
         // Figures only once there is something to measure: four zeros say nothing.
         stats: blocks.length
           ? [
-              { key: 'WORKOUT_BUILDER.STAT_DURATION', value: formatClock(metrics.seconds) },
+              { key: 'WORKOUT_BUILDER.STAT_DURATION', value: formatDuration(metrics.seconds) },
               { key: 'WORKOUT_BUILDER.STAT_LOAD', value: `${metrics.tss} TSS` },
               { key: 'WORKOUT_BUILDER.STAT_IF', value: metrics.intensityFactor.toFixed(2) },
               {

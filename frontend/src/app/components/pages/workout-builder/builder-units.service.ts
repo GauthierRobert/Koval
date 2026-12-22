@@ -18,7 +18,8 @@ import { BuilderSport } from './model/builder-presets';
 
 export interface ZoneOption {
   label: string;
-  description: string;
+  /** Translation key of the zone's name ('Threshold'). */
+  nameKey: string;
   low: number;
   high: number;
   color: string;
@@ -73,7 +74,7 @@ export class BuilderUnitsService {
           key,
           defs.map((z, i) => ({
             label: z.label,
-            description: z.description ?? '',
+            nameKey: `THRESHOLDS.ZONE_${key}_${i + 1}`,
             low: z.low,
             high: z.high,
             color: this.zones.getZoneColor(i, defs, key),

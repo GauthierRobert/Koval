@@ -14,13 +14,21 @@ import { EmptyStateComponent } from '../../../../../shared/empty-state/empty-sta
 import { LoadErrorComponent } from '../../../../../shared/load-error/load-error.component';
 import { EngagementInsightsPanelComponent } from '../club-members-tab/engagement-insights-panel/engagement-insights-panel.component';
 import { RecurringAttendanceComponent } from './recurring-attendance/recurring-attendance.component';
+import { DurationPipe } from '../../../../../shared/format/duration.pipe';
+import { formatDuration } from '../../../../../shared/format/format.utils';
+import { parseServerDay } from '../../../../../../utils/server-text/server-date.util';
+import { formatDayHeader, formatWeekRange } from '../../../../../../utils/date.utils';
+import { sportColor } from '../../../../../../utils/sport-color.util';
 
 type TrendKey = 'totalTss' | 'totalHours' | 'sessionCount' | 'attendanceRate' | 'signUpRate';
 
 const RATE_KEYS: ReadonlySet<TrendKey> = new Set<TrendKey>(['attendanceRate', 'signUpRate']);
 
 interface TrendBar {
+  /** First day of the week, for the axis. */
   label: string;
+  /** The whole week. */
+  week: string;
   value: number;
   display: string;
   height: number;
@@ -33,14 +41,6 @@ interface SportShare {
   color: string;
 }
 
-/** Sport identity colours (design tokens); anything unknown falls back to neutral. */
-const SPORT_COLORS: Record<string, string> = {
-  CYCLING: 'var(--sport-cycling)',
-  RUNNING: 'var(--sport-running)',
-  SWIMMING: 'var(--sport-swimming)',
-  BRICK: 'var(--sport-triathlon)',
-};
-
 @Component({
   selector: 'app-club-stats-tab',
   standalone: true,
@@ -51,6 +51,7 @@ const SPORT_COLORS: Record<string, string> = {
     EngagementInsightsPanelComponent,
     LoadErrorComponent,
     RecurringAttendanceComponent,
+    DurationPipe,
   ],
   templateUrl: './club-stats-tab.component.html',
   styleUrl: './club-stats-tab.component.css',
@@ -93,13 +94,6 @@ export class ClubStatsTabComponent {
     return canManageClub(this.club?.currentMemberRole);
   }
 
-  formatHours(h: number): string {
-    if (!h) return '0h';
-    if (h < 1) return `${Math.round(h * 60)}m`;
-    const mins = Math.round((h % 1) * 60);
-    return `${Math.floor(h)}h${mins > 0 ? ' ' + String(mins).padStart(2, '0') : ''}`;
-  }
-
   private hasActivity(s: ClubExtendedStats): boolean {
     return (
       s.totalSessions > 0 ||
@@ -122,7 +116,7 @@ export class ClubStatsTabComponent {
         sport,
         pct,
         km: km[sport] ?? null,
-        color: SPORT_COLORS[sport] ?? 'var(--text-dim)',
+        color: sportColor(sport),
       }));
   }
 
@@ -139,7 +133,7 @@ export class ClubStatsTabComponent {
         delta: this.weekOverWeek(trends, key),
         unit: RATE_KEYS.has(key) ? 'pt' : '%',
         bars: trends.map((t) => ({
-          label: t.weekLabel,
+          ...weekTexts(t.weekLabel),
           value: t[key] ?? 0,
           display: this.formatTrend(key, t[key] ?? 0),
           // Keep a sliver visible for zero weeks so the baseline reads as data, not a gap.
@@ -160,8 +154,15 @@ export class ClubStatsTabComponent {
   }
 
   private formatTrend(key: TrendKey, v: number): string {
-    if (RATE_KEYS.has(key)) return `${Math.round(v * 100)}%`;
-    if (key === 'totalHours') return this.formatHours(v);
+    if (RATE_KEYS.has(key)) return v.toLocaleString(uiLocale(), { style: 'percent' });
+    if (key === 'totalHours') return formatDuration(v * 3600);
     return Math.round(v).toLocaleString(uiLocale());
   }
+}
+
+/** "10 Nov - 16 Nov", as the API writes a week, in the words of the app. */
+function weekTexts(label: string): Pick<TrendBar, 'label' | 'week'> {
+  const start = parseServerDay(label);
+  if (!start) return { label, week: label };
+  return { label: formatDayHeader(start, 'date'), week: formatWeekRange(start) };
 }

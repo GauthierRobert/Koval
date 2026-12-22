@@ -73,7 +73,7 @@
             @for (entry of d.entries.slice(0, 4); track trackEntry(entry)) {
               <span
                 class="dot"
-                [attr.data-sport]="sportOf(entry)"
+                [style.--dot]="sportColor(sportOf(entry))"
                 [class.is-done]="doneOf(entry)"
               ></span>
             }
@@ -88,9 +88,9 @@
         <span class="week-no">{{ 'CALENDAR.WEEK_SHORT' | translate: { n: row.isoWeek } }}</span>
         @if (row.summary.doneSec || row.summary.plannedSec) {
           <span class="week-time"
-            >{{ formatDuration(row.summary.doneSec) || '0m' }}
+            >{{ row.summary.doneSec | duration }}
             @if (row.summary.plannedSec) {
-              <span class="week-of">/ {{ formatDuration(row.summary.plannedSec) }}</span>
+              <span class="week-of">/ {{ row.summary.plannedSec | duration }}</span>
             }
           </span>
           <span class="week-tss"
@@ -120,7 +120,7 @@
 @if (selected(); as d) {
   <section #agenda class="agenda" [attr.aria-label]="d.day.date | date: 'fullDate'">
     <header class="agenda-head">
-      <h2>{{ d.day.date | date: 'EEEE d MMMM' }}</h2>
+      <h2>{{ d.day.date | day: 'long' }}</h2>
       <button
         type="button"
         class="agenda-add"

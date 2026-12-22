@@ -85,9 +85,7 @@
       <h2 class="ui-head__title">{{ 'ZONE_MANAGER.ZONES_TITLE' | translate }}</h2>
       <div class="bar" aria-hidden="true">
         @for (zone of draft.zones; track $index) {
-          <span [style.flex]="width($index)" [style.background]="color($index)">{{
-            zone.label
-          }}</span>
+          <span [style.flex]="width($index)" [style.--zone]="color($index)">{{ zone.label }}</span>
         }
       </div>
       <div class="zone-row zone-row--head" aria-hidden="true">

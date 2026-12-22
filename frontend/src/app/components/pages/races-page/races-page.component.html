@@ -31,23 +31,23 @@
   } @else {
     <app-race-catalog-toolbar
       [sports]="catalog.sports()"
-      [sport]="sport()"
-      [countries]="countries()"
-      [country]="country()"
-      [query]="searchQuery()"
-      [filterCount]="filterCount()"
-      [phone]="phone()"
-      (sportChange)="selectSport($event)"
-      (countryChange)="selectCountry($event)"
-      (queryChange)="searchQuery.set($event)"
+      [sport]="filters.sport()"
+      [countries]="filters.countries()"
+      [country]="filters.country()"
+      [query]="filters.searchQuery()"
+      [filterCount]="filters.filterCount()"
+      [phone]="filters.phone()"
+      (sportChange)="filters.selectSport($event)"
+      (countryChange)="filters.selectCountry($event)"
+      (queryChange)="filters.searchQuery.set($event)"
       (openFilters)="filtersOpen.set(true)"
     />
 
     <app-race-count
-      [count]="catalog.loaded() ? filteredRaces().length : null"
-      [period]="period()"
-      [canReset]="phone() ? filterCount() > 0 : isFiltered()"
-      (resetFilters)="resetAll()"
+      [count]="catalog.loaded() ? filters.filteredRaces().length : null"
+      [period]="filters.period()"
+      [canReset]="filters.phone() ? filters.filterCount() > 0 : filters.isFiltered()"
+      (resetFilters)="filters.resetAll()"
     >
       @if (compact()) {
         <app-segmented
@@ -62,24 +62,24 @@
     <div class="layout">
       @if (!compact() || view() === 'list') {
         <app-race-results
-          [races]="filteredRaces()"
+          [races]="filters.filteredRaces()"
           [loading]="!catalog.loaded()"
           [selectedId]="compact() ? null : selectedRaceId()"
           [goalRaceIds]="goalRaceIds()"
-          [canReset]="isFiltered()"
+          [canReset]="filters.isFiltered()"
           (pick)="selectRace($event)"
-          (resetFilters)="resetAll()"
-          (addRace)="createPrefill.set(searchQuery().trim())"
+          (resetFilters)="filters.resetAll()"
+          (addRace)="createPrefill.set(filters.searchQuery().trim())"
         />
       }
 
       @if (!compact() || view() === 'map') {
         <aside class="side" [class.has-race]="!compact() && selectedRace()">
           <app-race-map
-            [pins]="mapPins()"
+            [pins]="filters.mapPins()"
             [selectedId]="selectedRaceId()"
-            [sport]="sport()"
-            [country]="country()"
+            [sport]="filters.sport()"
+            [country]="filters.country()"
             (pick)="selectRace($event)"
           />
           @if (!compact()) {
@@ -119,18 +119,18 @@
 
 @if (filtersOpen()) {
   <app-race-filters
-    [distancePresets]="distancePresets()"
-    [distances]="distanceFilters()"
-    [datePreset]="datePreset()"
-    [verified]="verifiedFilter()"
-    [countries]="phone() ? countries() : []"
-    [country]="country()"
-    [resultCount]="filteredRaces().length"
-    (countryChange)="selectCountry($event)"
-    (toggleDistance)="toggleDistance($event)"
-    (datePresetChange)="datePreset.set($event)"
-    (verifiedChange)="verifiedFilter.set($event)"
-    (resetAll)="resetSheetFilters()"
+    [distancePresets]="filters.distancePresets()"
+    [distances]="filters.distanceFilters()"
+    [datePreset]="filters.datePreset()"
+    [verified]="filters.verifiedFilter()"
+    [countries]="filters.phone() ? filters.countries() : []"
+    [country]="filters.country()"
+    [resultCount]="filters.filteredRaces().length"
+    (countryChange)="filters.selectCountry($event)"
+    (toggleDistance)="filters.toggleDistance($event)"
+    (datePresetChange)="filters.datePreset.set($event)"
+    (verifiedChange)="filters.verifiedFilter.set($event)"
+    (resetAll)="filters.resetSheetFilters()"
     (closed)="filtersOpen.set(false)"
   />
 }

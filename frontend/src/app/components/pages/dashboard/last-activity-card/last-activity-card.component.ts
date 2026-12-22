@@ -25,8 +25,8 @@ import { SessionMiniChartComponent } from '../../session-analysis/session-chart/
 import { buildSessionSeries, SessionSeries } from '../../session-analysis/analysis/series';
 import { zonePaint, ZonePaint } from '../../session-analysis/analysis/zone-paint';
 import { formatPaceWithUnit } from '../../../shared/format/format.utils';
-import { formatDurationShort } from '../../calendar/calendar.utils';
-import { sportMeta } from '../../../../models/sport.registry';
+import { formatDuration } from '../../../shared/format/format.utils';
+import { sportColor } from '../../../../utils/sport-color.util';
 import { uiLocale } from '../../../../utils/locale.util';
 
 interface ChartData {
@@ -114,9 +114,7 @@ export class LastActivityCardComponent {
     return new Date(date).toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
   }
 
-  sportColor(sport: string): string {
-    return sportMeta(sport).color;
-  }
+  readonly sportColor = sportColor;
 
   openAnalysis(session: SavedSession): void {
     this.router.navigate(['/history', session.id]);
@@ -132,7 +130,7 @@ export function buildActivityStats(s: SavedSession): ActivityStat[] {
   const seconds = sessionMovingSeconds(s);
   const meters = sessionDistanceMeters(s);
   const stats: ActivityStat[] = [
-    { labelKey: 'DASHBOARD.STATS_DURATION', value: formatDurationShort(seconds) || '—' },
+    { labelKey: 'DASHBOARD.STATS_DURATION', value: seconds ? formatDuration(seconds) : '—' },
   ];
   if (meters > 0) {
     stats.push(

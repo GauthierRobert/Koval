@@ -1,5 +1,11 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import { formatDayTime, formatTimeOfDay, formatWeekRange } from '../../../utils/date.utils';
+import {
+  DayStyle,
+  formatDayHeader,
+  formatDayTime,
+  formatTimeOfDay,
+  formatWeekRange,
+} from '../../../utils/date.utils';
 
 type DateInput = Date | string | null | undefined;
 
@@ -8,6 +14,14 @@ type DateInput = Date | string | null | undefined;
 export class TimeOfDayPipe implements PipeTransform {
   transform(value: DateInput): string {
     return formatTimeOfDay(value);
+  }
+}
+
+/** `{{ w.date | day }}` → "Mon, Mar 5"; `day: 'long'` → "Monday, March 5"; `day: 'year'` adds the year. */
+@Pipe({ name: 'day', standalone: true })
+export class DayPipe implements PipeTransform {
+  transform(value: DateInput, style?: DayStyle): string {
+    return formatDayHeader(value, style);
   }
 }
 

@@ -116,6 +116,11 @@
     flex-basis: calc(100% - 44px - var(--space-md));
   }
 
+  .name strong {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .row.nested {
     padding-left: var(--space-sm);
   }

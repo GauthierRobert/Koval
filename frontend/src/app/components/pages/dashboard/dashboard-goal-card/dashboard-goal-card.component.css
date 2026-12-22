@@ -85,8 +85,35 @@
   text-decoration: none;
 }
 
+/* Phones: the countdown beside the race instead of above it. */
 @media (max-width: 480px) {
+  .gc:not(:has(.gc-empty)) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+
   .gc {
+    gap: var(--space-sm) var(--space-md);
     padding: var(--space-md);
+  }
+
+  .gc-head,
+  .gc-foot {
+    grid-column: 1 / -1;
+  }
+
+  .gc-count {
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .gc-days {
+    font-size: 2.25rem;
+  }
+
+  .gc-unit {
+    font-size: var(--text-xs);
   }
 }

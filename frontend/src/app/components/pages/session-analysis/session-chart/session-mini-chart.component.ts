@@ -25,6 +25,7 @@ import { BaseFrame, OverlayFrame, PlotBox, themePalette } from './chart-renderer
 import { PointerCallbacks } from './chart-pointer';
 import { ChartPlotComponent, PlotLabel } from './chart-plot.component';
 import { hoverItems, metricLabel } from './chart-readout';
+import { formatFixed } from '../../../shared/format/format.utils';
 
 const AXIS_H = 26;
 const PLOT_TOP = 6;
@@ -39,7 +40,7 @@ const PLOT_TOP = 6;
   standalone: true,
   imports: [ChartPlotComponent],
   templateUrl: './session-mini-chart.component.html',
-  styleUrl: './session-mini-chart.component.css',
+  styleUrls: ['../metric-colors.css', './session-mini-chart.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SessionMiniChartComponent {
@@ -159,7 +160,7 @@ export class SessionMiniChartComponent {
     const s = this.series();
     if (idx == null || !key || idx >= s.n) return null;
     const [item] = hoverItems([key], { [key]: this.values()?.[idx] ?? NaN }, s, this.sport());
-    const at = this.distance() ? `${s.d[idx].toFixed(2)} km` : formatElapsed(s.t[idx]);
+    const at = this.distance() ? `${formatFixed(s.d[idx], 2)} km` : formatElapsed(s.t[idx]);
     return { key, value: item.value, unit: item.unit, at };
   });
 

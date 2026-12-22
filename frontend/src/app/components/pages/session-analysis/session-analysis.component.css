@@ -3,18 +3,6 @@
   /* clip (not hidden): hidden would make the host a scroll container */
   overflow-x: clip;
   container: analysis / inline-size;
-
-  /* Series colours shared by the timeline, the readout and every section chart. */
-  --an-power: var(--metric-power);
-  --an-hr: var(--metric-heartrate);
-  --an-speed: oklch(0.76 0.11 220);
-  --an-cadence: oklch(0.72 0.13 300);
-  --an-elevation: var(--text-muted);
-}
-
-:host-context([data-theme='light']) {
-  --an-speed: oklch(0.55 0.13 230);
-  --an-cadence: oklch(0.52 0.16 300);
 }
 
 /* Embedded in the history / coach detail pane: same gutters and rhythm as a `.page`. */
@@ -118,4 +106,19 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-sm);
+}
+
+@media (max-width: 768px) {
+  /* One row that slides under the finger, to the edges of the screen. */
+  .jump {
+    flex-wrap: nowrap;
+    margin-inline: calc(-1 * var(--space-md));
+    padding-inline: var(--space-md);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .jump > button {
+    flex-shrink: 0;
+  }
 }

@@ -65,7 +65,7 @@
                 ·
               }
               @if (e.segment.durationSeconds) {
-                {{ e.segment.durationSeconds / 60 }}&nbsp;min
+                {{ e.segment.durationSeconds | duration }}
               }
             </span>
           </div>

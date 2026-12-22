@@ -178,7 +178,11 @@ h4 {
   padding: 2px var(--space-sm);
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--c) 16%, transparent);
-  color: color-mix(in srgb, var(--c) 70%, var(--text-color));
+  color: color-mix(
+    in srgb,
+    var(--c) calc(var(--text-tint-mix, 75%) - 8%),
+    var(--text-tint-target, white)
+  );
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
@@ -271,9 +275,9 @@ h4 {
   }
 
   .target {
-    flex-direction: row;
+    flex-flow: row wrap;
     align-items: center;
-    gap: var(--space-sm);
+    gap: 2px var(--space-sm);
   }
 
   .group {

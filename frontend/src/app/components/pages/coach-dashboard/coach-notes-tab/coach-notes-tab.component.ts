@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AsyncPipe, DatePipe } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { CoachNote } from '../../../../models/coach-note.model';
@@ -17,12 +17,20 @@ import { LoadErrorComponent } from '../../../shared/load-error/load-error.compon
 import { SaveErrorComponent } from '../../../shared/save-error/save-error.component';
 import { Loadable } from '../../../../utils/loadable.util';
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
+import { DayPipe, TimeOfDayPipe } from '../../../shared/format/when.pipes';
 
 /** Coach notes about the selected athlete: list, write, edit and delete one's own notes. */
 @Component({
   selector: 'app-coach-notes-tab',
   standalone: true,
-  imports: [AsyncPipe, DatePipe, LoadErrorComponent, SaveErrorComponent, TranslatePipe],
+  imports: [
+    AsyncPipe,
+    LoadErrorComponent,
+    SaveErrorComponent,
+    TranslatePipe,
+    DayPipe,
+    TimeOfDayPipe,
+  ],
   templateUrl: './coach-notes-tab.component.html',
   styleUrl: './coach-notes-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

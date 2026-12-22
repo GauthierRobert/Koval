@@ -2,7 +2,7 @@
   <app-modal-shell
     #cancelModal
     size="sm"
-    role="alertdialog"
+    [role]="'alertdialog'"
     data-testid="cancel-confirm-modal"
     [title]="'CLUB_SESSIONS.CANCEL_SESSION_DIALOG_TITLE' | translate"
     [subtitle]="session.title + ' · ' + (session.scheduledAt | dayTime)"
@@ -104,7 +104,7 @@
   <app-modal-shell
     #deleteModal
     size="sm"
-    role="alertdialog"
+    [role]="'alertdialog'"
     data-testid="delete-confirm-modal"
     [title]="
       (scope() === 'series'

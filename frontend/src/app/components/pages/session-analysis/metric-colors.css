@@ -1,0 +1,14 @@
+/* Colours of the recorded metrics, the same on the analysis and the comparison. */
+:host {
+  --an-power: var(--accent-line);
+  --an-hr: var(--metric-heartrate);
+  --an-speed: oklch(0.76 0.11 220);
+  --an-cadence: oklch(0.72 0.13 300);
+  --an-elevation: var(--text-muted);
+}
+
+:host-context([data-theme='light']) {
+  --an-hr: #d32f2f;
+  --an-speed: oklch(0.55 0.13 230);
+  --an-cadence: oklch(0.52 0.16 300);
+}

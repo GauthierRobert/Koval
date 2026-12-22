@@ -11,6 +11,14 @@
   gap: var(--space-md);
 }
 
+@media (max-width: 480px) {
+  .controls-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-sm);
+  }
+}
+
 .hint {
   display: flex;
   align-items: center;

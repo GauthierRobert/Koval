@@ -97,11 +97,19 @@
   background: color-mix(in srgb, var(--type-color) 12%, transparent);
   color: color-mix(
     in srgb,
-    var(--type-color) var(--text-tint-mix, 75%),
+    var(--type-color) calc(var(--text-tint-mix, 75%) - 14%),
     var(--text-tint-target, white)
   );
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
+}
+
+/* No room for a readable tag: none rather than "#…". */
+@media (max-width: 359px) {
+  .user-tag-chip,
+  .extra-tags {
+    display: none;
+  }
 }
 
 .user-tag-chip {

@@ -104,7 +104,7 @@
                 <tr>
                   <td>{{ periodLabel(entry.period) }}</td>
                   <td>{{ entry.totalTss | number: '1.0-0' }}</td>
-                  <td>{{ formatDuration(entry.totalDurationSeconds) }}</td>
+                  <td>{{ entry.totalDurationSeconds | duration }}</td>
                   <td>{{ formatDistance(entry.totalDistanceMeters) }}</td>
                 </tr>
               }

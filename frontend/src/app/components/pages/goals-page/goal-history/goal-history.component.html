@@ -19,7 +19,7 @@
               <span>
                 <app-sport-icon [sport]="sportIcon(v.goal.sport)" [size]="12" />
                 @if (v.date) {
-                  {{ v.date | date: 'd MMM y' : undefined : locale }}
+                  {{ v.date | day: 'year' }}
                 }
               </span>
               <span>{{ 'GOALS.PRIORITY_TAG' | translate: { priority: v.goal.priority } }}</span>

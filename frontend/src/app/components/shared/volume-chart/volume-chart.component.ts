@@ -12,13 +12,15 @@ import {
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { merge } from 'rxjs';
 import { VolumeEntry } from '../../../services/analytics.service';
 import { PmcDataPoint } from '../../../services/metrics.service';
+import { sportCanvasColor, sportColor } from '../../../utils/sport-color.util';
 import { uiLocale } from '../../../utils/locale.util';
 import {
   Point,
-  SPORT_COLOR_VARS,
   SPORT_LABEL_KEYS,
+  SportKey,
   SPORT_STACK,
   StackSegment,
   VolumeMetric,
@@ -37,6 +39,7 @@ import {
   traceMonotone,
   weeklyFitness,
 } from './volume-chart.utils';
+import { themeChange$ } from '../../../utils/theme-change.util';
 
 interface Layout {
   entries: VolumeEntry[];
@@ -68,33 +71,35 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
   /** Range and grouping to draw; the last 10 weeks when left out. */
   @Input() span: VolumeSpan | null = null;
 
-  readonly sports = SPORT_STACK.map((sport) => ({
-    sport,
-    labelKey: SPORT_LABEL_KEYS[sport],
-    colorVar: `var(${SPORT_COLOR_VARS[sport]})`,
-  }));
+  /** Legend: swim, bike and run, and any other sport trained in the period. */
+  sports = this.legend();
 
   @ViewChild('canvas') private canvasRef!: ElementRef<HTMLCanvasElement>;
   private readonly translate = inject(TranslateService);
   private ready = false;
   private ro: ResizeObserver | null = null;
-  private themeObserver: MutationObserver | null = null;
   private hoverIdx: number | null = null;
   private layout: Layout | null = null;
 
-  private readonly ML = 44;
+  private readonly ML = 52;
   private readonly MT = 12;
   private readonly MB = 24;
   private get MR(): number {
     return this.fitness?.length ? 32 : 8;
   }
 
-  private colors = { text: '#fff', bg: '#111', accent: '#f5a524', font: 'monospace' };
+  private colors = {
+    text: '#fff',
+    muted: '#aaa',
+    bg: '#111',
+    fitness: '#38a9e8',
+    font: 'sans-serif',
+  };
   private sportColors: Record<string, string> = {};
 
   constructor() {
-    // Canvas text is drawn imperatively, so redraw when the UI language changes.
-    this.translate.onLangChange
+    // Canvas text is drawn imperatively, so redraw when the UI language or theme changes.
+    merge(this.translate.onLangChange, themeChange$)
       .pipe(takeUntilDestroyed(inject(DestroyRef)))
       .subscribe(() => this.ready && this.draw());
   }
@@ -103,21 +108,16 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
     this.ready = true;
     this.ro = new ResizeObserver(() => this.draw());
     this.ro.observe(this.canvasRef.nativeElement);
-    this.themeObserver = new MutationObserver(() => this.draw());
-    this.themeObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme', 'data-theme-pack'],
-    });
     this.draw();
   }
 
   ngOnChanges(): void {
+    this.sports = this.legend();
     if (this.ready) this.draw();
   }
 
   ngOnDestroy(): void {
     this.ro?.disconnect();
-    this.themeObserver?.disconnect();
   }
 
   onPointer(clientX: number): void {
@@ -130,6 +130,15 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
 
   onLeave(): void {
     this.setHover(null);
+  }
+
+  private legend() {
+    const trained = (sport: SportKey) => this.data?.some((e) => e.sportDurationSeconds?.[sport]);
+    return SPORT_STACK.filter((sport, i) => i < 3 || trained(sport)).map((sport) => ({
+      sport,
+      labelKey: SPORT_LABEL_KEYS[sport],
+      color: sportColor(sport),
+    }));
   }
 
   private setHover(idx: number | null): void {
@@ -153,10 +162,11 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
     this.colors = {
       text: v('--text-color', '#ececf1'),
       bg: v('--surface-color', '#15151c'),
-      accent: v('--accent-color', '#f5a524'),
-      font: v('--font-mono', 'monospace'),
+      muted: v('--text-muted', '#aaa'),
+      fitness: v('--metric-fitness', '#38a9e8'),
+      font: v('--font-body', 'sans-serif'),
     };
-    for (const sport of SPORT_STACK) this.sportColors[sport] = v(SPORT_COLOR_VARS[sport], '#888');
+    for (const sport of SPORT_STACK) this.sportColors[sport] = sportCanvasColor(sport);
   }
 
   /** Theme text colour at `alpha` opacity (theme colours may be any CSS colour syntax). */
@@ -234,7 +244,8 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
       ctx.moveTo(this.ML, y);
       ctx.lineTo(cssW - this.MR, y);
       ctx.stroke();
-      this.fg(ctx, 0.55);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = this.colors.muted;
       ctx.fillText(formatAxisValue(val, this.metric), this.ML - 8, y);
     }
   }
@@ -277,12 +288,16 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
     fitness.forEach((v, i) => v !== null && pts.push({ x: this.ML + slot * (i + 0.5), y: toY(v) }));
 
     ctx.globalAlpha = 1;
-    ctx.strokeStyle = this.colors.accent;
-    ctx.fillStyle = this.colors.accent;
-    ctx.lineWidth = 2.5;
+    ctx.fillStyle = this.colors.fitness;
     ctx.lineJoin = 'round';
     ctx.beginPath();
     traceMonotone(ctx, pts);
+    // A rim in the card's colour keeps the line apart from the bars it crosses.
+    ctx.strokeStyle = this.colors.bg;
+    ctx.lineWidth = 5.5;
+    ctx.stroke();
+    ctx.strokeStyle = this.colors.fitness;
+    ctx.lineWidth = 2.5;
     ctx.stroke();
     const end = pts[pts.length - 1];
     ctx.beginPath();
@@ -307,7 +322,8 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
     const every = Math.max(1, Math.ceil(widest / slot));
     labels.forEach((label, i) => {
       if ((labels.length - 1 - i) % every) return;
-      this.fg(ctx, i === this.hoverIdx ? 0.95 : 0.6);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = i === this.hoverIdx ? this.colors.text : this.colors.muted;
       const half = ctx.measureText(label).width / 2;
       const x = Math.min(this.ML + slot * (i + 0.5), cssW - half);
       ctx.fillText(label, x, cssH - this.MB + 8);
@@ -334,7 +350,7 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
       lines.push({
         label: this.translate.instant('VOLUME_CHART.FITNESS'),
         value: String(Math.round(fitness[i]!)),
-        color: this.colors.accent,
+        color: this.colors.fitness,
       });
     }
 

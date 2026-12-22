@@ -13,6 +13,7 @@ import { AthletePlanSummary, CoachService } from '../../../../services/coach.ser
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { Loadable } from '../../../../utils/loadable.util';
+import { PlanStatusTagComponent } from '../../plans/plan-status-tag/plan-status-tag.component';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 
 @Component({
@@ -22,6 +23,7 @@ import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.com
     EmptyStateComponent,
     LoadErrorComponent,
     CommonModule,
+    PlanStatusTagComponent,
     TranslatePipe,
     SportIconComponent,
   ],

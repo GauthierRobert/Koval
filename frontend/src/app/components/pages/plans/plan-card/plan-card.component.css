@@ -4,7 +4,6 @@
 }
 
 .card {
-  --card-accent: var(--accent-color);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -26,22 +25,6 @@
 .card:focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: 2px;
-}
-
-.card[data-sport='CYCLING'] {
-  --card-accent: var(--sport-cycling);
-}
-
-.card[data-sport='RUNNING'] {
-  --card-accent: var(--sport-running);
-}
-
-.card[data-sport='SWIMMING'] {
-  --card-accent: var(--sport-swimming);
-}
-
-.card[data-sport='BRICK'] {
-  --card-accent: var(--sport-triathlon);
 }
 
 .head {
@@ -75,26 +58,6 @@
   font-weight: var(--weight-semibold);
   line-height: var(--leading-snug);
   overflow-wrap: anywhere;
-}
-
-.status-active {
-  background: var(--success-subtle);
-  color: var(--success-text);
-}
-
-.status-paused {
-  background: var(--accent-subtle);
-  color: var(--accent-text);
-}
-
-.status-completed {
-  background: var(--info-subtle);
-  color: var(--info-text);
-}
-
-.status-cancelled {
-  background: var(--danger-subtle);
-  color: var(--danger-text);
 }
 
 .description {

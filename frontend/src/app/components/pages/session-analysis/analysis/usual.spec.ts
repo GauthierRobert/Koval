@@ -28,7 +28,7 @@ describe('compareWithUsual', () => {
     expect(r.level).toBe('bigger');
     expect(r.figures.map((f) => [f.delta, f.usual])).toEqual([
       ['+50%', '60 TSS'],
-      ['+30 min', '1h 00m'],
+      ['+30 min', '1h'],
       ['−10 W', '200 W'],
       ['±0 bpm', '140 bpm'],
     ]);

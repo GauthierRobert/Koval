@@ -22,6 +22,7 @@ import { isServerDown } from '../../../utils/failure-message.util';
 import { loadState, LoadState } from '../../../utils/load-state.util';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 import { AlignmentBadgeComponent } from '../alignment-badge/alignment-badge.component';
+import { PercentTextPipe } from '../../../utils/percent.pipe';
 
 export type AlignmentMode = 'athlete' | 'coach';
 
@@ -35,6 +36,7 @@ export type AlignmentMode = 'athlete' | 'coach';
   selector: 'app-alignment-score-modal',
   standalone: true,
   imports: [
+    PercentTextPipe,
     CommonModule,
     FormsModule,
     TranslatePipe,

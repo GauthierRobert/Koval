@@ -1,6 +1,7 @@
 import { ScheduledWorkout } from '../../../../services/coach.service';
 import { SessionData } from '../../../../models/session-types.model';
 import { toDateKey } from '../../../../utils/date.utils';
+import { formatDuration } from '../../../shared/format/format.utils';
 
 export interface BoardDay {
   /** YYYY-MM-DD. */
@@ -56,13 +57,9 @@ export function weekTotals(workouts: readonly ScheduledWorkout[]): WeekTotals {
   };
 }
 
-/** "1h30", "45min"; empty for nothing. */
-export function compactDuration(seconds: number | null | undefined): string {
-  if (!seconds || seconds <= 0) return '';
-  const h = Math.floor(seconds / 3600);
-  const m = Math.round((seconds % 3600) / 60);
-  if (h === 0) return `${m}min`;
-  return m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, '0')}`;
+/** "1h 30m", "45 min"; empty for nothing. */
+export function plannedDuration(seconds: number | null | undefined): string {
+  return seconds && seconds > 0 ? formatDuration(seconds) : '';
 }
 
 export function workoutTitle(w: ScheduledWorkout): string {

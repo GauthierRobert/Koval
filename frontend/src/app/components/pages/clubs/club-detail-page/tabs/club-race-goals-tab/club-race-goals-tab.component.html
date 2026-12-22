@@ -118,7 +118,7 @@
             <span class="ui-meta">
               <span>
                 @if (r.iconSport) {
-                  <app-sport-icon [sport]="r.iconSport" [size]="13" color="currentColor" />
+                  <app-sport-icon [sport]="r.iconSport" [size]="13" />
                 }
                 {{ 'SPORT.' + r.goal.sport | translate }}
               </span>
@@ -172,7 +172,7 @@
     <div class="modal-stack">
       <p class="sheet-meta ui-meta">
         @if (sel.date) {
-          <span>{{ sel.date | date: 'EEE d MMM y' : undefined : locale }}</span>
+          <span>{{ sel.date | day: 'year' }}</span>
         }
         @if (sel.goal.distance) {
           <span>{{ sel.goal.distance }}</span>

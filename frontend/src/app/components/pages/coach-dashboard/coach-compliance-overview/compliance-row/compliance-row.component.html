@@ -1,0 +1,88 @@
+@let athlete = row();
+@let name = athlete.displayName || athlete.athleteId;
+<div class="row">
+  <button type="button" class="row-open" data-testid="compliance-row" (click)="openAthlete.emit()">
+    <app-coach-avatar [name]="name" [picture]="athlete.profilePicture" />
+    <span class="row-main">
+      <span class="row-name">{{ name }}</span>
+      @if (athlete.planned > 0) {
+        @let p = progress(athlete);
+        <span class="row-meta">{{ p.key | translate: p.params }}</span>
+        <span
+          class="progress"
+          role="img"
+          [attr.aria-label]="
+            'COACH_PAGE.PROGRESS_LABEL'
+              | translate
+                : {
+                    done: athlete.completed,
+                    skipped: athlete.skipped,
+                    missed: athlete.missed,
+                    planned: athlete.planned,
+                  }
+          "
+        >
+          <span
+            class="seg seg--done"
+            [style.width.%]="share(athlete.completed, athlete.planned)"
+          ></span>
+          <span
+            class="seg seg--skipped"
+            [style.width.%]="share(athlete.skipped, athlete.planned)"
+          ></span>
+          <span
+            class="seg seg--missed"
+            [style.width.%]="share(athlete.missed, athlete.planned)"
+          ></span>
+        </span>
+      }
+    </span>
+  </button>
+  @if (canAssign()) {
+    <button
+      type="button"
+      class="btn-accent-subtle small"
+      data-testid="compliance-assign"
+      [attr.aria-label]="'COACH_PAGE.ASSIGN_TO' | translate: { name }"
+      (click)="assign.emit()"
+    >
+      {{ 'COACH_PAGE.ASSIGN' | translate }}
+    </button>
+  }
+  <button
+    type="button"
+    class="btn-icon row-message"
+    data-testid="compliance-message"
+    [attr.aria-label]="'COACH_PAGE.MESSAGE_ARIA' | translate: { name }"
+    (click)="writeTo.emit()"
+  >
+    <svg appIcon="message" width="17" height="17" aria-hidden="true"></svg>
+  </button>
+</div>
+
+@if (behind(); as workouts) {
+  @for (w of workouts; track w.id) {
+    <button type="button" class="behind" data-testid="behind-workout" (click)="openWorkout.emit(w)">
+      <span class="behind-main">
+        <span class="behind-title">{{ title(w) }}</span>
+        <span class="behind-meta">
+          <span [class.is-missed]="w.status === 'MISSED'">{{
+            (w.status === 'PENDING' ? 'COACH_WORKOUT.NOT_DONE' : 'CALENDAR_WEEK.STATUS_' + w.status)
+              | translate
+          }}</span>
+          · {{ w.scheduledDate + 'T00:00:00' | day }}
+        </span>
+        @if (w.feedback?.comment; as comment) {
+          <span class="behind-said">“{{ comment }}”</span>
+        }
+      </span>
+      <svg appIcon="chevron-right" width="16" height="16" aria-hidden="true"></svg>
+    </button>
+  }
+} @else {
+  @for (i of placeholders(); track i) {
+    <span class="behind" aria-hidden="true">
+      <span class="skeleton behind-skeleton"></span>
+    </span>
+  }
+}

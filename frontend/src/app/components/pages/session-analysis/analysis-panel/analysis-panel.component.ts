@@ -11,7 +11,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   template: `
     <header class="ui-head panel-head">
       <div class="ui-head__text">
-        <h3 class="section-label panel-title" [class.sr-only]="alone()" [id]="headingId()">
+        <h3 class="ui-head__title" [class.sr-only]="alone()" [id]="headingId()">
           {{ heading() }}
         </h3>
         @if (subtitle()) {
@@ -32,11 +32,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     .panel-head {
       align-items: flex-start;
     }
-    .panel-title {
-      margin: 0;
-    }
-    .panel-head .ui-head__sub {
-      max-width: 62ch;
+    /* One step under the title of the section it stands in. */
+    .ui-head__title {
+      font-size: var(--text-base);
     }
     .ui-head__actions:empty {
       display: none;

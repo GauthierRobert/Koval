@@ -11,6 +11,9 @@ import { LoadErrorComponent } from '../../../shared/load-error/load-error.compon
 import { Loadable } from '../../../../utils/loadable.util';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { SegmentedComponent } from '../../../shared/segmented/segmented.component';
+import { DayPipe } from '../../../shared/format/when.pipes';
+import { DurationPipe } from '../../../shared/format/duration.pipe';
+import { effectivenessSummary } from './effectiveness-summary';
 
 /**
  * Coach-dashboard tab: which workout families produced the most fitness return for this athlete
@@ -26,6 +29,8 @@ import { SegmentedComponent } from '../../../shared/segmented/segmented.componen
     SegmentedComponent,
     CommonModule,
     TranslatePipe,
+    DayPipe,
+    DurationPipe,
   ],
   templateUrl: './coach-effectiveness-tab.component.html',
   styleUrl: './coach-effectiveness-tab.component.css',
@@ -38,11 +43,7 @@ export class CoachEffectivenessTabComponent {
     label: `EFFECTIVENESS.WINDOW_${d}`,
   }));
   readonly reportedDurations = [300, 1200, 3600];
-  readonly durationLabels: Record<number, string> = {
-    300: '5min',
-    1200: '20min',
-    3600: '1h',
-  };
+  readonly summary = effectivenessSummary;
 
   private service = inject(TrainingEffectivenessService);
   private currentAthleteId: string | null = null;

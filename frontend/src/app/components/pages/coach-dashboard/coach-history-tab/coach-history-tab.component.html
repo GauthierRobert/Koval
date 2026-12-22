@@ -35,12 +35,15 @@
             (keydown.enter)="openSessionAnalysis.emit(s)"
             (keydown.space)="$event.preventDefault(); openSessionAnalysis.emit(s)"
           >
-            <span class="mono">{{ s.completedAt | date: 'd MMM' }}</span>
+            <span class="mono hist-date">{{ s.completedAt | day: 'date' }}</span>
             <span><app-sport-icon [sport]="$any(s.sportType)" [size]="12" /></span>
             <span class="hist-title">{{ s.title }}</span>
-            <span>{{ duration(s) }}</span>
+            <span class="hist-duration">{{ duration(s) }}</span>
             <span>{{ s.avgPower ? (s.avgPower | number: '1.0-0') + ' W' : '–' }}</span>
-            <span>{{ s.tss | number: '1.0-0' }}</span>
+            <span
+              >{{ s.tss | number: '1.0-0'
+              }}<span class="hist-unit" aria-hidden="true"> TSS</span></span
+            >
             <span>{{ s.intensityFactor | number: '1.2-2' }}</span>
             <span><app-alignment-badge [score]="alignmentScore(s)" /></span>
           </div>

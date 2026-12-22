@@ -3,6 +3,7 @@ import {
   ExplorerSport,
 } from '../../../../services/performance-analytics.service';
 import { formatFixed } from '../../../shared/format/format.utils';
+import { percentSign } from '../../../../utils/percent.util';
 
 export type MetricGroup = 'GENERAL' | 'CYCLING' | 'RUNNING';
 
@@ -91,5 +92,6 @@ export function isMetricKey(key: string | null | undefined): key is ExplorerMetr
 /** A displayed value with its unit, e.g. `1.42 W/bpm`. */
 export function formatMetric(def: MetricDef, displayValue: number): string {
   const n = formatFixed(displayValue, def.decimals);
+  if (def.unit === '%') return n + percentSign();
   return def.unit ? `${n} ${def.unit}` : n;
 }

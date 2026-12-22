@@ -83,9 +83,9 @@
   --glass-bg: rgba(24, 24, 33, 0.89);
 
   --text-color: #ececf1;
-  /* Muted/dim meet WCAG AA (4.5:1) on every dark surface while staying below --text-color. */
-  --text-muted: #a3a3b4;
-  --text-dim: #85859a;
+  /* Muted/dim meet WCAG AA (4.5:1) on every dark surface, tinted chips and rows included. */
+  --text-muted: #adadbd;
+  --text-dim: #9595a7;
 
   // Generic monochrome stops (kept for legacy refs)
   --color-black: #000;
@@ -300,8 +300,22 @@
   --negative-color: #e74c3c;
 
   // Chart / metric semantic
-  --metric-fitness: var(--secondary-color);
-  --metric-fatigue: var(--danger-color);
+  // Fitness, fatigue, form and intensity keep one colour in every pack (in some packs the accent, secondary
+  // and danger hues are neighbours, so two lines of a chart would look alike). 3:1 on every surface.
+  --metric-fitness: #38a9e8;
+  --metric-fatigue: #d06a9c;
+  --metric-form: #f59e0b;
+  --intensity-easy: #4aa3df;
+  --intensity-moderate: #eab308;
+  --intensity-hard: #ef5350;
+  // A chart line or dot drawn in the accent
+  --accent-line: var(--accent-color);
+  // Activities A to D of a comparison (lines, badges, text); --on-series is the letter on a filled badge.
+  --series-1: #22c55e;
+  --series-2: #60a5fa;
+  --series-3: #f59e0b;
+  --series-4: #f472b6;
+  --on-series: #000;
   --metric-form-positive: var(--success-color);
   --metric-form-negative: var(--danger-color);
   --metric-power: var(--accent-color);
@@ -317,6 +331,10 @@
   --ai-border: rgba(99, 102, 241, 0.25);
   --ai-border-strong: rgba(99, 102, 241, 0.45);
 
+  // "Productive" form: the accent, unless a pack's accent is red like "overreaching"
+  --form-productive: var(--accent-color);
+  --form-productive-text: var(--accent-text);
+
   // Sport identity: the same in every theme pack, never a status colour (red = missed or failed).
   // In TypeScript use sportColor() from utils/sport-color.util.ts.
   --sport-cycling: #34d399;
@@ -324,6 +342,8 @@
   --sport-swimming: #38bdf8;
   --sport-triathlon: #a78bfa;
   --sport-gym: #f472b6;
+  /* Text or icon on a fill of a sport colour */
+  --on-sport: #0b0b0f;
   --sport-cycling-subtle: color-mix(in srgb, var(--sport-cycling) 15%, transparent);
   --sport-running-subtle: color-mix(in srgb, var(--sport-running) 15%, transparent);
   --sport-swimming-subtle: color-mix(in srgb, var(--sport-swimming) 15%, transparent);
@@ -356,6 +376,20 @@
   --sport-swimming: #0369a1;
   --sport-triathlon: #6d28d9;
   --sport-gym: #be185d;
+  --on-sport: #fff;
+
+  --metric-fitness: #0b7cb8;
+  --metric-fatigue: #a8326b;
+  --metric-form: #b36b00;
+  --intensity-easy: #1f7fbf;
+  --intensity-moderate: #a37400;
+  --intensity-hard: #d32f2f;
+  --accent-line: color-mix(in srgb, var(--accent-color) 35%, var(--accent-text));
+  --series-1: #166534;
+  --series-2: #1d4ed8;
+  --series-3: #9a4a06;
+  --series-4: #be185d;
+  --on-series: #fff;
 
   --accent-text: color-mix(in srgb, var(--accent-color) 58%, black);
   --text-tint-mix: 56%;
@@ -376,9 +410,9 @@
   --glass-bg: rgba(255, 255, 255, 0.88);
 
   --text-color: #1a1a2e;
-  /* Muted/dim meet WCAG AA (4.5:1) on every light surface while staying below --text-color. */
+  /* Muted/dim meet WCAG AA (4.5:1) on every light surface, tinted chips and rows included. */
   --text-muted: #4f4f63;
-  --text-dim: #68687c;
+  --text-dim: #616173;
 
   --border-color: rgba(0, 0, 0, 0.07);
   --border-color-strong: rgba(0, 0, 0, 0.15);

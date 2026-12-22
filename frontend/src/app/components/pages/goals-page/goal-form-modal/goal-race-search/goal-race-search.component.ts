@@ -8,7 +8,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { AsyncPipe, DatePipe } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -28,10 +28,10 @@ import { Race, RaceService } from '../../../../../services/race.service';
 import { RaceGoal, RaceGoalService } from '../../../../../services/race-goal.service';
 import { LoadErrorComponent } from '../../../../shared/load-error/load-error.component';
 import { SportIconComponent } from '../../../../shared/sport-icon/sport-icon.component';
-import { uiLocale } from '../../../../../utils/locale.util';
 import { parseGoalDate, sportIcon } from '../../goal-utils';
 
 import { IconComponent } from '../../../../shared/icon/icon.component';
+import { DayPipe } from '../../../../shared/format/when.pipes';
 
 interface SearchState {
   query: string;
@@ -48,7 +48,7 @@ const MIN_QUERY = 2;
   imports: [
     IconComponent,
     AsyncPipe,
-    DatePipe,
+    DayPipe,
     FormsModule,
     RouterLink,
     TranslatePipe,
@@ -73,7 +73,6 @@ export class GoalRaceSearchComponent implements OnInit {
   /** The user followed the "add it to the catalog" link: the dialog should close. */
   readonly leave = output<void>();
 
-  readonly locale = uiLocale();
   readonly sportIcon = sportIcon;
   readonly parseDate = parseGoalDate;
 

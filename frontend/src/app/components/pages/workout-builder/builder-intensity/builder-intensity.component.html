@@ -67,8 +67,8 @@
         [class.active]="z.active"
         [style.--zone-color]="z.color"
         [attr.aria-pressed]="z.active"
-        [attr.aria-label]="z.label + ' ' + z.description"
-        [title]="z.label + ' ' + z.description"
+        [attr.aria-label]="z.label + ' ' + (z.nameKey | translate)"
+        [title]="z.label + ' ' + (z.nameKey | translate)"
         (click)="pickZone(z)"
       >
         <span class="zone-dot" aria-hidden="true"></span>

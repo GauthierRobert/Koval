@@ -24,10 +24,18 @@ import { PlanProgress } from '../../../../models/plan.model';
         'PLANS.DONE_OF' | translate: { done: pr.completedWorkouts, total: pr.totalWorkouts }
       }}</strong>
       @if (pr.missedWorkouts) {
-        · {{ pr.missedWorkouts }} {{ 'PLANS.MISSED' | translate }}
+        ·
+        {{
+          (pr.missedWorkouts === 1 ? 'PLANS.MISSED_COUNT_ONE' : 'PLANS.MISSED_COUNT')
+            | translate: { count: pr.missedWorkouts }
+        }}
       }
       @if (pr.skippedWorkouts) {
-        · {{ pr.skippedWorkouts }} {{ 'PLANS.SKIPPED' | translate }}
+        ·
+        {{
+          (pr.skippedWorkouts === 1 ? 'PLANS.SKIPPED_COUNT_ONE' : 'PLANS.SKIPPED_COUNT')
+            | translate: { count: pr.skippedWorkouts }
+        }}
       }
     </p>
   `,

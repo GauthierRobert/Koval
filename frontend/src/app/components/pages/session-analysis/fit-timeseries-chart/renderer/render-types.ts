@@ -1,7 +1,8 @@
 import { FitRecord } from '../../../../../services/metrics.service';
 import { BlockSummary } from '../../../../../services/workout-execution.service';
 import { ZoneBlock } from '../../../../../services/zone';
-import { DriftCurves, ThemeColors } from '../fit-timeseries-chart.utils';
+import { DriftCurves } from '../fit-timeseries-chart.utils';
+import { ThemeColors } from '../fit-timeseries-chart-theme';
 
 export interface RenderCanvases {
   primary?: HTMLCanvasElement | null;

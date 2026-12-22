@@ -17,12 +17,3 @@ export function elementWidth(el: () => ElementRef<HTMLElement> | undefined): Sig
   });
   return width.asReadonly();
 }
-
-/** `5 s`, `1 min`, `1 h 30` — for log-duration axes and tooltips. */
-export function formatDuration(sec: number): string {
-  if (sec < 60) return `${sec} s`;
-  if (sec < 3600) return `${Math.round(sec / 60)} min`;
-  const h = Math.floor(sec / 3600);
-  const m = Math.round((sec % 3600) / 60);
-  return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`;
-}

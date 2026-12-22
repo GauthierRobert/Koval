@@ -1,14 +1,12 @@
 @let p = plan();
 @let v = vm();
-<a class="card" [routerLink]="['/plans', p.id]" [attr.data-sport]="p.sportType">
+<a class="card" [routerLink]="['/plans', p.id]" [style.--card-accent]="sportColor(p.sportType)">
   <span class="head">
     <span class="sport" [title]="'SPORT.' + p.sportType | translate">
       <app-sport-icon [sport]="p.sportType" [size]="18" />
     </span>
     <h2 class="title">{{ p.title }}</h2>
-    <span class="ui-tag" [class]="'status-' + p.status.toLowerCase()">
-      {{ 'PLANS.STATUS_' + p.status | translate }}
-    </span>
+    <app-plan-status-tag [status]="p.status" />
   </span>
 
   @if (p.description) {

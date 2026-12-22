@@ -30,7 +30,7 @@
             <h1 class="page-title hero__title">{{ b.race.title }}</h1>
             <ul class="ui-meta hero__meta">
               @if (b.race.scheduledDate) {
-                <li>{{ b.race.scheduledDate | date: 'fullDate' : undefined : locale() }}</li>
+                <li>{{ b.race.scheduledDate | day: 'full' }}</li>
               }
               @if (placeName(b.race.location, b.race.country); as place) {
                 <li>{{ place }}</li>
@@ -81,7 +81,7 @@
         <footer class="foot">
           <span>
             {{ 'RACE_BRIEFING.GENERATED' | translate }}
-            {{ b.generatedAt | date: 'medium' : undefined : locale() }}
+            {{ b.generatedAt | dayTime }}
           </span>
           @if (b.race.website) {
             <a [href]="b.race.website" target="_blank" rel="noopener noreferrer">

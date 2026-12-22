@@ -1,16 +1,15 @@
 import { isSet, Training, WorkoutBlock } from '../../../models/training.model';
 import { User } from '../../../services/auth.service';
 import { blockColor, blockColorIntensity } from '../../../services/zone-classification.service';
+import { sportColor } from '../../../utils/sport-color.util';
 import { zoneShares } from '../workout-visualization/zone-shares.util';
-import { formatTimeHMS } from '../format/format.utils';
+import { formatDuration, formatTimeHMS } from '../format/format.utils';
 import { absoluteIntensity } from '../workout-visualization/workout-visualization.utils';
 import { splitBrickLegs } from './brick-legs.utils';
 import {
   formatKm,
   formatMeters,
-  formatMinutes,
   NEUTRAL,
-  SPORT_COLORS,
   STROKE_COLORS,
   TRANSITION_COLOR,
 } from './workout-sheet-format';
@@ -83,10 +82,10 @@ function targets(block: WorkoutBlock, sport: LegSport, user: User | null): [stri
 function totals(sport: LegSport, seconds: number, meters: number, byDistance: boolean) {
   if (sport === 'SWIMMING') return { total: formatMeters(meters), totalSub: '' };
   if (sport === 'RUNNING' && byDistance) {
-    return { total: formatKm(meters), totalSub: seconds ? `~${formatMinutes(seconds)}` : '' };
+    return { total: formatKm(meters), totalSub: seconds ? `~${formatDuration(seconds)}` : '' };
   }
   const sub = sport === 'RUNNING' && meters ? `~${formatKm(meters)}` : '';
-  return { total: formatMinutes(seconds), totalSub: sub };
+  return { total: formatDuration(seconds), totalSub: sub };
 }
 
 const NO_CYCLE: SheetCycle = { kind: 'NONE', time: '', restSeconds: null, restTarget: '' };
@@ -187,9 +186,9 @@ function sectionKind(el: WorkoutBlock): SheetSectionKind {
 }
 
 function sectionMeta(sport: LegSport | null, seconds: number, meters: number): string {
-  if (sport === 'SWIMMING') return `${formatMeters(meters)} · ~${formatMinutes(seconds)}`;
-  if (sport === 'RUNNING' && meters) return `${formatMinutes(seconds)} · ~${formatKm(meters)}`;
-  return sport ? formatMinutes(seconds) : formatTimeHMS(seconds);
+  if (sport === 'SWIMMING') return `${formatMeters(meters)} · ~${formatDuration(seconds)}`;
+  if (sport === 'RUNNING' && meters) return `${formatDuration(seconds)} · ~${formatKm(meters)}`;
+  return sport ? formatDuration(seconds) : formatTimeHMS(seconds);
 }
 
 /** Walks an element in execution order, calling `leaf` per repeat and `rest` between repeats. */
@@ -233,7 +232,7 @@ function chartGroup(
       const weight = sport === 'SWIMMING' && !brick ? est.meters : est.seconds;
       const top = peak(b);
       const clipPath = b.type === 'RAMP' && top > 0 ? rampPath(b, top) : 'none';
-      const color = brick ? SPORT_COLORS[sport] : leafColor(b, sport);
+      const color = brick ? sportColor(sport) : leafColor(b, sport);
       if (weight > 0) bars.push({ weight, heightPct: height(top), color, clipPath });
     },
     (seconds, intensity) => {
@@ -269,7 +268,7 @@ function splitFor(blocks: WorkoutBlock[], sport: LegSport, ctx: SheetContext): S
     label: z.label,
     color: z.color,
     value: z.seconds,
-    display: formatMinutes(z.seconds),
+    display: formatDuration(z.seconds),
   }));
 }
 
@@ -332,7 +331,7 @@ export function buildWorkoutSheet(training: Training, ctx: SheetContext): Workou
       continue;
     }
     const sport = seg.sport!;
-    const leg = brick ? newSection('LEG', sport, SPORT_COLORS[sport]) : null;
+    const leg = brick ? newSection('LEG', sport, sportColor(sport)) : null;
     if (leg) sections.push(leg);
     for (const el of seg.blocks) {
       const m = measureElement(el, sport, ctx);
@@ -364,9 +363,9 @@ export function buildWorkoutSheet(training: Training, ctx: SheetContext): Workou
     ? legs.map((l) => ({
         key: `SPORT.${l.sport}`,
         label: '',
-        color: SPORT_COLORS[l.sport],
+        color: sportColor(l.sport),
         value: l.seconds,
-        display: formatMinutes(l.seconds),
+        display: formatDuration(l.seconds),
       }))
     : splitFor(blocks, training.sportType as LegSport, ctx);
   const leaves = blocks.filter((b) => !isSet(b));

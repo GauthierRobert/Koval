@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
-import { SPORT_BANNER_COLORS } from '../../../../../../../models/plan.model';
+import { sportColor } from '../../../../../../../utils/sport-color.util';
 import { ClubTrainingSession } from '../../../../../../../services/club.service';
 import { getSessionsForDay, isSameDay, isToday } from '../club-session-calendar.utils';
 import { isPastDay } from '../session-agenda.util';
@@ -41,6 +41,6 @@ export class DayStripComponent {
   }
 
   dotColor(session: ClubTrainingSession): string {
-    return SPORT_BANNER_COLORS[session.sport ?? '']?.border ?? 'var(--accent-color)';
+    return sportColor(session.sport);
   }
 }

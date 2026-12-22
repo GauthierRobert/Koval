@@ -721,7 +721,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
           eligibleCount: 8,
           weeks: [
             {
-              weekLabel: 'Nov 10',
+              weekLabel: '10 Nov',
               sessionId: 's-a',
               cancelled: false,
               participantCount: 7,
@@ -730,7 +730,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
               attendedCount: 6,
             },
             {
-              weekLabel: 'Nov 17',
+              weekLabel: '17 Nov',
               sessionId: 's-b',
               cancelled: false,
               participantCount: 5,
@@ -739,7 +739,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
               attendedCount: 4,
             },
             {
-              weekLabel: 'Nov 24',
+              weekLabel: '24 Nov',
               sessionId: 's-c',
               cancelled: true,
               participantCount: 0,
@@ -747,7 +747,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
               fillPercent: 0,
             },
             {
-              weekLabel: 'Dec 1',
+              weekLabel: '01 Dec',
               sessionId: 's-d',
               cancelled: false,
               participantCount: 3,
@@ -778,7 +778,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
       avgTssPerMember: 234,
       weeklyTrends: [
         {
-          weekLabel: 'Nov 10',
+          weekLabel: '10 Nov - 16 Nov',
           totalTss: 3650,
           totalHours: 66,
           sessionCount: 52,
@@ -786,7 +786,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
           signUpRate: 0.86,
         },
         {
-          weekLabel: 'Nov 17',
+          weekLabel: '17 Nov - 23 Nov',
           totalTss: 3980,
           totalHours: 70,
           sessionCount: 57,
@@ -794,7 +794,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
           signUpRate: 0.8,
         },
         {
-          weekLabel: 'Nov 24',
+          weekLabel: '24 Nov - 30 Nov',
           totalTss: 3120,
           totalHours: 55,
           sessionCount: 44,
@@ -802,7 +802,7 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
           signUpRate: 0.7,
         },
         {
-          weekLabel: 'Dec 1',
+          weekLabel: '01 Dec - 07 Dec',
           totalTss: 4210,
           totalHours: 74.5,
           sessionCount: 61,

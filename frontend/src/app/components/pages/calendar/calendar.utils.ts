@@ -423,15 +423,6 @@ export function entryTrackKey(e: CalendarEntry): string {
   }
 }
 
-/** "1h 05m", "45m", or "" for nothing. */
-export function formatDurationShort(seconds: number | undefined | null): string {
-  if (!seconds || seconds <= 0) return '';
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  if (h === 0) return `${m}m`;
-  return `${h}h ${String(m).padStart(2, '0')}m`;
-}
-
 export function entrySport(e: CalendarEntry): string {
   switch (e.kind) {
     case 'scheduled':

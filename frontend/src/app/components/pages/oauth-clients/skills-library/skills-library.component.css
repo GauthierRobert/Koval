@@ -87,7 +87,7 @@
   height: 28px;
   border-radius: var(--radius-sm);
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .skill-name {
@@ -108,7 +108,7 @@
 }
 
 .skill-tile--link:hover .skill-dl {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .skill-description {

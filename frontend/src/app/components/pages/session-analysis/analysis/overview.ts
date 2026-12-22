@@ -1,5 +1,6 @@
 import { FitRecord } from '../../../../services/metrics.service';
 import { ZoneDistEntry } from './zones';
+import { formatFixed } from '../../../shared/format/format.utils';
 
 /** Whole-session figures derived from the FIT records (the stored session lacks some of them). */
 export interface SessionOverview {
@@ -91,7 +92,7 @@ const POWER_WINDOWS: { key: string; label: string; seconds: number }[] = [
   { key: '1MIN', label: '1 min', seconds: 60 },
   { key: '5MIN', label: '5 min', seconds: 300 },
   { key: '20MIN', label: '20 min', seconds: 1200 },
-  { key: '60MIN', label: '60 min', seconds: 3600 },
+  { key: '60MIN', label: '1h', seconds: 3600 },
 ];
 
 const PACE_DISTANCES: { key: string; label: string; meters: number }[] = [
@@ -286,5 +287,5 @@ export function formatClock(seconds: number): string {
 
 export function formatKm(meters: number): string {
   if (meters <= 0) return '—';
-  return meters >= 10000 ? (meters / 1000).toFixed(1) : (meters / 1000).toFixed(2);
+  return meters >= 10000 ? formatFixed(meters / 1000, 1) : formatFixed(meters / 1000, 2);
 }

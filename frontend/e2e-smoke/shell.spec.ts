@@ -8,7 +8,7 @@ test.describe('app shell', () => {
     const bell = page.getByRole('button', { name: 'Notifications, 1 unread', exact: true });
     await (isMobile ? bell.last() : bell.first()).click();
     const panel = page.getByRole('dialog', { name: 'Notifications' });
-    await panel.getByRole('button', { name: /^New workout assigned/ }).click();
+    await panel.getByRole('button', { name: /^New workout .*Sweet spot 3x12/ }).click();
     await expect(page).toHaveURL(/\/calendar/);
     await expect(panel).toHaveCount(0);
     expect(problems.errors).toEqual([]);
@@ -54,6 +54,17 @@ test.describe('back button', () => {
     await expect(page).toHaveURL(/\/goals$/);
     await page.goBack();
     await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(drawer).toHaveCount(0);
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('settings are two taps away on a phone', async ({ page, isMobile, problems }) => {
+    test.skip(!isMobile, 'the button is for phones');
+    await page.goto('/dashboard');
+    await page.getByRole('button', { name: 'More', exact: true }).click();
+    const drawer = page.locator('.sidenav.is-open');
+    await drawer.getByRole('button', { name: 'Settings', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
     await expect(drawer).toHaveCount(0);
     expect(problems.errors).toEqual([]);
   });

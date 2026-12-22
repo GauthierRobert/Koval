@@ -37,16 +37,15 @@
         [attr.aria-label]="
           ('ANALYSIS.ZONES.LOW' | translate) +
           ' ' +
-          i.lowPct +
-          '%, ' +
+          (i.lowPct | pct) +
+          ', ' +
           ('ANALYSIS.ZONES.MODERATE' | translate) +
           ' ' +
-          i.moderatePct +
-          '%, ' +
+          (i.moderatePct | pct) +
+          ', ' +
           ('ANALYSIS.ZONES.HIGH' | translate) +
           ' ' +
-          i.highPct +
-          '%'
+          (i.highPct | pct)
         "
       >
         @if (i.lowPct > 0) {
@@ -62,15 +61,15 @@
       <ul class="split-legend">
         <li>
           <span class="key low"></span>{{ 'ANALYSIS.ZONES.LOW' | translate }}
-          <strong>{{ i.lowPct }}%</strong>
+          <strong>{{ i.lowPct | pct }}</strong>
         </li>
         <li>
           <span class="key moderate"></span>{{ 'ANALYSIS.ZONES.MODERATE' | translate }}
-          <strong>{{ i.moderatePct }}%</strong>
+          <strong>{{ i.moderatePct | pct }}</strong>
         </li>
         <li>
           <span class="key high"></span>{{ 'ANALYSIS.ZONES.HIGH' | translate }}
-          <strong>{{ i.highPct }}%</strong>
+          <strong>{{ i.highPct | pct }}</strong>
         </li>
       </ul>
     </div>
@@ -92,7 +91,7 @@
           <span class="zone-name">{{ z.description }}</span>
           <span class="zone-track"><span class="zone-bar" [style.width.%]="z.barPct"></span></span>
           <span class="zone-time num">{{ z.seconds > 0 ? formatElapsed(z.seconds) : '—' }}</span>
-          <span class="zone-pct num">{{ z.share }}%</span>
+          <span class="zone-pct num">{{ z.share }}</span>
         </button>
       </li>
     }

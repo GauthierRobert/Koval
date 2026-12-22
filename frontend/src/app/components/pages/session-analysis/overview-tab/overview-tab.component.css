@@ -13,10 +13,9 @@
   gap: var(--space-md);
 }
 
-@container overview (min-width: 960px) {
+@container overview (min-width: 640px) {
   .overview-grid {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    align-items: start;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

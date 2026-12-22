@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, OnDestroy } from '@angular/
 import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { combineLatest, map } from 'rxjs';
+import { NotationErrorPipe } from '../../../shared/format/server-text.pipes';
 import { BuilderStateService } from '../builder-state.service';
 import { BuilderTextService } from '../builder-text.service';
 import { blocksToNotation, hasDetailsNotationDrops } from '../model/builder-notation';
@@ -28,7 +29,7 @@ const SYNTAX: { code: string; key: string }[] = [
 @Component({
   selector: 'app-builder-text-editor',
   standalone: true,
-  imports: [AsyncPipe, TranslatePipe],
+  imports: [AsyncPipe, NotationErrorPipe, TranslatePipe],
   templateUrl: './builder-text-editor.component.html',
   styleUrl: './builder-text-editor.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

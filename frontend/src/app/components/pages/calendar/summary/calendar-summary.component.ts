@@ -3,7 +3,8 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { SportTotals, toTotalsRows } from '../calendar-totals.util';
-import { formatDurationShort, LoadSummary, PlanWeekLabel } from '../calendar.utils';
+import { LoadSummary, PlanWeekLabel } from '../calendar.utils';
+import { formatDuration } from '../../../shared/format/format.utils';
 
 interface Metric {
   labelKey: string;
@@ -44,8 +45,8 @@ export class CalendarSummaryComponent {
     return [
       {
         labelKey: 'CALENDAR.SUMMARY_TIME',
-        done: formatDurationShort(s.doneSec) || '0m',
-        planned: s.plannedSec ? formatDurationShort(s.plannedSec) : null,
+        done: formatDuration(s.doneSec),
+        planned: s.plannedSec ? formatDuration(s.plannedSec) : null,
         ratio: ratio(s.doneSec, s.plannedSec),
         over: s.doneSec > s.plannedSec,
       },

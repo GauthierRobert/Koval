@@ -1,12 +1,29 @@
 .user-wrap {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.settings-btn {
+  display: none;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
 }
 
 .user-btn {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   padding: var(--space-xs);
   border: 0;
   border-radius: var(--radius-md);
@@ -151,6 +168,14 @@
 
 /* The mobile drawer always renders expanded. */
 @media (max-width: 768px) {
+  .settings-btn {
+    display: inline-grid;
+  }
+
+  .user-btn {
+    min-height: 44px;
+  }
+
   :host(.is-collapsed) :is(.user-meta, .user-chevron) {
     display: flex;
   }

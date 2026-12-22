@@ -69,6 +69,7 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   line-height: 1.6;
+  color: var(--text-color);
 }
 
 .plan-summary {

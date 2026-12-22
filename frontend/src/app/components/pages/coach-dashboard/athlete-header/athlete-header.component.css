@@ -216,8 +216,8 @@
 }
 
 .form-tag[data-zone='productive'] {
-  background: var(--accent-subtle);
-  color: var(--accent-text);
+  background: color-mix(in srgb, var(--form-productive) 10%, transparent);
+  color: var(--form-productive-text);
 }
 
 .form-tag[data-zone='overreaching'] {

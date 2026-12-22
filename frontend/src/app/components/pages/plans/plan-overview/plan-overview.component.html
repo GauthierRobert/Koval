@@ -23,7 +23,7 @@
           <dt>{{ 'PLANS.PLANNED_TIME' | translate }}</dt>
           <dd>
             @if (known) {
-              {{ t.hours }} <small>h</small>
+              {{ t.seconds | duration }}
             } @else {
               <span class="skeleton skeleton-cell--sm unknown" aria-hidden="true"></span>
             }

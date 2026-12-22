@@ -19,7 +19,7 @@
     @for (t of vm.yTicks; track t.label) {
       <line class="grid" [attr.x1]="padL" [attr.x2]="vm.width" [attr.y1]="t.y" [attr.y2]="t.y" />
       <text class="axis-label" [attr.x]="padL - 8" [attr.y]="t.y + 4" text-anchor="end">
-        {{ t.label }}%
+        {{ t.label | pct }}
       </text>
     }
 

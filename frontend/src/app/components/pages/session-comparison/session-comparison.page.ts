@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
@@ -24,7 +32,6 @@ import { SportIconComponent } from '../../shared/sport-icon/sport-icon.component
 import { HistoryService } from '../../../services/history.service';
 import { isServerDown } from '../../../utils/failure-message.util';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
-import { uiLocale } from '../../../utils/locale.util';
 import { MAX_COMPARED_SESSIONS, withMovingTime } from './comparison.utils';
 import { hasPowerCurves } from './comparison-blocks.utils';
 import { ComparisonLineupComponent } from './comparison-lineup/comparison-lineup.component';
@@ -34,6 +41,7 @@ import { ComparisonIntervalsComponent } from './comparison-intervals/comparison-
 import { ComparisonBestEffortsComponent } from './comparison-best-efforts/comparison-best-efforts.component';
 
 import { IconComponent } from '../../shared/icon/icon.component';
+import { formatDayHeader } from '../../../utils/date.utils';
 
 export type CompareTab = 'overview' | 'timeline' | 'intervals' | 'power';
 
@@ -137,6 +145,23 @@ export class SessionComparisonPageComponent {
     }),
   );
 
+  private readonly tablist = viewChild<ElementRef<HTMLElement>>('tablist');
+  private readonly requestedTab = toSignal(this.requestedTab$);
+
+  constructor() {
+    // Phones scroll the tabs sideways: the open one must be in view, also from a link.
+    afterRenderEffect(() => {
+      this.requestedTab();
+      const list = this.tablist()?.nativeElement;
+      const active = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+      if (!list || !active) return;
+      const a = active.getBoundingClientRect();
+      const l = list.getBoundingClientRect();
+      if (a.left < l.left || a.right > l.right)
+        list.scrollLeft += a.left - l.left - (l.width - a.width) / 2;
+    });
+  }
+
   setTab(tab: CompareTab): void {
     this.router.navigate([], {
       relativeTo: this.route,
@@ -220,12 +245,7 @@ export class SessionComparisonPageComponent {
 
   private dateRange(report: ComparisonReport): string {
     const times = report.sessions.map((s) => new Date(s.completedAt).getTime());
-    const fmt = (t: number) =>
-      new Date(t).toLocaleDateString(uiLocale(), {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      });
+    const fmt = (t: number) => formatDayHeader(new Date(t), 'dateYear');
     const lo = Math.min(...times);
     const hi = Math.max(...times);
     return lo === hi ? fmt(lo) : `${fmt(lo)} – ${fmt(hi)}`;

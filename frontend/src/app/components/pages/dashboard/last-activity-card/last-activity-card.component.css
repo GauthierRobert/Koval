@@ -107,8 +107,24 @@
   margin-top: auto;
 }
 
+/* Phones: the figures on one or two plain lines, like today's workout. */
 @media (max-width: 480px) {
   .la {
+    gap: 12px;
     padding: var(--space-md);
+  }
+
+  .la-stats {
+    gap: var(--space-xs) var(--space-md);
+  }
+
+  .la-stat {
+    flex: none;
+    padding: 0;
+    background: none;
+  }
+
+  .la-stat dt {
+    font-size: var(--text-xs);
   }
 }

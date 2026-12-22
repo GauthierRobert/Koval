@@ -166,6 +166,7 @@
 
 .workout {
   --status-color: var(--accent-color);
+  --status-text: var(--accent-text);
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
@@ -192,18 +193,22 @@
 
 .workout[data-status='completed'] {
   --status-color: var(--success-color);
+  --status-text: var(--success-text);
 }
 
 .workout[data-status='missed'] {
   --status-color: var(--danger-color);
+  --status-text: var(--danger-text);
 }
 
 .workout[data-status='skipped'] {
   --status-color: var(--text-dim);
+  --status-text: var(--text-muted);
 }
 
 .workout[data-status='club'] {
   --status-color: var(--info-color);
+  --status-text: var(--info-text);
 }
 
 .workout-top {
@@ -221,14 +226,10 @@
   min-width: 0;
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
-  color: var(--status-color);
+  color: var(--status-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.workout[data-status='club'] .workout-status {
-  color: var(--info-text);
 }
 
 .workout-title {
@@ -278,12 +279,12 @@
 
 .feeling[data-feeling='4'],
 .feeling[data-feeling='5'] {
-  color: var(--success-color);
+  color: color-mix(in oklch, var(--success-text) 65%, var(--text-color));
 }
 
 .feeling[data-feeling='1'],
 .feeling[data-feeling='2'] {
-  color: var(--danger-color);
+  color: color-mix(in oklch, var(--danger-text) 65%, var(--text-color));
 }
 
 .feedback-comment {

@@ -1,6 +1,7 @@
 :host {
   display: block;
   min-width: 0;
+  container: zones / inline-size;
 }
 
 .num {
@@ -21,9 +22,9 @@
 /* ── Intensity split ─────────────────────────────────────── */
 
 .split {
-  --low: var(--an-speed);
-  --moderate: oklch(0.8 0.14 85);
-  --high: var(--danger-color);
+  --low: var(--intensity-easy);
+  --moderate: var(--intensity-moderate);
+  --high: var(--intensity-hard);
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
@@ -240,13 +241,35 @@
   color: var(--text-muted);
 }
 
-@media (max-width: 480px) {
+/* Narrow card: the name stands above its bar. */
+@container zones (max-width: 440px) {
   .zone-row {
-    grid-template-columns: 30px minmax(0, 1fr) 56px 36px;
+    grid-template: 'id name time pct' auto 'id track time pct' auto / 30px minmax(0, 1fr) auto auto;
+    row-gap: 2px;
+    min-height: 44px;
+    padding-block: var(--space-xs);
+  }
+
+  .zone-id {
+    grid-area: id;
   }
 
   .zone-name {
-    display: none;
+    grid-area: name;
+  }
+
+  .zone-track {
+    grid-area: track;
+    height: 6px;
+  }
+
+  .zone-time {
+    grid-area: time;
+  }
+
+  .zone-pct {
+    grid-area: pct;
+    min-width: 40px;
   }
 }
 

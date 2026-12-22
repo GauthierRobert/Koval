@@ -8,10 +8,11 @@ import { LoadPhase } from '../../../../utils/loadable.util';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import {
   buildWeekBoard,
-  compactDuration,
+  plannedDuration,
   weekTotals,
   workoutTitle,
 } from '../athlete-overview-tab/week-board.utils';
+import { DayPipe } from '../../../shared/format/when.pipes';
 
 /**
  * The athlete's week as seven day columns (a day list on phones): each planned
@@ -28,6 +29,7 @@ import {
     IconComponent,
     SportIconComponent,
     LoadErrorComponent,
+    DayPipe,
   ],
   templateUrl: './week-board.component.html',
   styleUrl: './week-board.component.css',
@@ -52,7 +54,7 @@ export class WeekBoardComponent {
   readonly loading = computed(() => this.phase() === 'loading');
 
   readonly title = workoutTitle;
-  readonly duration = compactDuration;
+  readonly duration = plannedDuration;
 
   /** CSS status hook; club sessions get their own look whatever their status. */
   statusOf(w: ScheduledWorkout): string {

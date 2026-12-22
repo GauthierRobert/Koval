@@ -1,13 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AsyncPipe, DatePipe, Location } from '@angular/common';
+import { AsyncPipe, Location } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
 import { catchError, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
 import { RaceBriefing, RaceService } from '../../../services/race.service';
 import { SportIconComponent } from '../../shared/sport-icon/sport-icon.component';
-import { uiLocale } from '../../../utils/locale.util';
 import { raceSportIcon } from '../races-page/races-page.utils';
 import { placeName } from '../races-page/country-name';
 import { daysUntil } from './briefing-utils';
@@ -17,6 +16,7 @@ import { BriefingZonesComponent } from './briefing-zones/briefing-zones.componen
 import { BriefingGearComponent } from './briefing-gear/briefing-gear.component';
 
 import { IconComponent } from '../../shared/icon/icon.component';
+import { DayPipe, DayTimePipe } from '../../shared/format/when.pipes';
 
 interface BriefingState {
   briefing: RaceBriefing | null;
@@ -39,7 +39,8 @@ interface BriefingState {
   imports: [
     IconComponent,
     AsyncPipe,
-    DatePipe,
+    DayTimePipe,
+    DayPipe,
     RouterLink,
     TranslatePipe,
     SportIconComponent,
@@ -57,7 +58,6 @@ export class RaceBriefingComponent {
   private readonly raceService = inject(RaceService);
   private readonly location = inject(Location);
 
-  readonly locale = uiLocale;
   readonly sportIcon = raceSportIcon;
   readonly placeName = placeName;
   private readonly reload$ = new BehaviorSubject<void>(undefined);

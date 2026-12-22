@@ -160,7 +160,7 @@
         <span class="fc-more-label">{{ 'DASHBOARD.FOCUS_ALSO_TODAY' | translate }}</span>
         @for (o of f.others; track o.id) {
           <button type="button" class="fc-row" (click)="openDetail.emit(o)">
-            <app-sport-icon [sport]="o.sportType" [size]="16" [color]="sportColor(o.sportType)" />
+            <app-sport-icon [sport]="o.sportType" [size]="16" />
             <span class="fc-row-title">{{
               o.trainingTitle || o.title || ('DASHBOARD.DEFAULT_WORKOUT_TITLE' | translate)
             }}</span>
@@ -173,11 +173,7 @@
         }
         @for (c of clubs; track c.id) {
           <a class="fc-row" [routerLink]="['/clubs', c.clubId, 'sessions']">
-            <app-sport-icon
-              [sport]="$any(c.sport ?? 'CYCLING')"
-              [size]="16"
-              [color]="sportColor(c.sport)"
-            />
+            <app-sport-icon [sport]="$any(c.sport ?? 'CYCLING')" [size]="16" />
             <span class="fc-row-body">
               <span class="fc-row-title">{{ c.title }}</span>
               <span class="fc-row-meta">{{ clubWhen(c) }}</span>
@@ -195,7 +191,7 @@
           [class.desktop-only]="f.state === 'planned'"
           (click)="openDetail.emit(n)"
         >
-          <app-sport-icon [sport]="n.sportType" [size]="16" [color]="sportColor(n.sportType)" />
+          <app-sport-icon [sport]="n.sportType" [size]="16" />
           <span class="fc-row-title">{{
             n.trainingTitle || n.title || ('DASHBOARD.DEFAULT_WORKOUT_TITLE' | translate)
           }}</span>

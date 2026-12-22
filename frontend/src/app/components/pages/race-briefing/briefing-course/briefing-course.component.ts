@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { RaceTextPipe } from '../../../shared/format/server-text.pipes';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BriefingCourseSummary } from '../../../../services/race.service';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
@@ -16,7 +17,7 @@ interface CourseView {
 @Component({
   selector: 'app-briefing-course',
   standalone: true,
-  imports: [DecimalPipe, TranslatePipe, SportIconComponent],
+  imports: [DecimalPipe, TranslatePipe, SportIconComponent, RaceTextPipe],
   templateUrl: './briefing-course.component.html',
   styleUrl: './briefing-course.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

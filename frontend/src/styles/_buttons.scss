@@ -65,7 +65,7 @@ $btn-inner-light: var(--shadow-inner-light);
 
 // ── Color mixin ────────────────────────────────────────────────
 @mixin btn-colors($color-prefix) {
-  color: var(--#{$color-prefix}-color);
+  color: var(--#{$color-prefix}-text);
 
   @media (hover: hover) {
     &:hover:not(:disabled) {
@@ -154,7 +154,7 @@ $btn-inner-light: var(--shadow-inner-light);
   @media (hover: hover) {
     &:hover:not(:disabled) {
       background: var(--danger-hover);
-      color: var(--danger-color);
+      color: var(--danger-text);
       border-color: var(--danger-hover);
     }
   }
@@ -344,7 +344,7 @@ $btn-inner-light: var(--shadow-inner-light);
   }
 
   &.copied {
-    color: var(--success-color);
+    color: var(--success-text);
     background: var(--success-subtle);
   }
 }

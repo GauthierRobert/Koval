@@ -15,17 +15,16 @@
   border-radius: var(--radius-lg);
 }
 
-/* Zone colours: easy (info), between thresholds (accent), above threshold (danger). */
 .z1 {
-  background: color-mix(in oklch, var(--info-color) 70%, transparent);
+  background: var(--intensity-easy);
 }
 
 .z2 {
-  background: color-mix(in oklch, var(--accent-color) 75%, transparent);
+  background: var(--intensity-moderate);
 }
 
 .z3 {
-  background: color-mix(in oklch, var(--danger-color) 75%, transparent);
+  background: var(--intensity-hard);
 }
 
 .stack {
@@ -38,6 +37,11 @@
 
 .stack span {
   flex-basis: 0;
+}
+
+/* The three shares stay side by side, also on a phone. */
+.shares {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .key {

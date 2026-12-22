@@ -16,6 +16,7 @@ export class ClubInviteService {
 
   private readonly inviteCodes = new Loadable<ClubInviteCode[]>([]);
   readonly inviteCodes$ = this.inviteCodes.value$;
+  readonly inviteCodesFailed$ = this.inviteCodes.failed$;
 
   loadInviteCodes(clubId: string): void {
     this.inviteCodes.load(

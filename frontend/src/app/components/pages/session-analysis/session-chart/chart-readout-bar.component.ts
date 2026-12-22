@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { FitRecord } from '../../../../services/metrics.service';
@@ -7,6 +8,7 @@ import { hoverItems, metricUnit, rangeItems, ReadoutItem } from './chart-readout
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { UiIconName } from '../../../shared/icon/ui-icon.shapes';
 import { IndexRange } from './session-chart.component';
+import { formatFixed } from '../../../shared/format/format.utils';
 
 /** One metric switch of the readout, with the value it shows when its lane is on. */
 interface ReadoutChip {
@@ -32,7 +34,7 @@ interface ReadoutChip {
 @Component({
   selector: 'app-chart-readout-bar',
   standalone: true,
-  imports: [TranslatePipe, IconComponent],
+  imports: [DecimalPipe, TranslatePipe, IconComponent],
   template: `
     <div class="readout" [attr.data-mode]="readoutMode()">
       <div class="readout-context" aria-live="polite">
@@ -51,7 +53,7 @@ interface ReadoutChip {
               {{ formatElapsed(s.startSec) }}–{{ formatElapsed(s.startSec + s.durationSec) }} ·
               {{ formatElapsed(s.durationSec) }}
               @if (s.distanceM > 0) {
-                · {{ (s.distanceM / 1000).toFixed(2) }} km
+                · {{ s.distanceM / 1000 | number: '1.2-2' }} km
               }
             </span>
           }
@@ -209,7 +211,7 @@ export class ChartReadoutBarComponent {
     const idx = this.hoverIdx();
     if (idx == null) return null;
     const s = this.series();
-    return { time: formatElapsed(s.t[idx]), km: s.hasDistance ? s.d[idx].toFixed(2) : null };
+    return { time: formatElapsed(s.t[idx]), km: s.hasDistance ? formatFixed(s.d[idx], 2) : null };
   });
 }
 

@@ -1,11 +1,9 @@
 @let linkedRace = linkedRace$ | async;
 @let plan = pacingPlan$ | async;
 @let raceStatus = linkedRaceStatus$ | async;
-@let raceLoading = raceStatus === 'loading';
 @let loading = !!(loading$ | async);
 @let error = localError$ | async;
 @let blocked = blockedReason(linkedRace);
-@let showCourse = needsBike(discipline()) || needsRun(discipline());
 @let context = context$ | async;
 @let savedPlans = savedPlans$ | async;
 @let savedId = savedId$ | async;
@@ -37,210 +35,29 @@
         </div>
       }
 
-      @if (raceLoading) {
-        <div class="race-card ui-panel" aria-busy="true">
-          <div class="skeleton-stack skeleton-stack--tight race-skeleton" aria-hidden="true">
-            <span class="skeleton skeleton-cell--sm race-skeleton__eyebrow"></span>
-            <span class="skeleton skeleton-cell race-skeleton__title"></span>
-          </div>
-        </div>
-      } @else if (raceStatus === 'failed') {
-        <app-load-error
-          [level]="2"
-          [title]="'PACING.RACE_LOAD_FAILED' | translate"
-          [caption]="'PACING.RACE_LOAD_FAILED_HINT' | translate"
-          (retry)="retryRace()"
-        />
-      } @else if (raceStatus === 'gone') {
-        <p class="ui-callout" role="status">{{ 'PACING.RACE_GONE' | translate }}</p>
-      } @else if (linkedRace) {
-        <div class="race-card ui-panel">
-          <span class="ui-meta race-eyebrow">{{ 'PACING.RACE_BANNER_LABEL' | translate }}</span>
-          <strong class="race-title">{{ linkedRace.title }}</strong>
-          @if (linkedRace.location) {
-            <span class="race-meta">{{ linkedRace.location }}</span>
-          }
-        </div>
-      }
-
-      <!-- 1 · Race type -->
-      <section class="form-section ui-panel" aria-labelledby="pacing-step-race">
-        <header class="ui-panel__head section-head">
-          <span class="step" aria-hidden="true">1</span>
-          <div class="section-text">
-            <h2 class="ui-head__title section-title" id="pacing-step-race">
-              {{ 'PACING.STEP_RACE' | translate }}
-            </h2>
-            <p class="ui-head__sub section-sub">{{ 'PACING.STEP_RACE_SUB' | translate }}</p>
-          </div>
-        </header>
-        <app-discipline-selector
-          [discipline]="discipline()"
-          [bikeType]="profile().bikeType || 'ROAD_AERO'"
-          [showBikeType]="needsBike(discipline())"
-          (disciplineChange)="discipline.set($event)"
-          (bikeTypeChange)="onBikeTypeChange($event)"
-        />
-      </section>
-
-      <!-- 2 · Course -->
-      @if (showCourse) {
-        <section class="form-section ui-panel" aria-labelledby="pacing-step-course">
-          <header class="ui-panel__head section-head">
-            <span class="step" aria-hidden="true">2</span>
-            <div class="section-text">
-              <h2 class="ui-head__title section-title" id="pacing-step-course">
-                {{ 'PACING.STEP_COURSE' | translate }}
-              </h2>
-              <p class="ui-head__sub section-sub">
-                {{
-                  (linkedRace ? 'PACING.STEP_COURSE_RACE_SUB' : 'PACING.STEP_COURSE_SUB')
-                    | translate
-                }}
-              </p>
-            </div>
-          </header>
-
-          @if (raceLoading) {
-            <div class="skeleton skeleton-block--md course-skeleton" aria-hidden="true"></div>
-          } @else if (linkedRace) {
-            <ul class="race-courses">
-              @if (needsBike(discipline())) {
-                <li [class.is-missing]="!linkedRace.hasBikeGpx">
-                  <span>{{ 'PACING.GPX_INDICATOR_BIKE' | translate }}</span>
-                  <span
-                    class="ui-tag"
-                    [class.ui-tag--success]="linkedRace.hasBikeGpx"
-                    [class.ui-tag--danger]="!linkedRace.hasBikeGpx"
-                    >{{
-                      (linkedRace.hasBikeGpx
-                        ? 'PACING.RACE_COURSE_AVAILABLE'
-                        : 'PACING.RACE_COURSE_MISSING'
-                      ) | translate
-                    }}</span
-                  >
-                </li>
-              }
-              @if (needsRun(discipline())) {
-                <li [class.is-missing]="!linkedRace.hasRunGpx">
-                  <span>{{ 'PACING.GPX_INDICATOR_RUN' | translate }}</span>
-                  <span
-                    class="ui-tag"
-                    [class.ui-tag--success]="linkedRace.hasRunGpx"
-                    [class.ui-tag--danger]="!linkedRace.hasRunGpx"
-                    >{{
-                      (linkedRace.hasRunGpx
-                        ? 'PACING.RACE_COURSE_AVAILABLE'
-                        : 'PACING.RACE_COURSE_MISSING'
-                      ) | translate
-                    }}</span
-                  >
-                </li>
-              }
-            </ul>
-          } @else {
-            <div class="course-grid">
-              @if (needsBike(discipline())) {
-                <app-gpx-upload-zone
-                  kind="bike"
-                  [label]="'PACING.DROPZONE_LABEL_BIKE' | translate"
-                  [course]="bikeCourse"
-                  [loops]="bikeLoops()"
-                  (courseSelected)="onCourseSelected('bike', $event)"
-                  (loopsChange)="bikeLoops.set($event)"
-                />
-              }
-              @if (needsRun(discipline())) {
-                <app-gpx-upload-zone
-                  kind="run"
-                  [label]="'PACING.DROPZONE_LABEL_RUN' | translate"
-                  [course]="runCourse"
-                  [loops]="runLoops()"
-                  (courseSelected)="onCourseSelected('run', $event)"
-                  (loopsChange)="runLoops.set($event)"
-                />
-              }
-            </div>
-          }
-        </section>
-      }
-
-      <!-- 3 · Athlete -->
-      <section class="form-section ui-panel" aria-labelledby="pacing-step-athlete">
-        <header class="ui-panel__head section-head">
-          <span class="step" aria-hidden="true">{{ showCourse ? 3 : 2 }}</span>
-          <div class="section-text">
-            <h2 class="ui-head__title section-title" id="pacing-step-athlete">
-              {{ 'PACING.STEP_ATHLETE' | translate }}
-            </h2>
-            <p class="ui-head__sub section-sub">{{ 'PACING.STEP_ATHLETE_SUB' | translate }}</p>
-          </div>
-        </header>
-        <app-pacing-athlete-fields
-          [profile]="profile()"
-          [discipline]="discipline()"
-          (profileChange)="profile.set($event)"
-        />
-      </section>
-
-      <!-- 4 · Strategy -->
-      <section class="form-section ui-panel" aria-labelledby="pacing-step-strategy">
-        <header class="ui-panel__head section-head">
-          <span class="step" aria-hidden="true">{{ showCourse ? 4 : 3 }}</span>
-          <div class="section-text">
-            <h2 class="ui-head__title section-title" id="pacing-step-strategy">
-              {{ 'PACING.STEP_STRATEGY' | translate }}
-            </h2>
-            <p class="ui-head__sub section-sub">{{ 'PACING.STEP_STRATEGY_SUB' | translate }}</p>
-          </div>
-        </header>
-        <app-pacing-strategy-fields
-          [context]="context"
-          [profile]="profile()"
-          [discipline]="discipline()"
-          [targetPowerPct]="targetPowerPct"
-          [targetPacePct]="targetPacePct"
-          (profileChange)="profile.set($event)"
-          (targetPowerPctChange)="targetPowerPct = $event"
-          (targetPacePctChange)="targetPacePct = $event"
-        />
-      </section>
-
-      <!-- Follows the form until a plan can be made, then stays in reach on screen. -->
-      <div class="action-bar" [class.is-ready]="!blocked">
-        <div class="action-status">
-          @if (error) {
-            <p class="action-error" role="alert">{{ error }}</p>
-          } @else if (blocked && !raceLoading) {
-            <p class="action-hint" role="status">{{ blocked }}</p>
-          }
-        </div>
-        <button
-          type="button"
-          class="btn-primary generate-btn"
-          [disabled]="loading || raceLoading || !!blocked"
-          (click)="generate(linkedRace)"
-        >
-          @if (loading) {
-            <span class="btn-spinner"></span>
-            {{ 'PACING.BTN_GENERATING' | translate }}
-          } @else {
-            {{ 'PACING.BTN_GENERATE_PLAN' | translate }}
-          }
-        </button>
-      </div>
+      <app-pacing-form
+        [race]="linkedRace"
+        [raceStatus]="raceStatus"
+        [context]="context"
+        [loading]="loading"
+        [blocked]="blocked"
+        [error]="error"
+        (retryRace)="retryRace()"
+        (courseSelected)="clearError()"
+        (generate)="generate(linkedRace)"
+      />
     </div>
   } @else {
     <app-pacing-results
       class="results-view"
       [plan]="plan"
-      [discipline]="discipline()"
-      [profile]="profile()"
-      [targetPowerPct]="targetPowerPct"
-      [targetPacePct]="targetPacePct"
-      [fileNames]="courseNames()"
-      [bikeLoops]="bikeLoops()"
-      [runLoops]="runLoops()"
+      [discipline]="form.discipline()"
+      [profile]="form.profile()"
+      [targetPowerPct]="form.targetPowerPct()"
+      [targetPacePct]="form.targetPacePct()"
+      [fileNames]="form.courseNames()"
+      [bikeLoops]="form.bikeLoops()"
+      [runLoops]="form.runLoops()"
       [raceTitle]="linkedRace?.title ?? openedLabel()"
       [saved]="!!savedId"
       [busy]="busyId === 'current'"
@@ -253,15 +70,15 @@
 
   @if (showSettingsModal) {
     <app-pacing-settings-modal
-      [profile]="profile()"
-      [discipline]="discipline()"
+      [profile]="form.profile()"
+      [discipline]="form.discipline()"
       [linkedRace]="linkedRace"
-      [bikeCourse]="bikeCourse"
-      [runCourse]="runCourse"
-      [bikeLoops]="bikeLoops()"
-      [runLoops]="runLoops()"
-      [targetPowerPct]="targetPowerPct"
-      [targetPacePct]="targetPacePct"
+      [bikeCourse]="form.bikeCourse()"
+      [runCourse]="form.runCourse()"
+      [bikeLoops]="form.bikeLoops()"
+      [runLoops]="form.runLoops()"
+      [targetPowerPct]="form.targetPowerPct()"
+      [targetPacePct]="form.targetPacePct()"
       [loading]="loading"
       [blockedReason]="blocked"
       [error]="error"
@@ -269,14 +86,14 @@
       [unsaved]="settingsChanged()"
       (closed)="cancelSettings()"
       (regenerate)="regenerate(linkedRace)"
-      (disciplineChange)="discipline.set($event)"
-      (bikeTypeChange)="onBikeTypeChange($event)"
-      (profileChange)="profile.set($event)"
-      (targetPowerPctChange)="targetPowerPct = $event"
-      (targetPacePctChange)="targetPacePct = $event"
+      (disciplineChange)="form.discipline.set($event)"
+      (bikeTypeChange)="form.setBikeType($event)"
+      (profileChange)="form.profile.set($event)"
+      (targetPowerPctChange)="form.targetPowerPct.set($event)"
+      (targetPacePctChange)="form.targetPacePct.set($event)"
       (courseSelected)="onCourseSelected($event.leg, $event.course)"
-      (bikeLoopsChange)="bikeLoops.set($event)"
-      (runLoopsChange)="runLoops.set($event)"
+      (bikeLoopsChange)="form.bikeLoops.set($event)"
+      (runLoopsChange)="form.runLoops.set($event)"
     />
   }
 </div>

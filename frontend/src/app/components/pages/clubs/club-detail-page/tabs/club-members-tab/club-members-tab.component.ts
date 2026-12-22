@@ -14,12 +14,12 @@ import {
 import { LoadErrorComponent } from '../../../../../shared/load-error/load-error.component';
 import { ModalShellComponent } from '../../../../../shared/modal-shell/modal-shell.component';
 import { SaveErrorComponent } from '../../../../../shared/save-error/save-error.component';
-import { uiLocale } from '../../../../../../utils/locale.util';
 import { PendingRequestsComponent } from './pending-requests/pending-requests.component';
 import { MemberMenuComponent } from './member-menu/member-menu.component';
 import { ClubGroupsPanelComponent } from './club-groups-panel/club-groups-panel.component';
 
 import { IconComponent } from '../../../../../shared/icon/icon.component';
+import { DayPipe } from '../../../../../shared/format/when.pipes';
 
 /** Show the search field once the list stops fitting on one screen. */
 const SEARCH_THRESHOLD = 8;
@@ -38,6 +38,7 @@ const SEARCH_THRESHOLD = 8;
     PendingRequestsComponent,
     ClubGroupsPanelComponent,
     MemberMenuComponent,
+    DayPipe,
   ],
   templateUrl: './club-members-tab.component.html',
   styleUrl: './club-members-tab.component.css',
@@ -160,14 +161,5 @@ export class ClubMembersTabComponent {
 
   initial(name: string | undefined): string {
     return (name || '?').trim().charAt(0).toUpperCase();
-  }
-
-  formatDate(dateStr: string | undefined): string {
-    if (!dateStr) return '—';
-    return new Date(dateStr).toLocaleDateString(uiLocale(), {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
   }
 }

@@ -12,17 +12,13 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { combineLatest, distinctUntilChanged, filter, map, Observable, take } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService, User } from '../../../services/auth.service';
-import { ScheduledWorkout } from '../../../services/coach.service';
 import { TrainingService } from '../../../services/training.service';
 import { AthleteCompliance } from '../../../services/coach-planning.service';
 import { Training } from '../../../models/training.model';
-import { toDateKey } from '../../../utils/date.utils';
 import { ErrorToastService } from '../../../services/error-toast.service';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
-import { workoutTitle } from './athlete-overview-tab/week-board.utils';
 import { IconComponent } from '../../shared/icon/icon.component';
-import { TrainingActionModalComponent } from '../../shared/training-action-modal/training-action-modal.component';
 import { InviteCodeModalComponent } from '../../shared/invite-code-modal/invite-code-modal.component';
 import { ShareTrainingModalComponent } from '../../shared/share-training-modal/share-training-modal.component';
 import { DirectMessageModalComponent } from '../../shared/direct-message-modal/direct-message-modal.component';
@@ -34,7 +30,7 @@ import { AthleteTabsComponent } from './athlete-tabs/athlete-tabs.component';
 import { CoachComplianceOverviewComponent } from './coach-compliance-overview/coach-compliance-overview.component';
 import { CopyWeekModalComponent } from './copy-week-modal/copy-week-modal.component';
 import { AssignGroupModalComponent } from './assign-group-modal/assign-group-modal.component';
-import { CoachWorkoutModalComponent } from './coach-workout-modal/coach-workout-modal.component';
+import { WorkoutDialogsComponent } from './workout-dialogs/workout-dialogs.component';
 import { CoachWorkoutActionsService } from './coach-workout-actions.service';
 import { CoachRosterStore } from './coach-roster.store';
 import { CoachAthleteDetailStore } from './coach-athlete-detail.store';
@@ -57,7 +53,6 @@ import { CoachTab, toCoachTab } from './coach-dashboard-tabs';
     EmptyStateComponent,
     LoadErrorComponent,
     SegmentedComponent,
-    TrainingActionModalComponent,
     InviteCodeModalComponent,
     ShareTrainingModalComponent,
     DirectMessageModalComponent,
@@ -66,7 +61,7 @@ import { CoachTab, toCoachTab } from './coach-dashboard-tabs';
     AthleteTabsComponent,
     CoachComplianceOverviewComponent,
     CopyWeekModalComponent,
-    CoachWorkoutModalComponent,
+    WorkoutDialogsComponent,
     AssignGroupModalComponent,
   ],
   providers: [CoachRosterStore, CoachAthleteDetailStore],
@@ -105,22 +100,10 @@ export class CoachDashboardComponent implements OnInit {
   /** The athlete the message dialog writes to, or null when it is closed. */
   readonly messageTarget = signal<User | null>(null);
 
-  /** The workout whose details are open, or null. */
-  readonly openedWorkout = signal<ScheduledWorkout | null>(null);
-
-  bulkAssignAthletes: User[] = [];
-  assignDate: string | undefined;
-  assignTrainingId: string | undefined;
-  /** The workout the one being assigned stands in for. */
-  private replacing: ScheduledWorkout | null = null;
-  isScheduleModalOpen = false;
   isInviteCodeModalOpen = false;
   isShareModalOpen = false;
   isCopyWeekOpen = false;
   isAssignGroupOpen = false;
-  /** The assign dialog's title when a workout is being replaced. */
-  assignTitle: string | undefined;
-
   readonly coachTrainings$: Observable<Training[]> = this.trainingService.trainings$;
   readonly trainingsPhase$ = this.trainingService.trainingsPhase$;
 
@@ -255,98 +238,13 @@ export class CoachDashboardComponent implements OnInit {
     this.roster.loadGroups();
   }
 
-  assignWorkout(date?: string): void {
-    if (this.detail.selectedAthlete) this.openAssign([], date);
-  }
-
-  bulkAssign(): void {
-    const athletes = this.roster.multiSelectedAthletes();
-    if (athletes.length > 0) this.openAssign(athletes);
-  }
-
-  /** From the weekly overview: an athlete without a plan. */
-  assignToAthlete(athleteId: string): void {
-    const athlete = this.roster.findAthlete(athleteId);
-    if (athlete) this.openAssign([athlete]);
-  }
-
-  /** Picks another workout for the same day; the old one goes once the new one is planned. */
-  replaceWorkout(workout: ScheduledWorkout): void {
-    this.assignInPlaceOf(workout);
-    this.replacing = workout;
-    this.assignTitle = this.translate.instant('COACH_WORKOUT.REPLACE_TITLE', {
-      title: workoutTitle(workout),
-    });
-    // A missed workout is replaced by one that can still be done.
-    const today = toDateKey(new Date());
-    this.assignDate = workout.scheduledDate < today ? today : workout.scheduledDate;
-  }
-
-  /** Plans a skipped workout again; what the athlete said about the first one stays. */
-  planAgain(workout: ScheduledWorkout): void {
-    this.assignInPlaceOf(workout);
-    this.assignTrainingId = workout.trainingId;
-  }
-
-  private assignInPlaceOf(workout: ScheduledWorkout): void {
-    const athlete = this.roster.findAthlete(workout.athleteId);
-    this.openedWorkout.set(null);
-    if (athlete) this.openAssign([athlete]);
-  }
-
-  private openAssign(athletes: User[], date?: string): void {
-    this.bulkAssignAthletes = athletes;
-    this.assignDate = date;
-    this.assignTrainingId = undefined;
-    this.assignTitle = undefined;
-    this.replacing = null;
-    this.isScheduleModalOpen = true;
-  }
-
-  /** Dismissed without assigning anything: nothing is replaced. */
-  closeSchedule(): void {
-    this.isScheduleModalOpen = false;
-    this.replacing = null;
-  }
-
-  onScheduled(): void {
-    const replaced = this.replacing;
-    const assignedTo = this.bulkAssignAthletes.length;
-    this.closeSchedule();
-    this.bulkAssignAthletes = [];
-    this.roster.exitMultiSelect();
-    if (replaced) {
-      this.workoutActions.finishReplace(replaced).subscribe({
-        // Removing the old one failed: both are planned, which the reloaded week shows.
-        error: () => {
-          this.toasts.show(
-            this.translate.instant('COACH_WORKOUT.REPLACE_HALF_DONE', {
-              title: workoutTitle(replaced),
-            }),
-          );
-          this.workoutActions.notifyChanged();
-        },
-      });
-    } else {
-      // From the roster or the overview nothing on screen shows the new workout.
-      if (assignedTo > 0) this.sayAssigned(assignedTo);
-      this.workoutActions.notifyChanged();
-    }
-  }
-
-  athleteName(athleteId: string): string {
+  private athleteName(athleteId: string): string {
     const athlete = this.roster.findAthlete(athleteId);
     return athlete?.displayName || athlete?.alias || '';
   }
 
-  messageFromWorkout(workout: ScheduledWorkout): void {
-    this.openedWorkout.set(null);
-    this.messageAthleteById(workout.athleteId);
-  }
-
   /** The recorded session of a completed workout, in the sessions tab of the open athlete. */
-  openWorkoutSession(workout: ScheduledWorkout, sessionId: string): void {
-    this.openedWorkout.set(null);
+  openWorkoutSession(sessionId: string): void {
     this.detail.openSession({ id: sessionId });
     this.setTab('history');
   }
@@ -356,14 +254,8 @@ export class CoachDashboardComponent implements OnInit {
     this.workoutActions.notifyChanged();
   }
 
-  onGroupAssigned(count: number): void {
+  onGroupAssigned(): void {
     this.isAssignGroupOpen = false;
-    this.sayAssigned(count);
     this.workoutActions.notifyChanged();
-  }
-
-  private sayAssigned(count: number): void {
-    const key = count === 1 ? 'ASSIGN_GROUP_DONE_ONE' : 'ASSIGN_GROUP_DONE';
-    this.toasts.show(this.translate.instant(`COACH_BULK.${key}`, { count }), 'success', 4000);
   }
 }

@@ -95,9 +95,11 @@ Shared blocks live in `styles/_patterns.scss` (prefix `ui-`). Use them before wr
 | A sport's colour | `sportColor(sport)` / `var(--sport-*)`, `sportCanvasColor()` on a canvas: same in every pack, never a success/danger/accent colour |
 | A dialog opened by the user | `@defer (on immediate)` with `@error { <app-open-failed> }`: a bare `@defer` waits for an idle browser and the tap seems dead |
 
-Dates and times: `utils/date.utils.ts` (`formatTimeOfDay`, `formatDayTime`, `formatWeekRange`) or the pipes `timeOfDay`, `dayTime`, `weekRange` (`components/shared/format/when.pipes.ts`). Never a hand-written pattern such as `'MMM d, HH:mm'`: the order and the 12/24 h clock follow the language.
+Dates and times: `utils/date.utils.ts` (`formatDayHeader`, `formatTimeOfDay`, `formatDayTime`, `formatWeekRange`) or the pipes `day` (`'year'`, `'long'`, `'full'`, `'date'`, `'dateYear'`), `timeOfDay`, `dayTime`, `weekRange` (`components/shared/format/when.pipes.ts`). Never a hand-written pattern such as `'MMM d, HH:mm'`: the order and the 12/24 h clock follow the language.
 
-Text in a status, sport or block colour: `var(--accent-text)`, `var(--success-text)`…, or `color-mix(in srgb, <colour> var(--text-tint-mix), var(--text-tint-target))`. The raw colour is for fills and fails AA in the light themes.
+Text in a status, sport or block colour: `var(--accent-text)`, `var(--success-text)`…, or `color-mix(in srgb, <colour> var(--text-tint-mix), var(--text-tint-target))`. The raw colour is for fills and fails AA in the light themes. On a tint of its own colour a `-text` token is close to the limit: mix in some `--text-color`. Never dim text with `opacity`: use `--text-muted` or `--text-dim`, which pass AA in all 9 packs, dark and light. Text on a fill: `--on-accent-color`, `--on-sport`, `--on-series`, never `--bg-color`.
+
+Colours with one meaning everywhere: `--metric-fitness`/`-fatigue`/`-form` (form charts and figures), `--intensity-easy`/`-moderate`/`-hard`, `--series-1` to `-4` (compared sessions), `--accent-line` (an accent line on a chart). All reach 3:1 on the surfaces of every pack.
 
 ## Card Design
 

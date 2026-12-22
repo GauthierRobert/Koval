@@ -25,7 +25,7 @@
       <h2 class="detail__title">{{ r.title }}</h2>
       <p class="detail__when">
         @if (date(); as d) {
-          <span>{{ d | date: 'EEEE d MMMM y' : undefined : locale }}</span>
+          <span>{{ d | day: 'full' }}</span>
         } @else {
           <span>{{ 'RACES.NO_DATE' | translate }}</span>
         }

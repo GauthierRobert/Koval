@@ -100,7 +100,7 @@ h2 {
 }
 
 .hour.is-wet .hour__icon {
-  color: var(--info-color);
+  color: var(--info-text);
 }
 
 .hour__temp {
@@ -125,7 +125,7 @@ h2 {
 }
 
 .hour.is-wet .hour__rain {
-  color: var(--info-color);
+  color: var(--info-text);
   font-weight: var(--weight-semibold);
 }
 

@@ -79,6 +79,17 @@ import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.com
       .lc {
         padding: var(--space-md);
       }
+      /* Title and link on one line, like every other card. */
+      .lc-head .ui-head__text {
+        display: flex;
+        flex-flow: row wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        width: 100%;
+      }
+      .lc-chart {
+        min-height: 210px;
+      }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

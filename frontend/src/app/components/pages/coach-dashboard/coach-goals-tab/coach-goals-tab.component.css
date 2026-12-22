@@ -9,6 +9,7 @@
 
 .goal {
   --goal-color: var(--text-dim);
+  --goal-text: var(--text-muted);
   flex: 1 1 340px;
   max-width: 560px;
   display: flex;
@@ -23,14 +24,23 @@
 
 .goal[data-priority='A'] {
   --goal-color: var(--accent-color);
+  --goal-text: var(--accent-text);
 }
 
 .goal[data-priority='B'] {
   --goal-color: var(--info-text);
+  --goal-text: var(--info-text);
 }
 
+/* A race that was run steps back by its colours, not by fading text out of reach. */
 .goal.is-past {
-  opacity: 0.6;
+  --goal-color: var(--text-dim);
+  --goal-text: var(--text-muted);
+}
+
+.is-past .goal-title,
+.is-past .countdown-value {
+  color: var(--text-muted);
 }
 
 .countdown {
@@ -58,7 +68,7 @@
 
 .countdown-value--today {
   font-size: var(--text-base);
-  color: var(--goal-color);
+  color: var(--goal-text);
 }
 
 .countdown-unit {
@@ -87,12 +97,12 @@
   font-weight: var(--weight-bold);
   text-transform: uppercase;
   letter-spacing: var(--tracking-wider);
-  color: var(--goal-color);
+  color: var(--goal-text);
 }
 
 .goal-sport {
   font-size: var(--text-sm);
-  color: var(--text-dim);
+  color: var(--text-muted);
 }
 
 .goal-title {

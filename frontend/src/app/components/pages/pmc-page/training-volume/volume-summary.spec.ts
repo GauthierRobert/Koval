@@ -35,7 +35,7 @@ describe('volumeSummary', () => {
     const data = [entry('2026-W11', 6), entry('2026-W12', 1)];
     expect(volumeSummary(data, span, 'time', today)).toEqual({
       key: 'ANALYTICS.VOLUME_AVERAGE_WEEK_CURRENT',
-      params: { average: '3h 00m', current: '1h 00m' },
+      params: { average: '3h', current: '1h' },
     });
   });
 

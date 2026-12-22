@@ -45,7 +45,7 @@
 
 .track-line path {
   fill: none;
-  stroke: var(--accent-color);
+  stroke: var(--accent-line);
   stroke-width: 2;
 }
 

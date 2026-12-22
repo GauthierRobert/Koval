@@ -2,9 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { TranslatePipe } from '@ngx-translate/core';
 import { ThresholdHistoryItem } from '../../../../services/threshold-history.service';
 import { SportType } from '../../../../services/zone';
-import { toDateKey } from '../../../../utils/date.utils';
+import { formatDayHeader, toDateKey } from '../../../../utils/date.utils';
 import { LoadState } from '../../../../utils/load-state.util';
-import { uiLocale } from '../../../../utils/locale.util';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { buildTracks } from './threshold-history.utils';
 
@@ -30,10 +29,6 @@ export class ThresholdHistoryComponent {
   );
 
   formatDate(date: string): string {
-    return new Date(date + 'T12:00:00').toLocaleDateString(uiLocale(), {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
+    return formatDayHeader(date, 'dateYear');
   }
 }

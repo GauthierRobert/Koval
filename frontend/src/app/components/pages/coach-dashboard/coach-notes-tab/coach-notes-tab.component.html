@@ -55,10 +55,7 @@
       @for (note of list; track note.id) {
         <li class="note-card glass" data-testid="coach-note">
           <div class="note-meta">
-            <span
-              >{{ note.createdAt | date: 'mediumDate' }} ·
-              {{ note.createdAt | date: 'shortTime' }}</span
-            >
+            <span>{{ note.createdAt | day: 'dateYear' }} · {{ note.createdAt | timeOfDay }}</span>
             @if (note.updatedAt && note.updatedAt !== note.createdAt) {
               <span>· {{ 'COACH_NOTES.EDITED' | translate }}</span>
             }

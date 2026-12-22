@@ -147,8 +147,8 @@
     <span class="training-title">{{ t.title }}</span>
   </div>
   <ul class="ui-meta training-meta">
-    @if (formatDuration(t.estimatedDurationSeconds); as duration) {
-      <li>{{ duration }}</li>
+    @if (t.estimatedDurationSeconds) {
+      <li>{{ t.estimatedDurationSeconds | duration }}</li>
     }
     @if (t.estimatedTss) {
       <li>{{ t.estimatedTss }} TSS</li>

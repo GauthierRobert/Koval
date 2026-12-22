@@ -2,7 +2,7 @@
  * How form (fitness − fatigue, also called TSB) reads in plain words. The one scale for the whole
  * app, so the dashboard, the Form page and the coach view never disagree about the same athlete.
  *
- * Colours: overreaching `--danger-*`, productive `--accent-*`, neutral `--text-muted`,
+ * Colours: overreaching `--danger-*`, productive `--form-productive`, neutral `--text-muted`,
  * fresh `--success-*`, detraining `--text-dim`.
  */
 export type FormZone = 'overreaching' | 'productive' | 'neutral' | 'fresh' | 'detraining';

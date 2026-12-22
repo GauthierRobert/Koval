@@ -4,7 +4,7 @@ import { AsyncPipe } from '@angular/common';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { IconComponent } from '../../../shared/icon/icon.component';
-import { CoachAvatarComponent } from '../coach-avatar/coach-avatar.component';
+import { ComplianceRowComponent } from './compliance-row/compliance-row.component';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, from, Observable, of } from 'rxjs';
 import {
@@ -25,7 +25,6 @@ import {
 } from '../../../../services/coach-planning.service';
 import {
   AttentionGroup,
-  complianceTone,
   ComplianceSection,
   ComplianceTotals,
   groupByAttention,
@@ -37,9 +36,8 @@ import {
   weekStartKey,
 } from './compliance.utils';
 import { ScheduledWorkoutActionsService } from '../../../../services/scheduled-workout-actions.service';
-import { formatDayHeader, toDateKey } from '../../../../utils/date.utils';
+import { toDateKey } from '../../../../utils/date.utils';
 import { WeekRangePipe } from '../../../shared/format/when.pipes';
-import { workoutTitle } from '../athlete-overview-tab/week-board.utils';
 
 /** The worst weeks are looked up in detail; a coach works down the list from the top. */
 const MAX_LOOKUPS = 12;
@@ -70,7 +68,7 @@ function emptyView(weekStart: string, loading: boolean): ComplianceView {
 
 /**
  * Roster overview for the coach: per athlete, the week's planned load and what became of it
- * (completed / skipped / missed) with a compliance percentage, grouped into "needs attention",
+ * (completed / skipped / missed), out of what was due so far, grouped into "needs attention",
  * "nothing planned", "on track" and "nothing due yet". Under the athletes needing attention, the
  * workouts that did not happen, each one click from being moved or replaced.
  */
@@ -84,7 +82,7 @@ function emptyView(weekStart: string, loading: boolean): ComplianceView {
     EmptyStateComponent,
     LoadErrorComponent,
     IconComponent,
-    CoachAvatarComponent,
+    ComplianceRowComponent,
   ],
   templateUrl: './coach-compliance-overview.component.html',
   styleUrl: './coach-compliance-overview.component.css',
@@ -141,9 +139,7 @@ export class CoachComplianceOverviewComponent {
   );
 
   readonly noneBehind: ReadonlyMap<string, ScheduledWorkout[]> = new Map();
-  readonly tone = complianceTone;
   readonly progress = weekProgress;
-  readonly title = workoutTitle;
   readonly sectionTitleKey: Record<AttentionGroup, string> = {
     attention: 'COACH_PAGE.GROUP_ATTENTION',
     'no-plan': 'COACH_ROSTER.NOTHING_PLANNED',
@@ -151,19 +147,10 @@ export class CoachComplianceOverviewComponent {
     idle: 'COACH_PAGE.GROUP_IDLE',
   };
 
-  /** Share of the planned workouts in a state, for the stacked progress bar. */
-  share(count: number, planned: number): number {
-    return planned > 0 ? (count * 100) / planned : 0;
-  }
-
   /** Placeholder lines while a lookup runs; none for athletes that are not looked up. */
   behindPlaceholder(row: AthleteCompliance, view: ComplianceView): number[] {
     if (!this.athletesBehind(view).includes(row)) return [];
     return Array.from({ length: row.missed + row.skipped }, (_, i) => i);
-  }
-
-  dayOf(w: ScheduledWorkout): string {
-    return formatDayHeader(w.scheduledDate + 'T00:00:00');
   }
 
   /** A week that is over is no longer worth planning. */

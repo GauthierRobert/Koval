@@ -1,5 +1,6 @@
 @if (isOpen) {
   @if (vm$ | async; as vm) {
+    @let link = links(vm);
     <app-modal-shell
       #modal
       [title]="modalTitle"
@@ -7,7 +8,7 @@
       size="md"
       mobile="fullscreen"
       [dismissible]="!loading()"
-      [unsaved]="unsaved()"
+      [unsaved]="form.unsaved()"
       (closed)="closed.emit()"
     >
       @if (!preselectedTrainingId) {
@@ -42,89 +43,30 @@
             role="status"
             [attr.aria-label]="'COMMON.LOADING' | translate"
           ></span>
-        } @else if (!canLinkTraining(vm)) {
+        } @else if (!link.open) {
           <p class="modal-notice modal-notice--info" role="status">
             {{ 'TRAINING_ACTION.MSG_ALL_GROUPS_LINKED' | translate }}
           </p>
         } @else if (tab() === 'ai') {
           <app-ai-prompt-form
-            [prompt]="prompt()"
-            [selectedSport]="selectedSport"
-            [sportOptions]="sportOptions"
-            [selectedZoneSystemId]="vm.selectedZoneSystemId"
-            [filteredZoneSystems]="vm.zoneSystems"
-            [availableGroups]="vm.groups"
-            [selectedGroupId]="selectedGroupId"
-            [mode]="mode"
-            [clubId]="clubId"
-            [sessionAvailableGroups]="sessionAvailableGroups(vm)"
-            [sessionShowNoGroupOption]="sessionShowNoGroupOption"
-            [loading]="loading()"
+            [form]="form"
+            [target]="target"
+            [vm]="vm"
+            [links]="link"
             [missing]="missing() === 'prompt'"
-            (promptChange)="prompt.set($event)"
-            (sportChange)="onSportChange($event)"
-            (zoneSystemChange)="onZoneSystemChange($event)"
-            (groupChange)="selectedGroupId = $event"
+            [loading]="loading()"
           />
         } @else {
-          @if (showDatePicker) {
-            <app-schedule-date-field
-              [date]="selectedDate()"
-              [known]="!!preselectedDate"
-              [disabled]="loading()"
-              [missing]="missing() === 'date'"
-              (dateChange)="selectedDate.set($event)"
-            />
-          }
-
-          <app-training-search-list
-            [trainings]="vm.trainings"
-            [library]="vm.library"
-            [missing]="missing() === 'workout'"
-            [selectedTrainingId]="selectedTrainingId()"
-            [pinnedTrainingId]="preselectedTrainingId"
-            [searchQuery]="searchQuery"
-            [mode]="mode"
-            [selectedGroupId]="selectedGroupId"
-            [sessionAvailableGroups]="sessionAvailableGroups(vm)"
-            [sessionShowNoGroupOption]="sessionShowNoGroupOption"
+          <app-training-select-panel
+            [form]="form"
+            [target]="target"
+            [vm]="vm"
+            [missing]="missing()"
             [loading]="loading()"
-            (searchChange)="searchQuery = $event"
-            (selectTraining)="selectTraining($event)"
-            (chooseTraining)="chooseTraining($event, vm)"
-            (retry)="loadLibrary()"
-            (groupChange)="selectedGroupId = $event"
+            [links]="link"
+            (choose)="chooseTraining($event, vm)"
+            (retryLibrary)="loadLibrary()"
           />
-
-          <app-athlete-tag-selector
-            [availableAthletes]="vm.athletes"
-            [availableTags]="vm.tags"
-            [selectedAthleteIds]="selectedAthleteIds()"
-            [missing]="missing() === 'athlete'"
-            [activeTags]="activeTags"
-            [showTagFilter]="showAthleteSelect && vm.tags.length > 0"
-            [showAthleteSelect]="showAthleteSelect"
-            [loading]="loading()"
-            (toggleAthlete)="toggleAthlete($event)"
-            (toggleTag)="toggleTag($event, vm.athletes)"
-          />
-
-          @if (showDatePicker) {
-            <div class="modal-field">
-              <label for="ta-notes">
-                {{ 'TRAINING_ACTION.LABEL_NOTES' | translate }}
-                <span class="ta-optional">{{ 'TRAINING_ACTION.OPTIONAL_NOTES' | translate }}</span>
-              </label>
-              <textarea
-                id="ta-notes"
-                rows="2"
-                autocomplete="off"
-                [(ngModel)]="notes"
-                [placeholder]="'TRAINING_ACTION.PLACEHOLDER_NOTES' | translate"
-                [disabled]="loading()"
-              ></textarea>
-            </div>
-          }
         }
 
         @if (successMessage()) {
@@ -144,7 +86,7 @@
         >
           {{ 'TRAINING_ACTION.BTN_CANCEL' | translate }}
         </button>
-        @if (canLinkTraining(vm)) {
+        @if (link.open) {
           <button
             type="button"
             class="btn-primary"

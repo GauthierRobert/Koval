@@ -1,21 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { DURATION_LABELS, PowerRecord } from '../../../../../services/analytics.service';
+import { PowerRecord } from '../../../../../services/analytics.service';
 import { formatFixed } from '../../../../shared/format/format.utils';
+import { formatEffortDuration } from '../../../../../utils/effort-duration.util';
 
 const T_MIN = 5;
 const T_MAX = 7200;
 const H = 340;
 const X_TICKS = [5, 15, 60, 300, 1200, 3600, 7200];
-const TICK_LABELS: Record<number, string> = {
-  5: '5s',
-  15: '15s',
-  60: '1m',
-  300: '5m',
-  1200: '20m',
-  3600: '1h',
-  7200: '2h',
-};
 
 const xOf = (t: number) =>
   ((Math.log(t) - Math.log(T_MIN)) / (Math.log(T_MAX) - Math.log(T_MIN))) * 1000;
@@ -86,7 +78,7 @@ export class PowerCurvePlotComponent {
       ftpY: ftp ? y(v(ftp)) : null,
       ftpLabel: ftp ? fmt(ftp) : '',
       grid,
-      ticks: X_TICKS.map((t) => ({ pct: xOf(t) / 10, label: TICK_LABELS[t] })),
+      ticks: X_TICKS.map((t) => ({ pct: xOf(t) / 10, label: formatEffortDuration(t) })),
       dots: per.map((r) => ({ left: xOf(r.durationSeconds) / 10, top: (y(v(r.watts)) / H) * 100 })),
       selection:
         selX !== null && selAll
@@ -94,7 +86,7 @@ export class PowerCurvePlotComponent {
               left: selX,
               allTop: (y(v(selAll.watts)) / H) * 100,
               perTop: selPer ? (y(v(selPer.watts)) / H) * 100 : null,
-              label: DURATION_LABELS[sel!] ?? `${sel}s`,
+              label: formatEffortDuration(sel!),
               best: fmt(selAll.watts),
               period: selPer ? fmt(selPer.watts) : '—',
               compare: selCmp ? fmt(selCmp.watts) : null,

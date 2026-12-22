@@ -14,6 +14,7 @@ import { ChartPanelSkeletonComponent } from '../../../shared/skeleton/chart-pane
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { LoadPhase } from '../../../../utils/loadable.util';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { DayPipe } from '../../../shared/format/when.pipes';
 
 @Component({
   selector: 'app-coach-history-tab',
@@ -27,6 +28,7 @@ import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.com
     SportIconComponent,
     SessionAnalysisComponent,
     AlignmentBadgeComponent,
+    DayPipe,
   ],
   templateUrl: './coach-history-tab.component.html',
   styleUrl: './coach-history-tab.component.css',

@@ -61,7 +61,8 @@
     <ul class="legend">
       @for (z of legend; track z.label) {
         <li>
-          <span class="dot" [style.background]="z.color"></span>{{ z.label }} {{ z.description }}
+          <span class="dot" [style.background]="z.color"></span>{{ z.label }}
+          {{ z.nameKey | translate }}
         </li>
       }
     </ul>

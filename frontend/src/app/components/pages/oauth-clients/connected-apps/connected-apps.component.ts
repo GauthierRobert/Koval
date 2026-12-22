@@ -2,21 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { TranslatePipe } from '@ngx-translate/core';
 import { OAuthClientItem } from '../../../../services/oauth-client.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
-import { uiLocale } from '../../../../utils/locale.util';
+import { formatDayHeader } from '../../../../utils/date.utils';
 
 interface ConnectedAppRow {
   client: OAuthClientItem;
   initial: string;
   connectedOn: string;
   lastUsedOn: string | null;
-}
-
-function formatDate(date: string): string {
-  return new Date(date).toLocaleDateString(uiLocale(), {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
 }
 
 /** Assistants that hold a Koval access token, with a revoke action per app. */
@@ -40,8 +32,8 @@ export class ConnectedAppsComponent {
     return clients.map((client) => ({
       client,
       initial: (client.clientName.trim()[0] ?? '?').toUpperCase(),
-      connectedOn: formatDate(client.createdAt),
-      lastUsedOn: client.lastUsedAt ? formatDate(client.lastUsedAt) : null,
+      connectedOn: formatDayHeader(client.createdAt, 'dateYear'),
+      lastUsedOn: client.lastUsedAt ? formatDayHeader(client.lastUsedAt, 'dateYear') : null,
     }));
   });
 }

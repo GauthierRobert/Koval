@@ -3,6 +3,7 @@ import { DecouplingAnalysis } from './decoupling';
 import { BestEffort, IntensityProfile, SessionOverview } from './overview';
 import { ZoneDistEntry } from './zones';
 import { AnalysisSectionId } from '../analysis-sections';
+import { formatFixed } from '../../../shared/format/format.utils';
 
 export type InsightIcon = 'intensity' | 'zone' | 'heart' | 'mountain' | 'bolt';
 
@@ -69,7 +70,7 @@ export function buildInsights(i: InsightInputs): Insight[] {
       icon: 'heart',
       titleKey: `ANALYSIS.INSIGHT.DECOUPLING_${d.level.toUpperCase()}`,
       detailKey: d.pct >= 0 ? 'ANALYSIS.INSIGHT.DRIFT_DOWN' : 'ANALYSIS.INSIGHT.DRIFT_UP',
-      detailParams: { pct: Math.abs(d.pct).toFixed(1) },
+      detailParams: { pct: formatFixed(Math.abs(d.pct), 1) },
       section: 'endurance',
       tone: d.level === 'good' ? 'good' : d.level === 'moderate' ? 'watch' : 'poor',
     });
@@ -84,7 +85,7 @@ export function buildInsights(i: InsightInputs): Insight[] {
         i.climbs.length === 1 ? 'ANALYSIS.INSIGHT.CLIMBS_ONE' : 'ANALYSIS.INSIGHT.CLIMBS_MANY',
       titleParams: { count: i.climbs.length },
       detailKey: 'ANALYSIS.INSIGHT.CLIMBS_DETAIL',
-      detailParams: { gain: hardest.gainM, grade: hardest.gradePct.toFixed(1) },
+      detailParams: { gain: hardest.gainM, grade: formatFixed(hardest.gradePct, 1) },
       section: 'terrain',
     });
   }

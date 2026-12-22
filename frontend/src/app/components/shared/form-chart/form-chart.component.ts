@@ -11,15 +11,16 @@ import {
   viewChild,
 } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { TranslatePipe } from '@ngx-translate/core';
-import { PmcDataPoint } from '../../../../services/metrics.service';
-import { uiLocale } from '../../../../utils/locale.util';
-import { isTouchScreen } from '../../../../utils/pointer.util';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { PmcDataPoint } from '../../../services/metrics.service';
+import { uiLocale } from '../../../utils/locale.util';
+import { isTouchScreen } from '../../../utils/pointer.util';
 import { ChartMarker, placeMarkers } from './marker-lanes';
+import { formatDayHeader } from '../../../utils/date.utils';
 
 const W = 1000;
 const LINE_H = 260;
-/** Height of one row of labels above the plot: "Today", then the races. */
+/** Height of one row of names above the plot. */
 const LANE_H = 20;
 const FORM_ZERO = 48;
 const FORM_SCALE = 1.6;
@@ -43,6 +44,8 @@ const formY = (tsb: number) => FORM_ZERO - Math.min(FORM_MAX, Math.max(FORM_MIN,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FormChartComponent {
+  private readonly translate = inject(TranslateService);
+
   readonly points = input.required<PmcDataPoint[]>();
   readonly markers = input<ChartMarker[]>([]);
 
@@ -88,7 +91,7 @@ export class FormChartComponent {
       formFuture: bars(split, n),
       grid: gridValues.map((v) => ({ value: v, y: y(v), share: y(v) / LINE_H })),
       futureX: today >= 0 && today < n - 1 ? x(today) : null,
-      todayPct: today >= 0 && today < n - 1 ? pct(today, n) : null,
+      todayIndex: today >= 0 && today < n - 1 ? today : null,
       bands: {
         fresh: { y: formY(25), h: formY(5) - formY(25) },
         productive: { y: formY(-10), h: formY(-30) - formY(-10) },
@@ -102,17 +105,23 @@ export class FormChartComponent {
   private readonly plot = viewChild.required<ElementRef<HTMLElement>>('plot');
   private readonly plotWidth = signal(0);
 
+  /** "Today" and the races, each with a row of its own above the lines. */
   readonly markerViews = computed(() => {
     const n = this.points().length;
+    const today = this.geometry().todayIndex;
+    const markers = this.markers().map((m) => ({ ...m, today: false }));
+    if (today !== null) {
+      markers.push({ index: today, label: this.translate.instant('FORM.TODAY'), today: true });
+    }
     return placeMarkers(
-      this.markers().map((m) => ({ ...m, pct: pct(m.index, n) })),
+      markers.map((m) => ({ ...m, pct: pct(m.index, n) })),
       this.plotWidth() || 800,
-    ).map((m) => ({ ...m, top: (m.lane + 1) * LANE_H }));
+    ).map((m) => ({ ...m, top: m.lane * LANE_H }));
   });
 
-  /** Room above the lines for the "Today" row and the rows of race names. */
+  /** Room above the lines for the rows of names. */
   readonly headroom = computed(
-    () => LANE_H * (1 + Math.max(0, ...this.markerViews().map((m) => m.lane + 1))) + 4,
+    () => LANE_H * Math.max(1, ...this.markerViews().map((m) => m.lane + 1)) + 4,
   );
 
   constructor() {
@@ -132,11 +141,7 @@ export class FormChartComponent {
     return {
       point: p,
       pct: pct(k!, this.points().length),
-      date: new Date(p.date + 'T12:00:00').toLocaleDateString(uiLocale(), {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-      }),
+      date: formatDayHeader(p.date),
     };
   });
 

@@ -25,11 +25,11 @@
               (click)="lineSelected.emit(e.line)"
             >
               <span class="line-tag">{{ errorLabel(e) }}</span>
-              <span>{{ e.message }}</span>
+              <span>{{ e.message | notationError }}</span>
             </button>
           } @else {
             <span class="line-tag">{{ errorLabel(e) }}</span>
-            <span>{{ e.message }}</span>
+            <span>{{ e.message | notationError }}</span>
           }
         </li>
       }

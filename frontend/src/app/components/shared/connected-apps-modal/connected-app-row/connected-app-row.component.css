@@ -74,8 +74,7 @@
 }
 
 /* Not configured on this server: readable, but clearly out of reach. */
-:host(.connected-app-row--muted) .app-row__logo,
-:host(.connected-app-row--muted) .app-row__desc {
+:host(.connected-app-row--muted) .app-row__logo {
   opacity: 0.5;
 }
 

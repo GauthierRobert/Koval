@@ -1,26 +1,21 @@
 import { VolumeEntry } from '../../../services/analytics.service';
 import { PmcDataPoint } from '../../../services/metrics.service';
 import { isoWeekKey } from '../../../utils/date.utils';
-import { formatFixed } from '../format/format.utils';
+import { formatDuration, formatFixed } from '../format/format.utils';
 
 export type VolumeMetric = 'time' | 'tss' | 'distance';
 
 /** Stacking order, bottom to top. */
-export const SPORT_STACK = ['SWIMMING', 'CYCLING', 'RUNNING'] as const;
+export const SPORT_STACK = ['SWIMMING', 'CYCLING', 'RUNNING', 'BRICK', 'GYM'] as const;
 export type SportKey = (typeof SPORT_STACK)[number];
-
-/** Theme tokens of each sport's colour (see `--sport-*` in `_tokens.scss`). */
-export const SPORT_COLOR_VARS: Record<SportKey, string> = {
-  SWIMMING: '--sport-swimming',
-  CYCLING: '--sport-cycling',
-  RUNNING: '--sport-running',
-};
 
 /** i18n keys of the short sport labels (legend + tooltip). */
 export const SPORT_LABEL_KEYS: Record<SportKey, string> = {
   SWIMMING: 'VOLUME_CHART.SPORT_SWIM',
   CYCLING: 'VOLUME_CHART.SPORT_BIKE',
   RUNNING: 'VOLUME_CHART.SPORT_RUN',
+  BRICK: 'SPORT.BRICK',
+  GYM: 'SPORT.GYM',
 };
 
 export interface StackSegment {
@@ -57,17 +52,17 @@ export function getTotalValue(entry: VolumeEntry, metric: VolumeMetric): number 
   }
 }
 
+/** The chart counts time in hours; it reads like every other duration. */
+const formatHours = (hours: number) => formatDuration(Math.round(hours * 60) * 60);
+
 export function formatAxisValue(val: number, metric: VolumeMetric): string {
   switch (metric) {
     case 'tss':
       return `${Math.round(val)}`;
-    case 'time': {
-      const h = Math.floor(val);
-      const m = Math.round((val - h) * 60);
-      return h > 0 ? `${h}h${m > 0 ? String(m).padStart(2, '0') : ''}` : `${m}m`;
-    }
+    case 'time':
+      return val ? formatHours(val) : '0';
     case 'distance':
-      return `${Math.round(val)}km`;
+      return `${Math.round(val)} km`;
   }
 }
 
@@ -75,11 +70,8 @@ export function formatTooltipValue(val: number, metric: VolumeMetric): string {
   switch (metric) {
     case 'tss':
       return `${Math.round(val)} TSS`;
-    case 'time': {
-      const h = Math.floor(val);
-      const m = Math.round((val - h) * 60);
-      return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`;
-    }
+    case 'time':
+      return formatHours(val);
     case 'distance':
       return `${formatFixed(val, 1)} km`;
   }

@@ -17,7 +17,15 @@ import {
   initCanvas,
   viewWindow,
 } from './canvas-frame';
-import { AreaFill, drawSteppedBlockLine, drawSteppedLine, fillPolyline, robustMax } from './series';
+import {
+  AreaFill,
+  DIM_RGB,
+  drawSteppedBlockLine,
+  drawSteppedLine,
+  fillPolyline,
+  robustMax,
+} from './series';
+import { cssToRgb } from '../../../../../utils/css-rgb.util';
 
 export function drawSpeed(
   canvas: HTMLCanvasElement | null | undefined,
@@ -32,8 +40,8 @@ export function drawSpeed(
   const chartH = H - mT - mB;
   const top = mT,
     bottom = mT + chartH;
-  const color = '#22d3ee';
-  const fillRgb: [number, number, number] = [34, 211, 238];
+  const color = input.theme.speed;
+  const fillRgb = cssToRgb(color) ?? DIM_RGB;
   const fill: AreaFill = { rgb: fillRgb, top, bottom };
 
   const sp = records.map((r) => (r.speed || 0) * 3.6);
@@ -103,7 +111,7 @@ export function drawSpeed(
   drawYLabels(s, ticks, yOf, (v) => String(Math.round(v)), input.theme);
   drawLaneTitle(s, input.labels.speed, 'km/h', color, input.theme);
 
-  drawAxisSpine(ctx, s);
+  drawAxisSpine(ctx, s, input.theme);
 }
 
 export function drawHR(
@@ -119,8 +127,8 @@ export function drawHR(
   const chartH = H - mT - mB;
   const top = mT,
     bottom = mT + chartH;
-  const color = '#e74c3c';
-  const fillRgb: [number, number, number] = [231, 76, 60];
+  const color = input.theme.hr;
+  const fillRgb = cssToRgb(color) ?? DIM_RGB;
   const fill: AreaFill = { rgb: fillRgb, top, bottom };
 
   const hrs = records.map((r) => r.heartRate).filter((v) => v > 0);
@@ -188,7 +196,7 @@ export function drawHR(
   drawYLabels(s, ticks, yOf, (v) => String(Math.round(v)), input.theme);
   drawLaneTitle(s, input.labels.heartRate, 'bpm', color, input.theme);
 
-  drawAxisSpine(ctx, s);
+  drawAxisSpine(ctx, s, input.theme);
 }
 
 export function drawCadence(
@@ -204,8 +212,8 @@ export function drawCadence(
   const chartH = H - mT - mB;
   const top = mT,
     bottom = mT + chartH;
-  const color = '#3b82f6';
-  const fillRgb: [number, number, number] = [59, 130, 246];
+  const color = input.theme.cadence;
+  const fillRgb = cssToRgb(color) ?? DIM_RGB;
   const fill: AreaFill = { rgb: fillRgb, top, bottom };
 
   const cads = records.map((r) => getCadFromRecord(r, input.sportType)).filter((v) => v > 0);
@@ -279,5 +287,5 @@ export function drawCadence(
     input.theme,
   );
 
-  drawAxisSpine(ctx, s);
+  drawAxisSpine(ctx, s, input.theme);
 }

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SavedPacingPlan } from '../../../../services/pacing-plans.service';
+import { DayPipe } from '../../../shared/format/when.pipes';
 import { formatPacingClock } from '../pacing-results/pacing-results.format';
 
 /** Estimated finish time of a saved plan: sum of the leg summaries (seconds), or null. */
@@ -15,7 +15,7 @@ export function savedPlanTotalTime(plan: SavedPacingPlan): number | null {
 @Component({
   selector: 'app-saved-pacing-plans',
   standalone: true,
-  imports: [DatePipe, TranslatePipe],
+  imports: [DayPipe, TranslatePipe],
   templateUrl: './saved-pacing-plans.component.html',
   styleUrl: './saved-pacing-plans.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

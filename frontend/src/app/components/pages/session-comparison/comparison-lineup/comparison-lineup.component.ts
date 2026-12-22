@@ -3,10 +3,10 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ComparisonSessionEntry } from '../../../../services/session-comparison.service';
 import { formatDuration } from '../../../shared/format/format.utils';
-import { uiLocale } from '../../../../utils/locale.util';
 import { formatPaceSeconds, paceFromSpeed, sessionIdentity } from '../comparison.utils';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { formatDayHeader } from '../../../../utils/date.utils';
 
 interface LineupCard {
   id: string;
@@ -43,12 +43,7 @@ export class ComparisonLineupComponent {
     this.sessions().map((s, i) => ({
       id: s.id,
       title: s.title,
-      date: new Date(s.completedAt).toLocaleDateString(uiLocale(), {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      }),
+      date: formatDayHeader(s.completedAt, 'year'),
       ...sessionIdentity(i),
       isReference: i === 0,
       stats: this.statsFor(s),

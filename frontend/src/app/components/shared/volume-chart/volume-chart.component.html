@@ -13,7 +13,7 @@
   <ul class="vc-legend">
     @for (s of sports; track s.sport) {
       <li>
-        <span class="vc-swatch" [style.background]="s.colorVar" aria-hidden="true"></span>
+        <span class="vc-swatch" [style.background]="s.color" aria-hidden="true"></span>
         {{ s.labelKey | translate }}
       </li>
     }

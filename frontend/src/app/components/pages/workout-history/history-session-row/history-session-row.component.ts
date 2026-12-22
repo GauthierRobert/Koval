@@ -10,6 +10,7 @@ import { formatDuration } from '../../../shared/format/format.utils';
 import { sportColor } from '../../../../utils/sport-color.util';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { PercentTextPipe } from '../../../../utils/percent.pipe';
 
 export type SessionRowAction = 'compare' | 'linkPlan' | 'linkSessions' | 'download' | 'delete';
 
@@ -27,6 +28,7 @@ const MENU_POSITIONS: ConnectedPosition[] = [
   selector: 'app-history-session-row',
   standalone: true,
   imports: [
+    PercentTextPipe,
     IconComponent,
     TranslatePipe,
     SportIconComponent,

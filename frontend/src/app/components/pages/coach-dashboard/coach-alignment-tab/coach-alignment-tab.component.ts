@@ -9,6 +9,7 @@ import { toDateKey } from '../../../../utils/date.utils';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { Loadable } from '../../../../utils/loadable.util';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { DayPipe } from '../../../shared/format/when.pipes';
 
 /**
  * Coach-dashboard tab: a managed athlete's plan-alignment over time. Shows the evolution chart plus
@@ -25,6 +26,7 @@ import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.com
     TranslatePipe,
     AlignmentEvolutionChartComponent,
     AlignmentBadgeComponent,
+    DayPipe,
   ],
   templateUrl: './coach-alignment-tab.component.html',
   styleUrl: './coach-alignment-tab.component.css',

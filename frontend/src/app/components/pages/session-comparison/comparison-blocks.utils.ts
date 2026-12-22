@@ -16,7 +16,7 @@ const BEST_EFFORT_DURATIONS = [
   { seconds: 300, label: '5 min' },
   { seconds: 600, label: '10 min' },
   { seconds: 1200, label: '20 min' },
-  { seconds: 3600, label: '1 h' },
+  { seconds: 3600, label: '1h' },
 ];
 
 export interface BestEffortRow {

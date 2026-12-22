@@ -6,14 +6,12 @@ import { BehaviorSubject, combineLatest, Observable, of, Subject } from 'rxjs';
 import { map, shareReplay, switchMap } from 'rxjs/operators';
 import {
   AnalyticsService,
-  DURATION_LABELS,
   PowerRecord,
   PowerRecordsResult,
 } from '../../../../services/analytics.service';
 import { pollWhilePending } from './power-pending.util';
 import { AuthService } from '../../../../services/auth.service';
-import { toDateKey } from '../../../../utils/date.utils';
-import { uiLocale } from '../../../../utils/locale.util';
+import { formatDayHeader, toDateKey } from '../../../../utils/date.utils';
 import { LoadState, loadState } from '../../../../utils/load-state.util';
 import { ChartPanelSkeletonComponent } from '../../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
 import { PowerCurvePlotComponent } from './power-curve-plot/power-curve-plot.component';
@@ -48,19 +46,14 @@ import {
 import { CompareSelectComponent } from '../compare-select/compare-select.component';
 import { PowerTrendsComponent } from './power-trends/power-trends.component';
 import { ExplorerLinkComponent } from '../explorer-link/explorer-link.component';
+import { formatEffortDuration } from '../../../../utils/effort-duration.util';
 
 type Unit = 'W' | 'WKG';
 
 /** First day of the window, today included. */
 const periodStart = (days: PeriodDays) => periodRange(days - 1).from;
 
-const formatDay = (date: string | null | undefined) =>
-  date
-    ? new Date(date + 'T12:00:00').toLocaleDateString(uiLocale(), {
-        day: 'numeric',
-        month: 'short',
-      })
-    : '';
+const formatDay = (date: string | null | undefined) => (date ? formatDayHeader(date, 'date') : '');
 
 /**
  * Power: the best-power curve of a period against the all-time best, the records behind it
@@ -236,7 +229,7 @@ export class PowerPageComponent {
     const list = compareList(
       before,
       now,
-      (d) => DURATION_LABELS[d] ?? `${d}s`,
+      formatEffortDuration,
       (r) => `${Math.round(r.watts)}`,
       ' W',
     );

@@ -119,6 +119,10 @@
   color: var(--text-muted);
 }
 
+.stepper .btn-icon {
+  color: var(--text-color);
+}
+
 .stepper {
   display: inline-flex;
   align-items: center;

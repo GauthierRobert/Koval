@@ -42,22 +42,6 @@ export function intensityValueFromUser(
   return absoluteIntensity(percent, training.sportType, user) || `${percent}%`;
 }
 
-export function sportColorFor(training: Training | null): string {
-  if (!training) return 'var(--text-muted)';
-  switch (training.sportType) {
-    case 'SWIMMING':
-      return '#06b6d4';
-    case 'CYCLING':
-      return '#22c55e';
-    case 'RUNNING':
-      return '#f97316';
-    case 'BRICK':
-      return '#a855f7';
-    default:
-      return 'var(--text-muted)';
-  }
-}
-
 export function sportUnitFor(training: Training | null): string {
   if (!training) return '%';
   if (training.sportType === 'CYCLING') return 'W';
@@ -186,11 +170,6 @@ export function formatBlockDuration(seconds: number | undefined): string {
   if (s === 0) return `${m}min`;
   if (m === 0) return `${s}sec`;
   return `${m}m ${s}sec`;
-}
-
-export function formatTotalSeconds(totalSeconds: number): string {
-  if (totalSeconds === 0) return '0 min';
-  return `${Math.floor(totalSeconds / 60)}m`;
 }
 
 export function formatDistanceMeters(meters: number): string {

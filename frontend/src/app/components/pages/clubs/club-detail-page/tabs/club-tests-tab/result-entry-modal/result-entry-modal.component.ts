@@ -28,6 +28,7 @@ import {
   toEntry,
   toSegmentResults,
 } from './result-entry.util';
+import { DurationPipe } from '../../../../../../shared/format/duration.pipe';
 
 /** `athleteId` of the person using the app (the backend takes none for them). */
 const MYSELF = '';
@@ -36,7 +37,7 @@ const MYSELF = '';
 @Component({
   selector: 'app-result-entry-modal',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, ModalShellComponent, SaveErrorComponent],
+  imports: [FormsModule, TranslatePipe, ModalShellComponent, SaveErrorComponent, DurationPipe],
   templateUrl: './result-entry-modal.component.html',
   styleUrl: './result-entry-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

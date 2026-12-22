@@ -76,7 +76,7 @@ export class AerobicTrendChartComponent {
         id: r.sessionId,
         left: x(r.date) / 10,
         top: (y(r.efficiency!) / H) * 100,
-        title: `${formatDay(r.date)} · ${formatFixed(r.efficiency!, 2)} · ${formatPace(paceOf(r.speedMps ?? 0))}/km @ ${r.avgHeartRate} bpm`,
+        title: `${formatDay(r.date)} · ${formatFixed(r.efficiency!, 2)} · ${formatPace(paceOf(r.speedMps ?? 0))}/km · ${r.avgHeartRate} bpm`,
       })),
       ticks,
     };

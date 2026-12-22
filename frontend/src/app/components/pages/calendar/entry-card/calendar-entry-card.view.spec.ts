@@ -34,7 +34,7 @@ describe('buildCardView', () => {
     const view = buildCardView(entry, true);
     expect(view.state).toBe('done');
     expect(view.compliance).toBe(90);
-    expect(view.planned).toEqual({ duration: '1h 00m', tss: 60 });
+    expect(view.planned).toEqual({ duration: '1h', tss: 60 });
   });
 
   it('falls back to TSS when the plan has no duration', () => {
@@ -53,7 +53,7 @@ describe('buildCardView', () => {
       session: session({ totalDuration: 4000, movingTime: 3600 }),
     };
     const view = buildCardView(entry, true);
-    expect(view.duration).toBe('1h 00m');
+    expect(view.duration).toBe('1h');
     expect(view.compliance).toBe(100);
   });
 

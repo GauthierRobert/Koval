@@ -56,6 +56,7 @@ import { IconComponent } from '../../../shared/icon/icon.component';
     @media (max-width: 768px) {
       .race-chip {
         min-height: 44px;
+        background: var(--surface-card);
         box-sizing: border-box;
       }
     }

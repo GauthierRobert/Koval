@@ -27,6 +27,7 @@ import { BuilderUnits } from '../builder-units.service';
 import { TrainingType, WorkoutBlock } from '../../../../models/training.model';
 import { buildRows } from '../model/builder-view';
 
+import { formatDuration } from '../../../shared/format/format.utils';
 import { IconComponent } from '../../../shared/icon/icon.component';
 
 /** A ready-made workout as offered in the empty state, for the current sport. */
@@ -167,13 +168,6 @@ export class BuilderBlockListComponent {
   }
 }
 
-/** "1h10" or "55 min": a template only needs the order of magnitude. */
-function shortDuration(seconds: number): string {
-  const minutes = Math.round(seconds / 60);
-  const h = Math.floor(minutes / 60);
-  return h ? `${h}h${String(minutes % 60).padStart(2, '0')}` : `${minutes} min`;
-}
-
 function templateViews(units: BuilderUnits): TemplateView[] {
   const swim = units.sport === 'SWIMMING';
   return TEMPLATES.filter((t) => t.key !== 'BLANK').map((t) => {
@@ -188,7 +182,7 @@ function templateViews(units: BuilderUnits): TemplateView[] {
       blocks,
       d: icon.d,
       color: units.colorOf(icon.pct ?? 60, units.legAt(-1)),
-      duration: shortDuration(metrics.seconds),
+      duration: formatDuration(metrics.seconds),
       tss: metrics.tss,
     };
   });

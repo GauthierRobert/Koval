@@ -19,7 +19,9 @@ test.describe('shared: notification centre', () => {
 
     await restoreApi(page);
     await panel.getByTestId('load-error-retry').click();
-    await expect(panel.getByRole('button', { name: /^New workout assigned/ })).toBeVisible();
+    await expect(
+      panel.getByRole('button', { name: /^New workout .*Sweet spot 3x12/ }),
+    ).toBeVisible();
     await expect(panel.getByTestId('load-error-retry')).toHaveCount(0);
     expect(problems.errors).toEqual([]);
   });
@@ -161,7 +163,7 @@ test.describe('analytics: pages and forms', () => {
     {
       url: '/analytics/explorer',
       content: 'explorer-headline',
-      failed: 'Your sessions could not be loaded',
+      failed: 'Your activities could not be loaded',
     },
     { url: '/zones', content: 'zone-system', failed: 'Your zone systems could not be loaded' },
   ];

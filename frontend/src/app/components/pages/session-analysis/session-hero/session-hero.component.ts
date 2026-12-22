@@ -9,7 +9,6 @@ import {
 } from '../../../../services/history.service';
 import { storedSessionLoad } from '../../../../services/training-math.util';
 import { AlignmentScore } from '../../../../models/alignment.model';
-import { uiLocale } from '../../../../utils/locale.util';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { SessionAlignmentPanelComponent } from '../session-alignment-panel/session-alignment-panel.component';
 import { formatElapsed } from '../analysis/series';
@@ -18,6 +17,7 @@ import { heroMetrics, heroSpeed } from './hero-metrics';
 
 import { RpeScaleComponent } from './rpe-scale.component';
 import { SessionActionsComponent } from './session-actions.component';
+import { formatDayHeader } from '../../../../utils/date.utils';
 
 const LOAD_STEPS = ['light', 'moderate', 'hard', 'extreme'] as const;
 
@@ -66,14 +66,7 @@ export class SessionHeroComponent {
   readonly loadSteps = LOAD_STEPS;
   readonly formatElapsed = formatElapsed;
 
-  readonly dateLabel = computed(() =>
-    new Date(this.session().date).toLocaleDateString(uiLocale(), {
-      weekday: 'long',
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    }),
-  );
+  readonly dateLabel = computed(() => formatDayHeader(this.session().date, 'full'));
 
   /** Moving time first, as everywhere in the app; the total beside it when there were pauses. */
   readonly time = computed(() => {

@@ -70,13 +70,13 @@
 .join-mark--success,
 .success-icon {
   background: var(--success-subtle);
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .join-mark--error,
 .error-icon {
   background: var(--danger-subtle);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .join-icon svg {

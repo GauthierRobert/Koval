@@ -1,0 +1,59 @@
+@if (planned()) {
+  <app-schedule-date-field
+    [date]="form().date()"
+    [known]="!!target().date"
+    [disabled]="loading()"
+    [missing]="missing() === 'date'"
+    (dateChange)="form().date.set($event)"
+  />
+}
+
+<app-training-search-list
+  [trainings]="vm().trainings"
+  [library]="vm().library"
+  [missing]="missing() === 'workout'"
+  [selectedTrainingId]="form().trainingId()"
+  [pinnedTrainingId]="target().trainingId"
+  [searchQuery]="form().search()"
+  [mode]="target().mode"
+  [selectedGroupId]="form().groupId()"
+  [sessionAvailableGroups]="links().groups"
+  [sessionShowNoGroupOption]="links().wholeClub"
+  [loading]="loading()"
+  (searchChange)="form().search.set($event)"
+  (selectTraining)="form().toggleTraining($event)"
+  (chooseTraining)="choose.emit($event)"
+  (retry)="retryLibrary.emit()"
+  (groupChange)="form().groupId.set($event)"
+/>
+
+<app-athlete-tag-selector
+  [availableAthletes]="vm().athletes"
+  [availableTags]="vm().tags"
+  [selectedAthleteIds]="form().athleteIds()"
+  [missing]="missing() === 'athlete'"
+  [activeTags]="form().activeTags"
+  [showTagFilter]="picksAthletes() && vm().tags.length > 0"
+  [showAthleteSelect]="picksAthletes()"
+  [loading]="loading()"
+  (toggleAthlete)="form().toggleAthlete($event)"
+  (toggleTag)="form().toggleTag($event, vm().athletes)"
+/>
+
+@if (planned()) {
+  <div class="modal-field">
+    <label for="ta-notes">
+      {{ 'TRAINING_ACTION.LABEL_NOTES' | translate }}
+      <span class="optional">{{ 'TRAINING_ACTION.OPTIONAL_NOTES' | translate }}</span>
+    </label>
+    <textarea
+      id="ta-notes"
+      rows="2"
+      autocomplete="off"
+      [ngModel]="form().notes()"
+      (ngModelChange)="form().notes.set($event)"
+      [placeholder]="'TRAINING_ACTION.PLACEHOLDER_NOTES' | translate"
+      [disabled]="loading()"
+    ></textarea>
+  </div>
+}

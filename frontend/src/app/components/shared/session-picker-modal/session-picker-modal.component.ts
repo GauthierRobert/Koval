@@ -8,7 +8,7 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
-import { AsyncPipe, LowerCasePipe, NgTemplateOutlet } from '@angular/common';
+import { AsyncPipe, LowerCasePipe } from '@angular/common';
 import { EmptyStateComponent } from '../empty-state/empty-state.component';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, Observable, of, Subject } from 'rxjs';
@@ -16,13 +16,9 @@ import { distinctUntilChanged, map, shareReplay, switchMap } from 'rxjs/operator
 import { loadState, LoadState } from '../../../utils/load-state.util';
 import { LoadErrorComponent } from '../load-error/load-error.component';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
-import {
-  SessionComparisonService,
-  SimilarSessionDto,
-} from '../../../services/session-comparison.service';
-import { formatDuration } from '../format/format.utils';
+import { SessionComparisonService } from '../../../services/session-comparison.service';
+import { DayPipe } from '../format/when.pipes';
 import { HistoryService } from '../../../services/history.service';
-import { uiLocale } from '../../../utils/locale.util';
 import {
   MAX_COMPARED_SESSIONS,
   SessionIdentity,
@@ -31,6 +27,11 @@ import {
 } from '../../pages/session-comparison/comparison.utils';
 
 import { IconComponent } from '../icon/icon.component';
+import {
+  PickerCandidate,
+  PickerCandidateRowComponent,
+  toCandidate,
+} from './picker-candidate-row.component';
 
 /** The session everything is compared against. `SavedSession` fits this shape. */
 export interface ComparePickerAnchor {
@@ -40,15 +41,6 @@ export interface ComparePickerAnchor {
   date: Date | string;
   totalDuration: number;
   movingTime?: number;
-}
-
-export interface PickerCandidate {
-  id: string;
-  title: string;
-  date: string;
-  stats: string[];
-  similarity: number;
-  matchLevel: 'high' | 'medium' | 'low';
 }
 
 interface PickerView {
@@ -76,7 +68,8 @@ const BEST_MATCH_COUNT = 5;
     LoadErrorComponent,
     AsyncPipe,
     LowerCasePipe,
-    NgTemplateOutlet,
+    DayPipe,
+    PickerCandidateRowComponent,
     TranslatePipe,
     ModalShellComponent,
   ],
@@ -104,7 +97,6 @@ export class SessionPickerModalComponent implements OnChanges {
   baseIds: string[] = [];
   maxSelectable = MAX_COMPARED_SESSIONS - 1;
   anchorIdentity: SessionIdentity = sessionIdentity(0);
-  anchorMeta = '';
 
   readonly retry$ = new Subject<void>();
   private candidates$: Observable<LoadState<PickerCandidate[]>> = this.seed$.pipe(
@@ -142,7 +134,6 @@ export class SessionPickerModalComponent implements OnChanges {
       this.baseIds = this.existingIds.length ? [...this.existingIds] : [this.anchor.id];
       this.maxSelectable = Math.max(0, MAX_COMPARED_SESSIONS - this.baseIds.length);
       this.anchorIdentity = sessionIdentity(0);
-      this.anchorMeta = `${this.formatDate(this.anchor.date)} · ${formatDuration(this.anchor.movingTime || this.anchor.totalDuration)}`;
       if (changes['open']) {
         this.selected = [];
         this.query$.next('');
@@ -194,9 +185,7 @@ export class SessionPickerModalComponent implements OnChanges {
     return combineLatest([
       this.comparisonService.findSimilar(seedId, 50),
       this.history.historySessions$,
-    ]).pipe(
-      map(([found, loaded]) => withMovingTime(found, loaded).map((s) => this.toCandidate(s))),
-    );
+    ]).pipe(map(([found, loaded]) => withMovingTime(found, loaded).map((s) => toCandidate(s))));
   }
 
   /** Something can be picked: the list has loaded and is not empty (or a search hides it). */
@@ -207,32 +196,5 @@ export class SessionPickerModalComponent implements OnChanges {
       (view.status !== 'failed' && view.best.length + view.others.length > 0) ||
       view.status === 'loading'
     );
-  }
-
-  private toCandidate(s: SimilarSessionDto): PickerCandidate {
-    // Most telling first: on phones only the first two stats are shown.
-    const stats = [formatDuration(s.totalDurationSeconds)];
-    if (s.tss) stats.push(`${Math.round(s.tss)} TSS`);
-    const power = s.normalizedPower || s.avgPower;
-    if (power) stats.push(`${Math.round(power)} W`);
-    if (s.totalDistance) stats.push(`${(s.totalDistance / 1000).toFixed(1)} km`);
-    const sim = Math.round(s.similarityPercent);
-    return {
-      id: s.id,
-      title: s.title,
-      date: s.completedAt,
-      stats,
-      similarity: sim,
-      matchLevel: sim >= 75 ? 'high' : sim >= 50 ? 'medium' : 'low',
-    };
-  }
-
-  formatDate(value: Date | string): string {
-    return new Date(value).toLocaleDateString(uiLocale(), {
-      weekday: 'short',
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    });
   }
 }

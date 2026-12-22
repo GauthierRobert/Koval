@@ -20,7 +20,7 @@ svg {
   height: 8px;
   margin: -4px 0 0 -4px;
   border-radius: var(--radius-circle);
-  background: var(--accent-color);
+  background: var(--accent-line);
 }
 
 .ticks span {

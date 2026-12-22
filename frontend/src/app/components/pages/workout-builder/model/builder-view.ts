@@ -21,6 +21,8 @@ export interface LeafRowView {
   target: string;
   targetText: string;
   zone: string;
+  /** Translation key of the zone's name, when the block stays in one zone. */
+  zoneNameKey: string;
   swatch: string;
   selected: boolean;
 }
@@ -64,16 +66,14 @@ function leafView(
   const to = ramp ? (b.intensityEnd ?? 0) : from;
   const hasTarget = purposeHasTarget(b) && (ramp || b.intensityTarget != null);
   let zone = '';
+  let zoneNameKey = '';
   let targetText = '';
   if (hasTarget) {
     const za = units.zoneOf(from, leg);
     const zb = units.zoneOf(to, leg);
-    zone =
-      za && zb && za !== zb
-        ? `${za.label} → ${zb.label}`
-        : za
-          ? `${za.label} ${za.description}`
-          : '';
+    const crosses = za && zb && za !== zb;
+    zone = crosses ? `${za.label} → ${zb.label}` : (za?.label ?? '');
+    if (!crosses) zoneNameKey = za?.nameKey ?? '';
     const a = units.targetText(from, leg);
     targetText = ramp && a ? `${a} → ${units.targetText(to, leg)}` : a;
   }
@@ -98,6 +98,7 @@ function leafView(
     target: targetLabel(b),
     targetText,
     zone,
+    zoneNameKey,
     swatch: `linear-gradient(180deg, ${cb}, ${ca})`,
     selected: samePath(path, selection),
   };

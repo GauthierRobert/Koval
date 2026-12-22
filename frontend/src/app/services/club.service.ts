@@ -54,6 +54,7 @@ export class ClubService {
   readonly groups$ = this.groups.groups$;
   readonly groupsPhase$ = this.groups.groupsPhase$;
   readonly inviteCodes$ = this.invites.inviteCodes$;
+  readonly inviteCodesFailed$ = this.invites.inviteCodesFailed$;
 
   // --- Club CRUD ---
   loadUserClubs(): void {

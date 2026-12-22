@@ -9,9 +9,7 @@
     <h1 class="page-title">{{ p.title }}</h1>
     <ul class="ui-meta">
       <li>
-        <span class="ui-tag" [class]="'status-' + p.status.toLowerCase()">{{
-          'PLANS.STATUS_' + p.status | translate
-        }}</span>
+        <app-plan-status-tag [status]="p.status" />
       </li>
       <li>{{ 'SPORT.' + p.sportType | translate }}</li>
       @if (p.startDate && p.status !== 'DRAFT') {

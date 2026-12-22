@@ -171,24 +171,15 @@
   background: var(--text-dim);
 }
 
-[data-sport='CYCLING'] {
-  background: var(--sport-cycling);
-}
-
-[data-sport='RUNNING'] {
-  background: var(--sport-running);
-}
-
-[data-sport='SWIMMING'] {
-  background: var(--sport-swimming);
-}
-
-[data-sport='BRICK'] {
-  background: var(--sport-triathlon);
-}
-
 @media (max-width: 768px) {
   .overview {
     gap: var(--space-md);
+  }
+}
+
+/* Small phone: a second line for the title rather than a cut one. */
+@media (max-width: 480px) {
+  .session-title {
+    white-space: normal;
   }
 }

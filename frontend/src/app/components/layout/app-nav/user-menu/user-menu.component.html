@@ -22,6 +22,16 @@
       </span>
       <app-nav-icon class="user-chevron" name="chevron-down" [size]="14" />
     </button>
+    <!-- Phone drawer only: settings without opening the account menu first -->
+    <button
+      type="button"
+      class="settings-btn"
+      (click)="openSettings()"
+      [attr.aria-label]="'NAV.SETTINGS' | translate"
+      [title]="'NAV.SETTINGS' | translate"
+    >
+      <app-nav-icon name="settings" [size]="20" />
+    </button>
 
     @if (open()) {
       <div class="menu-overlay" (click)="close()"></div>

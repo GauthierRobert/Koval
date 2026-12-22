@@ -70,15 +70,24 @@ function toDate(value: DateInput): Date | null {
   return isNaN(d.getTime()) ? null : d;
 }
 
-/** "Mon, Mar 5" / "lun. 5 mars": short weekday, month and day, in the UI language. */
-export function formatDayHeader(value: DateInput): string {
-  return (
-    toDate(value)?.toLocaleDateString(uiLocale(), {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-    }) ?? ''
-  );
+const DAY_STYLES = {
+  short: { weekday: 'short', month: 'short', day: 'numeric' },
+  year: { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' },
+  long: { weekday: 'long', month: 'long', day: 'numeric' },
+  full: { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' },
+  date: { month: 'short', day: 'numeric' },
+  dateYear: { month: 'short', day: 'numeric', year: 'numeric' },
+} as const satisfies Record<string, Intl.DateTimeFormatOptions>;
+
+export type DayStyle = keyof typeof DAY_STYLES;
+
+/**
+ * A day in the UI language. `short`: "Mon, Mar 5" / "lun. 5 mars"; `year`: "Mon, Mar 5, 2027" /
+ * "lun. 5 mars 2027"; `long`: "Monday, March 5" / "lundi 5 mars"; `full` adds the year to it. Without weekday, `date`: "Mar 5" /
+ * "5 mars"; `dateYear`: "Mar 5, 2027" / "5 mars 2027".
+ */
+export function formatDayHeader(value: DateInput, style: DayStyle = 'short'): string {
+  return toDate(value)?.toLocaleDateString(uiLocale(), DAY_STYLES[style]) ?? '';
 }
 
 /** Clock time in the UI language: "6:00 PM" / "18:00" (same text as Angular's `shortTime`). */

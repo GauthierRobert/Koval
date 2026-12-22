@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PaceRecord } from '../../../../../services/running-analytics.service';
-import { durationLabel, formatPace, paceOf } from '../running.utils';
+import { formatPace, paceOf } from '../running.utils';
+import { formatEffortDuration } from '../../../../../utils/effort-duration.util';
 
 const T_MIN = 30;
 const T_MAX = 10800;
@@ -76,7 +77,7 @@ export class PaceCurvePlotComponent {
       csY: cs ? y(cs) : null,
       csLabel: cs ? `${formatPace(paceOf(cs))}/km` : '',
       grid,
-      ticks: X_TICKS.map((t) => ({ pct: xOf(t) / 10, label: durationLabel(t) })),
+      ticks: X_TICKS.map((t) => ({ pct: xOf(t) / 10, label: formatEffortDuration(t) })),
       dots: per.map((r) => ({ left: xOf(r.durationSeconds) / 10, top: (y(r.speedMps) / H) * 100 })),
       selection:
         selX !== null && selAll
@@ -84,7 +85,7 @@ export class PaceCurvePlotComponent {
               left: selX,
               allTop: (y(selAll.speedMps) / H) * 100,
               perTop: selPer ? (y(selPer.speedMps) / H) * 100 : null,
-              label: durationLabel(sel!),
+              label: formatEffortDuration(sel!),
               best: `${formatPace(selAll.paceSecondsPerKm)}/km`,
               compare: selCmp ? `${formatPace(selCmp.paceSecondsPerKm)}/km` : null,
               period: selPer ? `${formatPace(selPer.paceSecondsPerKm)}/km` : '—',

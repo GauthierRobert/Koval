@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { AsyncPipe, DatePipe } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { map, Observable, shareReplay, Subject, switchMap, tap } from 'rxjs';
 import { CalendarService } from '../../../../services/calendar.service';
@@ -19,7 +19,7 @@ import { LoadState, loadState } from '../../../../utils/load-state.util';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { SaveErrorComponent } from '../../../shared/save-error/save-error.component';
-import { DayTimePipe } from '../../../shared/format/when.pipes';
+import { DayPipe, DayTimePipe } from '../../../shared/format/when.pipes';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { toDateKey } from '../calendar.utils';
@@ -63,7 +63,7 @@ export function obviousMatch(list: Candidate[], session: SavedSession): Candidat
   standalone: true,
   imports: [
     AsyncPipe,
-    DatePipe,
+    DayPipe,
     DayTimePipe,
     TranslatePipe,
     ModalShellComponent,

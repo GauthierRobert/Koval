@@ -26,7 +26,10 @@
             {{
               (c.watts >= 0 ? 'POWER_TRENDS.CP_UP' : 'POWER_TRENDS.CP_DOWN')
                 | translate
-                  : { watts: c.watts < 0 ? -c.watts : c.watts, pct: c.pct < 0 ? -c.pct : c.pct }
+                  : {
+                      watts: c.watts < 0 ? -c.watts : c.watts,
+                      pct: c.pct < 0 ? -c.pct : (c.pct | number: '1.0-1'),
+                    }
             }}
             @if (vm.latestCp !== null && ftp(); as f) {
               {{ 'POWER_TRENDS.CP_VS_FTP' | translate: { cp: vm.latestCp, ftp: f } }}

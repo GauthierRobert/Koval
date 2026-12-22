@@ -7,6 +7,7 @@ import { AuthService } from '../../../services/auth.service';
 import { ShellUiService } from '../../../services/shell-ui.service';
 import {
   ColorSchemeMode,
+  packPreview,
   ThemePack,
   ThemeService,
   THEME_PACKS,
@@ -47,6 +48,7 @@ export class SettingsComponent {
   readonly user$ = this.authService.user$;
   readonly currentLang = this.translateService.getCurrentLang() || 'en';
   readonly themePacks = THEME_PACKS;
+  readonly packPreview = packPreview;
   readonly modes: readonly SegmentedOption<ColorSchemeMode>[] = [
     { value: 'dark', label: 'SETTINGS.THEME_DARK' },
     { value: 'light', label: 'SETTINGS.THEME_LIGHT' },

@@ -65,7 +65,8 @@
                     }
                     @if (m.joinedAt) {
                       {{
-                        'CLUB_MEMBERS.MEMBER_JOINED' | translate: { date: formatDate(m.joinedAt) }
+                        'CLUB_MEMBERS.MEMBER_JOINED'
+                          | translate: { date: (m.joinedAt | day: 'dateYear') || '—' }
                       }}
                     }
                   </span>
@@ -144,7 +145,7 @@
       'CLUB_MEMBERS.REMOVE_CONFIRM_TITLE' | translate: { name: member.displayName || member.userId }
     "
     size="sm"
-    role="alertdialog"
+    [role]="'alertdialog'"
     [dismissible]="!removing()"
     (closed)="memberToRemove.set(null)"
   >

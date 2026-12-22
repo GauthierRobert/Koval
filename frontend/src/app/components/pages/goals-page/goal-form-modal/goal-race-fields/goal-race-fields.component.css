@@ -1,0 +1,60 @@
+/* The fields sit in the grid of the form around them. */
+:host {
+  display: contents;
+}
+
+/* A rendered <legend> sits outside the fieldset's flex box, so `gap` does not space it. */
+fieldset.modal-field > legend {
+  margin-bottom: var(--space-xs);
+}
+
+/* Sport: icon chips. */
+.sport-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.sport-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: var(--touch-target-min);
+  padding: var(--space-xs) var(--space-md);
+  border: 1px solid transparent;
+  background: var(--overlay-5);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.sport-option:hover {
+  color: var(--text-color);
+  background: var(--surface-hover);
+}
+
+.sport-option:has(input:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.sport-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sport-option:has(input:checked) {
+  color: var(--text-color);
+  border-color: var(--border-color-strong);
+  background: var(--overlay-8);
+}

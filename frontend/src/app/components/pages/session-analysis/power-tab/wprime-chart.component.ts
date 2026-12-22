@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -10,8 +11,11 @@ import {
 import { TranslatePipe } from '@ngx-translate/core';
 import { AnalysisPanelComponent } from '../analysis-panel/analysis-panel.component';
 import { WPrimeBalance } from '../analysis/power';
-import { formatAxisTime, formatElapsed, lowerBound, timeTicks } from '../analysis/series';
+import { formatElapsed, lowerBound, timeTicks } from '../analysis/series';
 import { elementWidth } from '../analysis/use-width';
+import { formatFixed } from '../../../shared/format/format.utils';
+import { PercentTextPipe } from '../../../../utils/percent.pipe';
+import { formatEffortDuration } from '../../../../utils/effort-duration.util';
 
 const M = { top: 10, right: 10, bottom: 24, left: 40 };
 const PCT_TICKS = [0, 25, 50, 75, 100];
@@ -23,7 +27,7 @@ const PCT_TICKS = [0, 25, 50, 75, 100];
 @Component({
   selector: 'app-wprime-chart',
   standalone: true,
-  imports: [TranslatePipe, AnalysisPanelComponent],
+  imports: [DecimalPipe, PercentTextPipe, TranslatePipe, AnalysisPanelComponent],
   template: `
     <app-analysis-panel
       [heading]="'ANALYSIS.POWER.WPRIME_TITLE' | translate"
@@ -32,7 +36,7 @@ const PCT_TICKS = [0, 25, 50, 75, 100];
       <dl class="stats">
         <div class="stat">
           <dt>{{ 'ANALYSIS.POWER.WPRIME_LOWEST' | translate }}</dt>
-          <dd>{{ data().minPct }}<small>%</small></dd>
+          <dd>{{ data().minPct | pct }}</dd>
         </div>
         <div class="stat">
           <dt>{{ 'ANALYSIS.POWER.WPRIME_MATCHES' | translate }}</dt>
@@ -74,7 +78,7 @@ const PCT_TICKS = [0, 25, 50, 75, 100];
                 text-anchor="end"
                 dominant-baseline="middle"
               >
-                {{ t.v }}%
+                {{ t.v | pct }}
               </text>
             }
             @for (t of g.xTicks; track t.v) {
@@ -99,7 +103,7 @@ const PCT_TICKS = [0, 25, 50, 75, 100];
           @if (hoverGeo(); as h) {
             <div class="tip" [style.left.px]="h.x" [class.flip]="h.x > g.w * 0.66">
               <span class="tip-time">{{ h.time }}</span>
-              <span class="tip-value">{{ h.pct }}<small>%</small></span>
+              <span class="tip-value">{{ h.pct | pct }}</span>
               <span class="tip-sub">{{ h.kj }} kJ</span>
             </div>
           }
@@ -114,7 +118,7 @@ const PCT_TICKS = [0, 25, 50, 75, 100];
                   cpSource:
                     (data().cpSource === 'cp' ? 'ANALYSIS.POWER.SRC_CP' : 'ANALYSIS.POWER.SRC_FTP')
                     | translate,
-                  wp: (data().wPrime / 1000).toFixed(1),
+                  wp: (data().wPrime / 1000 | number: '1.1-1'),
                   wpSource:
                     (data().wPrimeSource === 'user'
                       ? 'ANALYSIS.POWER.SRC_PROFILE'
@@ -173,7 +177,11 @@ export class WPrimeChartComponent {
       minX: x(d.minAtSec),
       minY: y(d.minJ),
       yTicks: PCT_TICKS.map((v) => ({ v, y: y((v / 100) * d.wPrime) })),
-      xTicks: timeTicks(t0, t1, plotW, 72).map((v) => ({ v, x: x(v), label: formatAxisTime(v) })),
+      xTicks: timeTicks(t0, t1, plotW, 72).map((v) => ({
+        v,
+        x: x(v),
+        label: formatEffortDuration(v),
+      })),
     };
   });
 
@@ -188,7 +196,7 @@ export class WPrimeChartComponent {
       y: g.y(j),
       time: formatElapsed(d.t[i]),
       pct: Math.round((Math.max(0, j) / d.wPrime) * 100),
-      kj: (j / 1000).toFixed(1),
+      kj: formatFixed(j / 1000, 1),
     };
   });
 

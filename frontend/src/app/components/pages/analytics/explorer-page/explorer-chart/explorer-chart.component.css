@@ -48,15 +48,15 @@ svg {
   width: 8px;
   height: 8px;
   border-radius: var(--radius-circle);
-  background: var(--info-color);
+  background: var(--series-2);
 }
 
 .bar {
-  fill: color-mix(in oklch, var(--accent-color) 55%, transparent);
+  fill: color-mix(in oklch, var(--accent-line) 75%, transparent);
 }
 
 .bar.on {
-  fill: var(--accent-color);
+  fill: var(--accent-line);
 }
 
 .pt {
@@ -65,14 +65,14 @@ svg {
   height: 9px;
   margin: -4.5px 0 0 -4.5px;
   border-radius: var(--radius-circle);
-  background: color-mix(in oklch, var(--info-color) 65%, transparent);
+  background: var(--series-2);
   pointer-events: none;
 }
 
 .pt.on {
   z-index: 1;
   background: var(--text-color);
-  box-shadow: 0 0 0 4px color-mix(in oklch, var(--info-color) 60%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in oklch, var(--series-2) 60%, transparent);
 }
 
 .ticks span {

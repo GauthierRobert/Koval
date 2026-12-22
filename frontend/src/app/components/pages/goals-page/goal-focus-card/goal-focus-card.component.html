@@ -17,7 +17,7 @@
             {{ 'SPORT.' + v.goal.sport | translate }}
           </li>
           @if (v.date) {
-            <li>{{ v.date | date: 'EEE d MMM y' : undefined : locale }}</li>
+            <li>{{ v.date | day: 'year' }}</li>
           } @else {
             <li>{{ 'GOALS.NO_DATE' | translate }}</li>
           }

@@ -1,7 +1,12 @@
 import { Observable } from 'rxjs';
 import { inject, NgZone } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
-import { ActionContext, AIActionService } from '../../../services/ai-action.service';
+import {
+  ActionContext,
+  ActionResult,
+  AIActionService,
+  readableAnswer,
+} from '../../../services/ai-action.service';
 import { ClubSessionService } from '../../../services/club-session.service';
 import { CalendarService } from '../../../services/calendar.service';
 import { CoachService } from '../../../services/coach.service';
@@ -84,7 +89,7 @@ export function submitAi(deps: SubmitDeps, cb: SubmitCallbacks, input: AiSubmitI
             cb.setSuccess(result.content);
             cb.emitCompleted({ success: true, content: result.content });
           } else {
-            cb.setError(result.content);
+            cb.setError(refusalText(result, deps.translate));
           }
         }),
       error: (err) =>
@@ -104,10 +109,11 @@ export function submitAi(deps: SubmitDeps, cb: SubmitCallbacks, input: AiSubmitI
     coachGroupId: input.groupId,
   };
   deps.aiActionService.executeAction(trimmed, 'TRAINING_CREATION', ctx).subscribe({
-    next: () =>
+    next: (result) =>
       deps.ngZone.run(() => {
         cb.setLoading(false);
-        cb.onAiCreated?.();
+        if (result.success) cb.onAiCreated?.();
+        else cb.setError(refusalText(result, deps.translate));
       }),
     error: (err) =>
       deps.ngZone.run(() => {
@@ -115,6 +121,13 @@ export function submitAi(deps: SubmitDeps, cb: SubmitCallbacks, input: AiSubmitI
         cb.setError(err);
       }),
   });
+}
+
+/** Nothing was created: why, in the assistant's words when it gave any. */
+function refusalText(result: ActionResult, translate: TranslateService): string {
+  const answer = readableAnswer(result);
+  const key = answer ? 'CREATE_WITH_AI.NOTHING_CREATED' : 'CREATE_WITH_AI.NO_ANSWER';
+  return `${translate.instant(key)} ${answer}`.trim();
 }
 
 function runSubmit<T>(

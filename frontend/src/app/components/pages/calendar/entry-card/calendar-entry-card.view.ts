@@ -4,7 +4,8 @@ import { SYNC_PROVIDER_NAMES, SyncProviderId } from '../../../../services/workou
 import { SavedSession, sessionMovingSeconds } from '../../../../services/history.service';
 import { UiIconName } from '../../../shared/icon/ui-icon.shapes';
 import { formatTimeOfDay } from '../../../../utils/date.utils';
-import { CalendarEntry, formatDurationShort } from '../calendar.utils';
+import { CalendarEntry } from '../calendar.utils';
+import { formatDuration } from '../../../shared/format/format.utils';
 
 /** What the card tells at a glance. Each state maps to one tag (or none) and one surface. */
 export type CardState =
@@ -159,7 +160,7 @@ function scheduledView(sw: ScheduledWorkout, past: boolean, sendTo: SyncProvider
     title,
     titleKey: title ? null : 'CALENDAR_WEEK.WORKOUT_FALLBACK_TITLE',
     trainingType: sw.trainingType ?? null,
-    duration: formatDurationShort(sw.totalDurationSeconds) || sw.duration || '',
+    duration: durationText(sw.totalDurationSeconds) || sw.duration || '',
     tss: tss(sw.tss),
     workout: pending ? sw : null,
     removable: sw,
@@ -174,6 +175,11 @@ function scheduledView(sw: ScheduledWorkout, past: boolean, sendTo: SyncProvider
         ]
       : [...(state === 'skipped' ? [MENU_COMPLETE] : []), MENU_COPY, MENU_DELETE],
   };
+}
+
+/** Nothing on the card when the time is not known (never "0 min"). */
+function durationText(seconds: number | null | undefined): string {
+  return seconds ? formatDuration(seconds) : '';
 }
 
 function participantsLabel(cs: CalendarClubSession): string {
@@ -195,9 +201,7 @@ function clubView(cs: CalendarClubSession, linked: SavedSession | undefined): Ca
     sport: cs.sport ?? 'CYCLING',
     title: cs.title,
     time: formatTimeOfDay(cs.scheduledAt) || null,
-    duration: linked
-      ? formatDurationShort(sessionMovingSeconds(linked))
-      : formatDurationShort(minutes),
+    duration: linked ? durationText(sessionMovingSeconds(linked)) : durationText(minutes),
     tss: linked ? tss(linked.tss) : null,
     clubName: cs.clubName,
     participants: cs.cancelled ? null : participantsLabel(cs),
@@ -234,7 +238,7 @@ export function buildCardView(
       const planned = scheduledView(entry.scheduled, past, []);
       return {
         ...planned,
-        duration: formatDurationShort(sessionMovingSeconds(entry.session)),
+        duration: durationText(sessionMovingSeconds(entry.session)),
         tss: tss(entry.session.tss),
         planned: { duration: planned.duration, tss: planned.tss },
         compliance: compliance(entry),
@@ -245,7 +249,7 @@ export function buildCardView(
         ...base('recorded'),
         sport: entry.session.sportType,
         title: entry.session.title,
-        duration: formatDurationShort(sessionMovingSeconds(entry.session)),
+        duration: durationText(sessionMovingSeconds(entry.session)),
         tss: tss(entry.session.tss),
         session: entry.session,
         menu: [

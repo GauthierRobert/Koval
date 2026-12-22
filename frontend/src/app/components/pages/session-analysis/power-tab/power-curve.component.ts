@@ -12,7 +12,9 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AnalysisPanelComponent } from '../analysis-panel/analysis-panel.component';
 import { MmpPoint } from '../analysis/power';
 import { niceTicks } from '../analysis/series';
-import { elementWidth, formatDuration } from '../analysis/use-width';
+import { elementWidth } from '../analysis/use-width';
+import { PercentTextPipe } from '../../../../utils/percent.pipe';
+import { formatEffortDuration } from '../../../../utils/effort-duration.util';
 
 const M = { top: 12, right: 12, bottom: 26, left: 44 };
 const X_TICKS = [5, 15, 60, 300, 1200, 3600, 7200, 14400];
@@ -24,7 +26,7 @@ const X_TICKS = [5, 15, 60, 300, 1200, 3600, 7200, 14400];
 @Component({
   selector: 'app-power-curve',
   standalone: true,
-  imports: [TranslatePipe, AnalysisPanelComponent],
+  imports: [PercentTextPipe, TranslatePipe, AnalysisPanelComponent],
   template: `
     <app-analysis-panel
       [heading]="'ANALYSIS.POWER.CURVE_TITLE' | translate"
@@ -115,7 +117,7 @@ const X_TICKS = [5, 15, 60, 300, 1200, 3600, 7200, 14400];
               <span class="tip-time">{{ h.label }}</span>
               <span class="tip-value">{{ h.p.watts }} <small>W</small></span>
               @if (ftp()) {
-                <span class="tip-sub">{{ h.pctFtp }}% FTP</span>
+                <span class="tip-sub">{{ h.pctFtp | pct }} FTP</span>
               }
             </div>
           }
@@ -169,7 +171,7 @@ export class PowerCurveComponent {
       xTicks: X_TICKS.filter((s) => s >= pts[0].sec && s <= pts[pts.length - 1].sec).map((v) => ({
         v,
         x: x(v),
-        label: formatDuration(v).replace(' ', ''),
+        label: formatEffortDuration(v),
       })),
     };
   });
@@ -184,7 +186,7 @@ export class PowerCurveComponent {
       p,
       x: g.x(p.sec),
       y: g.y(p.watts),
-      label: formatDuration(p.sec),
+      label: formatEffortDuration(p.sec),
       pctFtp: ftp ? Math.round((p.watts / ftp) * 100) : null,
     };
   });

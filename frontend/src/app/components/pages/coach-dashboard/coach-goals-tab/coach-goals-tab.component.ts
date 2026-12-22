@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
-import { AsyncPipe, DatePipe } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { goalDate, RaceGoal } from '../../../../services/race-goal.service';
@@ -7,12 +7,13 @@ import { daysUntil as sharedDaysUntil } from '../../../shared/format/format.util
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { LoadPhase } from '../../../../utils/loadable.util';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { DayPipe } from '../../../shared/format/when.pipes';
 
 /** The athlete's race goals as cards, with a countdown to each race. */
 @Component({
   selector: 'app-coach-goals-tab',
   standalone: true,
-  imports: [EmptyStateComponent, LoadErrorComponent, AsyncPipe, DatePipe, TranslatePipe],
+  imports: [EmptyStateComponent, LoadErrorComponent, AsyncPipe, TranslatePipe, DayPipe],
   templateUrl: './coach-goals-tab.component.html',
   styleUrl: './coach-goals-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

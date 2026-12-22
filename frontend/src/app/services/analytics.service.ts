@@ -33,21 +33,6 @@ export interface PowerRecordsResult {
   pendingSessions: number;
 }
 
-export const DURATION_LABELS: Record<number, string> = {
-  5: '5s',
-  15: '15s',
-  30: '30s',
-  60: '1min',
-  120: '2min',
-  300: '5min',
-  600: '10min',
-  1200: '20min',
-  1800: '30min',
-  3600: '1h',
-  5400: '1h30',
-  7200: '2h',
-};
-
 @Injectable({ providedIn: 'root' })
 export class AnalyticsService {
   private readonly apiUrl = `${environment.apiUrl}/api/sessions`;

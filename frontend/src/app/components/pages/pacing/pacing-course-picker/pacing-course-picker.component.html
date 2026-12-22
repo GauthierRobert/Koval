@@ -1,0 +1,37 @@
+@if (raceLoading()) {
+  <div class="skeleton skeleton-block--md course-skeleton" aria-hidden="true"></div>
+} @else if (race()) {
+  <ul class="race-courses">
+    @for (leg of raceLegs(); track leg.label) {
+      <li>
+        <span>{{ leg.label | translate }}</span>
+        <span class="ui-tag" [class.ui-tag--success]="leg.has" [class.ui-tag--danger]="!leg.has">{{
+          (leg.has ? 'PACING.RACE_COURSE_AVAILABLE' : 'PACING.RACE_COURSE_MISSING') | translate
+        }}</span>
+      </li>
+    }
+  </ul>
+} @else {
+  <div class="course-grid">
+    @if (form.needsBike()) {
+      <app-gpx-upload-zone
+        kind="bike"
+        [label]="'PACING.DROPZONE_LABEL_BIKE' | translate"
+        [course]="form.bikeCourse()"
+        [loops]="form.bikeLoops()"
+        (courseSelected)="select('bike', $event)"
+        (loopsChange)="form.bikeLoops.set($event)"
+      />
+    }
+    @if (form.needsRun()) {
+      <app-gpx-upload-zone
+        kind="run"
+        [label]="'PACING.DROPZONE_LABEL_RUN' | translate"
+        [course]="form.runCourse()"
+        [loops]="form.runLoops()"
+        (courseSelected)="select('run', $event)"
+        (loopsChange)="form.runLoops.set($event)"
+      />
+    }
+  </div>
+}

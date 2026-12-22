@@ -16,17 +16,14 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { CalendarEntryCardComponent } from '../entry-card/calendar-entry-card.component';
 import { CalendarRaceChipComponent } from '../race-chip/calendar-race-chip.component';
 import { CalendarAction, CalendarDragState } from '../calendar-actions';
-import {
-  DayVm,
-  entryDone,
-  entrySport,
-  entryTrackKey,
-  formatDurationShort,
-} from '../calendar.utils';
+import { DayVm, entryDone, entrySport, entryTrackKey } from '../calendar.utils';
 import { MonthRowVm } from '../calendar-vm';
+import { sportColor } from '../../../../utils/sport-color.util';
 import { CalendarSportTotalsComponent } from '../sport-totals/calendar-sport-totals.component';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { DurationPipe } from '../../../shared/format/duration.pipe';
+import { DayPipe } from '../../../shared/format/when.pipes';
 
 /** Entries shown in a desktop month cell before "+n more". */
 const VISIBLE_PER_CELL = 3;
@@ -39,8 +36,10 @@ const VISIBLE_PER_CELL = 3;
   selector: 'app-calendar-month-view',
   standalone: true,
   imports: [
+    DurationPipe,
     IconComponent,
     DatePipe,
+    DayPipe,
     DecimalPipe,
     RouterLink,
     TranslatePipe,
@@ -67,7 +66,7 @@ export class CalendarMonthViewComponent {
 
   readonly drag = inject(CalendarDragState);
   readonly trackEntry = entryTrackKey;
-  readonly formatDuration = formatDurationShort;
+  readonly sportColor = sportColor;
   readonly sportOf = entrySport;
   readonly doneOf = entryDone;
   readonly visible = VISIBLE_PER_CELL;

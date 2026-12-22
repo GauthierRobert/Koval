@@ -1,0 +1,24 @@
+:host {
+  display: contents;
+}
+
+.invite-code {
+  padding-left: var(--space-xs);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 768px) {
+  .invite-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+
+  .invite-btn__label,
+  .invite-code {
+    display: none;
+  }
+}

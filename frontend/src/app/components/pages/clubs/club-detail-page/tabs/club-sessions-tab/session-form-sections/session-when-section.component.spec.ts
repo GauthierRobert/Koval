@@ -1,7 +1,7 @@
 import { SimpleChange } from '@angular/core';
 import { describe, expect, it } from 'vitest';
 import { SessionWhenSectionComponent } from './session-when-section.component';
-import { formatDuration, sessionSportIcon } from './session-form-format';
+import { minutesLabel, sessionSportIcon } from './session-form-format';
 import { SessionFormPayload } from '../session-form-mapper';
 
 function whenSection(form: SessionFormPayload, mode: 'once' | 'weekly' = 'once') {
@@ -76,12 +76,12 @@ describe('SessionWhenSectionComponent', () => {
 
 describe('session form format', () => {
   it('formats durations compactly', () => {
-    expect(formatDuration(45)).toBe('45 min');
-    expect(formatDuration(60)).toBe('1 h');
-    expect(formatDuration('90')).toBe('1 h 30');
-    expect(formatDuration(125)).toBe('2 h 05');
-    expect(formatDuration('')).toBe('');
-    expect(formatDuration(null)).toBe('');
+    expect(minutesLabel(45)).toBe('45 min');
+    expect(minutesLabel(60)).toBe('1h');
+    expect(minutesLabel('90')).toBe('1h 30m');
+    expect(minutesLabel(125)).toBe('2h 05m');
+    expect(minutesLabel('')).toBe('');
+    expect(minutesLabel(null)).toBe('');
   });
 
   it('maps session sports to a glyph', () => {

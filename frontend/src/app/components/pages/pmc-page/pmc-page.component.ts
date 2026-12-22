@@ -6,13 +6,14 @@ import { BehaviorSubject, combineLatest, Observable, Subject } from 'rxjs';
 import { map, shareReplay, switchMap } from 'rxjs/operators';
 import { MetricsService, PmcDataPoint, PmcSport } from '../../../services/metrics.service';
 import { CoachService } from '../../../services/coach.service';
-import { goalDate, RaceGoal, RaceGoalService } from '../../../services/race-goal.service';
+import { RaceGoal, RaceGoalService } from '../../../services/race-goal.service';
 import { ChartPanelSkeletonComponent } from '../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
 import { toDateKey } from '../../../utils/date.utils';
 import { LoadState, loadState } from '../../../utils/load-state.util';
 import { formZone } from '../../../utils/form-zone.util';
 import { uiLocale } from '../../../utils/locale.util';
-import { FormChartComponent } from './form-chart/form-chart.component';
+import { FormChartComponent } from '../../shared/form-chart/form-chart.component';
+import { raceMarkers } from '../../shared/form-chart/marker-lanes';
 import { FormStatusComponent } from './form-status/form-status.component';
 import { FormInsightsComponent } from './form-insights/form-insights.component';
 import { TrainingVolumeComponent } from './training-volume/training-volume.component';
@@ -127,11 +128,7 @@ export class PmcPageComponent {
         ? Math.min(PROJECTION_DAYS, daysBetween(this.today, projection.date) + 7)
         : DEFAULT_FUTURE_DAYS;
       const visible = [...real.slice(-range), ...predicted.slice(0, futureDays)];
-      const index = new Map(visible.map((p, i) => [p.date, i]));
-      const markers = goals
-        .map((g) => ({ g, i: index.get(goalDate(g) ?? '') }))
-        .filter((m): m is { g: RaceGoal; i: number } => m.i !== undefined)
-        .map(({ g, i }) => ({ index: i, label: g.title }));
+      const markers = raceMarkers(visible, goals);
       const peakAt = this.metricsService.findPeakForm(predicted.slice(0, DEFAULT_FUTURE_DAYS * 2));
       return {
         status: 'ready' as const,

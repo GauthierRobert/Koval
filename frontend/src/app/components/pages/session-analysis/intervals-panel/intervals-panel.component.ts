@@ -3,6 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AnalysisPanelComponent } from '../analysis-panel/analysis-panel.component';
 import { IntervalRow } from '../analysis/intervals';
 import { formatElapsed, formatPaceValue } from '../analysis/series';
+import { formatFixed } from '../../../shared/format/format.utils';
 
 const KNOWN_TYPES = new Set([
   'WARMUP',
@@ -102,8 +103,8 @@ export class IntervalsPanelComponent {
         distance,
         extra: [
           distance,
-          row.hr ? `${row.hr} bpm` : null,
-          cadence ? `${cadence} ${cadenceUnit}` : null,
+          row.hr ? `${row.hr}\u00a0bpm` : null,
+          cadence ? `${cadence}\u00a0${cadenceUnit}` : null,
         ]
           .filter(Boolean)
           .join(' · '),
@@ -131,7 +132,7 @@ export class IntervalsPanelComponent {
     if (power) return { format: (w) => String(Math.round(w)), unit: 'W' };
     switch (this.sport()) {
       case 'CYCLING':
-        return { format: (ms) => (ms * 3.6).toFixed(1), unit: 'km/h' };
+        return { format: (ms) => formatFixed(ms * 3.6, 1), unit: 'km/h' };
       case 'SWIMMING':
         return { format: (ms) => formatPaceValue(100 / ms), unit: '/100m' };
       default:
@@ -141,7 +142,7 @@ export class IntervalsPanelComponent {
 
   private formatDistance(m: number): string {
     if (this.sport() === 'SWIMMING') return `${Math.round(m)} m`;
-    return `${(m / 1000).toFixed(2)} km`;
+    return `${formatFixed(m / 1000, 2)} km`;
   }
 
   readonly cadenceUnit = computed(() => (this.sport() === 'RUNNING' ? 'spm' : 'rpm'));

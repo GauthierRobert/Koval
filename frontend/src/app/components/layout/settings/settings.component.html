@@ -30,6 +30,7 @@
       </span>
       <div class="theme-pack-grid" role="radiogroup" aria-labelledby="settings-theme-label">
         @for (pack of themePacks; track pack.slug) {
+          @let preview = packPreview(pack, themeService.wantedScheme$ | async);
           <button
             class="theme-pack-card"
             role="radio"
@@ -38,16 +39,10 @@
             [class.active]="activePack === pack.slug"
             (click)="setPack(pack.slug)"
           >
-            <span class="theme-pack-swatch" [style.background]="pack.preview.bg">
-              <span
-                class="theme-pack-swatch-surface"
-                [style.background]="pack.preview.surface"
-              ></span>
-              <span
-                class="theme-pack-swatch-accent"
-                [style.background]="pack.preview.accent"
-              ></span>
-              <span class="theme-pack-swatch-text" [style.color]="pack.preview.text">Aa</span>
+            <span class="theme-pack-swatch" [style.background]="preview.bg">
+              <span class="theme-pack-swatch-surface" [style.background]="preview.surface"></span>
+              <span class="theme-pack-swatch-accent" [style.background]="preview.accent"></span>
+              <span class="theme-pack-swatch-text" [style.color]="preview.text">Aa</span>
             </span>
             <span class="theme-pack-label">
               {{ pack.labelKey | translate: { default: pack.fallbackLabel } }}

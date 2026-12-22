@@ -1,0 +1,25 @@
+@if (status() === 'loading') {
+  <div class="race-card ui-panel" aria-busy="true">
+    <div class="skeleton-stack skeleton-stack--tight race-skeleton" aria-hidden="true">
+      <span class="skeleton skeleton-cell--sm race-skeleton__eyebrow"></span>
+      <span class="skeleton skeleton-cell race-skeleton__title"></span>
+    </div>
+  </div>
+} @else if (status() === 'failed') {
+  <app-load-error
+    [level]="2"
+    [title]="'PACING.RACE_LOAD_FAILED' | translate"
+    [caption]="'PACING.RACE_LOAD_FAILED_HINT' | translate"
+    (retry)="retry.emit()"
+  />
+} @else if (status() === 'gone') {
+  <p class="ui-callout" role="status">{{ 'PACING.RACE_GONE' | translate }}</p>
+} @else if (race(); as race) {
+  <div class="race-card ui-panel">
+    <span class="ui-meta race-eyebrow">{{ 'PACING.RACE_BANNER_LABEL' | translate }}</span>
+    <strong class="race-title">{{ race.title }}</strong>
+    @if (race.location) {
+      <span class="race-meta">{{ race.location }}</span>
+    }
+  </div>
+}

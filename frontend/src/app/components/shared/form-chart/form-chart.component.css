@@ -1,6 +1,6 @@
 :host {
-  --fitness: var(--secondary-color);
-  --fatigue: color-mix(in oklch, var(--danger-color) 70%, var(--text-color));
+  --fitness: var(--metric-fitness);
+  --fatigue: var(--metric-fatigue);
   display: block;
 }
 
@@ -46,7 +46,7 @@
   width: 10px;
   height: 10px;
   border-radius: 2px;
-  background: var(--accent-color);
+  background: var(--metric-form);
 }
 .key-projected {
   border-top: 2px dashed var(--text-dim);
@@ -146,7 +146,7 @@ svg {
 }
 
 .bars {
-  fill: var(--accent-color);
+  fill: var(--metric-form);
 }
 
 .bars.planned {
@@ -157,7 +157,7 @@ svg {
   fill: color-mix(in oklch, var(--success-color) 9%, transparent);
 }
 .band-productive {
-  fill: color-mix(in oklch, var(--accent-color) 9%, transparent);
+  fill: color-mix(in oklch, var(--form-productive) 9%, transparent);
 }
 .band-over {
   fill: color-mix(in oklch, var(--danger-color) 11%, transparent);
@@ -197,7 +197,7 @@ svg {
 }
 
 .vline.goal {
-  border-left: 1px dashed var(--accent-color);
+  border-left: 1px dashed var(--accent-line);
 }
 
 .vline.cursor {
@@ -210,10 +210,9 @@ svg {
   left: 6px;
   white-space: nowrap;
   font-size: var(--text-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--text-color);
-  /* Stays readable where another date's line runs through it. */
-  padding-inline: 2px;
-  background: var(--surface-color);
 }
 
 .flip .vline-label {
@@ -222,9 +221,6 @@ svg {
 }
 
 .goal .vline-label {
-  max-width: 156px;
-  overflow: hidden;
-  text-overflow: ellipsis;
   color: var(--accent-text);
 }
 

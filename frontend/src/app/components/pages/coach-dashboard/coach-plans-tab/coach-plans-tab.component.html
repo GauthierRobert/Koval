@@ -29,19 +29,14 @@
               </div>
             </div>
             <div class="plan-right">
-              @if (adherencePercent(plan) !== null) {
+              @let done = adherencePercent(plan);
+              @if (done !== null) {
                 <span class="ui-tag adherence-chip mono"
-                  >{{ adherencePercent(plan) | number: '1.0-0' }}%
+                  >{{ done / 100 | percent: '1.0-0' }}
                   {{ 'COACH_DASHBOARD.PLANS_ADHERENCE' | translate }}</span
                 >
               }
-              <span
-                class="ui-tag"
-                [class.ui-tag--accent]="plan.status === 'ACTIVE'"
-                [class.ui-tag--success]="plan.status === 'COMPLETED'"
-              >
-                {{ 'PLANS.STATUS_' + plan.status | translate }}
-              </span>
+              <app-plan-status-tag [status]="plan.status" />
             </div>
             <div class="plan-progress-bar">
               <div

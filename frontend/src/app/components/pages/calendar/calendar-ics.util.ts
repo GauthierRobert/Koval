@@ -1,6 +1,7 @@
 import { ScheduledWorkout } from '../../../services/coach.service';
 import { formatDistance } from './calendar-totals.util';
-import { formatDurationShort, toDateKey } from './calendar.utils';
+import { formatDuration } from '../../shared/format/format.utils';
+import { toDateKey } from './calendar.utils';
 
 /** Labels the export needs; passed in so this file stays free of the translation service. */
 export interface IcsLabels {
@@ -60,8 +61,9 @@ function utcStamp(date: Date): string {
 
 function describe(sw: ScheduledWorkout, labels: IcsLabels): string {
   const lines: string[] = [];
-  const duration = formatDurationShort(sw.totalDurationSeconds);
-  if (duration) lines.push(`${labels.duration}: ${duration}`);
+  if (sw.totalDurationSeconds) {
+    lines.push(`${labels.duration}: ${formatDuration(sw.totalDurationSeconds)}`);
+  }
   if (sw.tss) lines.push(`TSS: ${Math.round(sw.tss)}`);
   const distance = formatDistance(sw.estimatedDistance, sw.sportType);
   if (distance) lines.push(`${labels.distance}: ${distance}`);

@@ -76,122 +76,17 @@
           </h3>
           <ul class="list">
             @for (row of section.rows; track row.athleteId) {
-              @let name = row.displayName || row.athleteId;
               <li>
-                <div class="row">
-                  <button
-                    type="button"
-                    class="row-open"
-                    data-testid="compliance-row"
-                    (click)="selectAthlete.emit(row.athleteId)"
-                  >
-                    <app-coach-avatar [name]="name" [picture]="row.profilePicture" />
-                    <span class="row-main">
-                      <span class="row-name">{{ name }}</span>
-                      @if (row.planned > 0) {
-                        @let p = progress(row);
-                        <span class="row-meta">{{ p.key | translate: p.params }}</span>
-                        <span
-                          class="progress"
-                          role="img"
-                          [attr.aria-label]="
-                            'COACH_PAGE.PROGRESS_LABEL'
-                              | translate
-                                : {
-                                    done: row.completed,
-                                    skipped: row.skipped,
-                                    missed: row.missed,
-                                    planned: row.planned,
-                                  }
-                          "
-                        >
-                          <span
-                            class="seg seg--done"
-                            [style.width.%]="share(row.completed, row.planned)"
-                          ></span>
-                          <span
-                            class="seg seg--skipped"
-                            [style.width.%]="share(row.skipped, row.planned)"
-                          ></span>
-                          <span
-                            class="seg seg--missed"
-                            [style.width.%]="share(row.missed, row.planned)"
-                          ></span>
-                        </span>
-                      }
-                    </span>
-                    @if (row.compliancePercent) {
-                      <span
-                        class="pill"
-                        data-testid="compliance-percent"
-                        [attr.data-tone]="tone(row.compliancePercent)"
-                      >
-                        {{ row.compliancePercent }}%
-                      </span>
-                    }
-                  </button>
-                  @if (section.key === 'no-plan' && isPlannable(view.weekStart)) {
-                    <button
-                      type="button"
-                      class="btn-accent-subtle small"
-                      data-testid="compliance-assign"
-                      [attr.aria-label]="'COACH_PAGE.ASSIGN_TO' | translate: { name }"
-                      (click)="assignTo.emit(row.athleteId)"
-                    >
-                      {{ 'COACH_PAGE.ASSIGN' | translate }}
-                    </button>
-                  }
-                  <button
-                    type="button"
-                    class="btn-icon row-message"
-                    data-testid="compliance-message"
-                    [attr.aria-label]="'COACH_PAGE.MESSAGE_ARIA' | translate: { name }"
-                    (click)="messageAthlete.emit(row.athleteId)"
-                  >
-                    <svg appIcon="message" width="17" height="17" aria-hidden="true"></svg>
-                  </button>
-                </div>
-
-                @if (section.key === 'attention') {
-                  @if (behind.get(row.athleteId); as workouts) {
-                    @for (w of workouts; track w.id) {
-                      <button
-                        type="button"
-                        class="behind"
-                        data-testid="behind-workout"
-                        (click)="openWorkout.emit(w)"
-                      >
-                        <span class="behind-main">
-                          <span class="behind-title">{{ title(w) }}</span>
-                          <span class="behind-meta">
-                            <span [class.is-missed]="w.status === 'MISSED'">{{
-                              (w.status === 'PENDING'
-                                ? 'COACH_WORKOUT.NOT_DONE'
-                                : 'CALENDAR_WEEK.STATUS_' + w.status
-                              ) | translate
-                            }}</span>
-                            · {{ dayOf(w) }}
-                          </span>
-                          @if (w.feedback?.comment; as comment) {
-                            <span class="behind-said">“{{ comment }}”</span>
-                          }
-                        </span>
-                        <svg
-                          appIcon="chevron-right"
-                          width="16"
-                          height="16"
-                          aria-hidden="true"
-                        ></svg>
-                      </button>
-                    }
-                  } @else {
-                    @for (i of behindPlaceholder(row, view); track i) {
-                      <span class="behind" aria-hidden="true">
-                        <span class="skeleton behind-skeleton"></span>
-                      </span>
-                    }
-                  }
-                }
+                <app-compliance-row
+                  [row]="row"
+                  [canAssign]="section.key === 'no-plan' && isPlannable(view.weekStart)"
+                  [behind]="section.key === 'attention' ? behind.get(row.athleteId) : []"
+                  [placeholders]="section.key === 'attention' ? behindPlaceholder(row, view) : []"
+                  (openAthlete)="selectAthlete.emit(row.athleteId)"
+                  (assign)="assignTo.emit(row.athleteId)"
+                  (writeTo)="messageAthlete.emit(row.athleteId)"
+                  (openWorkout)="openWorkout.emit($event)"
+                />
               </li>
             }
           </ul>

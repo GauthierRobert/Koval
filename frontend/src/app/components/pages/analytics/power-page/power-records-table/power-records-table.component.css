@@ -84,6 +84,7 @@ tbody tr.selected {
 }
 
 .alt {
+  white-space: nowrap;
   margin-left: var(--space-xs);
   font-size: var(--text-xs);
   color: var(--text-muted);
@@ -145,7 +146,7 @@ tbody tr.selected {
 }
 
 .ratio-fill[data-tone='best'] {
-  background: var(--accent-color);
+  background: var(--accent-line);
 }
 
 .ratio-fill[data-tone='near'] {
@@ -212,5 +213,23 @@ tbody tr.selected {
 
   .ratio-track {
     min-width: 48px;
+  }
+}
+
+@media (max-width: 360px) {
+  tbody tr {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+  }
+
+  .period {
+    gap: var(--space-xs);
+  }
+
+  .ratio-track {
+    min-width: 32px;
+  }
+
+  .ratio-label {
+    width: 36px;
   }
 }

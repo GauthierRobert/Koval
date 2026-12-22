@@ -350,7 +350,7 @@ test.describe('notifications', () => {
     const trigger = page.getByRole('button', { name, exact: true });
     await (isMobile ? trigger.last() : trigger.first()).click();
     const panel = page.getByRole('dialog', { name: 'Notifications' });
-    await expect(panel).toContainText('New workout assigned');
+    await expect(panel).toContainText(/New workout.*Sweet spot 3x12/);
     await page.keyboard.press('Escape');
     await expect(panel).toHaveCount(0);
     expect(problems.errors).toEqual([]);
@@ -781,8 +781,8 @@ test.describe('form, power and thresholds', () => {
     await page.goto('/analytics/power');
     await expect(page.getByTestId('power-headline')).toContainText('new bests');
     await expect(page.getByTestId('record-card')).toHaveCount(12);
-    await page.getByTestId('record-card').filter({ hasText: '5min' }).getByRole('button').click();
-    await expect(page.getByTestId('power-curve-tooltip')).toContainText('5min');
+    await page.getByTestId('record-card').filter({ hasText: '5 min' }).getByRole('button').click();
+    await expect(page.getByTestId('power-curve-tooltip')).toContainText('5 min');
 
     const suggestion = page.getByTestId('ftp-suggestion');
     await expect(suggestion).toContainText('277 W');
@@ -1047,7 +1047,7 @@ test.describe('session comparison', () => {
   // s22 / s24 are "Sweet spot 3x12" rides of the default fixtures; s53 is another one.
   test('every view renders and the picker adds a session', async ({ page, problems }) => {
     await page.goto('/sessions/compare?ids=s22,s24');
-    await expect(page.getByRole('heading', { name: 'Compare sessions' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Compare activities' })).toBeVisible();
     await expect(page.getByText('Key takeaways')).toBeVisible();
 
     for (const tab of ['Timeline', 'Intervals', 'Power', 'Overview']) {
@@ -1059,11 +1059,11 @@ test.describe('session comparison', () => {
       await expectNoHorizontalOverflow(page);
     }
 
-    await page.getByRole('button', { name: /Add a session/ }).click();
-    const picker = page.getByRole('dialog', { name: 'Compare sessions' });
+    await page.getByRole('button', { name: /Add an activity/ }).click();
+    const picker = page.getByRole('dialog', { name: 'Compare activities' });
     await expect(picker.getByText('Best matches')).toBeVisible();
     await picker.locator('.candidate').first().click();
-    await picker.getByRole('button', { name: 'Compare 3 sessions' }).click();
+    await picker.getByRole('button', { name: 'Compare 3 activities' }).click();
     await expect(picker).toBeHidden();
     await expect(page).toHaveURL(/ids=s22,s24,[^&]+/);
     await expect(page.locator('app-comparison-lineup .title')).toHaveCount(3);
@@ -1078,7 +1078,7 @@ test.describe('session comparison', () => {
 
   test('a link without sessions explains what to do', async ({ page, problems }) => {
     await page.goto('/sessions/compare');
-    await expect(page.getByText('Pick at least two sessions')).toBeVisible();
+    await expect(page.getByText('Pick at least two activities')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Go to history' })).toBeVisible();
     expect(problems.errors).toEqual([]);
   });

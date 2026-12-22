@@ -1,6 +1,7 @@
 import { SavedSession } from '../../../../services/history.service';
 import { formatPaceValue } from '../analysis/series';
 import { SessionOverview } from '../analysis/overview';
+import { formatFixed } from '../../../shared/format/format.utils';
 
 /** A secondary figure in the hero's detail grid. */
 export interface HeroMetric {
@@ -12,7 +13,7 @@ export interface HeroMetric {
 /** Average speed (rides, km/h) or pace (runs /km, swims /100 m). */
 export function heroSpeed(speedMs: number, sport: string): { value: string; unit: string } | null {
   if (!speedMs || speedMs <= 0) return null;
-  if (sport === 'CYCLING') return { value: (speedMs * 3.6).toFixed(1), unit: 'km/h' };
+  if (sport === 'CYCLING') return { value: formatFixed(speedMs * 3.6, 1), unit: 'km/h' };
   if (sport === 'SWIMMING') return { value: formatPaceValue(100 / speedMs), unit: '/100m' };
   return { value: formatPaceValue(1000 / speedMs), unit: '/km' };
 }
@@ -46,6 +47,6 @@ export function heroMetrics(s: SavedSession, o: SessionOverview | null): HeroMet
     'm',
   );
   if (cycling && o && o.maxSpeed > 0)
-    push('ANALYSIS.HERO.MAX_SPEED', (o.maxSpeed * 3.6).toFixed(1), 'km/h');
+    push('ANALYSIS.HERO.MAX_SPEED', formatFixed(o.maxSpeed * 3.6, 1), 'km/h');
   return out;
 }

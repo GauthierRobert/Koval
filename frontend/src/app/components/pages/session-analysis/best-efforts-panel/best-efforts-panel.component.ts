@@ -3,6 +3,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { AnalysisPanelComponent } from '../analysis-panel/analysis-panel.component';
 import { BestEffort } from '../analysis/overview';
 import { formatElapsed, formatPaceValue } from '../analysis/series';
+import { formatPercent } from '../../../../utils/percent.util';
 
 /**
  * The session's best efforts — highest average power over 5 s … 60 min (rides) or fastest
@@ -61,7 +62,7 @@ export class BestEffortsPanelComponent {
       unit: power ? ' W' : ' /km',
       sub: power
         ? ftp
-          ? `${Math.round((e.value / ftp) * 100)}% FTP`
+          ? `${formatPercent((e.value / ftp) * 100)} FTP`
           : ''
         : formatElapsed(e.value),
       barPct: power ? (e.value / best) * 100 : (best / (e.paceSecPerKm ?? best)) * 100,

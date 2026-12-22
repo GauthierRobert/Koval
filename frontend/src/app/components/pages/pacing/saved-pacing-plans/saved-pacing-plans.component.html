@@ -7,7 +7,7 @@
           <strong class="saved-label">{{ p.label }}</strong>
           <span class="saved-meta">
             {{ 'PACING.DISCIPLINE_' + p.discipline | translate }} ·
-            {{ p.createdAt | date: 'mediumDate' }}
+            {{ p.createdAt | day: 'dateYear' }}
             @if (totalTime(p); as t) {
               · {{ 'PACING.SAVED.FINISH' | translate: { time: formatClock(t) } }}
             }

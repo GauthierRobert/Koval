@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { goalDate, RaceGoal } from '../../../../services/race-goal.service';
@@ -7,12 +6,13 @@ import { daysUntil } from '../../../shared/format/format.utils';
 import { isoWeekNumber } from '../../../../utils/date.utils';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { DayPipe } from '../../../shared/format/when.pipes';
 
 /** Dashboard greeting: date, week, the countdown to the next goal, and a way to create a workout. */
 @Component({
   selector: 'app-dashboard-header',
   standalone: true,
-  imports: [IconComponent, DatePipe, RouterLink, TranslatePipe],
+  imports: [IconComponent, DayPipe, RouterLink, TranslatePipe],
   templateUrl: './dashboard-header.component.html',
   styleUrl: './dashboard-header.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

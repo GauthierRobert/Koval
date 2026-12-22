@@ -1,5 +1,5 @@
 :host {
-  --fitness: var(--secondary-color);
+  --fitness: var(--metric-fitness);
   display: block;
 }
 
@@ -57,7 +57,7 @@
   color: var(--success-text);
 }
 .big[data-zone='productive'] {
-  color: var(--accent-text);
+  color: var(--form-productive-text);
 }
 .big[data-zone='overreaching'] {
   color: var(--danger-text);
@@ -122,12 +122,12 @@
 }
 
 .bar.load.current {
-  background: var(--accent-color);
+  background: var(--accent-line);
 }
 
 .bar.load.planned {
   background: transparent;
-  border: 1px dashed var(--accent-color);
+  border: 1px dashed var(--accent-line);
   border-bottom: none;
 }
 

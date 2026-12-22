@@ -111,3 +111,10 @@
   color: var(--text-muted);
   text-align: center;
 }
+
+/* The smallest phones: the week's load would be cut. */
+@media (max-width: 360px) {
+  .week__load {
+    display: none;
+  }
+}

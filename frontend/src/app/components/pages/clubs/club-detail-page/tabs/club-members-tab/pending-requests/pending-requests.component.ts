@@ -4,15 +4,15 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { ClubMember, ClubService } from '../../../../../../../services/club.service';
 import { ErrorToastService } from '../../../../../../../services/error-toast.service';
-import { uiLocale } from '../../../../../../../utils/locale.util';
 
 import { LoadErrorComponent } from '../../../../../../shared/load-error/load-error.component';
+import { DayPipe } from '../../../../../../shared/format/when.pipes';
 
 /** Join requests awaiting an admin decision. Renders nothing when there are none. */
 @Component({
   selector: 'app-pending-requests',
   standalone: true,
-  imports: [CommonModule, LoadErrorComponent, TranslatePipe],
+  imports: [CommonModule, LoadErrorComponent, TranslatePipe, DayPipe],
   templateUrl: './pending-requests.component.html',
   styleUrl: './pending-requests.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -64,14 +64,5 @@ export class PendingRequestsComponent {
 
   initial(name: string | undefined): string {
     return (name || '?').trim().charAt(0).toUpperCase();
-  }
-
-  formatDate(dateStr: string | undefined): string {
-    if (!dateStr) return '—';
-    return new Date(dateStr).toLocaleDateString(uiLocale(), {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
   }
 }

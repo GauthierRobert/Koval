@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { TrainingPlan } from '../../../../models/plan.model';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { PlanStatusTagComponent } from '../plan-status-tag/plan-status-tag.component';
 
 export type PlanHeaderAction = 'next' | 'edit' | 'activate' | 'pause' | 'complete' | 'delete';
 
@@ -22,6 +23,7 @@ export type PlanHeaderAction = 'next' | 'edit' | 'activate' | 'pause' | 'complet
     RouterLink,
     TranslatePipe,
     IconComponent,
+    PlanStatusTagComponent,
   ],
   templateUrl: './plan-header.component.html',
   styleUrl: './plan-header.component.css',

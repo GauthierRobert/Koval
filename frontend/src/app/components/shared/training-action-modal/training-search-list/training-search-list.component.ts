@@ -16,11 +16,13 @@ import { LoadPhase } from '../../../../utils/loadable.util';
 import { LoadErrorComponent } from '../../load-error/load-error.component';
 import { EmptyStateComponent } from '../../empty-state/empty-state.component';
 import { SportIconComponent } from '../../sport-icon/sport-icon.component';
+import { DurationPipe } from '../../format/duration.pipe';
 
 @Component({
   selector: 'app-training-search-list',
   standalone: true,
   imports: [
+    DurationPipe,
     CommonModule,
     FormsModule,
     RouterLink,
@@ -78,13 +80,6 @@ export class TrainingSearchListComponent {
         (!this.sportFilter || t.sportType === this.sportFilter) &&
         (!q || t.title?.toLowerCase().includes(q) || t.description?.toLowerCase().includes(q)),
     );
-  }
-
-  formatDuration(sec: number | undefined): string {
-    if (!sec) return '';
-    const h = Math.floor(sec / 3600);
-    const m = Math.round((sec % 3600) / 60);
-    return h ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`;
   }
 
   onChoose(t: Training): void {

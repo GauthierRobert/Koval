@@ -11,7 +11,9 @@
         }
       </strong>
       @if (row.zone) {
-        <span class="sub">{{ row.zone }}</span>
+        <span class="sub"
+          >{{ row.zone }} {{ row.zoneNameKey && (row.zoneNameKey | translate) }}</span
+        >
       }
     </span>
     <span class="num amount">{{ row.amount }}</span>

@@ -11,12 +11,7 @@ import { AsyncPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, catchError, filter, Observable, of, shareReplay, switchMap } from 'rxjs';
-import {
-  AthleteProfile,
-  PacingContext,
-  PacingPlanResponse,
-  PacingService,
-} from '../../../services/pacing.service';
+import { PacingContext, PacingPlanResponse, PacingService } from '../../../services/pacing.service';
 import {
   defaultPlanLabel,
   SavedPacingPlan,
@@ -24,27 +19,16 @@ import {
 } from '../../../services/pacing-plans.service';
 import { ErrorToastService } from '../../../services/error-toast.service';
 import { failureMessage } from '../../../utils/failure-message.util';
-import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { LinkedRaceStore } from './linked-race.store';
 import { PacingSavedPlanStore } from './pacing-saved-plan.store';
 import { SavedPacingPlansComponent } from './saved-pacing-plans/saved-pacing-plans.component';
 import { planTitle } from './pacing-results/pacing-results.facts';
 import { Race, RaceService, SimulationRequest } from '../../../services/race.service';
-import { GpxUploadZoneComponent } from './gpx-upload-zone/gpx-upload-zone.component';
-import { DisciplineSelectorComponent } from './discipline-selector/discipline-selector.component';
+import { PacingFormComponent } from './pacing-form/pacing-form.component';
 import { PacingResultsComponent } from './pacing-results/pacing-results.component';
 import { PacingSettingsModalComponent } from './pacing-settings-modal/pacing-settings-modal.component';
-import { PacingAthleteFieldsComponent } from './pacing-athlete-fields/pacing-athlete-fields.component';
-import { PacingStrategyFieldsComponent } from './pacing-strategy-fields/pacing-strategy-fields.component';
 import { GpxCourse } from './gpx-course.util';
-import {
-  applyContextDefaults,
-  disciplineFromRaceSport,
-  needsBike,
-  needsRun,
-  percentOf,
-  withTargets,
-} from './pacing-page.helpers';
+import { CourseLeg, PacingFormStore } from './pacing-form.store';
 import { generateBlockedReason, PacingInputs, sameInputs } from './pacing-inputs';
 
 @Component({
@@ -53,21 +37,18 @@ import { generateBlockedReason, PacingInputs, sameInputs } from './pacing-inputs
   imports: [
     AsyncPipe,
     TranslatePipe,
-    LoadErrorComponent,
-    GpxUploadZoneComponent,
-    DisciplineSelectorComponent,
-    PacingAthleteFieldsComponent,
-    PacingStrategyFieldsComponent,
+    PacingFormComponent,
     PacingResultsComponent,
     PacingSettingsModalComponent,
     SavedPacingPlansComponent,
   ],
-  providers: [PacingSavedPlanStore, LinkedRaceStore],
+  providers: [PacingFormStore, PacingSavedPlanStore, LinkedRaceStore],
   templateUrl: './pacing-page.component.html',
   styleUrl: './pacing-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PacingPageComponent implements OnInit {
+  readonly form = inject(PacingFormStore);
   private pacingService = inject(PacingService);
   private raceService = inject(RaceService);
   private linkedRace = inject(LinkedRaceStore);
@@ -97,19 +78,6 @@ export class PacingPageComponent implements OnInit {
   readonly savedId$ = this.savedStore.savedId$;
   readonly busyId$ = this.savedStore.busyId$;
 
-  // Form model. Courses are kept per leg, so switching Bike → Triathlon keeps the bike file.
-  readonly discipline = signal('TRIATHLON');
-  bikeCourse: GpxCourse | null = null;
-  runCourse: GpxCourse | null = null;
-  readonly bikeLoops = signal(1);
-  readonly runLoops = signal(1);
-  // Fatigue resistance and wind are filled from the pacing context (FRI, race-day forecast).
-  readonly profile = signal<AthleteProfile>({
-    nutritionPreference: 'MIXED',
-    bikeType: 'ROAD_AERO',
-  });
-  targetPowerPct: number | null = null;
-  targetPacePct: number | null = null;
   /** The inputs of the plan on screen while its settings are open: Cancel goes back to them. */
   private inputsBefore: PacingInputs | null = null;
   showSettingsModal = false;
@@ -118,9 +86,6 @@ export class PacingPageComponent implements OnInit {
 
   private errorSubject = new BehaviorSubject<string | null>(null);
   readonly localError$ = this.errorSubject.asObservable();
-
-  readonly needsBike = needsBike;
-  readonly needsRun = needsRun;
 
   ngOnInit(): void {
     // Opened for a race: not the plan left on screen for another one.
@@ -131,16 +96,13 @@ export class PacingPageComponent implements OnInit {
       .getDefaults()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (defaults) => {
-          this.profile.set({ ...this.profile(), ...defaults });
-        },
+        next: (defaults) => this.form.patchProfile(defaults),
         error: () => undefined, // defaults unavailable: the athlete fills the fields
       });
 
     // Fatigue resistance from the FRI and race-day wind, only into fields the athlete left empty.
     this.context$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((context) => {
-      if (!context) return;
-      this.profile.set(applyContextDefaults(this.profile(), context));
+      if (context) this.form.applyContext(context);
     });
 
     this.savedStore.loadList();
@@ -151,32 +113,21 @@ export class PacingPageComponent implements OnInit {
       .subscribe(({ race, goalId }) => {
         if (!race) return;
         this.linkedGoalId = goalId;
-        this.discipline.set(disciplineFromRaceSport(race.sport) ?? this.discipline());
-        if (race.swimDistanceM)
-          this.profile.set({ ...this.profile(), swimDistanceM: race.swimDistanceM });
+        this.form.applyRace(race);
       });
   }
 
-  onBikeTypeChange(value: string): void {
-    this.profile.set({ ...this.profile(), bikeType: value as AthleteProfile['bikeType'] });
+  onCourseSelected(leg: CourseLeg, course: GpxCourse): void {
+    this.form.setCourse(leg, course);
+    this.clearError();
   }
 
-  onCourseSelected(leg: 'bike' | 'run', course: GpxCourse): void {
-    if (leg === 'bike') this.bikeCourse = course;
-    else this.runCourse = course;
+  clearError(): void {
     this.errorSubject.next(null);
   }
 
   blockedReason(linkedRace: Race | null): string | null {
-    return generateBlockedReason({ ...this.inputs(), linkedRace }, this.translate);
-  }
-
-  /** Course file names in leg order, used for the results title. */
-  courseNames(): string[] {
-    return [
-      needsBike(this.discipline()) ? this.bikeCourse?.name : undefined,
-      needsRun(this.discipline()) ? this.runCourse?.name : undefined,
-    ].filter((n): n is string => !!n);
+    return generateBlockedReason({ ...this.form.inputs(), linkedRace }, this.translate);
   }
 
   generate(linkedRace: Race | null): void {
@@ -190,17 +141,17 @@ export class PacingPageComponent implements OnInit {
 
   openSettings(): void {
     this.errorSubject.next(null);
-    this.inputsBefore = this.inputs();
+    this.inputsBefore = this.form.inputs();
     this.showSettingsModal = true;
   }
 
   settingsChanged(): boolean {
-    return !!this.inputsBefore && !sameInputs(this.inputs(), this.inputsBefore);
+    return !!this.inputsBefore && !sameInputs(this.form.inputs(), this.inputsBefore);
   }
 
   /** Closed without a new plan: the plan on screen keeps the inputs it was made from. */
   cancelSettings(): void {
-    if (this.inputsBefore) this.restoreInputs(this.inputsBefore);
+    if (this.inputsBefore) this.form.restore(this.inputsBefore);
     this.errorSubject.next(null);
     this.closeSettings();
   }
@@ -208,30 +159,6 @@ export class PacingPageComponent implements OnInit {
   private closeSettings(): void {
     this.inputsBefore = null;
     this.showSettingsModal = false;
-  }
-
-  private inputs(): PacingInputs {
-    return {
-      discipline: this.discipline(),
-      profile: this.profile(),
-      bikeCourse: this.bikeCourse,
-      runCourse: this.runCourse,
-      bikeLoops: this.bikeLoops(),
-      runLoops: this.runLoops(),
-      targetPowerPct: this.targetPowerPct,
-      targetPacePct: this.targetPacePct,
-    };
-  }
-
-  private restoreInputs(inputs: PacingInputs): void {
-    this.discipline.set(inputs.discipline);
-    this.profile.set(inputs.profile);
-    this.bikeCourse = inputs.bikeCourse;
-    this.runCourse = inputs.runCourse;
-    this.bikeLoops.set(inputs.bikeLoops);
-    this.runLoops.set(inputs.runLoops);
-    this.targetPowerPct = inputs.targetPowerPct;
-    this.targetPacePct = inputs.targetPacePct;
   }
 
   retryRace(): void {
@@ -263,16 +190,8 @@ export class PacingPageComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (saved) => {
-          this.discipline.set(saved.discipline);
+          this.form.applySaved(saved);
           this.openedLabel.set(saved.label);
-          this.profile.set({ ...this.profile(), ...saved.athleteProfile });
-          this.bikeLoops.set(saved.bikeLoops);
-          this.runLoops.set(saved.runLoops);
-          // Targets of the plan being opened, not of the one filled in before.
-          const { ftp, thresholdPaceSec, targetPowerWatts, targetPaceSecPerKm } =
-            saved.athleteProfile ?? {};
-          this.targetPowerPct = percentOf(targetPowerWatts, ftp);
-          this.targetPacePct = percentOf(targetPaceSecPerKm, thresholdPaceSec);
         },
         error: () => undefined, // surfaced by the error interceptor
       });
@@ -283,19 +202,19 @@ export class PacingPageComponent implements OnInit {
   }
 
   private saveRequest(plan: PacingPlanResponse, linkedRace: Race | null): SavePacingPlanRequest {
-    const title = planTitle(linkedRace?.title ?? null, this.courseNames());
+    const title = planTitle(linkedRace?.title ?? null, this.form.courseNames());
     return {
       label: defaultPlanLabel(
         title,
-        this.translate.instant('PACING.DISCIPLINE_' + this.discipline()),
+        this.translate.instant('PACING.DISCIPLINE_' + this.form.discipline()),
         this.translate.instant('PACING.SAVED.DEFAULT_LABEL'),
       ),
       raceId: linkedRace?.id,
       goalId: this.linkedGoalId ?? undefined,
-      discipline: this.discipline(),
-      athleteProfile: this.profile(),
-      bikeLoops: this.bikeLoops(),
-      runLoops: this.runLoops(),
+      discipline: this.form.discipline(),
+      athleteProfile: this.form.profile(),
+      bikeLoops: this.form.bikeLoops(),
+      runLoops: this.form.runLoops(),
       plan,
     };
   }
@@ -303,26 +222,21 @@ export class PacingPageComponent implements OnInit {
   private runPlanGeneration(linkedRace: Race | null, opts: { saveRequest: boolean }): void {
     if (this.blockedReason(linkedRace)) return;
     this.errorSubject.next(null);
-    this.profile.set(withTargets(this.profile(), this.targetPowerPct, this.targetPacePct));
+    this.form.resolveTargets();
 
-    const bike = needsBike(this.discipline());
-    const run = needsRun(this.discipline());
+    const { discipline, profile, bikeCourse, runCourse, bikeLoops, runLoops } = this.form.inputs();
+    const bike = this.form.needsBike();
+    const run = this.form.needsRun();
     const source$: Observable<PacingPlanResponse> = linkedRace
-      ? this.pacingService.generateFromRace(
-          linkedRace.id,
-          this.profile(),
-          this.discipline(),
-          this.bikeLoops(),
-          this.runLoops(),
-        )
+      ? this.pacingService.generateFromRace(linkedRace.id, profile, discipline, bikeLoops, runLoops)
       : this.pacingService.generatePacingPlan(
           null,
-          bike ? (this.bikeCourse?.file ?? null) : null,
-          run ? (this.runCourse?.file ?? null) : null,
-          this.profile(),
-          this.discipline(),
-          bike ? this.bikeLoops() : 1,
-          run ? this.runLoops() : 1,
+          bike ? (bikeCourse?.file ?? null) : null,
+          run ? (runCourse?.file ?? null) : null,
+          profile,
+          discipline,
+          bike ? bikeLoops : 1,
+          run ? runLoops : 1,
         );
 
     source$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -344,11 +258,11 @@ export class PacingPageComponent implements OnInit {
     const req: SimulationRequest = {
       raceId: linkedRace.id,
       goalId: this.linkedGoalId ?? undefined,
-      discipline: this.discipline(),
-      athleteProfile: this.profile(),
-      bikeLoops: this.bikeLoops(),
-      runLoops: this.runLoops(),
-      label: `${this.discipline()} - ${linkedRace.title}`,
+      discipline: this.form.discipline(),
+      athleteProfile: this.form.profile(),
+      bikeLoops: this.form.bikeLoops(),
+      runLoops: this.form.runLoops(),
+      label: `${this.form.discipline()} - ${linkedRace.title}`,
     };
     this.raceService
       .saveSimulationRequest(req)

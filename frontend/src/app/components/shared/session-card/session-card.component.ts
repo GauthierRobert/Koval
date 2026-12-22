@@ -7,7 +7,6 @@ import {
   inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import {
   ClubGroup,
@@ -16,9 +15,11 @@ import {
   GroupLinkedTraining,
   getEffectiveLinkedTrainings,
 } from '../../../services/club.service';
+import { formatDuration } from '../format/format.utils';
 import { SportIconComponent } from '../sport-icon/sport-icon.component';
 import { SessionCardDetailsComponent } from './session-card-details/session-card-details.component';
-import { MENU_BELOW_END } from '../../../utils/menu-positions.util';
+import { SessionToolsMenuComponent } from './session-tools-menu/session-tools-menu.component';
+import { isSessionPast, mayJoinSession, openToAllText } from './session-access.util';
 import { TimeOfDayPipe } from '../format/when.pipes';
 
 import { IconComponent } from '../icon/icon.component';
@@ -33,13 +34,11 @@ import { IconComponent } from '../icon/icon.component';
   imports: [
     IconComponent,
     CommonModule,
-    CdkMenu,
-    CdkMenuItem,
-    CdkMenuTrigger,
     TimeOfDayPipe,
     TranslatePipe,
     SportIconComponent,
     SessionCardDetailsComponent,
+    SessionToolsMenuComponent,
   ],
   templateUrl: './session-card.component.html',
   styleUrl: './session-card.component.css',
@@ -72,7 +71,6 @@ export class SessionCardComponent {
   @Output() shareGpx = new EventEmitter<ClubTrainingSession>();
 
   expanded = false;
-  readonly menuPositions = MENU_BELOW_END;
 
   private translate = inject(TranslateService);
 
@@ -101,31 +99,11 @@ export class SessionCardComponent {
   }
 
   isPast(): boolean {
-    if (!this.session.scheduledAt) return false;
-    const end =
-      new Date(this.session.scheduledAt).getTime() + (this.session.durationMinutes ?? 0) * 60_000;
-    return end < Date.now();
-  }
-
-  private isInSessionGroup(): boolean {
-    if (!this.session.clubGroupId || !this.currentUserId) return true;
-    return this.clubGroups.some(
-      (g) => g.id === this.session.clubGroupId && g.memberIds.includes(this.currentUserId!),
-    );
-  }
-
-  private openToAllFromMs(): number | null {
-    if (!this.session.openToAll || !this.session.scheduledAt) return null;
-    const delay = this.session.openToAllDelayValue ?? 2;
-    const unit = this.session.openToAllDelayUnit ?? 'DAYS';
-    const offsetMs = unit === 'HOURS' ? delay * 3600_000 : delay * 86400_000;
-    return new Date(this.session.scheduledAt).getTime() - offsetMs;
+    return isSessionPast(this.session);
   }
 
   canJoin(): boolean {
-    if (this.isInSessionGroup()) return true;
-    const from = this.openToAllFromMs();
-    return from !== null && Date.now() >= from;
+    return mayJoinSession(this.session, this.clubGroups, this.currentUserId);
   }
 
   getCannotJoinReason(): string {
@@ -139,18 +117,9 @@ export class SessionCardComponent {
     );
   }
 
-  /** "Open to everyone in 5h" — only while the group-only window is still running. */
   getOpenToAllLabel(): string {
-    const from = this.openToAllFromMs();
-    if (from === null) return '';
-    const remainMs = from - Date.now();
-    if (remainMs <= 0) return this.translate.instant('CLUB_SESSIONS.OPEN_TO_ALL_OPENED');
-    const remainH = Math.ceil(remainMs / 3600_000);
-    if (remainH <= 48)
-      return this.translate.instant('CLUB_SESSIONS.OPEN_TO_ALL_IN_HOURS', { remainH });
-    return this.translate.instant('CLUB_SESSIONS.OPEN_TO_ALL_IN_DAYS', {
-      remainD: Math.ceil(remainMs / 86400_000),
-    });
+    const text = openToAllText(this.session);
+    return text ? this.translate.instant(text.key, text.params) : '';
   }
 
   getWaitingListPosition(): number {
@@ -161,12 +130,8 @@ export class SessionCardComponent {
   // --- Display ---
 
   formatDuration(): string {
-    const m = this.session.durationMinutes;
-    if (!m) return '';
-    const h = Math.floor(m / 60);
-    const rest = m % 60;
-    if (!h) return `${rest} min`;
-    return rest ? `${h} h ${rest.toString().padStart(2, '0')}` : `${h} h`;
+    const minutes = this.session.durationMinutes;
+    return minutes ? formatDuration(minutes * 60) : '';
   }
 
   getCreatorName(): string {

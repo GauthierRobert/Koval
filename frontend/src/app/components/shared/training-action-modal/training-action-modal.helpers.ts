@@ -2,7 +2,8 @@ import { afterNextRender, Injector } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { ClubGroup, ClubMember, GroupLinkedTraining } from '../../../services/club.service';
 import { User } from '../../../services/auth.service';
-import { uiLocale } from '../../../utils/locale.util';
+import { formatDayHeader } from '../../../utils/date.utils';
+import { LoadPhase } from '../../../utils/loadable.util';
 import { TrainingActionMode } from './training-action-mode.type';
 
 export function getModalTitle(mode: TrainingActionMode, translate: TranslateService): string {
@@ -61,12 +62,7 @@ export function getSubmitLabel(
 
 /** "Thu, Dec 24", or empty without a day. */
 export function shortDay(dateKey: string): string {
-  if (!dateKey) return '';
-  return new Date(dateKey + 'T00:00:00').toLocaleDateString(uiLocale(), {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  });
+  return formatDayHeader(dateKey);
 }
 
 /** What still has to be chosen or typed before the dialog can do its job. */
@@ -113,44 +109,28 @@ export function getLoadingLabel(
   }
 }
 
-/** Groups still available for linking (excludes already-linked groups). */
-export function sessionAvailableGroups(
-  mode: TrainingActionMode,
-  availableGroups: ClubGroup[],
-  existingLinkedTrainings: GroupLinkedTraining[],
-  sessionGroupId?: string,
-): ClubGroup[] {
-  if (mode !== 'session') return availableGroups;
-  if (sessionGroupId) return [];
-  if (existingLinkedTrainings.some((glt) => !glt.clubGroupId)) return [];
-  const linkedGroupIds = new Set(
-    existingLinkedTrainings.filter((g) => g.clubGroupId).map((g) => g.clubGroupId),
-  );
-  return availableGroups.filter((g) => !linkedGroupIds.has(g.id));
+/** What a club session can still be linked to: each group once, or the whole club once. */
+export interface SessionLinks {
+  groups: ClubGroup[];
+  wholeClub: boolean;
+  /** False when every place is taken, or not known yet. */
+  open: boolean;
 }
 
-export function sessionShowNoGroupOption(
-  mode: TrainingActionMode,
-  existingLinkedTrainings: GroupLinkedTraining[],
-): boolean {
-  if (mode !== 'session') return true;
-  return !existingLinkedTrainings.some((glt) => !!glt.clubGroupId);
-}
-
-/** False when all link slots are taken. */
-export function canLinkTraining(
-  mode: TrainingActionMode,
-  availableGroups: ClubGroup[],
-  existingLinkedTrainings: GroupLinkedTraining[],
-  sessionGroupId?: string,
-): boolean {
-  if (mode !== 'session') return true;
-  if (existingLinkedTrainings.some((glt) => !glt.clubGroupId)) return false;
-  if (availableGroups.length === 0) return existingLinkedTrainings.length === 0;
-  return (
-    sessionAvailableGroups(mode, availableGroups, existingLinkedTrainings, sessionGroupId).length >
-      0 || sessionShowNoGroupOption(mode, existingLinkedTrainings)
-  );
+export function sessionLinks(
+  target: { mode: TrainingActionMode; sessionGroupId?: string },
+  club: { groups: ClubGroup[]; groupsPhase: LoadPhase },
+  linked: GroupLinkedTraining[],
+): SessionLinks {
+  const ready = club.groupsPhase === 'ready';
+  if (target.mode !== 'session') return { groups: club.groups, wholeClub: true, open: ready };
+  if (linked.some((l) => !l.clubGroupId)) {
+    return { groups: [], wholeClub: linked.every((l) => !l.clubGroupId), open: false };
+  }
+  const taken = new Set(linked.map((l) => l.clubGroupId));
+  const groups = target.sessionGroupId ? [] : club.groups.filter((g) => !taken.has(g.id));
+  const wholeClub = linked.length === 0;
+  return { groups, wholeClub, open: ready && (groups.length > 0 || wholeClub) };
 }
 
 /** Toggles a tag in the active set; also adjusts the selected athletes accordingly. */

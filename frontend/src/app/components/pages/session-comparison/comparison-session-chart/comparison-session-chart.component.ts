@@ -25,10 +25,10 @@ import { loadState } from '../../../../utils/load-state.util';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { formatDuration } from '../../../shared/format/format.utils';
-import { uiLocale } from '../../../../utils/locale.util';
 import { formatPaceSeconds, paceFromSpeed } from '../comparison.utils';
 import { ChartDisplay, ResolvedZones } from '../comparison-timeline/chart-display';
 import { computeScopedMetrics, ScopedMetrics } from './scoped-metrics';
+import { formatDayHeader } from '../../../../utils/date.utils';
 
 const SCOPE_KEYS: Record<string, string> = {
   selection: 'SESSION_COMPARE.SCOPE_SELECTION',
@@ -141,11 +141,7 @@ export class ComparisonSessionChartComponent implements OnChanges {
     if (changes['session']) {
       this.selection$.next(null);
       this.sessionId$.next(this.session.id);
-      this.date = new Date(this.session.completedAt).toLocaleDateString(uiLocale(), {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      });
+      this.date = formatDayHeader(this.session.completedAt, 'dateYear');
       this.blocks = (this.session.blockSummaries ?? []).map((b) => ({
         ...b,
         distanceMeters: b.distanceMeters ?? undefined,

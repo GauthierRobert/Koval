@@ -25,7 +25,7 @@
         <dl class="ui-stats kpis">
           <div class="ui-stat">
             <dt>{{ 'CLUB_STATS.TRAINING_TIME' | translate }}</dt>
-            <dd>{{ formatHours(s.totalDurationHours) }}</dd>
+            <dd>{{ s.totalDurationHours * 3600 | duration }}</dd>
           </div>
           <div class="ui-stat">
             <dt>{{ 'CLUB_STATS.STAT_SESSIONS' | translate }}</dt>
@@ -44,18 +44,17 @@
             </dd>
           </div>
           <div class="ui-stat" [attr.title]="'CLUB_STATS.ATTENDANCE_HINT' | translate">
-            <dt>{{ 'CLUB_STATS.ATTENDANCE_RATE' | translate }}</dt>
-            <dd>{{ s.attendanceRate * 100 | number: '1.0-0' }}%</dd>
-            <dd class="ui-stat__note">
-              @if (s.totalSignUps) {
+            <dt>{{ 'CLUB_STATS.ATTENDANCE_4_WEEKS' | translate }}</dt>
+            <dd>{{ s.attendanceRate | percent: '1.0-0' }}</dd>
+            <dd class="ui-stat__note">{{ 'CLUB_STATS.ATTENDANCE_BASE' | translate }}</dd>
+            @if (s.totalSignUps) {
+              <dd class="ui-stat__note">
                 {{
                   'CLUB_STATS.SHOWED_UP'
                     | translate: { attended: s.totalAttended ?? 0, signedUp: s.totalSignUps }
                 }}
-              } @else {
-                {{ 'CLUB_STATS.PAST_4_WEEKS' | translate }}
-              }
-            </dd>
+              </dd>
+            }
           </div>
         </dl>
       </section>
@@ -77,7 +76,7 @@
                 [style.flex-grow]="sp.pct"
                 [style.background]="sp.color"
                 [attr.title]="
-                  ('SPORT.' + sp.sport | translate) + ' · ' + (sp.pct | number: '1.0-0') + '%'
+                  ('SPORT.' + sp.sport | translate) + ' · ' + (sp.pct / 100 | percent: '1.0-0')
                 "
               ></span>
             }
@@ -91,7 +90,7 @@
                   aria-hidden="true"
                 ></span>
                 <span class="mix-legend__name">{{ 'SPORT.' + sp.sport | translate }}</span>
-                <span class="mix-legend__pct">{{ sp.pct | number: '1.0-0' }}%</span>
+                <span class="mix-legend__pct">{{ sp.pct / 100 | percent: '1.0-0' }}</span>
                 @if (sp.km !== null) {
                   <span class="mix-legend__km">{{ sp.km | number: '1.0-1' }} km</span>
                 }
@@ -134,12 +133,12 @@
                   }
                 </figcaption>
                 <div class="trend__plot" role="list">
-                  @for (b of chart.bars; track b.label; let isLast = $last) {
+                  @for (b of chart.bars; track $index; let isLast = $last) {
                     <div
                       class="trend__col"
                       role="listitem"
-                      [attr.title]="b.label + ': ' + b.display"
-                      [attr.aria-label]="b.label + ': ' + b.display"
+                      [attr.title]="b.week + ' · ' + b.display"
+                      [attr.aria-label]="b.week + ' · ' + b.display"
                     >
                       <span class="trend__track">
                         <span
@@ -195,7 +194,7 @@
                   }}</span>
                 }
                 <span class="active__name">{{ m.displayName }}</span>
-                <span class="active__metric">{{ formatHours(m.totalHours) }}</span>
+                <span class="active__metric">{{ m.totalHours * 3600 | duration }}</span>
                 <span class="active__metric">{{
                   'CLUB_STATS.SESSIONS_COUNT' | translate: { count: m.sessionCount }
                 }}</span>

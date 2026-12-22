@@ -1,19 +1,18 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { RaceGoal } from '../../../../services/race-goal.service';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
-import { uiLocale } from '../../../../utils/locale.util';
 import { GoalNextStepsComponent } from '../goal-next-steps/goal-next-steps.component';
 import { GoalView, sportIcon } from '../goal-utils';
+import { DayPipe } from '../../../shared/format/when.pipes';
 
 /** One goal opened from the list, or just saved: its facts and what to do next. */
 @Component({
   selector: 'app-goal-detail-modal',
   standalone: true,
   imports: [
-    DatePipe,
+    DayPipe,
     TranslatePipe,
     ModalShellComponent,
     SportIconComponent,
@@ -33,7 +32,6 @@ export class GoalDetailModalComponent {
   readonly edit = output<RaceGoal>();
   readonly closed = output<void>();
 
-  readonly locale = uiLocale();
   readonly sportIcon = sportIcon;
 
   countdown(days: number): string {

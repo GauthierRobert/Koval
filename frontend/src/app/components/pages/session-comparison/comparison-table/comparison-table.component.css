@@ -49,7 +49,7 @@ tbody th {
   height: 24px;
   border-radius: var(--radius-sm);
   background: var(--series);
-  color: var(--color-black);
+  color: var(--on-series);
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
 }
@@ -77,11 +77,11 @@ tbody th {
 }
 
 .delta[data-tone='better'] {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .delta[data-tone='worse'] {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 @media (max-width: 480px) {

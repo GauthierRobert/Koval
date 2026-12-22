@@ -23,6 +23,7 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 import { formatTimeHMS, formatDuration } from '../../../shared/format/format.utils';
 import type { RideOutcome } from '../grandma-game/ride-progress';
 import { GameRecapComponent } from '../grandma-game/ui/game-recap/game-recap.component';
+import { PercentTextPipe } from '../../../../utils/percent.pipe';
 
 /** From this share of the planned time, the workout counts as done. */
 const FINISHED_SHARE = 0.9;
@@ -31,6 +32,7 @@ const FINISHED_SHARE = 0.9;
   selector: 'app-session-summary',
   standalone: true,
   imports: [
+    PercentTextPipe,
     CommonModule,
     CdkTrapFocus,
     RouterLink,

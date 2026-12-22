@@ -46,17 +46,18 @@
         }
         <ul class="notif-list">
           @for (n of vm.items; track n.id) {
+            @let t = n | notificationText;
             <li class="notif-item" [class.unread]="!n.read">
               <button type="button" class="notif-open" (click)="onClick(n)">
                 <span class="notif-dot" aria-hidden="true"></span>
                 <span class="notif-content">
                   <span class="notif-title">
-                    {{ n.title }}
+                    {{ t.title }}
                     @if (!n.read) {
                       <span class="sr-only">({{ 'NOTIFICATION_CENTER.UNREAD' | translate }})</span>
                     }
                   </span>
-                  <span class="notif-body">{{ n.body }}</span>
+                  <span class="notif-body">{{ t.body }}</span>
                   <span class="notif-time">{{ when(n.createdAt) }}</span>
                 </span>
               </button>
@@ -64,7 +65,7 @@
                 type="button"
                 class="btn-icon btn-icon--sm notif-delete"
                 (click)="onDelete(n.id)"
-                [attr.aria-label]="('NOTIFICATION_CENTER.DELETE' | translate) + ': ' + n.title"
+                [attr.aria-label]="('NOTIFICATION_CENTER.DELETE' | translate) + ': ' + t.title"
               >
                 <svg appIcon="close" width="14" height="14" aria-hidden="true"></svg>
               </button>

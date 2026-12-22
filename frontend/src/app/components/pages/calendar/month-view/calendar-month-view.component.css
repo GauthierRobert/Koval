@@ -284,18 +284,6 @@
     background: var(--dot, var(--text-muted));
   }
 
-  .dot[data-sport='CYCLING'] {
-    --dot: var(--sport-cycling);
-  }
-  .dot[data-sport='RUNNING'] {
-    --dot: var(--sport-running);
-  }
-  .dot[data-sport='SWIMMING'] {
-    --dot: var(--sport-swimming);
-  }
-  .dot[data-sport='BRICK'] {
-    --dot: var(--sport-triathlon);
-  }
   .dot--race {
     --dot: var(--accent-color);
     border-radius: 1px;

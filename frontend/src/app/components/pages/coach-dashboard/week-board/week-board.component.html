@@ -144,7 +144,7 @@
               type="button"
               class="day-add"
               [attr.aria-label]="
-                'COACH_PAGE.ASSIGN_ON' | translate: { day: (day.date | date: 'EEEE d') }
+                'COACH_PAGE.ASSIGN_ON' | translate: { day: (day.date | day: 'long') }
               "
               [title]="'COACH_PAGE.ASSIGN_WORKOUT' | translate"
               (click)="assign.emit(day.key)"

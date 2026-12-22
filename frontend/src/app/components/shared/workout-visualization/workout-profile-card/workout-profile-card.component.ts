@@ -4,7 +4,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Training } from '../../../../models/training.model';
 import { AuthService } from '../../../../services/auth.service';
 import { ZoneSystem } from '../../../../services/zone';
-import { formatBlockDuration, sportUnitFor } from '../workout-visualization.utils';
+import { formatDuration } from '../../format/format.utils';
+import { sportUnitFor } from '../workout-visualization.utils';
 import { WorkoutChartBarComponent } from '../workout-chart-bar/workout-chart-bar.component';
 import { ZoneShare } from '../zone-shares.util';
 
@@ -42,5 +43,5 @@ export class WorkoutProfileCardComponent {
 
   readonly absolute = computed(() => this.wantsAbsolute() && !!this.unit());
 
-  readonly formatDuration = formatBlockDuration;
+  readonly formatDuration = formatDuration;
 }

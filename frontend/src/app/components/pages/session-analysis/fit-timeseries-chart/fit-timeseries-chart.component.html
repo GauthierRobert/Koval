@@ -98,8 +98,11 @@
         <div class="tt-sep"></div>
         @for (r of hover.rows(); track r.label) {
           <div class="tt-row">
-            <span class="tt-lbl">{{ r.label }}</span>
-            <span class="tt-val" [style.color]="r.color">{{ r.value }}</span>
+            <span class="tt-lbl"
+              ><i class="tt-dot" [style.background]="r.color" aria-hidden="true"></i
+              >{{ r.label }}</span
+            >
+            <span class="tt-val">{{ r.value }}</span>
           </div>
         }
       </div>

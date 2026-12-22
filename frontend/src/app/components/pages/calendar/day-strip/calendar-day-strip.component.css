@@ -83,7 +83,6 @@
 
 /* Ring = planned, disc = done. */
 .mark {
-  --mark: var(--text-muted);
   box-sizing: border-box;
   width: 6px;
   height: 6px;
@@ -95,20 +94,7 @@
   background: var(--mark);
 }
 
-.mark[data-sport='CYCLING'] {
-  --mark: var(--sport-cycling);
-}
-.mark[data-sport='RUNNING'] {
-  --mark: var(--sport-running);
-}
-.mark[data-sport='SWIMMING'] {
-  --mark: var(--sport-swimming);
-}
-.mark[data-sport='BRICK'] {
-  --mark: var(--sport-triathlon);
-}
-.mark[data-sport='RACE'] {
-  --mark: var(--accent-color);
+.mark.is-race {
   border-radius: 1px;
   transform: rotate(45deg);
 }

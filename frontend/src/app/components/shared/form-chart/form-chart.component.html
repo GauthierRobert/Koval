@@ -5,7 +5,7 @@
     <li class="legend-line"><span class="key key-ctl"></span>{{ 'FORM.FITNESS' | translate }}</li>
     <li class="legend-line"><span class="key key-atl"></span>{{ 'FORM.FATIGUE' | translate }}</li>
     <li class="legend-line"><span class="key key-form"></span>{{ 'FORM.FORM' | translate }}</li>
-    @if (g.todayPct !== null) {
+    @if (g.todayIndex !== null) {
       <li><span class="key key-projected"></span>{{ 'FORM.PROJECTED' | translate }}</li>
     }
   </ul>
@@ -66,14 +66,15 @@
     @for (line of g.grid; track line.value) {
       <span class="grid-label mono" [style.--share]="line.share">{{ line.value }}</span>
     }
-    @if (g.todayPct !== null) {
-      <span class="vline today" [class.flip]="g.todayPct > 85" [style.left.%]="g.todayPct">
-        <span class="vline-label">{{ 'FORM.TODAY' | translate }}</span>
-      </span>
-    }
-    @for (m of markerViews(); track m.index) {
-      <span class="vline goal" [class.flip]="m.flip" [style.left.%]="m.pct" [style.top.px]="m.top">
-        <span class="vline-label">{{ m.label }}</span>
+    @for (m of markerViews(); track $index) {
+      <span
+        class="vline"
+        [class.goal]="!m.today"
+        [class.flip]="m.flip"
+        [style.left.%]="m.pct"
+        [style.top.px]="m.top"
+      >
+        <span class="vline-label" [style.max-width.px]="m.maxWidth">{{ m.label }}</span>
       </span>
     }
     @if (h) {

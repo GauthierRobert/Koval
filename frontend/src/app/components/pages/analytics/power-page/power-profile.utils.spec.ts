@@ -23,8 +23,8 @@ describe('recordRows', () => {
       [rec(5, 900, 'recent'), rec(1200, 307, 'new')],
     );
     expect(rows.map((r) => [r.label, r.isNew])).toEqual([
-      ['5s', false],
-      ['20min', true],
+      ['5 s', false],
+      ['20 min', true],
     ]);
     expect(rows[0].ratio).toBeCloseTo(0.909, 3);
   });

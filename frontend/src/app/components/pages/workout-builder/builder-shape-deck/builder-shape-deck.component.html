@@ -10,6 +10,7 @@
         <button
           type="button"
           class="tile"
+          [attr.aria-label]="t.nameKey | translate"
           [attr.data-testid]="'builder-shape-' + t.key"
           (pointerdown)="press(t.key, $event)"
           (click)="tap(t.key)"
@@ -17,7 +18,10 @@
           <svg class="pic" viewBox="0 0 56 32" aria-hidden="true">
             <path [attr.d]="t.d" [attr.fill]="t.color"></path>
           </svg>
-          <span class="name">{{ t.nameKey | translate }}</span>
+          <span class="name" [class.name--full]="t.shortKey">{{ t.nameKey | translate }}</span>
+          @if (t.shortKey) {
+            <span class="name name--short" aria-hidden="true">{{ t.shortKey | translate }}</span>
+          }
         </button>
       }
     </div>

@@ -86,7 +86,7 @@ const SIDE_MAP_MIN_WIDTH = 1100;
     ChartPanelSkeletonComponent,
   ],
   templateUrl: './session-analysis.component.html',
-  styleUrl: './session-analysis.component.css',
+  styleUrls: ['./metric-colors.css', './session-analysis.component.css'],
   providers: [SessionAnalysisStore, SessionZonesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

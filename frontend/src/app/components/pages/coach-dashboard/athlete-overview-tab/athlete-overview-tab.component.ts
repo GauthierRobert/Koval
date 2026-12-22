@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { DecimalPipe, PercentPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ScheduledWorkout } from '../../../../services/coach.service';
 import { VolumeEntry } from '../../../../services/analytics.service';
@@ -14,6 +14,7 @@ import { VolumeMetric } from '../../../shared/volume-chart/volume-chart.utils';
 import { WeekBoardComponent } from '../week-board/week-board.component';
 import { sessionDuration } from '../coach-dashboard.utils';
 import { sportShares } from './week-board.utils';
+import { sportColor } from '../../../../utils/sport-color.util';
 
 const RECENT_COUNT = 5;
 
@@ -26,6 +27,7 @@ const RECENT_COUNT = 5;
   standalone: true,
   imports: [
     DecimalPipe,
+    PercentPipe,
     TranslatePipe,
     SportIconComponent,
     VolumeChartComponent,
@@ -62,4 +64,5 @@ export class AthleteOverviewTabComponent {
   readonly shares = computed(() => sportShares(this.sessions() ?? []));
   readonly duration = sessionDuration;
   readonly day = formatDayHeader;
+  readonly sportColor = sportColor;
 }

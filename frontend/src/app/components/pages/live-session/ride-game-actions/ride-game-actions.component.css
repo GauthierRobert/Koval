@@ -36,7 +36,7 @@
 
 .game-action.end {
   border-color: color-mix(in srgb, var(--danger-color) 45%, transparent);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .game-action.end:hover {

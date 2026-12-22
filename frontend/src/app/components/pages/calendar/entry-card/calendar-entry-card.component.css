@@ -439,7 +439,7 @@
 }
 
 .mini-tss {
-  color: var(--text-dim);
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
@@ -473,6 +473,11 @@
 
 /* Phones: a full-width row, roomier text, the actions beside it. */
 @media (max-width: 768px) {
+  /* The card lies on the page itself, not in a day column: the surface of every other card. */
+  .card {
+    --card-fill: var(--surface-card);
+  }
+
   .workout-card {
     padding: 10px 12px;
     gap: 4px;

@@ -69,7 +69,7 @@ describe('running utils', () => {
     expect(rows[1].isNew).toBe(true);
     expect(paceHeadline(rows, 3)).toEqual({
       key: 'RUNNING.HEADLINE_NEW_ONE',
-      params: { count: 1, list: '20min' },
+      params: { count: 1, list: '20 min' },
     });
   });
 
@@ -81,7 +81,7 @@ describe('running utils', () => {
 
     expect(paceHeadline(rows, 2)).toEqual({
       key: 'RUNNING.HEADLINE_CLOSEST',
-      params: { duration: '20min', pct: 95 },
+      params: { duration: '20 min', pct: 95 },
     });
     expect(paceHeadline(rows, 0).key).toBe('RUNNING.HEADLINE_NO_RUNS');
   });

@@ -40,11 +40,11 @@
       <span class="z3" [style.flex-grow]="vm.shares.z3"></span>
     </div>
 
-    <dl class="ui-stats ui-stats--flat">
+    <dl class="ui-stats ui-stats--flat shares">
       @for (z of zones; track z.key) {
         <div class="ui-stat">
           <dt><span class="key" [class]="z.key"></span>{{ z.label | translate }}</dt>
-          <dd>{{ vm.shares[z.key] }}<small> %</small></dd>
+          <dd>{{ vm.shares[z.key] | pct }}</dd>
           <dd class="ui-stat__note">
             {{
               z.range
@@ -89,7 +89,7 @@
     }
 
     <p class="ui-meta">
-      {{ 'TID.TOTAL_SUMMARY' | translate: { hours: vm.hours, sessions: d.total.sessions } }}
+      {{ 'TID.TOTAL_SUMMARY' | translate: { time: vm.time, sessions: d.total.sessions } }}
       @if (d.total.polarizationIndex !== null) {
         · {{ 'TID.PI' | translate }} {{ d.total.polarizationIndex | number: '1.2-2' }}
       }

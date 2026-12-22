@@ -3,7 +3,7 @@ import { DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { flattenElements, hasDurationEstimate, Training } from '../../../../models/training.model';
 import { WorkoutVizStats } from '../workout-stats.service';
-import { formatBlockDuration } from '../workout-visualization.utils';
+import { formatDuration } from '../../format/format.utils';
 
 /** Figures and zone bars under the chart of a workout shown in a narrow column. */
 @Component({
@@ -20,5 +20,5 @@ export class WorkoutCompactStatsComponent {
 
   readonly estimated = computed(() => hasDurationEstimate(this.training()));
   readonly blockCount = computed(() => flattenElements(this.training().blocks ?? []).length);
-  readonly formatDuration = formatBlockDuration;
+  readonly formatDuration = formatDuration;
 }

@@ -17,16 +17,10 @@ import { CalendarEntry, toDateKey } from '../calendar.utils';
 import { buildCardView, CardMenuItem } from './calendar-entry-card.view';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { sportColor } from '../../../../utils/sport-color.util';
 import { AuthService } from '../../../../services/auth.service';
 import { MENU_BELOW_END } from '../../../../utils/menu-positions.util';
 import { connectedSyncProviders } from '../../../../services/workout-sync.service';
-
-const SPORT_VARS: Record<string, string> = {
-  CYCLING: 'var(--sport-cycling)',
-  RUNNING: 'var(--sport-running)',
-  SWIMMING: 'var(--sport-swimming)',
-  BRICK: 'var(--sport-triathlon)',
-};
 
 /**
  * One calendar entry (planned workout, completed workout, recorded activity or club session).
@@ -60,7 +54,7 @@ export class CalendarEntryCardComponent {
     return connectedSyncProviders(user, entry.scheduled.sportType);
   });
   readonly view = computed(() => buildCardView(this.entry(), this.past(), this.sendTo()));
-  readonly sportColor = computed(() => SPORT_VARS[this.view().sport] ?? 'var(--text-muted)');
+  readonly sportColor = computed(() => sportColor(this.view().sport));
   readonly typeColor = computed(() => {
     const type = this.view().trainingType;
     return type ? (TRAINING_TYPE_COLORS[type as TrainingType] ?? null) : null;

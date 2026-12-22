@@ -16,6 +16,64 @@
     </div>
   </figure>
 
+  @if (phone$ | async) {
+    <details class="ui-fold">
+      <summary>{{ 'SHOWCASE.CONNECT_FOLD' | translate }}</summary>
+      <ng-container [ngTemplateOutlet]="connect" />
+    </details>
+  } @else {
+    <ng-container [ngTemplateOutlet]="connect" />
+  }
+</div>
+
+<div class="shots">
+  <p class="mono-label shots__label">{{ 'SHOWCASE.SHOTS_LABEL' | translate }}</p>
+  <div class="shots__row">
+    @for (shot of shots; track shot.src; let i = $index) {
+      <figure class="shot">
+        <div class="shot__frame">
+          <img
+            [src]="shot.src"
+            [alt]="'SHOWCASE.MCP_SHOT_ALT' | translate: { title: (shot.title | translate) }"
+            loading="lazy"
+          />
+        </div>
+        <figcaption>
+          <span class="shot__num">{{ i + 1 }}</span>
+          <div>
+            <h3>{{ shot.title | translate }}</h3>
+            <p>{{ shot.copy | translate }}</p>
+            <code>{{ shot.tools }}</code>
+          </div>
+        </figcaption>
+      </figure>
+    }
+  </div>
+</div>
+
+<div class="caps">
+  @if (phone$ | async) {
+    <details class="ui-fold">
+      <summary>{{ 'SHOWCASE.CAPS_LABEL' | translate }}</summary>
+      <ng-container [ngTemplateOutlet]="capabilityList" />
+    </details>
+  } @else {
+    <p class="mono-label">{{ 'SHOWCASE.CAPS_LABEL' | translate }}</p>
+    <ng-container [ngTemplateOutlet]="capabilityList" />
+  }
+</div>
+
+<div class="prompts">
+  <p class="mono-label">{{ 'SHOWCASE.PROMPTS_LABEL' | translate }}</p>
+  <ul>
+    @for (prompt of prompts; track prompt) {
+      <li>{{ 'SHOWCASE.PROMPT_QUOTED' | translate: { prompt: (prompt | translate) } }}</li>
+    }
+  </ul>
+</div>
+
+<!-- Folded on phones, where the page is long enough without them -->
+<ng-template #connect>
   <div class="connect">
     <p class="mono-label">{{ 'SHOWCASE.MCP_ENDPOINT_LABEL' | translate }}</p>
     <div class="connect__endpoint">
@@ -48,35 +106,9 @@
       }
     </ol>
   </div>
-</div>
+</ng-template>
 
-<div class="shots">
-  <p class="mono-label shots__label">{{ 'SHOWCASE.SHOTS_LABEL' | translate }}</p>
-  <div class="shots__row">
-    @for (shot of shots; track shot.src; let i = $index) {
-      <figure class="shot">
-        <div class="shot__frame">
-          <img
-            [src]="shot.src"
-            [alt]="'SHOWCASE.MCP_SHOT_ALT' | translate: { title: (shot.title | translate) }"
-            loading="lazy"
-          />
-        </div>
-        <figcaption>
-          <span class="shot__num">{{ i + 1 }}</span>
-          <div>
-            <h3>{{ shot.title | translate }}</h3>
-            <p>{{ shot.copy | translate }}</p>
-            <code>{{ shot.tools }}</code>
-          </div>
-        </figcaption>
-      </figure>
-    }
-  </div>
-</div>
-
-<div class="caps">
-  <p class="mono-label">{{ 'SHOWCASE.CAPS_LABEL' | translate }}</p>
+<ng-template #capabilityList>
   <dl class="caps__list">
     @for (cap of capabilities; track cap.label) {
       <div class="caps__row">
@@ -90,13 +122,4 @@
       </div>
     }
   </dl>
-</div>
-
-<div class="prompts">
-  <p class="mono-label">{{ 'SHOWCASE.PROMPTS_LABEL' | translate }}</p>
-  <ul>
-    @for (prompt of prompts; track prompt) {
-      <li>{{ 'SHOWCASE.PROMPT_QUOTED' | translate: { prompt: (prompt | translate) } }}</li>
-    }
-  </ul>
-</div>
+</ng-template>

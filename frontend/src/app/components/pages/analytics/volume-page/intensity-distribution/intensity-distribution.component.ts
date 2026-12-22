@@ -9,7 +9,6 @@ import {
   IntensityBasis,
   PerformanceAnalyticsService,
 } from '../../../../../services/performance-analytics.service';
-import { uiLocale } from '../../../../../utils/locale.util';
 import { loadState } from '../../../../../utils/load-state.util';
 import {
   SegmentedComponent,
@@ -25,9 +24,11 @@ import {
   weekColumns,
   zoneShares,
 } from './intensity-distribution.utils';
+import { PercentTextPipe } from '../../../../../utils/percent.pipe';
+import { formatDuration } from '../../../../shared/format/format.utils';
+import { formatDayHeader } from '../../../../../utils/date.utils';
 
-const formatWeek = (iso: string) =>
-  new Date(iso + 'T12:00:00').toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' });
+const formatWeek = (iso: string) => formatDayHeader(iso, 'date');
 
 /**
  * Training intensity distribution: time below, between and above the two thresholds, for the
@@ -37,6 +38,7 @@ const formatWeek = (iso: string) =>
   selector: 'app-intensity-distribution',
   standalone: true,
   imports: [
+    PercentTextPipe,
     AsyncPipe,
     DecimalPipe,
     RouterLink,
@@ -93,7 +95,7 @@ export class IntensityDistributionComponent {
         status,
         data,
         shares: zoneShares(data.total),
-        hours: Math.round((totalSeconds(data.total) / 3600) * 10) / 10,
+        time: formatDuration(totalSeconds(data.total)),
         totalModel: data.total.model,
         usualModel: dominantModel(data.weeks),
         columns: weekColumns(data.weeks, formatWeek, (week) => this.weekTitle(week)),
@@ -112,7 +114,7 @@ export class IntensityDistributionComponent {
   private weekTitle(week: Omit<WeekColumn, 'title'>): string {
     return this.translate.instant('TID.WEEK_READOUT', {
       date: week.label,
-      hours: week.hours,
+      time: formatDuration(week.seconds),
       ...week.shares,
       model: this.translate.instant(week.model ? `TID.MODEL_${week.model}` : 'TID.MODEL_NONE'),
     });

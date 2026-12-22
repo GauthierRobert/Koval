@@ -14,6 +14,8 @@
   --info-text: #5ad5e3;
 
   --accent-color: var(--primary-color);
+  // Lighter for text: buoy orange on an orange chip stays just under AA.
+  --accent-text: color-mix(in srgb, var(--accent-color) 80%, white);
   --accent-color-2: #ff9a3c;
   --accent-glow: rgba(255, 106, 19, 0.4);
   --accent-glow-soft: rgba(255, 106, 19, 0.1);
@@ -32,8 +34,8 @@
   --surface-raised: rgba(120, 220, 240, 0.03);
 
   --text-color: #e4f6fb;
-  --text-muted: #8fb6c4;
-  --text-dim: #7698a6;
+  --text-muted: #98bdca;
+  --text-dim: #7e9eab;
 
   --border-color: rgba(120, 220, 240, 0.13);
   --border-color-strong: rgba(120, 220, 240, 0.3);

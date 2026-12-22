@@ -26,11 +26,26 @@
         </div>
         @for (p of reversed(points); track p.sessionId) {
           <div class="align-list-row">
-            <span class="mono">{{ p.date | date: 'd MMM' }}</span>
+            <span class="mono row-date">{{ p.date | day: 'date' }}</span>
             <span class="row-title">{{ p.title }}</span>
-            <span><app-alignment-badge [score]="p.autoScore" /></span>
-            <span><app-alignment-badge [score]="p.athleteScore" /></span>
-            <span><app-alignment-badge [score]="p.coachScore" /></span>
+            <span class="score">
+              <span class="score__who" aria-hidden="true">{{
+                'ALIGNMENT.AUTO_SHORT' | translate
+              }}</span>
+              <app-alignment-badge [score]="p.autoScore" />
+            </span>
+            <span class="score">
+              <span class="score__who" aria-hidden="true">{{
+                'ALIGNMENT.ATHLETE_SHORT' | translate
+              }}</span>
+              <app-alignment-badge [score]="p.athleteScore" />
+            </span>
+            <span class="score">
+              <span class="score__who" aria-hidden="true">{{
+                'ALIGNMENT.COACH_SHORT' | translate
+              }}</span>
+              <app-alignment-badge [score]="p.coachScore" />
+            </span>
           </div>
         }
       </section>

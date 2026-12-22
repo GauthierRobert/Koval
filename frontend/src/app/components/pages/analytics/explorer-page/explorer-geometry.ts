@@ -1,6 +1,7 @@
 import { uiLocale } from '../../../../utils/locale.util';
 import { ChartPoint, HistogramBin, linearFit, LinearFit, rollingAverage } from './explorer-stats';
 import { formatFixed } from '../../../shared/format/format.utils';
+import { formatDayHeader } from '../../../../utils/date.utils';
 
 /** Height of the SVG viewBox; its width is 1000. */
 export const PLOT_H = 320;
@@ -91,8 +92,7 @@ function gridLines(lo: number, hi: number, step: number, decimals: number): Grid
 const pathOf = (pts: { x: number; y: number }[]) =>
   pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('');
 
-const dayLabel = (t: number) =>
-  new Date(t).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' });
+const dayLabel = (t: number) => formatDayHeader(new Date(t), 'date');
 
 /** Axis date: with the year once the axis covers most of one, so "Dec" is never ambiguous. */
 const tickLabel = (t: number, span: number) =>

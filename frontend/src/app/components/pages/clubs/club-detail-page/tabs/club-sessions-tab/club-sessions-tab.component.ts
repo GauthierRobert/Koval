@@ -27,7 +27,6 @@ import {
 } from '../../../../../../services/club.service';
 import { ClubSessionService } from '../../../../../../services/club-session.service';
 import { ErrorToastService } from '../../../../../../services/error-toast.service';
-import { uiLocale } from '../../../../../../utils/locale.util';
 import { AuthService } from '../../../../../../services/auth.service';
 import { SessionCardComponent } from '../../../../../shared/session-card/session-card.component';
 import { SessionParticipation } from './session-participation.service';
@@ -247,11 +246,7 @@ export class ClubSessionsTabComponent implements OnInit {
         this.loadCalendarSessions();
         const day = copy?.scheduledAt ? new Date(copy.scheduledAt) : null;
         if (!day) return;
-        const date = day.toLocaleDateString(uiLocale(), {
-          weekday: 'long',
-          day: 'numeric',
-          month: 'long',
-        });
+        const date = formatDayHeader(day, 'long');
         this.toasts.showWithAction(
           this.translate.instant('CLUB_SESSIONS.DUPLICATED_TOAST', { title: copy.title, date }),
           {

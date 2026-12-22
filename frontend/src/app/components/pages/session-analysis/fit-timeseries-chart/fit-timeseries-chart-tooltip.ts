@@ -1,7 +1,11 @@
 import { FitRecord } from '../../../../services/metrics.service';
 import { BlockSummary } from '../../../../services/workout-execution.service';
 import { ZoneBlock } from '../../../../services/zone';
-import { formatPaceWithUnit } from '../../../shared/format/format.utils';
+import {
+  formatDuration,
+  formatFixed,
+  formatPaceWithUnit,
+} from '../../../shared/format/format.utils';
 import {
   DriftCurves,
   findPlannedBlock,
@@ -10,6 +14,7 @@ import {
   lerpDsValue,
   speedToPlotValue,
 } from './fit-timeseries-chart.utils';
+import { formatPercent } from '../../../../utils/percent.util';
 
 export interface HoverContext {
   records: FitRecord[];
@@ -189,25 +194,23 @@ export function buildTooltipContent(ctx: TooltipContext): TooltipContent {
     rows.push({ label: tr('TIME'), value: elapsedStr, color: 'var(--text-color)' });
   }
   if (inBlock && blockDuration != null) {
-    const dm = Math.floor(blockDuration / 60);
-    const ds = Math.round(blockDuration % 60);
     rows.push({
       label: tr('DURATION'),
-      value: `${dm}:${String(ds).padStart(2, '0')}`,
+      value: formatDuration(blockDuration),
       color: 'var(--text-color)',
     });
   }
   if (ctx.showPrimary) {
     if (inBlock) {
       if (cycling) {
-        rows.push({ label: tr('AVG_POWER'), value: `${Math.round(bp!)}W`, color: accent });
+        rows.push({ label: tr('AVG_POWER'), value: `${Math.round(bp!)} W`, color: accent });
         if (bpMax)
-          rows.push({ label: tr('MAX_POWER'), value: `${Math.round(bpMax)}W`, color: accent });
+          rows.push({ label: tr('MAX_POWER'), value: `${Math.round(bpMax)} W`, color: accent });
         if (bSpeedKmh != null && bSpeedKmh > 0) {
           rows.push({
             label: tr('AVG_SPEED'),
-            value: `${bSpeedKmh.toFixed(1)} km/h`,
-            color: '#22d3ee',
+            value: `${formatFixed(bSpeedKmh, 1)} km/h`,
+            color: 'var(--an-speed)',
           });
         }
       } else if (swimming) {
@@ -248,10 +251,14 @@ export function buildTooltipContent(ctx: TooltipContext): TooltipContent {
       const tRec = rec.timestamp;
       if (cycling) {
         const p = lerpDsValue(ctx.downsampled, tRec, (r) => r.power);
-        rows.push({ label: tr('POWER'), value: `${Math.round(p)}W`, color: accent });
+        rows.push({ label: tr('POWER'), value: `${Math.round(p)} W`, color: accent });
         const kmh = lerpDsValue(ctx.downsampled, tRec, (r) => (r.speed || 0) * 3.6);
         if (kmh > 0) {
-          rows.push({ label: tr('SPEED'), value: `${kmh.toFixed(1)} km/h`, color: '#22d3ee' });
+          rows.push({
+            label: tr('SPEED'),
+            value: `${formatFixed(kmh, 1)} km/h`,
+            color: 'var(--an-speed)',
+          });
         }
       } else if (swimming) {
         const kmh = lerpDsValue(ctx.downsampled, tRec, (r) => (r.speed || 0) * 3.6);
@@ -278,7 +285,7 @@ export function buildTooltipContent(ctx: TooltipContext): TooltipContent {
       rows.push({
         label: inBlock ? tr('AVG_HR') : tr('HR'),
         value: `${Math.round(hr)} bpm`,
-        color: '#e74c3c',
+        color: 'var(--an-hr)',
       });
   }
   if (ctx.showCadence) {
@@ -292,29 +299,38 @@ export function buildTooltipContent(ctx: TooltipContext): TooltipContent {
       rows.push({
         label: inBlock ? tr('AVG_CADENCE') : tr('CADENCE'),
         value: `${Math.round(cad)} ${cadUnit}`,
-        color: '#3b82f6',
+        color: 'var(--an-cadence)',
       });
   }
   if (ctx.hasElevation && rec.elevation != null) {
-    rows.push({ label: tr('ELEVATION'), value: `${Math.round(rec.elevation)}m`, color: '#4caf50' });
+    rows.push({
+      label: tr('ELEVATION'),
+      value: `${Math.round(rec.elevation)} m`,
+      color: 'var(--an-elevation)',
+    });
   }
   if (ctx.showDrift && ctx.driftCurves) {
     const hrN = ctx.driftCurves.hrNormPct[ctx.hoverIdx];
     const outN = ctx.driftCurves.outNormPct[ctx.hoverIdx];
     if (Number.isFinite(hrN)) {
-      rows.push({ label: tr('HR_VS_BASE'), value: `${hrN.toFixed(1)}%`, color: '#e74c3c' });
+      rows.push({ label: tr('HR_VS_BASE'), value: formatPercent(hrN, 1), color: 'var(--an-hr)' });
     }
     if (Number.isFinite(outN)) {
       const outLabel = ctx.driftCurves.usePower ? tr('POWER_VS_BASE') : tr('SPEED_VS_BASE');
-      rows.push({ label: outLabel, value: `${outN.toFixed(1)}%`, color: accent });
+      rows.push({ label: outLabel, value: formatPercent(outN, 1), color: accent });
     }
     if (Number.isFinite(hrN) && Number.isFinite(outN)) {
       const drift = hrN - outN;
       const sign = drift >= 0 ? '+' : '';
       rows.push({
         label: tr('DRIFT'),
-        value: `${sign}${drift.toFixed(1)}pp`,
-        color: drift > 5 ? '#e74c3c' : drift > 2 ? 'oklch(0.75 0.16 75)' : 'var(--success-color)',
+        value: `${sign}${formatFixed(drift, 1)} pp`,
+        color:
+          drift > 5
+            ? 'var(--danger-color)'
+            : drift > 2
+              ? 'var(--warning-color)'
+              : 'var(--success-color)',
       });
     }
   }

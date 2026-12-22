@@ -18,14 +18,7 @@ import { PaceCurvePlotComponent } from './pace-curve-plot/pace-curve-plot.compon
 import { ApplyState, PaceInsightsComponent } from './pace-insights/pace-insights.component';
 import { AerobicTrendChartComponent } from './aerobic-trend-chart/aerobic-trend-chart.component';
 import { AerobicSummaryComponent } from './aerobic-summary/aerobic-summary.component';
-import {
-  aerobicHeadline,
-  durationLabel,
-  formatPace,
-  Headline,
-  paceHeadline,
-  paceRows,
-} from './running.utils';
+import { aerobicHeadline, formatPace, Headline, paceHeadline, paceRows } from './running.utils';
 
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
@@ -40,6 +33,7 @@ import {
 } from '../compare-select/compare-period';
 import { CompareSelectComponent } from '../compare-select/compare-select.component';
 import { ExplorerLinkComponent } from '../explorer-link/explorer-link.component';
+import { formatEffortDuration } from '../../../../utils/effort-duration.util';
 
 /** The window ending today, today included. */
 const rangeOf = (days: PeriodDays) => periodRange(days - 1);
@@ -186,7 +180,7 @@ export class RunningPageComponent {
     const list = compareList(
       before,
       now,
-      durationLabel,
+      formatEffortDuration,
       (r) => formatPace(r.paceSecondsPerKm),
       '/km',
     );

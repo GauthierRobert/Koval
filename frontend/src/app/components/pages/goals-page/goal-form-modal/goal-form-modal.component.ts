@@ -12,7 +12,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { RaceGoal, RaceGoalService } from '../../../../services/race-goal.service';
@@ -21,9 +21,10 @@ import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.com
 import { SaveErrorComponent } from '../../../shared/save-error/save-error.component';
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
-import { uiLocale } from '../../../../utils/locale.util';
 import { GOAL_PRIORITIES, GOAL_SPORTS, parseGoalDate, sportIcon } from '../goal-utils';
+import { GoalRaceFieldsComponent } from './goal-race-fields/goal-race-fields.component';
 import { GoalRaceSearchComponent } from './goal-race-search/goal-race-search.component';
+import { DayPipe } from '../../../shared/format/when.pipes';
 
 /**
  * Two-step goal form: pick a race from the catalog (or enter one by hand), then set priority, target
@@ -33,13 +34,14 @@ import { GoalRaceSearchComponent } from './goal-race-search/goal-race-search.com
   selector: 'app-goal-form-modal',
   standalone: true,
   imports: [
-    DatePipe,
+    DayPipe,
     FormsModule,
     NgTemplateOutlet,
     TranslatePipe,
     ModalShellComponent,
     SaveErrorComponent,
     SportIconComponent,
+    GoalRaceFieldsComponent,
     GoalRaceSearchComponent,
   ],
   templateUrl: './goal-form-modal.component.html',
@@ -64,9 +66,7 @@ export class GoalFormModalComponent implements OnInit {
   readonly existing = output<RaceGoal>();
   readonly closed = output<void>();
 
-  readonly sports = GOAL_SPORTS;
   readonly priorities = GOAL_PRIORITIES;
-  readonly locale = uiLocale();
   readonly sportIcon = sportIcon;
   readonly parseDate = parseGoalDate;
 

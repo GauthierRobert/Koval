@@ -22,7 +22,7 @@
   --rc-color: var(--text-muted);
 }
 .rc[data-state='productive'] {
-  --rc-color: var(--accent-text);
+  --rc-color: var(--form-productive-text);
 }
 .rc[data-state='overreaching'] {
   --rc-color: var(--danger-text);

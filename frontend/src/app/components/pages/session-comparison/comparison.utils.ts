@@ -1,6 +1,6 @@
 import { SavedSession, sessionMovingSeconds } from '../../../services/history.service';
 import { ComparisonSessionEntry } from '../../../services/session-comparison.service';
-import { formatDuration } from '../../shared/format/format.utils';
+import { formatDuration, formatFixed } from '../../shared/format/format.utils';
 
 /**
  * Pure logic behind the session comparison page: session identities (letter + colour) and metric
@@ -12,7 +12,7 @@ import { formatDuration } from '../../shared/format/format.utils';
  */
 
 /** Series colours, in session order. Charts draw on canvas, so these are concrete values. */
-export const SESSION_COLORS = ['#22c55e', '#3b82f6', '#f59e0b', '#ec4899'];
+export const SESSION_COLORS = [1, 2, 3, 4].map((n) => `var(--series-${n})`);
 export const SESSION_LETTERS = ['A', 'B', 'C', 'D'];
 export const MAX_COMPARED_SESSIONS = 4;
 
@@ -97,8 +97,8 @@ interface MetricDef {
 const SAME_THRESHOLD_PCT = 1;
 
 export const round = (v: number) => Math.round(v).toString();
-const oneDecimal = (v: number) => v.toFixed(1);
-const twoDecimals = (v: number) => v.toFixed(2);
+const oneDecimal = (v: number) => formatFixed(v, 1);
+const twoDecimals = (v: number) => formatFixed(v, 2);
 
 /** Pace as "M:SS" — guards the "4:60" rounding edge case. */
 export function formatPaceSeconds(totalSeconds: number): string {

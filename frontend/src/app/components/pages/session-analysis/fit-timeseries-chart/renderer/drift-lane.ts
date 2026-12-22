@@ -15,6 +15,7 @@ import {
   initCanvas,
   viewWindow,
 } from './canvas-frame';
+import { formatPercent } from '../../../../../utils/percent.util';
 
 export function drawDrift(canvas: HTMLCanvasElement | null | undefined, input: RenderInput): void {
   const s = initCanvas(canvas, input.records, viewWindow(input));
@@ -25,7 +26,7 @@ export function drawDrift(canvas: HTMLCanvasElement | null | undefined, input: R
   const chartH = H - mT - mB;
   const top = mT;
   const bottom = mT + chartH;
-  const hrColor = '#e74c3c';
+  const hrColor = input.theme.hr;
   const outColor = input.theme.accentHex;
 
   const { hrNormPct, outNormPct, usePower, baselineStartSec, baselineEndSec } = input.driftCurves;
@@ -36,9 +37,9 @@ export function drawDrift(canvas: HTMLCanvasElement | null | undefined, input: R
   // "100%" is calibrated against. Drawn first so everything else paints over it.
   const bandX1 = xOfT(baselineStartSec);
   const bandX2 = xOfT(baselineEndSec);
-  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  ctx.fillStyle = input.theme.band;
   ctx.fillRect(bandX1, top, bandX2 - bandX1, chartH);
-  ctx.fillStyle = input.theme.textAlpha30;
+  ctx.fillStyle = input.theme.axisText;
   ctx.font = AXIS_FONT;
   ctx.textAlign = 'center';
   ctx.fillText(input.labels.baseline, (bandX1 + bandX2) / 2, top + chartH - 3);
@@ -71,7 +72,7 @@ export function drawDrift(canvas: HTMLCanvasElement | null | undefined, input: R
   const yBase = yOf(100);
   ctx.save();
   ctx.setLineDash([4, 4]);
-  ctx.strokeStyle = input.theme.gridAlpha15;
+  ctx.strokeStyle = input.theme.gridStrong;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(mL, yBase);
@@ -165,7 +166,7 @@ export function drawDrift(canvas: HTMLCanvasElement | null | undefined, input: R
 
   ctx.restore();
 
-  drawYLabels(s, niceTicks(lo, hi, 3), yOf, (v) => `${Math.round(v)}%`, input.theme);
+  drawYLabels(s, niceTicks(lo, hi, 3), yOf, (v) => formatPercent(v), input.theme);
   drawLaneTitle(s, input.labels.drift, '', hrColor, input.theme);
 
   // Legend in the title strip (top-right) so the panel is self-explanatory.
@@ -182,5 +183,5 @@ export function drawDrift(canvas: HTMLCanvasElement | null | undefined, input: R
   ctx.fillText(input.labels.hrPct, W - mR - 14 - outW, legendY);
   ctx.restore();
 
-  drawAxisSpine(ctx, s);
+  drawAxisSpine(ctx, s, input.theme);
 }

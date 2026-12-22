@@ -91,7 +91,7 @@
               @for (d of shares(); track d.sport) {
                 <span
                   class="mix-seg"
-                  [attr.data-sport]="d.sport"
+                  [style.background]="sportColor(d.sport)"
                   [style.flex-grow]="d.count"
                 ></span>
               }
@@ -99,8 +99,12 @@
             <ul class="mix-legend">
               @for (d of shares(); track d.sport) {
                 <li>
-                  <span class="mix-dot" [attr.data-sport]="d.sport" aria-hidden="true"></span>
-                  {{ 'SPORT.' + d.sport | translate }} <strong>{{ d.pct }}%</strong>
+                  <span
+                    class="mix-dot"
+                    [style.background]="sportColor(d.sport)"
+                    aria-hidden="true"
+                  ></span>
+                  {{ 'SPORT.' + d.sport | translate }} <strong>{{ d.pct / 100 | percent }}</strong>
                 </li>
               }
             </ul>

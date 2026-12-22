@@ -1,4 +1,4 @@
-import { formatFixed } from '../../../shared/format/format.utils';
+import { formatDuration, formatFixed } from '../../../shared/format/format.utils';
 
 /** Race clock: h:mm:ss. */
 export function formatPacingClock(seconds: number): string {
@@ -11,10 +11,8 @@ export function formatPacingClock(seconds: number): string {
 /** Section split: "1h 05m" from an hour up, else "m:ss". */
 export function formatPacingSplit(seconds: number): string {
   const s = Math.round(seconds);
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
-  return `${m}:${String(s % 60).padStart(2, '0')}`;
+  if (s >= 3600) return formatDuration(s);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
 export function formatKm(meters: number): string {

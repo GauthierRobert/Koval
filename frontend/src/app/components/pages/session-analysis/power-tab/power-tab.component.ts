@@ -21,10 +21,10 @@ import { QuadrantChartComponent } from './quadrant-chart.component';
   ],
   template: `
     @let curve = (store.powerCurve$ | async) ?? [];
-    @if (curve.length) {
-      <app-power-curve [points]="curve" [ftp]="ftp()" (picked)="onPicked($event)" />
-    }
-    <div class="pair">
+    <div class="charts">
+      @if (curve.length) {
+        <app-power-curve [points]="curve" [ftp]="ftp()" (picked)="onPicked($event)" />
+      }
       @if (store.wPrimeBalance$ | async; as wp) {
         <app-wprime-chart [data]="wp" />
       }
@@ -37,23 +37,21 @@ import { QuadrantChartComponent } from './quadrant-chart.component';
   `,
   styles: `
     :host {
-      display: flex;
-      flex-direction: column;
-      gap: var(--space-md);
+      display: block;
       container: power / inline-size;
     }
-    .pair {
+    .charts {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: var(--space-md);
     }
-    .pair:empty {
-      display: none;
-    }
-    @container power (min-width: 960px) {
-      .pair {
+    @container power (min-width: 640px) {
+      .charts {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-items: start;
+      }
+      /* The last card of an odd number takes the whole row. */
+      .charts > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
       }
     }
     .note {

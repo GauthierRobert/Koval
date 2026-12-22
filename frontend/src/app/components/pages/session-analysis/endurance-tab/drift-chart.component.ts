@@ -14,6 +14,7 @@ import { elementWidth } from '../analysis/use-width';
 import { DRIFT_MARGIN, driftGeometry, signedPct } from './drift-chart.geometry';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { formatPercent } from '../../../../utils/percent.util';
 
 let nextId = 0;
 
@@ -88,7 +89,7 @@ export class DriftChartComponent {
         unit,
         alt: d.climbPerKm == null ? null : Math.round(d.climbPerKm),
         altUnit: 'm/km',
-        gap: `${d.pct > 0 ? '+' : d.pct < 0 ? '−' : ''}${Math.abs(d.pct).toFixed(1)}%`,
+        gap: `${d.pct > 0 ? '+' : d.pct < 0 ? '−' : ''}${formatPercent(Math.abs(d.pct), 1)}`,
         gapUp: d.level !== 'good',
       };
     }

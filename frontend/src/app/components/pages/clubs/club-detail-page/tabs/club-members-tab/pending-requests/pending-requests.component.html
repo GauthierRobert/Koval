@@ -36,7 +36,8 @@
             <div class="row__who">
               <span class="row__name">{{ m.displayName || m.userId }}</span>
               <span class="row__sub">{{
-                'CLUB_MEMBERS.PENDING_REQUESTED' | translate: { date: formatDate(m.joinedAt) }
+                'CLUB_MEMBERS.PENDING_REQUESTED'
+                  | translate: { date: (m.joinedAt | day: 'dateYear') || '—' }
               }}</span>
             </div>
             <div class="row__actions">

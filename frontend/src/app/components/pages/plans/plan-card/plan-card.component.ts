@@ -3,16 +3,25 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ActivePlanSummary, TrainingPlan } from '../../../../models/plan.model';
+import { sportColor } from '../../../../utils/sport-color.util';
 import { toDateKey } from '../../../../utils/date.utils';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
+import { PlanStatusTagComponent } from '../plan-status-tag/plan-status-tag.component';
 import { pausedWeek, planTiming, planWorkouts, weekWorkouts } from '../plan-status';
 
 /** One plan in the list: what it is, where the athlete stands in it, and what comes next. */
 @Component({
   selector: 'app-plan-card',
   standalone: true,
-  imports: [DatePipe, RouterLink, TranslatePipe, IconComponent, SportIconComponent],
+  imports: [
+    DatePipe,
+    RouterLink,
+    TranslatePipe,
+    IconComponent,
+    PlanStatusTagComponent,
+    SportIconComponent,
+  ],
   templateUrl: './plan-card.component.html',
   styleUrl: './plan-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -21,6 +30,8 @@ export class PlanCardComponent {
   readonly plan = input.required<TrainingPlan>();
   /** The backend's summary of the plan being followed (only used when it is this plan). */
   readonly active = input<ActivePlanSummary | null>(null);
+
+  readonly sportColor = sportColor;
 
   readonly vm = computed(() => {
     const plan = this.plan();

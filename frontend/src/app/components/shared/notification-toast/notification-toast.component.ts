@@ -15,16 +15,18 @@ import { filter } from 'rxjs/operators';
 import { NotificationService } from '../../../services/notification.service';
 import { ClubSessionService } from '../../../services/club-session.service';
 import { notificationTarget } from '../../../utils/notification-target';
+import { NotificationTextPipe } from '../format/server-text.pipes';
 import { IconComponent } from '../icon/icon.component';
 import type { MessagePayload } from 'firebase/messaging';
 
 @Component({
   selector: 'app-notification-toast',
   standalone: true,
-  imports: [TranslatePipe, CommonModule, IconComponent],
+  imports: [TranslatePipe, CommonModule, IconComponent, NotificationTextPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (visible()) {
+      @let text = { type: data()['type'], title: title(), body: body() } | notificationText;
       <div
         class="toast-container"
         (click)="onToastClick()"
@@ -35,8 +37,8 @@ import type { MessagePayload } from 'firebase/messaging';
       >
         <div class="toast" [class.toast-cancelled]="data()['type'] === 'SESSION_CANCELLED'">
           <div class="toast-content">
-            <strong>{{ title() }}</strong>
-            <span>{{ body() }}</span>
+            <strong>{{ text.title }}</strong>
+            <span>{{ text.body }}</span>
             @if (data()['type'] === 'WAITING_LIST_PROMOTED') {
               <div class="toast-actions">
                 <button type="button" class="btn-reject small" (click)="onRefuse($event)">

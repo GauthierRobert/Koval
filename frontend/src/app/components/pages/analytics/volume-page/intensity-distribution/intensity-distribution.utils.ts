@@ -14,7 +14,7 @@ export interface WeekColumn {
   weekStart: string;
   label: string;
   shares: ZoneShares;
-  hours: number;
+  seconds: number;
   model: IntensityModel | null;
   title: string;
 }
@@ -49,12 +49,11 @@ export function weekColumns(
     .filter((w) => w.weekStart && totalSeconds(w) > 0)
     .map((w) => {
       const shares = zoneShares(w);
-      const hours = Math.round((totalSeconds(w) / 3600) * 10) / 10;
       const week = {
         weekStart: w.weekStart!,
         label: formatWeek(w.weekStart!),
         shares,
-        hours,
+        seconds: totalSeconds(w),
         model: w.model,
       };
       return { ...week, title: title(week) };

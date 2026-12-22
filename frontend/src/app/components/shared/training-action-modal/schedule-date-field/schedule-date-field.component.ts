@@ -6,21 +6,21 @@ import {
   Output,
   signal,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { IconComponent } from '../../icon/icon.component';
 import { toDateKey } from '../../../../utils/date.utils';
+import { DayPipe } from '../../format/when.pipes';
 
 /** Date input with one-tap shortcuts (today, tomorrow, next Monday). */
 @Component({
   selector: 'app-schedule-date-field',
   standalone: true,
-  imports: [DatePipe, IconComponent, TranslatePipe],
+  imports: [DayPipe, IconComponent, TranslatePipe],
   template: `
     @if (known && !editing()) {
       <div class="date-known">
         <svg appIcon="calendar" width="16" height="16" aria-hidden="true"></svg>
-        <span class="date-text">{{ date + 'T00:00:00' | date: 'EEEE d MMMM' }}</span>
+        <span class="date-text">{{ date | day: 'long' }}</span>
         <button
           type="button"
           class="btn-ghost-neutral small"

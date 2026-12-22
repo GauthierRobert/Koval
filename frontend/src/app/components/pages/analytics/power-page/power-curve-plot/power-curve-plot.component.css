@@ -25,13 +25,13 @@
   height: 3px;
 }
 .key-period {
-  background: var(--accent-color);
+  background: var(--accent-line);
 }
 .key-all {
   background: var(--text-dim);
 }
 .key-compare {
-  background: var(--info-color);
+  background: var(--series-2);
 }
 .key-ftp {
   height: 0;
@@ -98,13 +98,13 @@ svg {
 }
 
 .period {
-  stroke: var(--accent-color);
+  stroke: var(--accent-line);
   stroke-width: 2.5;
 }
 
 .compare {
   fill: none;
-  stroke: var(--info-color);
+  stroke: var(--series-2);
   stroke-width: 2;
   stroke-dasharray: 6 4;
   stroke-linejoin: round;
@@ -122,7 +122,7 @@ svg {
   width: 6px;
   height: 6px;
   margin: -3px 0 0 -3px;
-  background: var(--accent-color);
+  background: var(--accent-line);
 }
 
 .sel-line {
@@ -145,7 +145,7 @@ svg {
   width: 12px;
   height: 12px;
   margin: -6px 0 0 -6px;
-  background: var(--accent-color);
+  background: var(--accent-line);
   box-shadow: 0 0 0 3px var(--glass-bg);
 }
 
@@ -217,6 +217,13 @@ svg {
     right: 0;
     left: auto;
     transform: none;
+  }
+}
+
+@media (max-width: 360px) {
+  /* 1h and 2h would touch. */
+  :host(app-power-curve-plot) .ticks span:nth-last-child(2) {
+    display: none;
   }
 }
 

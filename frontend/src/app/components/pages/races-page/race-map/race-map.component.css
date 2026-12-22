@@ -20,32 +20,25 @@ app-race-map {
   inset: 0;
 }
 
-/* One colour per sport, used when the page filters on it (dots, bubbles) and in the popup list. They match the sport icons of the race list (`app-sport-icon`), so a sport reads the
-   same on the map and in the list; other gets a hue of its own. */
+/* The sport colours of the whole app, used when the page filters on a sport (dots, bubbles) and in the popup list. */
 .race-map {
-  --sport-color-running: var(--danger-color);
-  --sport-color-cycling: var(--success-color);
-  --sport-color-triathlon: var(--accent-color);
-  --sport-color-swimming: var(--secondary-color);
-  --sport-color-other: #a78bfa;
   --neutral-dot: color-mix(in srgb, var(--text-color) 80%, transparent);
-  --on-sport: var(--on-accent-color);
 }
 
 .race-map .race-map--running {
-  --pin-color: var(--sport-color-running);
+  --pin-color: var(--sport-running);
 }
 .race-map .race-map--cycling {
-  --pin-color: var(--sport-color-cycling);
+  --pin-color: var(--sport-cycling);
 }
 .race-map .race-map--triathlon {
-  --pin-color: var(--sport-color-triathlon);
+  --pin-color: var(--sport-triathlon);
 }
 .race-map .race-map--swimming {
-  --pin-color: var(--sport-color-swimming);
+  --pin-color: var(--sport-swimming);
 }
 .race-map .race-map--other {
-  --pin-color: var(--sport-color-other);
+  --pin-color: var(--text-muted);
 }
 
 .race-map__reset {
@@ -53,8 +46,8 @@ app-race-map {
   top: var(--space-sm);
   right: var(--space-sm);
   z-index: 500;
-  background: var(--glass-bg);
-  backdrop-filter: blur(8px);
+  /* Opaque: the map would show through the label. */
+  background: var(--surface-color);
 }
 
 /* ── Markers ── */

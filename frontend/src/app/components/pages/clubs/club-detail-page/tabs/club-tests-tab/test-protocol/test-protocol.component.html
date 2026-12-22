@@ -11,7 +11,7 @@
             <span>{{ s.distanceMeters }} m</span>
           }
           @if (s.durationSeconds) {
-            <span>{{ s.durationSeconds / 60 | number: '1.0-1' }} min</span>
+            <span>{{ s.durationSeconds | duration }}</span>
           }
           <span>{{ unitLabelKey(s.resultUnit) | translate }}</span>
         </span>

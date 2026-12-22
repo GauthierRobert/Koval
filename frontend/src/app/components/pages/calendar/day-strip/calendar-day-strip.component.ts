@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { DatePipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { sportColor } from '../../../../utils/sport-color.util';
 import { DayVm, entryDone, entrySport } from '../calendar.utils';
 
 /** Marks shown under a day number before the rest is left to the agenda. */
@@ -13,7 +14,7 @@ interface StripDay {
   isToday: boolean;
   isPast: boolean;
   count: number;
-  marks: { sport: string; done: boolean }[];
+  marks: { color: string; done: boolean; race?: true }[];
 }
 
 /**
@@ -50,7 +51,12 @@ interface StripDay {
           <span class="strip-num">{{ d.date | date: 'd' }}</span>
           <span class="strip-marks">
             @for (m of d.marks; track $index) {
-              <span class="mark" [attr.data-sport]="m.sport" [class.is-done]="m.done"></span>
+              <span
+                class="mark"
+                [class.is-race]="m.race"
+                [class.is-done]="m.done"
+                [style.--mark]="m.color"
+              ></span>
             }
           </span>
         </button>
@@ -78,8 +84,8 @@ export class CalendarDayStripComponent {
       ...day,
       count: entries.length + goals.length,
       marks: [
-        ...goals.map(() => ({ sport: 'RACE', done: true })),
-        ...entries.map((e) => ({ sport: entrySport(e), done: entryDone(e) })),
+        ...goals.map(() => ({ color: 'var(--accent-color)', done: true, race: true as const })),
+        ...entries.map((e) => ({ color: sportColor(entrySport(e)), done: entryDone(e) })),
       ].slice(0, MAX_MARKS),
     })),
   );

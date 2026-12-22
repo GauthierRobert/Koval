@@ -47,26 +47,8 @@
   </div>
 
   <div class="club-header__actions">
-    @if (canInvite() && inviteCode(); as code) {
-      <button
-        type="button"
-        class="btn-ghost-neutral invite-btn"
-        data-testid="btn-copy-invite-code"
-        (click)="shareInvite(code.code)"
-        [attr.aria-label]="'CLUB_DETAIL.INVITE_ARIA' | translate: { code: code.code }"
-      >
-        <svg
-          [appIcon]="copied() ? 'check' : 'user-plus'"
-          width="16"
-          height="16"
-          stroke-width="2"
-          aria-hidden="true"
-        ></svg>
-        <span class="invite-btn__label">{{
-          (copied() ? 'CLUB_DETAIL.INVITE_BTN_COPIED' : 'CLUB_DETAIL.INVITE_BTN') | translate
-        }}</span>
-        <span class="invite-code" data-testid="invite-code-chip">{{ code.code }}</span>
-      </button>
+    @if (canInvite()) {
+      <app-club-invite-button [clubId]="c.id" [clubName]="c.name" />
     }
 
     @if (!c.currentMembershipStatus) {

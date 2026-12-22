@@ -83,6 +83,10 @@
   text-transform: capitalize;
 }
 
+.row.is-primary .row__dow {
+  color: var(--accent-text);
+}
+
 .row__day {
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);

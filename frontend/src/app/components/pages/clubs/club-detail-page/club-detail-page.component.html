@@ -6,7 +6,6 @@
     <app-club-header
       class="club-header"
       [club]="club"
-      [inviteCode]="clubInviteCode$ | async"
       [joining]="(isJoiningClub$ | async) ?? false"
       [leaving]="(isLeavingClub$ | async) ?? false"
       (join)="join(club)"
@@ -29,39 +28,11 @@
     } @else {
       <!-- ═══ Tabs ═══ -->
       <nav class="club-tabs">
-        <div
-          class="ui-tabs"
-          role="tablist"
-          [appActiveTabInView]="activeTab"
-          [attr.aria-label]="'CLUB_DETAIL.TABS_ARIA' | translate"
-        >
-          @for (tab of tabs; track tab.id) {
-            <button
-              type="button"
-              class="ui-tab"
-              role="tab"
-              [id]="'tab-btn-' + tab.id"
-              [attr.aria-selected]="activeTab === tab.id"
-              [attr.aria-controls]="'tabpanel-' + tab.id"
-              [attr.tabindex]="activeTab === tab.id ? 0 : -1"
-              [attr.data-testid]="'tab-' + tab.id"
-              (click)="selectTab(tab.id, activeTab)"
-              (keydown)="onTabKeydown($event, activeTab)"
-            >
-              {{ tab.label | translate }}
-              @if (tab.id === 'members' && canReviewRequests(club)) {
-                @if ((pendingCount$ | async) || 0; as pendingCount) {
-                  <span class="tab-badge">
-                    <span aria-hidden="true">{{ pendingCount }}</span>
-                    <span class="sr-only">{{
-                      'CLUB_DETAIL.TAB_PENDING_ARIA' | translate: { count: pendingCount }
-                    }}</span>
-                  </span>
-                }
-              }
-            </button>
-          }
-        </div>
+        <app-club-tab-bar
+          [active]="activeTab"
+          [pendingCount]="canReviewRequests(club) ? ((pendingCount$ | async) ?? 0) : 0"
+          (selectTab)="selectTab($event, activeTab)"
+        />
       </nav>
 
       <!-- ═══ Tab body ═══ -->
@@ -83,7 +54,7 @@
             @defer (on immediate) {
               <app-club-sessions-tab
                 [club]="club"
-                (createAiForSession)="openAiModalForSession($event)"
+                (createAiForSession)="trainingSession.set($event)"
               />
             } @placeholder {
               <div class="skeleton skeleton-block tab-placeholder" aria-hidden="true"></div>
@@ -147,16 +118,10 @@
       </main>
     }
 
-    <app-training-action-modal
-      [isOpen]="showAiModal()"
-      mode="session"
-      [clubId]="aiContext().clubId"
-      [sessionId]="aiContext().sessionId"
-      [sessionInfo]="aiSessionInfo()"
-      [existingLinkedTrainings]="aiExistingLinkedTrainings()"
-      [sessionGroupId]="aiSessionGroupId()"
-      (closed)="closeAiModal()"
-      (completed)="onAiCreated($event)"
+    <app-club-session-training
+      [clubId]="clubId()"
+      [session]="trainingSession()"
+      (closed)="trainingSession.set(null)"
     />
   } @else if (loadFailure$ | async; as failure) {
     <main class="tab-body">

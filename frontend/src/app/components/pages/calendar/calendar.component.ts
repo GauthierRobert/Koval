@@ -4,7 +4,6 @@ import {
   DestroyRef,
   HostListener,
   inject,
-  signal,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -17,20 +16,17 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ErrorToastService } from '../../../services/error-toast.service';
 import { WorkoutSyncService } from '../../../services/workout-sync.service';
 import { ScheduledWorkout } from '../../../services/coach.service';
-import { SavedSession } from '../../../services/history.service';
 import { RaceGoalService } from '../../../services/race-goal.service';
 import { ClubSessionService } from '../../../services/club-session.service';
 import { PlanService } from '../../../services/plan.service';
 import { ScheduledWorkoutActionsService } from '../../../services/scheduled-workout-actions.service';
 import { ShellUiService } from '../../../services/shell-ui.service';
-import { TrainingActionModalComponent } from '../../shared/training-action-modal/training-action-modal.component';
-import { WorkoutDetailModalComponent } from '../../shared/workout-detail-modal/workout-detail-modal.component';
 import { CalendarWeekViewComponent } from './week-view/calendar-week-view.component';
 import { CalendarMonthViewComponent } from './month-view/calendar-month-view.component';
 import { CalendarSummaryComponent } from './summary/calendar-summary.component';
 import { CalendarToolbarComponent } from './toolbar/calendar-toolbar.component';
-import { CalendarLinkModalComponent, LinkTarget } from './link-modal/calendar-link-modal.component';
-import { CalendarRescheduleModalComponent } from './reschedule-modal/calendar-reschedule-modal.component';
+import { CalendarDialogsComponent } from './dialogs/calendar-dialogs.component';
+import { CalendarDialogsState } from './dialogs/calendar-dialogs.state';
 import { CalendarAction, CalendarDragState } from './calendar-actions';
 import { CalendarDataService } from './calendar-data.service';
 import { buildVm, CalendarVm, plannedWorkoutsInPeriod, ViewState } from './calendar-vm';
@@ -65,25 +61,23 @@ function readStorage<T>(key: string, fallback: T): T {
   imports: [
     AsyncPipe,
     TranslatePipe,
-    TrainingActionModalComponent,
-    WorkoutDetailModalComponent,
     CalendarWeekViewComponent,
     CalendarMonthViewComponent,
     CalendarSummaryComponent,
     CalendarToolbarComponent,
-    CalendarLinkModalComponent,
-    CalendarRescheduleModalComponent,
+    CalendarDialogsComponent,
     CalendarEmptyHintComponent,
     CalendarMissingNoticeComponent,
     LoadErrorComponent,
   ],
-  providers: [CalendarDragState, CalendarDataService],
+  providers: [CalendarDragState, CalendarDataService, CalendarDialogsState],
   templateUrl: './calendar.component.html',
   styleUrl: './calendar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CalendarComponent {
   private readonly dataService = inject(CalendarDataService);
+  private readonly dialogs = inject(CalendarDialogsState);
   private readonly raceGoalService = inject(RaceGoalService);
   private readonly clubSessionService = inject(ClubSessionService);
   private readonly planService = inject(PlanService);
@@ -104,12 +98,6 @@ export class CalendarComponent {
   readonly prefs$ = new BehaviorSubject<ClubCalendarPreferences>(
     readStorage(PREFS_KEY, EMPTY_PREFS),
   );
-
-  readonly addDate = signal<string | null>(null);
-  readonly detailWorkout = signal<ScheduledWorkout | null>(null);
-  readonly rescheduleTarget = signal<ScheduledWorkout | null>(null);
-  readonly copyTarget = signal<ScheduledWorkout | null>(null);
-  readonly linkRequest = signal<{ session: SavedSession; target: LinkTarget } | null>(null);
 
   private readonly data$ = this.dataService.data$(this.view$);
 
@@ -192,7 +180,7 @@ export class CalendarComponent {
       case 'open':
         return this.open(action.entry);
       case 'add':
-        return this.addDate.set(action.dateKey);
+        return this.dialogs.addDate.set(action.dateKey);
       case 'focus-day':
         this.selectedKey$.next(action.dateKey);
         localStorage.setItem(MODE_KEY, JSON.stringify({ mode: 'week' }));
@@ -204,11 +192,11 @@ export class CalendarComponent {
       case 'delete':
         return this.send(this.workoutActions.remove(action.workout));
       case 'reschedule':
-        return this.rescheduleTarget.set(action.workout);
+        return this.dialogs.move.set(action.workout);
       case 'move':
         return this.moveWorkout(action.workout, action.dateKey);
       case 'copy':
-        return this.copyTarget.set(action.workout);
+        return this.dialogs.copy.set(action.workout);
       case 'send':
         // Outcome toasted by the service; HTTP errors by the error interceptor.
         return void this.workoutSync
@@ -219,7 +207,7 @@ export class CalendarComponent {
         return this.copyWorkout(action.workout, action.dateKey);
       case 'link-plan':
       case 'link-club':
-        return this.linkRequest.set({
+        return this.dialogs.link.set({
           session: action.session,
           target: action.type === 'link-plan' ? 'plan' : 'club',
         });
@@ -243,12 +231,6 @@ export class CalendarComponent {
     this.send(this.workoutActions.copy(workout, dateKey));
   }
 
-  readonly moveTo = (workout: ScheduledWorkout, dateKey: string): Observable<unknown> =>
-    this.workoutActions.move(workout, dateKey);
-
-  readonly copyTo = (workout: ScheduledWorkout, dateKey: string): Observable<unknown> =>
-    this.workoutActions.copy(workout, dateKey);
-
   /** Marks the workout done from its card, then offers to say how it went. */
   private complete(workout: ScheduledWorkout): void {
     this.workoutActions
@@ -258,7 +240,7 @@ export class CalendarComponent {
         next: (done) =>
           this.toast.showWithAction(this.translate.instant('CALENDAR.MARKED_DONE'), {
             label: this.translate.instant('CALENDAR.ADD_FEEDBACK'),
-            onClick: () => this.detailWorkout.set(done),
+            onClick: () => this.dialogs.detail.set(done),
           }),
         error: () => undefined,
       });
@@ -281,21 +263,11 @@ export class CalendarComponent {
     this.prefs$.next(prefs);
   }
 
-  onScheduled(): void {
-    this.addDate.set(null);
-    this.dataService.reload();
-  }
-
-  onLinked(): void {
-    this.linkRequest.set(null);
-    this.dataService.reload();
-  }
-
   private open(entry: CalendarEntry): void {
     switch (entry.kind) {
       case 'scheduled':
       case 'fused':
-        this.detailWorkout.set(entry.scheduled);
+        this.dialogs.detail.set(entry.scheduled);
         break;
       case 'standalone':
         this.router.navigate(['/history', entry.session.id]);

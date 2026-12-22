@@ -17,9 +17,9 @@
   min-width: 0;
 }
 
-@container endurance-panel (min-width: 1000px) {
+@container endurance-panel (min-width: 760px) {
   .decoupling-body {
-    grid-template-columns: minmax(280px, 2fr) minmax(0, 3fr);
+    grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr);
     gap: var(--space-xl);
     align-items: start;
   }
@@ -54,7 +54,7 @@
   padding: var(--space-xs) var(--space-sm);
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--tone) 14%, transparent);
-  color: var(--tone);
+  color: var(--text-color);
   font-size: var(--text-xs);
   font-weight: 600;
 }
@@ -120,7 +120,7 @@
 
 /* A change against the athlete; the sign carries it too, never the colour alone. */
 .h-row .delta.worse {
-  color: color-mix(in srgb, var(--danger-color) 80%, var(--text-color));
+  color: var(--danger-text);
 }
 
 /* Efficiency: the figure the decoupling is computed from. */

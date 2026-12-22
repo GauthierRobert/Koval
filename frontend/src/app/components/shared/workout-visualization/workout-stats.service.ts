@@ -7,7 +7,7 @@ import {
 } from '../../../services/zone-classification.service';
 import { ZoneSystem } from '../../../services/zone';
 import { normalizeSport, withRamps } from '../block-helpers/block-helpers';
-import { formatTotalSeconds } from './workout-visualization.utils';
+import { formatDuration } from '../format/format.utils';
 import { ZoneShare, zoneShares } from './zone-shares.util';
 
 /** Duration + zone-distribution summary, derived from the training and its zone system. */
@@ -35,7 +35,7 @@ export class WorkoutStatsService {
         return { zone: this.zoneOf(b, percent, sport, zoneSystem), percent, seconds: secondsOf(b) };
       })
       .filter((p) => p.seconds > 0);
-    return { totalDuration: formatTotalSeconds(total), zones: zoneShares(parts, sport) };
+    return { totalDuration: formatDuration(total), zones: zoneShares(parts, sport) };
   }
 
   private zoneOf(

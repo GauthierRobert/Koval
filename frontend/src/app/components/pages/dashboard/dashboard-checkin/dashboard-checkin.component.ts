@@ -147,6 +147,12 @@ import { DashboardCheckinModalComponent } from './dashboard-checkin-modal.compon
       line-height: 1.4;
       color: var(--text-muted);
     }
+    /* Phones: the question and the button say it. */
+    @media (max-width: 480px) {
+      .ck-hint {
+        display: none;
+      }
+    }
     .ck > button {
       flex: none;
     }

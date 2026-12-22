@@ -28,7 +28,16 @@ export interface ThemePackMeta {
   fallbackLabel: string;
   supportsLight: boolean;
   /** Swatch colours for the picker; `accent` may be a gradient (stripes, flags). */
-  preview: { bg: string; accent: string; surface: string; text: string };
+  preview: ThemePackPreview;
+  /** The same swatch in the light scheme; absent for dark-only packs. */
+  previewLight?: ThemePackPreview;
+}
+
+export interface ThemePackPreview {
+  bg: string;
+  accent: string;
+  surface: string;
+  text: string;
 }
 
 export const THEME_PACKS: readonly ThemePackMeta[] = [
@@ -43,6 +52,12 @@ export const THEME_PACKS: readonly ThemePackMeta[] = [
       surface: '#14141b',
       text: '#ececf1',
     },
+    previewLight: {
+      bg: '#f8f8fc',
+      accent: 'oklch(0.75 0.18 65)',
+      surface: '#ffffff',
+      text: '#1a1a2e',
+    },
   },
   {
     slug: 'btc',
@@ -55,6 +70,13 @@ export const THEME_PACKS: readonly ThemePackMeta[] = [
         'linear-gradient(160deg, #fff 0 12%, #3cb4e6 12% 31%, #f0643c 31% 50%, #efc23e 50% 69%, #c8336a 69% 88%, #fff 88%)',
       surface: '#141414',
       text: '#f7f7f7',
+    },
+    previewLight: {
+      bg: '#f6f6f4',
+      accent:
+        'linear-gradient(160deg, #fff 0 12%, #3cb4e6 12% 31%, #f0643c 31% 50%, #efc23e 50% 69%, #c8336a 69% 88%, #fff 88%)',
+      surface: '#ffffff',
+      text: '#111111',
     },
   },
   {
@@ -80,6 +102,7 @@ export const THEME_PACKS: readonly ThemePackMeta[] = [
       surface: '#1a1a1a',
       text: '#fbf7ea',
     },
+    previewLight: { bg: '#fffbe8', accent: '#f2c200', surface: '#fff5cc', text: '#1a1702' },
   },
   {
     slug: 'fluo-90s',
@@ -91,6 +114,12 @@ export const THEME_PACKS: readonly ThemePackMeta[] = [
       accent: 'linear-gradient(115deg, #d4ff00 0 40%, #ff2e93 40% 70%, #00d1c1 70%)',
       surface: '#15152a',
       text: '#f4f4ff',
+    },
+    previewLight: {
+      bg: '#fbfbf2',
+      accent: 'linear-gradient(115deg, #d4ff00 0 40%, #ff2e93 40% 70%, #00d1c1 70%)',
+      surface: '#ffffff',
+      text: '#0b0b14',
     },
   },
   {
@@ -104,6 +133,7 @@ export const THEME_PACKS: readonly ThemePackMeta[] = [
       surface: '#211812',
       text: '#f6ead8',
     },
+    previewLight: { bg: '#fbf5ea', accent: '#c83a24', surface: '#fffcf6', text: '#2a1810' },
   },
   {
     slug: 'recovery',
@@ -115,6 +145,12 @@ export const THEME_PACKS: readonly ThemePackMeta[] = [
       accent: 'oklch(0.8 0.1 300)',
       surface: '#1d1a27',
       text: '#eeeaf7',
+    },
+    previewLight: {
+      bg: '#f6f3fb',
+      accent: 'oklch(0.7 0.13 300)',
+      surface: '#ffffff',
+      text: '#231d33',
     },
   },
   {
@@ -140,6 +176,12 @@ export const THEME_PACKS: readonly ThemePackMeta[] = [
       surface: '#1c1a17',
       text: '#efe9da',
     },
+    previewLight: {
+      bg: '#e9e7e1',
+      accent: 'linear-gradient(90deg, #1a1a1a 0 33%, #fdda24 33% 66%, #ef3340 66%)',
+      surface: '#f6f5f1',
+      text: '#1b1914',
+    },
   },
 ];
 
@@ -147,6 +189,11 @@ const SCHEME_STORAGE_KEY = 'theme';
 const PACK_STORAGE_KEY = 'theme-pack';
 const CUSTOM_TOKENS_STORAGE_KEY = 'theme-custom-tokens';
 const CUSTOM_STYLE_ELEMENT_ID = 'koval-custom-theme';
+
+/** The swatch of a pack as it looks in the given scheme (dark-only packs stay dark). */
+export function packPreview(pack: ThemePackMeta, scheme: ColorScheme | null): ThemePackPreview {
+  return (scheme === 'light' && pack.previewLight) || pack.preview;
+}
 
 /** True when the pack ships a light palette (custom and unknown packs are assumed to). */
 export function packSupportsLight(pack: ThemePack): boolean {
@@ -176,6 +223,10 @@ export class ThemeService {
   pack$ = this.packSubject.asObservable();
   /** Resolved (system → dark/light) color scheme. */
   scheme$ = combineLatest([this.mode$, this.pack$]).pipe(map(() => this.resolved()));
+  /** The scheme asked for, before a dark-only pack forces dark: what other packs would look like. */
+  wantedScheme$ = this.mode$.pipe(
+    map((mode) => resolveScheme(mode, 'default', this.systemIsLight())),
+  );
   /** Whether the current pack can render light; dark-only packs ignore the light setting. */
   packSupportsLight$ = this.pack$.pipe(map((pack) => packSupportsLight(pack)));
   /** Back-compat alias — same as `scheme$`. */
@@ -245,11 +296,11 @@ export class ThemeService {
 
   // ── Internals ───────────────────────────────────────────────
   private resolved(): ColorScheme {
-    return resolveScheme(
-      this.modeSubject.value,
-      this.packSubject.value,
-      !!this.mediaQuery?.matches,
-    );
+    return resolveScheme(this.modeSubject.value, this.packSubject.value, this.systemIsLight());
+  }
+
+  private systemIsLight(): boolean {
+    return !!this.mediaQuery?.matches;
   }
 
   private apply(): void {

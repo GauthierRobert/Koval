@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
-import { AsyncPipe } from '@angular/common';
+import { AsyncPipe, DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, Subject } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
@@ -23,6 +23,7 @@ const MONTHS: Partial<Record<PeriodDays, number>> = { 182: 6, 365: 12, 730: 24 }
   standalone: true,
   imports: [
     AsyncPipe,
+    DecimalPipe,
     TranslatePipe,
     CpHistoryChartComponent,
     DurabilityPanelComponent,

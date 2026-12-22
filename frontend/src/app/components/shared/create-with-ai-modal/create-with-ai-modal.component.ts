@@ -18,6 +18,7 @@ import {
   ActionResult,
   AIActionService,
   AIActionType,
+  readableAnswer,
 } from '../../../services/ai-action.service';
 import { ZoneService } from '../../../services/zone.service';
 import { ZoneSystem } from '../../../services/zone';
@@ -116,11 +117,7 @@ export class CreateWithAiFormComponent implements OnInit {
       next: (result) => {
         this.loading.set(false);
         if (result.success) this.created.emit(result);
-        else {
-          // A crash on the server comes back as an answer too, with its technical message.
-          const technical = /^(Action failed:|Could not complete)/.test(result.content ?? '');
-          this.answer.set(technical ? '' : (result.content ?? ''));
-        }
+        else this.answer.set(readableAnswer(result));
       },
       error: (error) => {
         this.loading.set(false);

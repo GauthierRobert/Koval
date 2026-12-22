@@ -29,26 +29,6 @@
   padding-inline: var(--space-sm);
 }
 
-.status-active {
-  background: var(--success-subtle);
-  color: var(--success-text);
-}
-
-.status-paused {
-  background: var(--accent-subtle);
-  color: var(--accent-text);
-}
-
-.status-completed {
-  background: var(--info-subtle);
-  color: var(--info-text);
-}
-
-.status-cancelled {
-  background: var(--danger-subtle);
-  color: var(--danger-text);
-}
-
 @media (pointer: coarse) {
   .back-link {
     min-height: 44px;

@@ -25,6 +25,7 @@ import { uiLocale } from '../../../../utils/locale.util';
 import { volumeSummary } from './volume-summary';
 import { formatPeriodLabel } from '../../analytics/volume-page/period-label';
 import { IntensityDistributionComponent } from '../../analytics/volume-page/intensity-distribution/intensity-distribution.component';
+import { DurationPipe } from '../../../shared/format/duration.pipe';
 import { formatFixed } from '../../../shared/format/format.utils';
 
 /**
@@ -37,6 +38,7 @@ import { formatFixed } from '../../../shared/format/format.utils';
   imports: [
     AsyncPipe,
     DecimalPipe,
+    DurationPipe,
     TranslatePipe,
     VolumeChartComponent,
     VolumeMetricToggleComponent,
@@ -120,12 +122,6 @@ export class TrainingVolumeComponent {
 
   periodLabel(period: string): string {
     return formatPeriodLabel(period, uiLocale());
-  }
-
-  formatDuration(seconds: number): string {
-    const h = Math.floor(seconds / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    return h > 0 ? `${h}h ${m}m` : `${m}m`;
   }
 
   formatDistance(meters: number): string {

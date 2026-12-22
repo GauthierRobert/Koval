@@ -61,42 +61,4 @@
   </div>
 }
 
-<app-training-action-modal
-  [isOpen]="!!addDate()"
-  mode="self-schedule"
-  [preselectedDate]="addDate() ?? undefined"
-  (closed)="addDate.set(null)"
-  (completed)="onScheduled()"
-/>
-
-<app-workout-detail-modal
-  [workout]="detailWorkout()"
-  (closed)="detailWorkout.set(null)"
-  (started)="detailWorkout.set(null)"
-/>
-
-@if (rescheduleTarget(); as workout) {
-  <app-calendar-reschedule-modal
-    [workout]="workout"
-    [save]="moveTo"
-    (closed)="rescheduleTarget.set(null)"
-  />
-}
-
-@if (copyTarget(); as workout) {
-  <app-calendar-reschedule-modal
-    [workout]="workout"
-    mode="copy"
-    [save]="copyTo"
-    (closed)="copyTarget.set(null)"
-  />
-}
-
-@if (linkRequest(); as req) {
-  <app-calendar-link-modal
-    [session]="req.session"
-    [target]="req.target"
-    (linked)="onLinked()"
-    (closed)="linkRequest.set(null)"
-  />
-}
+<app-calendar-dialogs />

@@ -34,7 +34,7 @@
             @for (f of estimate.factors; track f.name) {
               <li>
                 <span class="factor-name">{{ factorLabel(f.name) | translate }}</span>
-                <span class="factor-val">{{ f.ratioPercent }}%</span>
+                <span class="factor-val">{{ f.ratioPercent | pct }}</span>
               </li>
             }
           </ul>

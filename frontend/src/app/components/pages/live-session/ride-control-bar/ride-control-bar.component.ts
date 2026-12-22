@@ -17,6 +17,7 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 import { formatTimeMS } from '../../../shared/format/format.utils';
 import { RideChartComponent } from '../ride-chart/ride-chart.component';
 import { RideControlsComponent } from '../ride-controls/ride-controls.component';
+import { PercentTextPipe } from '../../../../utils/percent.pipe';
 
 /**
  * The one place to drive the ride, on the game screen and on the data page alike: where
@@ -27,7 +28,13 @@ import { RideControlsComponent } from '../ride-controls/ride-controls.component'
 @Component({
   selector: 'app-ride-control-bar',
   standalone: true,
-  imports: [TranslatePipe, IconComponent, RideChartComponent, RideControlsComponent],
+  imports: [
+    PercentTextPipe,
+    TranslatePipe,
+    IconComponent,
+    RideChartComponent,
+    RideControlsComponent,
+  ],
   templateUrl: './ride-control-bar.component.html',
   styleUrl: './ride-control-bar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

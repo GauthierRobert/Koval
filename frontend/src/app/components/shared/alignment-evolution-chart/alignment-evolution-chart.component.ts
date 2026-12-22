@@ -9,7 +9,9 @@ import {
 import { TranslatePipe } from '@ngx-translate/core';
 import { elementWidth } from '../../pages/session-analysis/analysis/use-width';
 import { AlignmentHistoryPoint, alignmentZone } from '../../../models/alignment.model';
-import { uiLocale } from '../../../utils/locale.util';
+import { formatPercent } from '../../../utils/percent.util';
+import { PercentTextPipe } from '../../../utils/percent.pipe';
+import { formatDayHeader } from '../../../utils/date.utils';
 
 interface PlottedPoint {
   cx: number;
@@ -37,7 +39,7 @@ interface ChartVm {
 @Component({
   selector: 'app-alignment-evolution-chart',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [PercentTextPipe, TranslatePipe],
   templateUrl: './alignment-evolution-chart.component.html',
   styleUrl: './alignment-evolution-chart.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,7 +78,7 @@ export class AlignmentEvolutionChartComponent {
       cy: y(d.effectiveScore),
       score: d.effectiveScore,
       zone: alignmentZone(d.effectiveScore),
-      label: `${this.formatDate(d.date)} · ${d.title ?? ''} · ${d.effectiveScore}%`,
+      label: `${this.formatDate(d.date)} · ${d.title ?? ''} · ${formatPercent(d.effectiveScore)}`,
     }));
 
     const linePath = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.cx} ${p.cy}`).join(' ');
@@ -112,6 +114,6 @@ export class AlignmentEvolutionChartComponent {
 
   private formatDate(iso: string): string {
     if (!iso) return '';
-    return new Date(iso).toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
+    return formatDayHeader(iso, 'date');
   }
 }

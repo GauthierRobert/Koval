@@ -1,0 +1,31 @@
+<div
+  class="ui-tabs"
+  role="tablist"
+  [appActiveTabInView]="active()"
+  [attr.aria-label]="'CLUB_DETAIL.TABS_ARIA' | translate"
+>
+  @for (tab of tabs; track tab.id) {
+    <button
+      type="button"
+      class="ui-tab"
+      role="tab"
+      [id]="'tab-btn-' + tab.id"
+      [attr.aria-selected]="active() === tab.id"
+      [attr.aria-controls]="'tabpanel-' + tab.id"
+      [attr.tabindex]="active() === tab.id ? 0 : -1"
+      [attr.data-testid]="'tab-' + tab.id"
+      (click)="selectTab.emit(tab.id)"
+      (keydown)="onKeydown($event)"
+    >
+      {{ tab.label | translate }}
+      @if (tab.id === 'members' && pendingCount()) {
+        <span class="tab-badge">
+          <span aria-hidden="true">{{ pendingCount() }}</span>
+          <span class="sr-only">{{
+            'CLUB_DETAIL.TAB_PENDING_ARIA' | translate: { count: pendingCount() }
+          }}</span>
+        </span>
+      }
+    </button>
+  }
+</div>

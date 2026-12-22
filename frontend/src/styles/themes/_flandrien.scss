@@ -34,8 +34,8 @@
   --surface-raised: rgba(240, 230, 200, 0.03);
 
   --text-color: #efe9da;
-  --text-muted: #b5ac96;
-  --text-dim: #958d79;
+  --text-muted: #c3bcaa;
+  --text-dim: #aaa494;
 
   --border-width: 2px;
   --border-color: rgba(240, 230, 200, 0.12);
@@ -111,7 +111,7 @@
   // Light variant — grey Flemish sky
   &[data-theme='light'] {
     // Text in the accent or a status colour: dark enough to read on this pack's light surfaces.
-    --accent-text: color-mix(in srgb, var(--accent-color) 46%, black);
+    --accent-text: color-mix(in srgb, var(--accent-color) 42%, black);
     --text-tint-mix: 50%;
     --cobble: rgba(60, 55, 45, 0.05);
     --primary-color: #f5cc00;
@@ -128,8 +128,8 @@
     --surface-raised: rgba(40, 35, 25, 0.02);
 
     --text-color: #1b1914;
-    --text-muted: #4e4a3f;
-    --text-dim: #625d50;
+    --text-muted: #454238;
+    --text-dim: #534f45;
 
     --border-color: rgba(40, 35, 25, 0.16);
     --border-color-strong: rgba(40, 35, 25, 0.34);

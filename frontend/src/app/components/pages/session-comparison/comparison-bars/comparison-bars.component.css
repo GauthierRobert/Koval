@@ -85,11 +85,11 @@
 }
 
 .delta[data-tone='better'] {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .delta[data-tone='worse'] {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .delta[data-tone='same'] {

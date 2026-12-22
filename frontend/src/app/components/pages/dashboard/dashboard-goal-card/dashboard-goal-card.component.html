@@ -21,7 +21,7 @@
       <span class="gc-title">{{ goal.title }}</span>
       <ul class="ui-meta gc-meta">
         @if (date) {
-          <li>{{ date | date: 'EEE d MMM y' }}</li>
+          <li>{{ date | day: 'year' }}</li>
         }
         @if (goal.distance) {
           <li>{{ goal.distance }}</li>

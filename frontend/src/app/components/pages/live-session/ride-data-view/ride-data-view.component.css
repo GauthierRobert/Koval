@@ -162,7 +162,7 @@
 }
 
 .icon-btn[aria-pressed='true'] {
-  color: var(--accent-color);
+  color: var(--accent-text);
   border-color: var(--accent-border);
 }
 
@@ -252,15 +252,15 @@
 }
 
 .power[data-match='on'] .live-value {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .power[data-match='near'] .live-value {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .power[data-match='off'] .live-value {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .hero-unit {

@@ -13,7 +13,7 @@ import { IconComponent } from '../../../../../../shared/icon/icon.component';
 import { toDateKey } from '../../../../../../../utils/date.utils';
 import { DAYS_OF_WEEK, SessionFormPayload } from '../session-form-mapper';
 import { SessionFormProblems } from '../session-form-problems';
-import { DURATION_PRESETS, formatDuration } from './session-form-format';
+import { DURATION_PRESETS, minutesLabel } from './session-form-format';
 
 interface DayOption {
   /** `YYYY-MM-DD` for a one-off session, `MONDAY`… for a weekly one. */
@@ -41,7 +41,7 @@ export class SessionWhenSectionComponent implements OnInit, OnChanges {
   @Input() problems: SessionFormProblems = {};
 
   readonly durationPresets = DURATION_PRESETS;
-  readonly formatDuration = formatDuration;
+  readonly minutesLabel = minutesLabel;
 
   days: DayOption[] = [];
   todayKey = '';

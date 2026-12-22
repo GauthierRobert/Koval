@@ -15,9 +15,8 @@ import { SportType, ZoneSystem } from '../../../services/zone';
 import { ZoneService } from '../../../services/zone.service';
 import { ConfirmLeave } from '../../../guards/confirm-leave.guard';
 import { User } from '../../../models/user.model';
-import { toDateKey } from '../../../utils/date.utils';
+import { formatDayHeader, toDateKey } from '../../../utils/date.utils';
 import { LoadState, loadState } from '../../../utils/load-state.util';
-import { uiLocale } from '../../../utils/locale.util';
 import { ZONE_SPORTS, ZonesPanelComponent } from '../../shared/zones-panel/zones-panel.component';
 import {
   ftpFromTwentyMinutes,
@@ -175,12 +174,7 @@ export class ThresholdsPageComponent implements ConfirmLeave {
         recentBest && shouldSuggestFtp(recentBest.ftp, saved.ftp) && draft.ftp !== recentBest.ftp
           ? {
               ftp: recentBest.ftp,
-              date: recentBest.record.date
-                ? new Date(recentBest.record.date + 'T12:00:00').toLocaleDateString(uiLocale(), {
-                    day: 'numeric',
-                    month: 'short',
-                  })
-                : '',
+              date: recentBest.record.date ? formatDayHeader(recentBest.record.date, 'date') : '',
             }
           : null;
       return {

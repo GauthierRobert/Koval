@@ -16,6 +16,7 @@ import { ScheduledWorkout } from '../../../../services/coach.service';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { SaveErrorComponent } from '../../../shared/save-error/save-error.component';
 import { buildRange, CalendarDay, shiftAnchor } from '../calendar.utils';
+import { DayPipe } from '../../../shared/format/when.pipes';
 
 /**
  * Moves a planned workout: one tap on a day of this week or the next does it (the toast has
@@ -25,7 +26,7 @@ import { buildRange, CalendarDay, shiftAnchor } from '../calendar.utils';
 @Component({
   selector: 'app-calendar-reschedule-modal',
   standalone: true,
-  imports: [DatePipe, TranslatePipe, ModalShellComponent, SaveErrorComponent],
+  imports: [DatePipe, DayPipe, TranslatePipe, ModalShellComponent, SaveErrorComponent],
   template: `
     <app-modal-shell
       [title]="labels().title | translate"
@@ -34,7 +35,7 @@ import { buildRange, CalendarDay, shiftAnchor } from '../calendar.utils';
           workout().title ||
           ('CALENDAR_WEEK.WORKOUT_FALLBACK_TITLE' | translate)) +
         ' · ' +
-        (workout().scheduledDate | date: 'EEE d MMM')
+        (workout().scheduledDate | day)
       "
       size="sm"
       [dismissible]="!saving()"

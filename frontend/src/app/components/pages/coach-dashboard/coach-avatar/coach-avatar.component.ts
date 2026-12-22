@@ -27,7 +27,7 @@ import { initialsOf } from '../coach-dashboard.utils';
       justify-content: center;
       border-radius: var(--radius-circle);
       background: var(--accent-hover);
-      color: var(--accent-text);
+      color: color-mix(in oklch, var(--accent-text) 80%, var(--text-color));
       overflow: hidden;
       user-select: none;
     }

@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { uiLocale } from '../../../../../utils/locale.util';
 import { RecordRow } from '../power-profile.utils';
 import { formatFixed } from '../../../../shared/format/format.utils';
+import { formatPercent } from '../../../../../utils/percent.util';
+import { formatDayHeader } from '../../../../../utils/date.utils';
 
 /** All-time bests per duration beside the selected period's, one selectable row each. */
 @Component({
@@ -35,19 +36,13 @@ export class PowerRecordsTableComponent {
       label: r.label,
       best: main(r.best.watts),
       bestAlt: alt(r.best.watts),
-      date: r.best.date
-        ? new Date(r.best.date + 'T12:00:00').toLocaleDateString(uiLocale(), {
-            day: 'numeric',
-            month: 'short',
-            year: 'numeric',
-          })
-        : '—',
+      date: r.best.date ? formatDayHeader(r.best.date, 'dateYear') : '—',
       sessionId: r.best.sessionId,
       sessionTitle: r.best.sessionTitle ?? '',
       period: r.period ? main(r.period.watts) : '—',
       isNew: r.isNew,
       pct: r.ratio === null ? 0 : r.ratio * 100,
-      pctLabel: r.ratio === null ? '—' : `${Math.round(r.ratio * 100)}%`,
+      pctLabel: r.ratio === null ? '—' : formatPercent(r.ratio * 100),
       tone: r.ratio === null ? 'none' : r.ratio >= 0.995 ? 'best' : r.ratio > 0.95 ? 'near' : 'far',
       selected: r.duration === this.selected(),
     }));

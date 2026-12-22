@@ -1,11 +1,13 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ResponsiveService } from '../../../../services/responsive.service';
 
 /** Body of the landing page's "With Claude" section: transcript, connect box, real screenshots, tools. */
 @Component({
   selector: 'app-claude-section',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [AsyncPipe, NgTemplateOutlet, TranslatePipe],
   templateUrl: './claude-section.component.html',
   styleUrl: './claude-section.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -13,6 +15,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 export class ClaudeSectionComponent {
   readonly endpoint = 'https://koval.training/mcp/sse';
   readonly copied = signal(false);
+  readonly phone$ = inject(ResponsiveService).isMobile$;
 
   /** Tool calls shown in the example transcript; names are the real MCP tools. */
   readonly transcriptCalls = ['getAthleteSchedule', 'rescheduleWorkout', 'estimateTrainingMetrics'];

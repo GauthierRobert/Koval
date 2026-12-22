@@ -1,6 +1,6 @@
 :host {
-  --fitness: var(--secondary-color);
-  --fatigue: color-mix(in oklch, var(--danger-color) 70%, var(--text-color));
+  --fitness: var(--metric-fitness);
+  --fatigue: var(--metric-fatigue);
   display: block;
 }
 
@@ -61,7 +61,7 @@
   --zone: var(--danger-color);
 }
 [data-zone='productive'] {
-  --zone: var(--accent-color);
+  --zone: var(--form-productive);
 }
 [data-zone='neutral'] {
   --zone: var(--text-muted);
@@ -171,7 +171,7 @@
   --zone-text: var(--danger-text);
 }
 [data-zone='productive'] {
-  --zone-text: var(--accent-text);
+  --zone-text: var(--form-productive-text);
 }
 [data-zone='fresh'] {
   --zone-text: var(--success-text);
@@ -227,7 +227,7 @@
   width: 10px;
   height: 10px;
   border-radius: 2px;
-  background: var(--accent-color);
+  background: var(--metric-form);
 }
 
 @media (max-width: 900px) {

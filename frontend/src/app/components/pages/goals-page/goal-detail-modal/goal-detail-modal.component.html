@@ -12,7 +12,7 @@
         <dt>{{ 'GOALS.FIELD_TARGET_DATE_LABEL' | translate }}</dt>
         <dd>
           @if (v.date) {
-            {{ v.date | date: 'EEEE d MMMM y' : undefined : locale }}
+            {{ v.date | day: 'full' }}
             @if (v.days !== null && v.days >= 0) {
               <span class="facts__note">{{ countdown(v.days) }}</span>
             }

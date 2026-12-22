@@ -35,14 +35,14 @@ describe('zoneShares', () => {
 });
 
 describe('weekColumns', () => {
-  it('skips empty weeks and computes hours', () => {
+  it('skips empty weeks and adds up the time', () => {
     const cols = weekColumns(
       [zones(5400, 1800, 0), zones(0, 0, 0, { weekStart: '2026-03-09' })],
       (d) => d,
       (week) => week.label,
     );
     expect(cols).toHaveLength(1);
-    expect(cols[0].hours).toBe(2);
+    expect(cols[0].seconds).toBe(7200);
     expect(cols[0].shares).toEqual({ z1: 75, z2: 25, z3: 0 });
   });
 });

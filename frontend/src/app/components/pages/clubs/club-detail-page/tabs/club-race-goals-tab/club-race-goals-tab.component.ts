@@ -27,6 +27,7 @@ import {
   SegmentedComponent,
   SegmentedOption,
 } from '../../../../../shared/segmented/segmented.component';
+import { DayPipe } from '../../../../../shared/format/when.pipes';
 
 type ViewMode = 'timeline' | 'list';
 
@@ -51,6 +52,7 @@ function currentSeasonStartYear(now = new Date()): number {
     SeasonBoardComponent,
     ParticipantStackComponent,
     AddRaceGoalModalComponent,
+    DayPipe,
   ],
   templateUrl: './club-race-goals-tab.component.html',
   styleUrl: './club-race-goals-tab.component.css',

@@ -4,16 +4,11 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PmcDataPoint } from '../../../../services/metrics.service';
 import { LoadErrorLineComponent } from '../../analytics/load-error-line/load-error-line.component';
-import { uiLocale } from '../../../../utils/locale.util';
 import { formZone } from '../../../../utils/form-zone.util';
 import { daysBetween, GoalProjection, RAMP_RATE_LIMIT, WeekLoad, weekVsUsual } from '../form.utils';
+import { formatDayHeader } from '../../../../utils/date.utils';
 
-const dayLabel = (date: string) =>
-  new Date(date + 'T12:00:00').toLocaleDateString(uiLocale(), {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  });
+const dayLabel = (date: string) => formatDayHeader(date);
 
 /** Where form is heading (race day or peak), whether the week was too hard, and how fast fitness moves. */
 @Component({

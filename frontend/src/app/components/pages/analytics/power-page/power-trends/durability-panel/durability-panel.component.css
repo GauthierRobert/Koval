@@ -51,11 +51,11 @@
 }
 
 .five {
-  background: var(--accent-color);
+  background: var(--accent-line);
 }
 
 .twenty {
-  background: var(--info-color);
+  background: var(--series-2);
 }
 
 .val {

@@ -1,7 +1,7 @@
 import { PlanWeek, TrainingPlan } from '../../../models/plan.model';
 import { Training } from '../../../models/training.model';
-import { uiLocale } from '../../../utils/locale.util';
-import { dateOfKey, PlanTiming } from './plan-status';
+import { formatDayHeader } from '../../../utils/date.utils';
+import { PlanTiming } from './plan-status';
 import { WeekTotals, weekTotals } from './plan-editing';
 
 /** Pure view helpers of the plan page. */
@@ -9,7 +9,7 @@ import { WeekTotals, weekTotals } from './plan-editing';
 export interface PlanTotals {
   perWeek: WeekTotals[];
   workouts: number;
-  hours: number;
+  seconds: number;
   tss: number;
   /** Heaviest planned or target week, to scale the load bars. */
   maxTss: number;
@@ -20,7 +20,7 @@ export function planTotals(plan: TrainingPlan, trainings: Map<string, Training>)
   return {
     perWeek,
     workouts: perWeek.reduce((n, w) => n + w.workouts, 0),
-    hours: Math.round(perWeek.reduce((n, w) => n + w.durationSeconds, 0) / 360) / 10,
+    seconds: perWeek.reduce((n, w) => n + w.durationSeconds, 0),
     tss: perWeek.reduce((n, w) => n + w.tss, 0),
     maxTss: Math.max(1, ...perWeek.map((w) => w.tss), ...plan.weeks.map((w) => w.targetTss ?? 0)),
   };
@@ -54,11 +54,7 @@ export function nextStep(
       if (timing?.state === 'over') return step('OVER');
       return timing?.state === 'upcoming'
         ? step('UPCOMING', {
-            date: dateOfKey(plan.startDate).toLocaleDateString(uiLocale(), {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-            }),
+            date: formatDayHeader(plan.startDate, 'long'),
           })
         : null;
     default:

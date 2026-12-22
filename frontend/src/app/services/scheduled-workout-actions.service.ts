@@ -1,10 +1,9 @@
-import { formatDate } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { defer, from, Observable, of, Subject } from 'rxjs';
 import { distinctUntilChanged, filter, map, skip, switchMap, take, tap } from 'rxjs/operators';
 import { ConfirmDialogService } from '../components/shared/confirm-dialog/confirm-dialog.service';
-import { angularLocaleFor } from '../utils/locale.util';
+import { formatDayHeader } from '../utils/date.utils';
 import { AuthService } from './auth.service';
 import { CalendarService } from './calendar.service';
 import { ScheduledWorkout } from './coach.service';
@@ -211,7 +210,6 @@ export class ScheduledWorkoutActionsService {
 
   /** "Thursday 24 December" in the UI language. */
   private day(dateKey: string): string {
-    const locale = angularLocaleFor(this.translate.getCurrentLang() ?? 'en');
-    return formatDate(dateKey + 'T00:00:00', 'EEEE d MMMM', locale);
+    return formatDayHeader(dateKey, 'long');
   }
 }

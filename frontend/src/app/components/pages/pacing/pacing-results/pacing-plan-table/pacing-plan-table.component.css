@@ -76,7 +76,7 @@ tbody tr.highlighted {
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
   font-weight: 600;
-  color: color-mix(in srgb, var(--terrain-color) 80%, var(--text-tint-target, white));
+  color: color-mix(in srgb, var(--terrain-color) 45%, var(--text-color));
   background: color-mix(in srgb, var(--terrain-color) 14%, transparent);
 }
 

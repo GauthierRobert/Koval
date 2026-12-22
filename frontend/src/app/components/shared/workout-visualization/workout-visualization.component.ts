@@ -38,7 +38,8 @@ import { WorkoutChartBarComponent } from './workout-chart-bar/workout-chart-bar.
 import { WorkoutCompactStatsComponent } from './workout-compact-stats/workout-compact-stats.component';
 import { WorkoutProfileCardComponent } from './workout-profile-card/workout-profile-card.component';
 import { WorkoutStatsService, WorkoutVizStats } from './workout-stats.service';
-import { sportColorFor, trainingTypeColorFor } from './workout-visualization.utils';
+import { sportColor } from '../../../utils/sport-color.util';
+import { trainingTypeColorFor } from './workout-visualization.utils';
 
 /** One workout: what it is and what to do with it, its chart, and its steps. */
 @Component({
@@ -163,7 +164,7 @@ export class WorkoutVisualizationComponent implements OnChanges {
   }
 
   getSportColor(): string {
-    return sportColorFor(this.training);
+    return sportColor(this.training?.sportType);
   }
 
   getTrainingTypeColor(): string {

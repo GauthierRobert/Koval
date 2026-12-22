@@ -12,6 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { formatDuration } from '../../../shared/format/format.utils';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { FavoriteStarComponent } from '../../../shared/favorite-star/favorite-star.component';
 import { TrainingService } from '../../../../services/training.service';
@@ -74,10 +75,7 @@ export class TrainingListItemComponent {
         (sum, b) => sum + this.durationService.estimateDuration(b, t, null),
         0,
       );
-    if (totalSec === 0) return '';
-    const h = Math.floor(totalSec / 3600);
-    const m = Math.floor((totalSec % 3600) / 60);
-    return h > 0 ? `${h}h ${m}m` : `${m}m`;
+    return totalSec === 0 ? '' : formatDuration(totalSec);
   }
 
   durationEstimated(): boolean {

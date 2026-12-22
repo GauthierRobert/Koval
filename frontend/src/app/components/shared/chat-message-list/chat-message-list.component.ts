@@ -5,7 +5,6 @@ import {
   ChangeDetectorRef,
   Component,
   EventEmitter,
-  HostListener,
   Input,
   Output,
   ViewChild,
@@ -18,7 +17,9 @@ import { ChatMessage, ChatRoomDetail, ChatRoomScope } from '../../../models/chat
 import { isGroupStart, isNewDay, formatChatDate } from '../../../utils/chat-message.utils';
 
 import { IconComponent } from '../icon/icon.component';
+import { ChatRoomHeaderComponent } from './chat-room-header/chat-room-header.component';
 import { ChatComposerComponent, ChatMessageEdit } from './chat-composer/chat-composer.component';
+import { TimeOfDayPipe } from '../format/when.pipes';
 
 /**
  * Pure presentational component that renders a chat message list with composer.
@@ -36,8 +37,10 @@ import { ChatComposerComponent, ChatMessageEdit } from './chat-composer/chat-com
     TranslatePipe,
     CommonModule,
     ChatComposerComponent,
+    ChatRoomHeaderComponent,
     ScrollingModule,
     ExperimentalScrollingModule,
+    TimeOfDayPipe,
   ],
   templateUrl: './chat-message-list.component.html',
   styleUrl: './chat-message-list.component.css',
@@ -71,7 +74,6 @@ export class ChatMessageListComponent {
 
   /** Own message being edited in the composer, if any. */
   editing: ChatMessage | null = null;
-  menuOpen = false;
   private nearBottom = true;
   private prevScrollTop = 0;
 
@@ -178,48 +180,5 @@ export class ChatMessageListComponent {
     requestAnimationFrame(() => {
       this.prevScrollTop = viewport.measureScrollOffset('top');
     });
-  }
-
-  // --- Header: scope icon + overflow menu ---
-
-  get scopeIconName(): 'club' | 'group' | 'objective' {
-    if (this.scope === 'GROUP') return 'group';
-    if (this.scope === 'OBJECTIVE') return 'objective';
-    return 'club';
-  }
-
-  /** Group and race-goal rooms show their scope icon; only the club-wide room uses the club mark. */
-  get clubInitial(): string {
-    if (this.scope && this.scope !== 'CLUB') return '';
-    return (this.clubName ?? '').trim().charAt(0).toUpperCase();
-  }
-
-  get showClubLogo(): boolean {
-    return !!this.clubLogoUrl && (!this.scope || this.scope === 'CLUB');
-  }
-
-  toggleMenu(event: Event): void {
-    event.stopPropagation();
-    this.menuOpen = !this.menuOpen;
-    this.cdr.markForCheck();
-  }
-
-  closeMenu(): void {
-    if (!this.menuOpen) return;
-    this.menuOpen = false;
-    this.cdr.markForCheck();
-  }
-
-  runMenuAction(action: 'join' | 'mute' | 'leave'): void {
-    this.menuOpen = false;
-    if (action === 'join') this.joinRoom.emit();
-    else if (action === 'mute') this.toggleMute.emit();
-    else this.leaveRoom.emit();
-    this.cdr.markForCheck();
-  }
-
-  @HostListener('document:click')
-  onDocumentClick(): void {
-    this.closeMenu();
   }
 }

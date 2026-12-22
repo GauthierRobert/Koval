@@ -1,4 +1,4 @@
-import { accentAlphaFromRgb, cssToRgb, speedToPlotValue } from '../fit-timeseries-chart.utils';
+import { speedToPlotValue } from '../fit-timeseries-chart.utils';
 import { hoverPrimaryValue } from '../fit-timeseries-chart-tooltip';
 import {
   AXIS_FONT,
@@ -26,6 +26,8 @@ import {
 } from './canvas-frame';
 import { DIM_RGB, robustMax } from './series';
 import { buildHoverContext } from './hover-context';
+import { withAlpha } from '../fit-timeseries-chart-theme';
+import { cssToRgb } from '../../../../../utils/css-rgb.util';
 
 export function drawPrimary(
   canvas: HTMLCanvasElement | null | undefined,
@@ -98,14 +100,14 @@ export function drawPrimary(
     const fy = yOf(input.ftp);
     ctx.save();
     ctx.setLineDash([4, 4]);
-    ctx.strokeStyle = input.theme.gridAlpha15;
+    ctx.strokeStyle = input.theme.gridStrong;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(mL, fy);
     ctx.lineTo(W - mR, fy);
     ctx.stroke();
     ctx.restore();
-    ctx.fillStyle = input.theme.textAlpha40;
+    ctx.fillStyle = input.theme.axisText;
     ctx.font = AXIS_FONT;
     ctx.textAlign = 'right';
     ctx.fillText(`FTP ${input.ftp}`, W - mR - 4, fy - 4);
@@ -122,7 +124,7 @@ export function drawPrimary(
       const val = cycling ? b.avgPower : plotValue(b.avgSpeed);
       const y = yOf(val);
       const active = !hasFilter || filter!.has(b.zoneLabel);
-      const [br, bg, bb] = active ? cssToRgb(b.color) : DIM_RGB;
+      const [br, bg, bb] = active ? (cssToRgb(b.color) ?? DIM_RGB) : DIM_RGB;
       const fillAlpha = active ? 0.25 : 0.08;
       const strokeAlpha = active ? 1 : 0.45;
       ctx.fillStyle = `rgba(${br},${bg},${bb},${fillAlpha})`;
@@ -156,7 +158,7 @@ export function drawPrimary(
       const val = cycling ? b.actualPower : plotValue(speedKmh);
       const y = yOf(val);
       const targetY = b.targetPower > 0 ? yOf(b.targetPower) : null;
-      const rgb = cssToRgb(input.blockColors[bi] || accent);
+      const rgb = cssToRgb(input.blockColors[bi] || accent) ?? DIM_RGB;
       blocks.push({
         x1,
         x2,
@@ -172,7 +174,7 @@ export function drawPrimary(
       if (blk.targetY === null) continue;
       ctx.save();
       ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = input.theme.gridAlpha15;
+      ctx.strokeStyle = input.theme.gridStrong;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(blk.x1, blk.targetY);
@@ -209,8 +211,8 @@ export function drawPrimary(
         ctx.lineTo(dsX(ds.length - 1), bottom);
         ctx.closePath();
         const g = ctx.createLinearGradient(0, top, 0, bottom);
-        g.addColorStop(0, accentAlphaFromRgb(input.theme.accentRgb, 0.5));
-        g.addColorStop(1, accentAlphaFromRgb(input.theme.accentRgb, 0.03));
+        g.addColorStop(0, withAlpha(input.theme.accentRgb, 0.5));
+        g.addColorStop(1, withAlpha(input.theme.accentRgb, 0.03));
         ctx.fillStyle = g;
         ctx.fill();
         ctx.beginPath();
@@ -229,8 +231,8 @@ export function drawPrimary(
         ctx.lineTo(dsX(ds.length - 1), bottom);
         ctx.closePath();
         const g = ctx.createLinearGradient(0, top, 0, bottom);
-        g.addColorStop(0, accentAlphaFromRgb(input.theme.accentRgb, 0.5));
-        g.addColorStop(1, accentAlphaFromRgb(input.theme.accentRgb, 0.03));
+        g.addColorStop(0, withAlpha(input.theme.accentRgb, 0.5));
+        g.addColorStop(1, withAlpha(input.theme.accentRgb, 0.03));
         ctx.fillStyle = g;
         ctx.fill();
         ctx.beginPath();
@@ -270,7 +272,7 @@ export function drawPrimary(
     drawLaneTitle(s, input.labels.pace, '/km', accent, input.theme);
   }
 
-  drawAxisSpine(ctx, s);
+  drawAxisSpine(ctx, s, input.theme);
 
   return { min: primaryMin, max: primaryMax };
 }

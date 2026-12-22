@@ -1,12 +1,12 @@
 import {
   Columns,
-  formatAxisTime,
   formatPaceValue,
   MetricKey,
   nearestIndex,
   niceTicks,
   timeTicks,
 } from '../analysis/series';
+import { formatEffortDuration } from '../../../../utils/effort-duration.util';
 
 /** One horizontal band of the stacked chart: a single metric with its own y-scale. */
 export interface Lane {
@@ -30,6 +30,9 @@ const LANE_WEIGHT: Record<MetricKey, number> = {
 };
 
 export const LANE_GAP = 14;
+
+/** Room at the top of a lane for its name, so no line runs through it. */
+const LANE_TITLE = 14;
 
 /**
  * Height of the plot area for the visible lanes: tall enough for the primary lane to read,
@@ -132,7 +135,7 @@ function laneTicks(lo: number, hi: number, invert: boolean, height: number): num
 export function laneY(lane: Lane, v: number): number {
   const f = (v - lane.lo) / (lane.hi - lane.lo || 1);
   const clamped = Math.max(0, Math.min(1, lane.invert ? 1 - f : f));
-  return lane.top + lane.height - clamped * lane.height;
+  return lane.top + lane.height - clamped * (lane.height - LANE_TITLE);
 }
 
 /** Tick label as shown on the axis gutter. */
@@ -155,7 +158,7 @@ export function axisTicks(
     const ticks = niceTicks(x0, x1, Math.max(2, Math.floor(widthPx / 80)));
     return ticks.map((v) => ({ x: px(v), label: `${v} km` }));
   }
-  return timeTicks(x0, x1, widthPx).map((v) => ({ x: px(v), label: formatAxisTime(v) }));
+  return timeTicks(x0, x1, widthPx).map((v) => ({ x: px(v), label: formatEffortDuration(v) }));
 }
 
 /** Window scaled around `center` by `factor` (<1 zooms in). */

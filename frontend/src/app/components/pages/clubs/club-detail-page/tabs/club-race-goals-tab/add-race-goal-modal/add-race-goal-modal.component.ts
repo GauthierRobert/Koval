@@ -8,7 +8,6 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ModalShellComponent } from '../../../../../../shared/modal-shell/modal-shell.component';
@@ -16,11 +15,11 @@ import { SaveErrorComponent } from '../../../../../../shared/save-error/save-err
 import { focusFirstInvalid } from '../../../../../../../utils/focus-invalid.util';
 import { ClubRaceGoalResponse } from '../../../../../../../models/club.model';
 import { isTargetTime, RacePriority, parseRaceDate } from '../race-goals.utils';
-import { uiLocale } from '../../../../../../../utils/locale.util';
 import {
   SegmentedComponent,
   SegmentedOption,
 } from '../../../../../../shared/segmented/segmented.component';
+import { DayPipe } from '../../../../../../shared/format/when.pipes';
 
 export interface AddRaceGoalForm {
   priority: RacePriority;
@@ -34,11 +33,11 @@ export interface AddRaceGoalForm {
   standalone: true,
   imports: [
     SegmentedComponent,
-    DatePipe,
     FormsModule,
     TranslatePipe,
     ModalShellComponent,
     SaveErrorComponent,
+    DayPipe,
   ],
   template: `
     <app-modal-shell
@@ -55,7 +54,7 @@ export interface AddRaceGoalForm {
         @if (raceDate || goal().distance || goal().location) {
           <p class="race-meta ui-meta">
             @if (raceDate) {
-              <span>{{ raceDate | date: 'EEE d MMM y' : undefined : locale }}</span>
+              <span>{{ raceDate | day: 'year' }}</span>
             }
             @if (goal().distance) {
               <span>{{ goal().distance }}</span>
@@ -169,7 +168,6 @@ export class AddRaceGoalModalComponent {
     value: p,
     label: `CLUB_RACE_GOALS.PRIORITY_SHORT_${p}`,
   }));
-  readonly locale = uiLocale();
   form: AddRaceGoalForm = { priority: 'A', targetTime: '', notes: '' };
 
   readonly badTime = signal(false);

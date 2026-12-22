@@ -17,7 +17,7 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 import { SaveErrorComponent } from '../../../shared/save-error/save-error.component';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { CalendarRescheduleModalComponent } from '../../calendar/reschedule-modal/calendar-reschedule-modal.component';
-import { compactDuration, workoutTitle } from '../athlete-overview-tab/week-board.utils';
+import { plannedDuration, workoutTitle } from '../athlete-overview-tab/week-board.utils';
 import { CoachWorkoutActionsService } from '../coach-workout-actions.service';
 
 /**
@@ -66,7 +66,7 @@ export class CoachWorkoutModalComponent {
       .filter(Boolean)
       .join(' · '),
   );
-  readonly duration = computed(() => compactDuration(this.workout().totalDurationSeconds));
+  readonly duration = computed(() => plannedDuration(this.workout().totalDurationSeconds));
   /** Club sessions belong to the club, not to the athlete's plan. */
   readonly editable = computed(() => !this.workout().isClubSession);
   readonly isOpen = computed(() => this.editable() && isOpenStatus(this.workout().status));

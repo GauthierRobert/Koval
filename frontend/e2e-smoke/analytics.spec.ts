@@ -10,7 +10,7 @@ test.describe('metric explorer', () => {
     await plot.click();
     const readout = page.getByTestId('explorer-readout');
     await expect(readout).toContainText('TSS');
-    await readout.getByRole('link', { name: 'Open session' }).click();
+    await readout.getByRole('link', { name: 'Open activity' }).click();
     await expect(page).toHaveURL(/\/history\/.+/);
     expect(problems.errors).toEqual([]);
   });

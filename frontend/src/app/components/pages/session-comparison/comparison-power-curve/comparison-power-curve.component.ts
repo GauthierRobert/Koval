@@ -15,14 +15,16 @@ import { ComparisonSessionEntry } from '../../../../services/session-comparison.
 import {
   CURVE_MARGINS_Y,
   CurvePoint,
-  cssToRgb,
   curveMargins,
   curveXRatio,
   niceAxis,
   resolveCurveTheme,
   toCurvePoints,
 } from '../../session-analysis/power-curve-chart/power-curve-chart.utils';
-import { DURATION_LABELS } from '../../../../services/analytics.service';
+import { formatEffortDuration } from '../../../../utils/effort-duration.util';
+import { hostCssToRgb } from '../../../../utils/css-rgb.util';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { themeChange$ } from '../../../../utils/theme-change.util';
 
 interface CurveSeries {
   label: string;
@@ -54,6 +56,10 @@ export class ComparisonPowerCurveComponent implements AfterViewInit, OnChanges, 
 
   private resizeObserver: ResizeObserver | null = null;
 
+  constructor() {
+    themeChange$.pipe(takeUntilDestroyed()).subscribe(() => this.canvasRef && this.render());
+  }
+
   ngAfterViewInit(): void {
     this.render();
     if (!this.resizeObserver) {
@@ -75,7 +81,7 @@ export class ComparisonPowerCurveComponent implements AfterViewInit, OnChanges, 
     return this.sessions.map((s, i) => {
       const points = toCurvePoints(s.powerCurve ?? {}).filter((p) => p.duration >= 5);
       const colorCss = this.colors[i] ?? '#888';
-      const rgb = cssToRgb(colorCss) ?? [136, 136, 136];
+      const rgb = hostCssToRgb(colorCss, this.canvasRef.nativeElement) ?? [136, 136, 136];
       return { label: s.title, color: `rgb(${rgb.join(',')})`, rgb, points };
     });
   }
@@ -97,11 +103,11 @@ export class ComparisonPowerCurveComponent implements AfterViewInit, OnChanges, 
     ctx.clearRect(0, 0, cssW, cssH);
 
     const all = this.series().filter((s) => s.points.length > 0);
-    const theme = resolveCurveTheme();
+    const theme = resolveCurveTheme(canvas);
 
     if (all.length === 0) {
       ctx.fillStyle = theme.textColor;
-      ctx.font = '12px sans-serif';
+      ctx.font = theme.font;
       ctx.textAlign = 'center';
       ctx.fillText(this.translate.instant('SESSION_COMPARE.POWER_CURVE_EMPTY'), cssW / 2, cssH / 2);
       return;
@@ -121,7 +127,7 @@ export class ComparisonPowerCurveComponent implements AfterViewInit, OnChanges, 
     const { yMax, step } = niceAxis(maxPower);
 
     // Y gridlines + labels
-    ctx.font = '10px monospace';
+    ctx.font = theme.font;
     ctx.fillStyle = theme.textColor;
     ctx.strokeStyle = theme.gridColor;
     ctx.lineWidth = 1;
@@ -135,7 +141,7 @@ export class ComparisonPowerCurveComponent implements AfterViewInit, OnChanges, 
       ctx.moveTo(mL, y);
       ctx.lineTo(mL + cW, y);
       ctx.stroke();
-      ctx.fillText(`${Math.round(v)}W`, mL - 6, y);
+      ctx.fillText(`${Math.round(v)} W`, mL - 6, y);
     }
 
     // Axis spine
@@ -157,7 +163,7 @@ export class ComparisonPowerCurveComponent implements AfterViewInit, OnChanges, 
     for (const p of xDomain) {
       if (seenDurations.has(p.duration)) continue;
       seenDurations.add(p.duration);
-      const label = DURATION_LABELS[p.duration] ?? `${p.duration}s`;
+      const label = formatEffortDuration(p.duration);
       const x = mL + curveXRatio(p.duration, xDomain) * cW;
       const labelW = ctx.measureText(label).width;
       const labelLeft = x - labelW / 2;
