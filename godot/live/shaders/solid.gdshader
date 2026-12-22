@@ -12,6 +12,7 @@ varying vec3 wp;
 varying vec3 nn;
 varying float foot;
 varying vec3 tone;
+varying vec3 home; // where the thing stands
 varying vec3 own; // the place on the thing itself: a figure carries its grain along
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
@@ -22,13 +23,17 @@ void vertex() {
 		float f = 1.0 - COLOR.a * 2.0;
 		VERTEX += vec3(0.6, 0.5, 0.6) * sin(TIME * 7.0 + f * 5.0) * f * 0.09;
 	}
-	tone = drop > 0.5 ? mix(vec3(1.0), INSTANCE_CUSTOM.rgb, INSTANCE_CUSTOM.a) : vec3(1.0);
+	// COLOR.a 0.6: painted in the house's own colour (INSTANCE_CUSTOM, alpha 2: those parts only).
+	bool painted = abs(COLOR.a - 0.6) < 0.04;
+	tone = drop > 0.5 ? (painted ? INSTANCE_CUSTOM.rgb : (INSTANCE_CUSTOM.a > 1.5 ? vec3(1.0) : mix(vec3(1.0), INSTANCE_CUSTOM.rgb, INSTANCE_CUSTOM.a))) : vec3(1.0);
+	home = root;
 	wp = VERTEX;
 	nn = NORMAL;
 }
 void fragment() {
 	vec3 n = normalize(nn);
-	vec2 uv = abs(n.y) > 0.8 ? wp.xz : vec2(wp.x + wp.z, wp.y);
+	vec3 lp = wp - home;
+	vec2 uv = (abs(n.y) > 0.8 ? lp.xz : vec2(dot(lp.xz, normalize(vec2(-n.z, n.x) + 0.0001)), lp.y)) + fract(home.xz * 0.137) * 3.0;
 	if (figure > 0.5) { uv = vec2(own.x + own.z * 0.7, own.y + own.z * 0.3) * 3.0; }
 	vec3 st = texture(noise_tex, uv / 3.1).rgb;
 	vec3 st2 = texture(noise_tex, uv / 0.9).rgb;

@@ -5,6 +5,7 @@ import {
   sanitizeStart,
   startOfOldRoute,
 } from './maps/world/world-starts';
+import { SOUNDSCAPES, type Soundscape } from './audio/ambience';
 import type { FrameRatePreference, QualityLevel, QualityPreference } from './sketch/sketch-quality';
 import { readGameItem, writeGameItem } from './game-storage';
 
@@ -17,6 +18,8 @@ export interface GamePreferences {
   start: RouteStart;
   quality: QualityPreference;
   muted: boolean;
+  /** Under the ride: nature and piano, nature alone, or neither. */
+  soundscape: Soundscape;
   /** Frame-rate cap (auto: 60, or 30 on battery). */
   frameRate: FrameRatePreference;
   /** Time of day and weather (auto: a different one ride after ride). */
@@ -52,6 +55,7 @@ const DEFAULTS: GamePreferences = {
   start: DEFAULT_START,
   quality: 'auto',
   muted: false,
+  soundscape: 'all',
   frameRate: 'auto',
   ambiance: 'auto',
   hud: 'full',
@@ -74,6 +78,7 @@ export function loadPreferences(): GamePreferences {
     if (!['auto', 30, 60].includes(prefs.frameRate)) prefs.frameRate = DEFAULTS.frameRate;
     if (!AMBIANCE_PREFERENCES.includes(prefs.ambiance)) prefs.ambiance = DEFAULTS.ambiance;
     if (!HUD_MODES.includes(prefs.hud)) prefs.hud = DEFAULTS.hud;
+    if (!SOUNDSCAPES.includes(prefs.soundscape)) prefs.soundscape = DEFAULTS.soundscape;
     if (typeof prefs.focus !== 'boolean') prefs.focus = DEFAULTS.focus;
     if (!Number.isInteger(prefs.rides) || prefs.rides < 0) prefs.rides = 0;
     const fresh =

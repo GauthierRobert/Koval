@@ -5,8 +5,8 @@ import { canRide3d } from './ride3d-support';
 describe('RideScene', () => {
   it('takes the 3D ride where the machine can carry it, else the painting', () => {
     const nothing = () => undefined;
-    expect(new RideScene(nothing, undefined, () => true).engine).toBe('godot');
-    expect(new RideScene(nothing, undefined, () => false).engine).toBe('webgpu');
+    expect(new RideScene(nothing, undefined, undefined, () => true).engine).toBe('godot');
+    expect(new RideScene(nothing, undefined, undefined, () => false).engine).toBe('webgpu');
   });
 
   it('lets the address decide', () => {

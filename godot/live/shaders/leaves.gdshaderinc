@@ -8,6 +8,7 @@ varying vec3 light;
 varying vec3 glow;
 varying float base_k;
 varying vec2 luv;
+varying float grain; // how much leaf stands out from leaf: far off a crown is one mass
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	float s = length(MODEL_MATRIX[1].xyz);
@@ -29,6 +30,7 @@ void vertex() {
 	float v = fract(r * 7.7);
 	tint *= mix(mix(vec3(0.84, 0.96, 0.90), vec3(1.18, 1.05, 0.78), v), vec3(1.0), pink);
 	vec3 eye = CAMERA_POSITION_WORLD;
+	grain = mix(0.55, 0.20, smoothstep(15.0, 80.0, distance(root, eye)));
 	float sun = cloud_light(root.xz, TIME) * mix(1.0 - 0.8 * shaded(root.xz), 1.0, up);
 	glow = tint * sun_colour * vec3(1.15, 1.10, 0.35) * pow(max(dot(normalize(VERTEX - eye), SUN), 0.0), 2.5) * sun * mix(0.4, 1.0, up);
 	base_k = (dot(n, SUN) * 0.60 + 0.30 * n.y + 0.08) * mix(0.70, 1.0, up) * mix(0.35, 1.0, sun);
@@ -41,7 +43,7 @@ void vertex() {
 void fragment() {
 	vec4 t = texture(leaf_tex, luv);
 	CUT(edge(t.a, luv * vec2(textureSize(leaf_tex, 0))))
-	float k = smoothstep(0.10, 0.34, base_k + (t.r - 0.5) * 0.50) * 0.62;
-	k += 0.38 * smoothstep(0.42, 0.66, base_k + (t.r - 0.5) * 0.55);
+	float k = smoothstep(0.10, 0.34, base_k + (t.r - 0.5) * grain) * 0.62;
+	k += 0.38 * smoothstep(0.42, 0.66, base_k + (t.r - 0.5) * grain * 1.1);
 	ALBEDO = film(mix(dark, light, k) + glow * (0.25 + 0.75 * t.r));
 }

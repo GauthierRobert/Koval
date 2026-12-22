@@ -18,6 +18,7 @@ import {
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../../services/auth.service';
 import { WorkoutExecutionService } from '../../../../services/workout-execution.service';
+import { Ambience } from './audio/ambience';
 import { GameAudio } from './audio/game-audio';
 import { GameNarrator } from './engine/game-narrator';
 import { GameSession, HudSnapshot } from './engine/game-session';
@@ -112,6 +113,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
   private readonly keeper = inject(WorkoutExecutionService).companion;
 
   private readonly audio = new GameAudio();
+  private readonly ambience = new Ambience();
   // The scene reports changes of its own fields (loading, shown, quality) through this.
   readonly view = new RideScene(
     () =>
@@ -120,8 +122,9 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
         this.emitReady();
       }),
     (level, pace) => this.settings.rememberTier(level, pace),
+    (seconds) => this.ambience.gust(seconds),
   );
-  readonly settings: GameSettings = new GameSettings(this.view, this.audio, () =>
+  readonly settings: GameSettings = new GameSettings(this.view, this.audio, this.ambience, () =>
     this.buildScene(),
   );
   readonly phase = signal<'loading' | 'racing'>('loading');
@@ -194,6 +197,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
     this.stopRide();
     this.view.dispose();
     this.audio.dispose();
+    this.ambience.dispose();
     this.stopBatteryWatch();
     if (this.ready) this.readyChange.emit(false);
   }
@@ -323,7 +327,16 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
           banner: this.narration.banner(this.workoutStage, tick.race, this.say),
         }),
       );
-    if (this.hudDue(elapsed)) this.refreshHud();
+    if (this.hudDue(elapsed)) {
+      this.refreshHud();
+      this.ambience.update({
+        region: session.region,
+        ambiance: this.settings.ambiance,
+        speed: tick.race.riderSpeed,
+        pedalling: this.cadence > 0 || this.currentPower > 0,
+        playing: this.active && this.started && !this.paused && this.view.shown,
+      });
+    }
   }
 
   private refreshHud(): void {

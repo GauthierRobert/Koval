@@ -229,5 +229,5 @@ func _tile_puffs(m: ShaderMaterial, tile: Rect2, full: Vector2) -> void:
 
 
 func _boughs() -> void:
-	var b := await _draw("../live/shaders/bake_bough", Vector2i(512, 512), {}, Image.FORMAT_RGBA8)
+	var b := await _draw("../live/shaders/bake_bough", Vector2i(1024, 512), {}, Image.FORMAT_RGBA8)
 	_save("bough", b.save_webp_to_buffer(false))

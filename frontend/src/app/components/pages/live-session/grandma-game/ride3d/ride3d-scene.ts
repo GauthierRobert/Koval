@@ -47,6 +47,7 @@ export class Ride3dScene implements RidePicture {
   constructor(
     private readonly onChange: () => void,
     private readonly onFail: (why: string) => void,
+    private readonly onGust: (seconds: number) => void = () => undefined,
   ) {}
 
   start(stage: HTMLElement, course: Course, options: SceneOptions): void {
@@ -180,6 +181,9 @@ export class Ride3dScene implements RidePicture {
         clearTimeout(this.silence);
         this.loading = null;
         this.onChange();
+        break;
+      case 'gust':
+        this.onGust(reply.seconds);
         break;
       case 'capture':
         this.captures.get(reply.id)?.(reply.data);

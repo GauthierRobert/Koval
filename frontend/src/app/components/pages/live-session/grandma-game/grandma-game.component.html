@@ -84,6 +84,7 @@
       <app-game-menu
         class="menu-dock"
         [muted]="prefs.muted"
+        [soundscape]="prefs.soundscape"
         [quality]="prefs.quality"
         [activeQuality]="view.activeQuality"
         [frameRate]="prefs.frameRate"
@@ -93,6 +94,7 @@
         [shortcuts]="active && started"
         [showScene]="view.shown"
         (toggleSound)="settings.toggleSound()"
+        (soundscapeChange)="settings.setSoundscape($event)"
         (qualityChange)="settings.setQuality($event)"
         (frameRateChange)="settings.setFrameRate($event)"
         (ambianceChange)="settings.setAmbiance($event)"

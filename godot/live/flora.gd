@@ -5,7 +5,7 @@ class_name Flora
 
 const BARK := {"oak": "5a4a3c", "beech": "7b766c", "birch": "cfc9bd", "poplar": "6d6354", "willow": "5f5344", "spruce": "7a6351", "pine": "7d5741", "larch": "5e4c3e", "cypress": "5c4e40", "olive": "6e6454", "umbrella": "76523f", "cherry": "4a3a38", "maple": "5a4b40", "kapok": "857c6c", "acacia": "6a5644", "charred": "221e1e", "bush": "5a4a3c", "apple": "5d4d40"}
 # sRGB leaf tints: from, to. The game's countries lend theirs to the oak and the beech.
-const LEAF := {"birch": ["7c9448", "a3a94f"], "poplar": ["66803c", "8c994a"], "willow": ["7d9050", "a3aa66"], "spruce": ["345440", "50704c"], "pine": ["3f5a3c", "5f7447"], "larch": ["6b8244", "93954a"], "cypress": ["3b5636", "566f42"], "olive": ["75806a", "959a78"], "umbrella": ["425f38", "617a40"], "cherry": ["e2a9b8", "f1cfd4"], "maple": ["9c4a2e", "c57a3a"], "acacia": ["5f7038", "7f8842"], "bush": ["4f6a38", "7a8c46"], "palm": ["4c6a38", "76883f"], "banana": ["47743a", "79983f"], "bamboo": ["64823e", "95a052"], "fern": ["3f6335", "6b8742"], "kelp": ["5a6a30", "8c8a3c"], "coral": ["c4685a", "d99a6a"], "apple": ["55743a", "7c9148"], "charred": ["2a2624", "3a3230"]}
+const LEAF := {"birch": ["7c9448", "a3a94f"], "poplar": ["66803c", "8c994a"], "willow": ["7d9050", "a3aa66"], "spruce": ["35604a", "527a4c"], "pine": ["3f5a3c", "5f7447"], "larch": ["6b8244", "93954a"], "cypress": ["3b5636", "566f42"], "olive": ["75806a", "959a78"], "umbrella": ["425f38", "617a40"], "cherry": ["e2a9b8", "f1cfd4"], "maple": ["9c4a2e", "c57a3a"], "acacia": ["5f7038", "7f8842"], "bush": ["4f6a38", "7a8c46"], "ivy": ["456a3a", "6f8f48"], "palm": ["4c6a38", "76883f"], "banana": ["47743a", "79983f"], "bamboo": ["64823e", "95a052"], "fern": ["3f6335", "6b8742"], "kelp": ["5a6a30", "8c8a3c"], "coral": ["c4685a", "d99a6a"], "apple": ["55743a", "7c9148"], "charred": ["2a2624", "3a3230"]}
 
 static var made := {}
 static var leaves: ShaderMaterial
@@ -85,6 +85,8 @@ static func _grow(kind: String) -> Array:
 			s = [8.0, 0.26, 9, 0.35, 2.6, 0.75, 0.0, 0, 0.0, 0, 0.0]
 		"spruce":
 			return _spruce()
+		"ivy":
+			return _ivy()
 		_:
 			return _bush()
 	return _tree(kind, s)
@@ -163,7 +165,7 @@ static func _tree(kind: String, s: Array) -> Array:
 
 
 static func _spruce() -> Array:
-	# Boughs in loose layers round a dark heart: each leaves the trunk, hangs, and lifts its tip.
+	# Sprays in layers round a dark heart, wide and hanging below, short and lifted at the top.
 	var out := []
 	for lod in 3:
 		var rng := RandomNumberGenerator.new()
@@ -172,65 +174,62 @@ static func _spruce() -> Array:
 		b.tube(Vector3(0, -0.5, 0), Vector3(0.05, 3.4, 0.02), 0.27, 0.20, Paint.k(BARK["spruce"]), [9, 6, 4][lod], false)
 		var m := b.mesh()
 		m.surface_set_material(0, bark)
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		# The heart, so that no sky blinks through the boughs.
+		var v := PackedVector3Array()
+		var nr := PackedVector3Array()
+		var uv := PackedVector2Array()
+		var col := PackedColorArray()
+		var idx := PackedInt32Array()
 		var sides: int = [8, 6, 5][lod]
-		for i in sides:
-			var a := TAU * i / sides
-			var e := TAU * (i + 1) / sides
-			for q: Array in [[a, 1.0], [e, 1.0], [0.0, 0.0]]:
-				var d: Vector3 = Vector3(cos(q[0]), 0, sin(q[0])) * q[1]
-				st.set_normal((d + Vector3.UP * 0.3).normalized())
-				st.set_uv(Vector2.ZERO)
-				st.set_color(Color(0.3, 0.3, 0.0))
-				st.add_vertex(d * 0.95 + Vector3.UP * (2.6 if q[1] > 0.0 else 15.4))
-		var tiers: int = [29, 18, 11][lod]
+		for i in sides: # the heart, so that no sky blinks through
+			for q: Array in [[i, 1.0, 2.7], [i + 1, 1.0, 2.7], [0, 0.0, 17.6]]:
+				var d: Vector3 = Vector3(cos(TAU * q[0] / sides), 0, sin(TAU * q[0] / sides)) * q[1]
+				idx.append(v.size())
+				v.append(d * 1.15 + Vector3.UP * q[2])
+				nr.append((d + Vector3.UP * 0.3).normalized())
+				uv.append(Vector2.ZERO)
+				col.append(Color(0.3, 0.3, 0.0, 1.0))
+		var tiers: int = [23, 14, 8][lod]
 		for i in tiers:
 			var t := float(i) / (tiers - 1)
-			var y := lerpf(2.5, 16.7, pow(t, 0.90))
-			var reach := lerpf(3.35, 0.42, pow(t, 0.86)) * (1.0 + 0.13 * sin(i * 2.1) + 0.07 * sin(i * 5.3))
-			var count: int = maxi([5, 4, 4][lod], int(lerpf([8.6, 7.0, 6.0][lod], 4.0, t)))
+			var y := lerpf(3.2, 16.4, pow(t, 0.88))
+			var reach := lerpf(3.6, 0.34, pow(t, 0.84)) * (1.0 + 0.12 * sin(i * 2.1) + 0.07 * sin(i * 5.3))
+			var count: int = int(lerpf([12.0, 9.0, 7.0][lod], [5.0, 4.0, 3.0][lod], t))
 			for q in count:
-				var a := q * TAU / count + i * 1.13 + rng.randf() * 0.7
-				var long := reach * (rng.randf_range(0.62, 1.16) if lod < 2 else 1.0)
-				_bough(st, Vector3(0, y + rng.randf_range(-0.34, 0.34), 0), Vector3(cos(a), 0, sin(a)), long, long * [0.54, 0.62, 0.78][lod] + 0.18, lerpf(0.66, 0.16, t) + rng.randf_range(-0.16, 0.20), rng.randf(), [4, 3, 2][lod], lod < 2)
-		for q in 3: # the leader
-			var a := q * TAU / 3.0
-			_bough(st, Vector3(0, 15.6, 0), Vector3(cos(a), 0, sin(a)) * 0.10, 1.7, 0.20, -1.0, 0.6, 2, false)
-		st.commit(m)
+				var a := q * TAU / count + i * 1.13 + rng.randf() * 0.5
+				var d := Vector3(cos(a), 0, sin(a))
+				var size: float = reach * rng.randf_range(0.66, 1.0) * [1.0, 1.16, 1.42][lod] + 0.18
+				var at := Vector3(0, y + rng.randf_range(-0.28, 0.28), 0) + d * reach * 0.30
+				var n := (d + Vector3.UP * rng.randf_range(0.30, 0.55)).normalized()
+				var c := Color(rng.randf(), clampf(at.y / 16.5, 0.0, 1.0), clampf(size / 4.0, 0.0, 1.0), 1.5 / 4.0)
+				var o := v.size()
+				for k: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+					v.append(at)
+					nr.append(n)
+					uv.append(k)
+					col.append(c)
+				idx.append_array([o, o + 1, o + 2, o, o + 2, o + 3])
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = v
+		arr[Mesh.ARRAY_NORMAL] = nr
+		arr[Mesh.ARRAY_TEX_UV] = uv
+		arr[Mesh.ARRAY_COLOR] = col
+		arr[Mesh.ARRAY_INDEX] = idx
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		m.surface_set_material(1, bough)
 		out.append(m)
 	return out
 
 
-## One bough: a painted spray, folded along its stem, that falls by `drop` and lifts its tip.
-static func _bough(st: SurfaceTool, from: Vector3, out: Vector3, long: float, wide: float, drop: float, tone: float, parts: int, fold: bool) -> void:
-	var side := out.cross(Vector3.UP).normalized()
-	var spray := 0.5 if tone < 0.5 else 0.0
-	var at := func(t: float) -> Vector3:
-		return from + out * long * t + Vector3.UP * long * (0.10 * t - (drop + 0.10) * pow(t, 1.35) + 0.22 * maxf(drop, 0.0) * t * t * t)
-	var hang := Vector3.DOWN * wide * (0.62 if fold else 0.0)
-	for i in parts:
-		var t0 := float(i) / parts
-		var t1 := (i + 1.0) / parts
-		var p: Vector3 = at.call(t0)
-		var q: Vector3 = at.call(t1)
-		for sg: float in ([-1.0, 1.0] if fold else [0.0]):
-			var l0: Vector3 = p + side * sg * wide + hang if fold else p - side * wide
-			var l1: Vector3 = q + side * sg * wide + hang if fold else q - side * wide
-			var r0: Vector3 = p if fold else p + side * wide
-			var r1: Vector3 = q if fold else q + side * wide
-			var ul := (0.25 + sg * 0.25) if fold else 0.0
-			var ur := 0.25 if fold else 0.5
-			var n := (q - p).cross(side).normalized()
-			n = n if n.y > 0.0 else -n
-			n = (n + side * sg * 0.55 + out.normalized() * 0.75).normalized() # round, like the tree
-			for k: Array in [[l0, ul, t0], [r0, ur, t0], [r1, ur, t1], [l0, ul, t0], [r1, ur, t1], [l1, ul, t1]]:
-				st.set_normal(n)
-				st.set_uv(Vector2(k[1] + spray, k[2] * 0.985 + 0.005))
-				st.set_color(Color(tone, k[2], 0.5))
-				st.add_vertex(k[0])
+## Ivy flat on a wall (the wall behind it at +Z), thick at the foot, ragged above.
+static func _ivy() -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var puffs := []
+	for i in 26:
+		var t := pow(rng.randf(), 0.8)
+		puffs.append([Vector3(rng.randf_range(-1.0, 1.0) * lerpf(1.5, 0.55, t) + sin(t * 5.0) * 0.5, 0.25 + t * 6.6, 0.0), Vector3(0.62, 0.62, 0.10) * rng.randf_range(0.7, 1.15)])
+	return _finish(null, null, puffs, 9, 0.62, 0, 5)
 
 
 static func _bush() -> Array:

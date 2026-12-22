@@ -8,6 +8,17 @@ The look aims at hand-painted animated films in the Miyazaki tradition: nature a
 muted greens told apart by warmth, warm light over cool shade, light through leaves, mist in the low
 ground, wind, birds. Characters, places and buildings are our own.
 
+What makes that feeling, and where it lives here:
+
+| Source of it | In the ride |
+| --- | --- |
+| *Ma*: room between two actions | Every minute or two, when nothing happens, the camera rises and leaves the riders small in the land (`_breathe` and `_camera` in `live.gd`) |
+| Wind that moves everything | Gusts comb the grass, lift scarf and skirt, send leaves by; the app hears them too (`gust` message) |
+| Gestures nobody asked for | Grandma holds her hat in a gust, turns round to wave; her cat looks about; birds fly up from the grass |
+| Lived-in places | Washing on the line, smoke, geraniums, a baker's awning, ivy (`town.gd`) |
+| Characters drawn, not rendered | Two flat tones with a clean edge, the shade falling where the folds say (`shaders/figure`) |
+| Nature in front of the music | In the app: `grandma-game/audio/ambience.ts`, a few bars of piano between long silences |
+
 ## `live/`: what ships
 
 | File | What it does |
@@ -17,8 +28,12 @@ ground, wind, birds. Characters, places and buildings are our own.
 | `road.gd` | The app's stretch of road laid on the ground, and the regions it crosses |
 | `land.gd` | Heights around the road on a grid that slides with the ride, a little work a frame |
 | `country.gd` | The 21 regions: colours, grass, relief, what grows |
-| `flora.gd`, `props.gd` | Trees with limbs and crowns; animals, houses, stones, everything by the road |
+| `flora.gd`, `props.gd` | Trees with limbs and crowns; animals, stones, everything by the road |
+| `town.gd` | The villages: five ways of building, near and far meshes, all made behind the loading screen |
 | `shaders/country.gdshaderinc` | One land, one light, one film for all materials |
+
+`rider.gd` moves the two riders: they are sculpted offline by `sculpt/` (Node: soft volumes melted
+together, skinned, with the shade of their own folds and their bones) into `baked/figures.bin`.
 
 `builder.gd`, `paint.gd`, `rider.gd`, `ui.gd` and `shaders/` are shared with the valley. `web/` is the
 page around the export (`bridge.js`: messages, unpacking the gzipped engine).
@@ -29,6 +44,11 @@ godot --path godot res://live/live.tscn -- --course=C:/tmp/alpine.json --hour=go
 godot --path godot res://live/live.tscn -- --course=… --shots=C:/tmp/shots --stops=200,900
 godot --path godot res://live/live.tscn -- --course=… --free --frames=2000   # frame times
 godot --path godot res://live/live.tscn -- --course=… --shots=… --stops=200 --near=50 --her --outfits=7   # a rider up close
+
+# Things that come by themselves, at once: --gust --wave --calm --birds --stand
+
+# Model the riders again after changing sculpt/ (a minute)
+node godot/sculpt/run.mjs
 
 # Build it into the app, from frontend/ (then commit public/ride3d)
 node scripts/ride3d/export.mjs
@@ -44,7 +64,10 @@ vertex shader. Land, road and woods come a little each frame within a time budge
 picture from above, taken again every 14 m. Everything a ride will meet is drawn once behind the
 loading screen. If frames still run late, the picture shrinks a little, then the meadows thin.
 
-Nothing cut out of a picture may be finer than a pixel, or it blinks as you ride: leaves and boughs are
+Nothing cut out of a picture may be finer than a pixel, or it blinks as you ride: far flowers grow, spokes
+turn into a haze at speed, far crowns and meadows become one mass. To measure it, film a stretch with
+`--write-movie x.png --fixed-fps 60` and again with `--ssaa=2`, and compare the two frame by frame
+(a scale between 1 and 2 makes it worse, not better). Leaves and boughs are
 baked pictures with mipmaps, drawn solid (`leaves`, `bough`) and then their outline alone, blended
 (`*_edge`, `edge.gdshaderinc`). Alpha to coverage does nothing in the Compatibility renderer.
 

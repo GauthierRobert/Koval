@@ -1,3 +1,4 @@
+import type { Ambience, Soundscape } from './audio/ambience';
 import type { GameAudio } from './audio/game-audio';
 import { HudMode, loadPreferences, savePreferences } from './game-preferences';
 import { Ambiance, AmbiancePreference, resolveAmbiance } from './maps/ambiance';
@@ -39,9 +40,12 @@ export class GameSettings {
   constructor(
     private readonly view: RidePicture,
     private readonly audio: GameAudio,
+    private readonly ambience: Ambience,
     private readonly rebuild: () => void,
   ) {
     audio.muted = this.prefs.muted;
+    ambience.muted = this.prefs.muted;
+    ambience.soundscape = this.prefs.soundscape;
   }
 
   /** This ride's light (time of day, weather). */
@@ -78,6 +82,13 @@ export class GameSettings {
   toggleSound(): void {
     this.prefs.muted = !this.prefs.muted;
     this.audio.muted = this.prefs.muted;
+    this.ambience.muted = this.prefs.muted;
+    this.save();
+  }
+
+  setSoundscape(soundscape: Soundscape): void {
+    this.prefs.soundscape = soundscape;
+    this.ambience.soundscape = soundscape;
     this.save();
   }
 

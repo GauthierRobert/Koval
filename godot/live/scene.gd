@@ -13,7 +13,7 @@ const SHADE_STEP := 14.0
 # rim, cloud cover (colour, how much).
 const HOURS := {
 	"day": [Vector3(1.85, 1.62, 1.18), Vector3(0.36, 0.43, 0.54), Vector3(0.46, 0.62, 0.72), Vector3(0.95, 0.88, 0.70), Vector4(0.00055, 0.90, 0.10, 0), Vector3(0.96, 0.98, 1.0), Vector3(1.0, 0.98, 0.94), Vector3(0.62, 0.66, 0.70), 0.0],
-	"morning": [Vector3(1.62, 1.28, 0.92), Vector3(0.36, 0.44, 0.60), Vector3(0.60, 0.66, 0.70), Vector3(1.25, 1.02, 0.74), Vector4(0.00085, 0.93, 0.62, 0), Vector3(0.88, 0.92, 1.0), Vector3(1.08, 0.96, 0.86), Vector3(0.70, 0.68, 0.66), 0.10],
+	"morning": [Vector3(1.62, 1.28, 0.92), Vector3(0.36, 0.44, 0.60), Vector3(0.60, 0.66, 0.70), Vector3(1.25, 1.02, 0.74), Vector4(0.00065, 0.92, 0.30, 0), Vector3(0.88, 0.92, 1.0), Vector3(1.08, 0.96, 0.86), Vector3(0.70, 0.68, 0.66), 0.10],
 	"golden": [Vector3(1.95, 1.22, 0.62), Vector3(0.34, 0.38, 0.56), Vector3(0.66, 0.56, 0.50), Vector3(1.65, 1.02, 0.50), Vector4(0.00070, 0.92, 0.28, 0), Vector3(0.90, 0.84, 0.92), Vector3(1.28, 0.94, 0.66), Vector3(0.80, 0.62, 0.50), 0.0],
 	"overcast": [Vector3(0.78, 0.80, 0.80), Vector3(0.50, 0.56, 0.62), Vector3(0.56, 0.62, 0.66), Vector3(0.66, 0.69, 0.70), Vector4(0.00120, 0.95, 0.42, 0), Vector3(0.8, 0.84, 0.88), Vector3(0.9, 0.92, 0.94), Vector3(0.48, 0.53, 0.58), 0.90],
 	"dusk": [Vector3(0.92, 0.52, 0.46), Vector3(0.20, 0.25, 0.44), Vector3(0.36, 0.32, 0.48), Vector3(1.05, 0.50, 0.36), Vector4(0.00080, 0.93, 0.40, 0), Vector3(0.36, 0.38, 0.62), Vector3(0.96, 0.58, 0.54), Vector3(0.36, 0.30, 0.42), 0.12],
@@ -33,6 +33,9 @@ var lifted_mat: ShaderMaterial
 var meadows: Array = [] # [material, span]
 var motes: Array[ShaderMaterial] = []
 var birds: MultiMeshInstance3D
+var flock: MultiMeshInstance3D
+var flock_age := 100.0
+var flock_due := 30.0
 var parts := {} # stretches of road: index -> Node3D
 var cells := {} # Vector2i -> Node3D
 var placed := {} # Vector2i -> scenery of the course standing in that cell
@@ -43,6 +46,7 @@ var shade_due := false
 var first := -1
 var hour := "day"
 var rain := 0.0
+var gust := 0.0 # a gust passing, 0..1
 var detail := 1.0 # share of the meadows drawn
 var here := 0.0
 
@@ -55,6 +59,7 @@ func _ready() -> void:
 	Flora.bough.next_pass = mat("bough_edge", {"bough_tex": Paint.bough})
 	Flora.bark = mat("solid", {"moss": 0.9})
 	Props.matter = mat("solid")
+	Town.smoke_mat = mat("smoke")
 	lifted_mat = mat("solid", {"drop": 0.0, "moss": 0.0})
 	stone_mat = mat("solid", {"drop": 0.0, "moss": 0.22})
 	road_mat = mat("road")
@@ -69,7 +74,7 @@ func _ready() -> void:
 
 func mat(kind: String, params := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load("res://live/shaders/%s.gdshader" % kind)
+	m.shader = load("res://%s/%s.gdshader" % ["shaders" if kind == "figure" else "live/shaders", kind])
 	m.set_shader_parameter("grid_a", land.tex_a)
 	m.set_shader_parameter("grid_b", land.tex_b)
 	m.set_shader_parameter("grid_f", land.tex_f)
@@ -221,7 +226,8 @@ func _tuft(blades: int, wide: float, rng: RandomNumberGenerator, parts: int) -> 
 func _plant(rng: RandomNumberGenerator) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var put := func(p: Vector3, head: float) -> void:
+	var put := func(p: Vector3, head: float, out := Vector3.ZERO) -> void:
+		st.set_normal(out) # how the head opens
 		st.set_color(Color(head, 0, 0))
 		st.set_uv(Vector2(0, clampf(p.y, 0, 1)))
 		st.add_vertex(p)
@@ -248,10 +254,10 @@ func _plant(rng: RandomNumberGenerator) -> ArrayMesh:
 			put.call(q, 0.0)
 		for s in 5: # a loose head of small petals
 			var b := s * TAU / 5.0
-			var e := Vector3(cos(b), 0.35, sin(b)) * 0.052
-			var f := Vector3(cos(b + 1.0), 0.35, sin(b + 1.0)) * 0.052
-			for q: Vector3 in [top - Vector3.UP * 0.01, top + e, top + f]:
-				put.call(q, 1.0)
+			var e := Vector3(cos(b), 0, sin(b))
+			var f := Vector3(cos(b + 1.12), 0, sin(b + 1.12))
+			for q: Vector3 in [Vector3.DOWN, e, f]:
+				put.call(top, 1.0, q)
 	return st.commit()
 
 
@@ -259,7 +265,7 @@ func _meadows() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2
 	# [span, a side, mesh, inner radius, plant?]
-	for r: Array in [[26.0, 104, _tuft(6, 0.013, rng, 3), 0.0, 0.0], [92.0, 128, _tuft(4, 0.044, rng, 2), 9.5, 0.0], [44.0, 74, _plant(rng), 0.0, 1.0]]:
+	for r: Array in [[26.0, 104, _tuft(6, 0.017, rng, 3), 0.0, 0.0], [92.0, 128, _tuft(4, 0.044, rng, 2), 9.5, 0.0], [44.0, 74, _plant(rng), 0.0, 1.0]]:
 		var n: int = r[1]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -329,6 +335,10 @@ func _birds() -> void:
 	birds.multimesh = mm
 	birds.material_override = mat("bird")
 	add_child(birds)
+	flock = MultiMeshInstance3D.new()
+	flock.multimesh = mm
+	flock.material_override = mat("flock")
+	add_child(flock)
 
 
 func _shade() -> void:
@@ -398,7 +408,9 @@ func _grow_all() -> void:
 			if Flora.has(s[0]):
 				Flora.of(s[0])
 	Flora.of("bush")
+	Flora.of("ivy")
 	Flora.of("spruce")
+	Town.all()
 	var seen := {}
 	for s: Dictionary in road.course.scenery:
 		if seen.has(s.kind):
@@ -434,6 +446,12 @@ func rehearse(at: Vector3) -> void:
 		_batch(rehearsal, Props.made[key], spot, 50.0, 0.0, 0.0, true, false)
 		var one := _add(Props.made[key], lifted_mat, rehearsal)
 		one.transform = spot[0][0]
+	for two: Array in Town.made.values():
+		for mesh: Mesh in two:
+			_batch(rehearsal, mesh, spot, 50.0, 0.0, 0.0, true, false)
+	for mesh: Mesh in [Town.washing(), Town.puffs()]:
+		_batch(rehearsal, mesh, spot, 50.0, 0.0, 0.0, true, false)
+	flock.visible = true
 	var stones := Builder.new()
 	stones.box(Vector3.ZERO, Vector3.ONE, Color.GRAY)
 	_add(stones.mesh(), stone_mat, rehearsal).position = at
@@ -605,23 +623,35 @@ func _built(b: Builder, f: Dictionary, from: float, to: float) -> void:
 				d += 12.0
 		"tunnel":
 			var d := from
-			var ribs := 9
+			var ribs := 15
 			while d < to:
 				var e := minf(d + 5.0, to)
 				var f0 := _frame(d)
-				var f1 := _frame(e)
-				for i in ribs:
-					var a0 := PI * i / ribs
-					var a1 := PI * (i + 1) / ribs
-					var lamp := exp(-pow((fposmod(d + 2.5, 20.0) - 2.5) / 5.5, 2.0)) + exp(-pow((fposmod(d + 2.5, 20.0) - 22.5) / 5.5, 2.0))
-					var high := sin((a0 + a1) * 0.5)
-					var c := Paint.k("7d7464") * rng.randf_range(0.80, 1.10) * (Color(0.75, 0.78, 0.90) + Color(6.2, 3.7, 1.7) * lamp * (0.35 + 0.65 * high))
-					c.a = 1.0
-					var p := func(t: Transform3D, a: float) -> Vector3:
-						return t * Vector3(cos(a) * 4.5, 1.2 + sin(a) * 4.4, 0)
-					b.quad(p.call(f0, a0), p.call(f1, a0), p.call(f1, a1), p.call(f0, a1), c, f0.origin + Vector3.UP * 1.5 - p.call(f0, (a0 + a1) * 0.5))
-				for sg: float in [-1.0, 1.0]:
-					b.quad(road.side(d, sg * 4.5) - Vector3.UP * 0.4, road.side(e, sg * 4.5) - Vector3.UP * 0.4, road.side(e, sg * 4.5) + Vector3.UP * 1.3, road.side(d, sg * 4.5) + Vector3.UP * 1.3, Paint.k("6d6557") * (Color(0.75, 0.78, 0.90) + Color(2.6, 1.6, 0.8) * (exp(-pow((fposmod(d + 2.5, 20.0) - 2.5) / 5.5, 2.0)) + exp(-pow((fposmod(d + 2.5, 20.0) - 22.5) / 5.5, 2.0)))) + Color(0, 0, 0, 1), -road.right(d) * sg)
+				# A vault of cut stone, course over course, warm under each lamp and blue between.
+				for r in 4:
+					var m0 := lerpf(d, e, r / 4.0)
+					var m1 := lerpf(d, e, (r + 1) / 4.0)
+					var g0 := _frame(m0)
+					var g1 := _frame(m1)
+					var z := fposmod((m0 + m1) * 0.5 + 2.5, 20.0)
+					var lamp := exp(-pow((z - 2.5) / 5.0, 2.0)) + exp(-pow((z - 22.5) / 5.0, 2.0))
+					for i in range(-2, ribs + 2):
+						var p := func(t: Transform3D, k: float) -> Vector3:
+							var w := clampf(k, 0.0, ribs)
+							var a := PI * w / ribs
+							return t * Vector3(cos(a) * 4.5, 1.2 + sin(a) * 4.4 - 0.82 * (maxf(-k, 0.0) + maxf(k - ribs, 0.0)), 0)
+						var off := 0.22 if (i + 64) % 2 == 0 else -0.22 # the joints break from course to course
+						var h0: Transform3D = g0.translated(-g0.basis.z * off)
+						var h1: Transform3D = g1.translated(-g1.basis.z * off)
+						var mid: Vector3 = (p.call(g0, i) + p.call(g1, i + 1)) * 0.5
+						var high := clampf((mid.y - g0.origin.y) / 5.6, 0.0, 1.0)
+						var c := Paint.k("8f8570") * rng.randf_range(0.86, 1.10) * (Color(0.62, 0.70, 0.92) + Color(5.4, 3.4, 1.6) * lamp * (0.30 + 0.70 * high))
+						c.a = 1.0
+						var gap := 0.045
+						var back := f0.origin + Vector3.UP * 1.5 - mid
+						b.quad(p.call(h0, i), p.call(h1, i), p.call(h1, i + 1), p.call(h0, i + 1), Color(c * 0.62, 1.0), back)
+						var out := back.normalized() * 0.03
+						b.quad((p.call(h0, i + gap) as Vector3).lerp(p.call(h1, i + gap), gap) + out, (p.call(h1, i + gap) as Vector3).lerp(p.call(h0, i + gap), gap) + out, (p.call(h1, i + 1 - gap) as Vector3).lerp(p.call(h0, i + 1 - gap), gap) + out, (p.call(h0, i + 1 - gap) as Vector3).lerp(p.call(h1, i + 1 - gap), gap) + out, c, back)
 				if int(d / 5.0) % 4 == 0: # a lamp
 					b.xf = f0
 					b.box(Vector3(0, 5.42, 0), Vector3(0.5, 0.10, 0.22), Color(9.0, 6.5, 3.2))
@@ -697,8 +727,12 @@ func _cell(k: Vector2i) -> Node3D:
 		var lods := Flora.of(kind)
 		for lod in 3:
 			_batch(root, lods[lod], list, 12.0, [0.0, 72.0, 215.0][lod], [72.0, 215.0, 0.0][lod], lod == 1, true)
-	for mesh: Mesh in things:
-		_batch(root, mesh, things[mesh], 8.0, 0.0, 330.0, true, false)
+	for mesh: Variant in things:
+		if mesh is Array: # a house: near, far
+			_batch(root, mesh[0], things[mesh], 8.0, 0.0, 85.0, false, false)
+			_batch(root, mesh[1], things[mesh], 8.0, 85.0, 420.0, true, false)
+		else:
+			_batch(root, mesh, things[mesh], 8.0, 0.0, 330.0, true, false)
 	return root
 
 
@@ -779,35 +813,44 @@ func _stand(trees: Dictionary, things: Dictionary, root: Node3D, e: Array, rng: 
 			_thing(things, kind, p.x, p.z, sc, facing + rng.randf_range(-0.2, 0.2), e[4], 0.0, Color(1, 1, 1, 0))
 
 
-static var homes := {}
-
-
-## A village house to the game's measures. Houses of one style share a mesh, stretched a little.
-func _home(trees: Dictionary, things: Dictionary, h: Dictionary, p: Vector3, turn: float, side: float, rng: RandomNumberGenerator) -> void:
-	var key := "%s%s%s%d%d" % [h.colour, h.roofColour, h.roof, int(h.floors), int(h.d) % 3]
-	if not homes.has(key):
-		var b := Builder.new()
-		var dice := RandomNumberGenerator.new()
-		dice.seed = key.hash()
-		# The game's paints, taken towards lime and clay.
-		var wall := Color(h.colour).lerp(Color("b9ab92"), 0.45).srgb_to_linear()
-		var roof := Color(h.roofColour).lerp(Color("6e5a4e"), 0.45).srgb_to_linear()
-		Props.house(b, 8.0, 7.0, 2.75 * int(h.floors) + 0.3, 0.0 if h.roof == "flat" else 3.0, wall, roof, dice)
-		var m := b.mesh()
-		m.surface_set_material(0, Props.matter)
-		homes[key] = m
-	var mesh: Mesh = homes[key]
+## A village house to the game's measures: a way of building, stretched a little, in its colour;
+## ivy on some, smoke over some, washing out behind.
+func _home(trees: Dictionary, things: Dictionary, h: Dictionary, p: Vector3, turn: float, side: float, _rng: RandomNumberGenerator) -> void:
+	var reg := road.region(roundi(land.country(p.x, p.z)))
+	var pick := hash(Vector2(roundf(float(h.d)), side)) & 0xffff
+	var floors := int(h.floors)
+	var mesh: Array = Town.of(Town.style(reg.id, pick), floors, h.roof == "flat")
 	if not things.has(mesh):
 		things[mesh] = []
-	var b := Basis(Vector3.UP, turn + side * PI * 0.5) * Basis.from_scale(Vector3(float(h.length) / 8.0 * 0.97, clampf(float(h.wall) / (2.75 * int(h.floors) + 0.3), 0.8, 1.3), float(h.depth) / 7.0))
-	things[mesh].append([Transform3D(b, Vector3(p.x, land.height(p.x, p.z), p.z)), Color(rng.randf_range(0.84, 1.10), rng.randf_range(0.86, 1.04), rng.randf_range(0.80, 1.02), 1.0)])
-	# Green at the foot of the walls.
-	var reg := road.region(roundi(land.country(p.x, p.z)))
-	if reg.wood > 0.06:
-		for i in 3:
-			if hash(Vector2(h.d, i)) % 10 < 5:
-				var q := p + Basis(Vector3.UP, turn + side * PI * 0.5) * Vector3((i - 1) * float(h.length) * 0.33, 0, -float(h.depth) * 0.5 - 0.35)
-				_grow(trees, things, "bush", q.x, q.z, 0.42 + 0.05 * (hash(Vector2(i, h.d)) % 7), reg, rng)
+	var tall := Town.FLOOR * clampi(floors, 1, 5) + 0.3
+	var sc := Vector3(float(h.length) / Town.W * 0.97, clampf(float(h.wall) / tall, 0.8, 1.3), float(h.depth) / Town.D)
+	var turned := Basis(Vector3.UP, turn + side * PI * 0.5)
+	var at := Vector3(p.x, land.height(p.x, p.z), p.z)
+	# The game's paints, a breath of lime in them. Alpha 2: only the walls take it.
+	var wall := Color(h.colour).lerp(Color("efe2c4"), 0.30).srgb_to_linear() * (0.90 + 0.02 * (pick % 11))
+	things[mesh].append([Transform3D(turned * Basis.from_scale(sc), at), Color(wall.r, wall.g, wall.b, 2.0)])
+	var cold: bool = reg.snow > 0.9 or reg.kind.w > 0.5
+	if pick % 5 < 2 and h.roof != "flat" and not cold:
+		var top := turned * (Vector3(Town.W * 0.27, tall + 4.4, Town.D * 0.06) * sc)
+		if not things.has(Town.puffs()):
+			things[Town.puffs()] = []
+		things[Town.puffs()].append([Transform3D(Basis(), at + top), Color(1, 1, 1, 0)])
+	if reg.wood > 0.04 and not cold:
+		var front := -float(h.depth) * 0.5
+		if pick % 7 < 3: # ivy up a corner
+			var c := (1.0 if pick % 2 else -1.0) * float(h.length) * 0.40
+			trees["ivy"] = trees.get("ivy", [])
+			var q := at + turned * Vector3(c, 0, front - 0.10)
+			trees["ivy"].append([Transform3D(turned * Basis.from_scale(Vector3.ONE * clampf(tall / 8.0, 0.55, 1.15)), q), Flora.tint("ivy", reg, (pick % 97) / 97.0)])
+		for i in 3: # green at the foot of the walls
+			if hash(Vector2(h.d, i)) % 10 < 4:
+				var q := p + turned * Vector3((i - 1) * float(h.length) * 0.33, 0, front - 0.35)
+				_grow(trees, things, "bush", q.x, q.z, 0.38 + 0.05 * (hash(Vector2(i, h.d)) % 6), reg, _rng)
+		if pick % 6 == 0 and rain < 0.5: # the washing is out, beside or behind
+			var q := p + turned * Vector3(float(h.length) * 0.5 + 3.6, 0, front + 1.4)
+			if absf(land.away(q.x, q.z)) > 5.0:
+				things[Town.washing()] = things.get(Town.washing(), [])
+				things[Town.washing()].append([Transform3D(turned, Vector3(q.x, land.height(q.x, q.z), q.z)), Color(1, 1, 1, 0)])
 
 
 func _sign(root: Node3D, s: Dictionary, e: Array) -> void:
@@ -927,6 +970,25 @@ func look(cam: Camera3D, d: float) -> void:
 	RenderingServer.global_shader_parameter_set("air_mix", Vector4(a.x, a.y, a.z, _mist - 4.0))
 
 
+## Birds feeding in a meadow ahead fly up as the riders come near.
+func start_birds(d: float, delta: float) -> void:
+	flock_due -= delta
+	flock_age += delta
+	var m := flock.material_override as ShaderMaterial
+	if flock_due <= 0.0:
+		flock_due = 4.0
+		var side := 1.0 if randf() < 0.5 else -1.0
+		var p := road.side(d + 27.0, side * randf_range(6.5, 10.0))
+		var reg := road.region(roundi(land.country(p.x, p.z)))
+		if birds.visible and reg.grass.y > 0.3 and land.wooded(p.x, p.z) < 0.4 and land.town(p.x, p.z) < 0.3 and absf(land.height(p.x, p.z) - road.at(d + 27.0).y) < 3.0:
+			flock_due = randf_range(50.0, 95.0)
+			flock_age = 0.0
+			m.set_shader_parameter("start", p)
+			m.set_shader_parameter("way", (road.dir(d + 27.0) * Vector3(1, 0, 1) + road.right(d + 27.0) * side * 0.55).normalized())
+	flock.visible = flock_age < 14.0
+	m.set_shader_parameter("age", flock_age)
+
+
 var _mist := 0.0
 var _air := Vector4(0.0006, 0.9, 0.1, 0)
 
@@ -967,7 +1029,7 @@ func light(d: float) -> void:
 	rs.global_shader_parameter_set("shade_colour", shade_c)
 	rs.global_shader_parameter_set("haze_far", haze)
 	rs.global_shader_parameter_set("haze_sun", toward)
-	rs.global_shader_parameter_set("gust_k", lerpf(1.0, 0.0, space) * (1.0 + rain * 0.5) * lerpf(1.0, 0.7, sea))
+	rs.global_shader_parameter_set("gust_k", lerpf(1.0, 0.0, space) * (1.0 + rain * 0.5) * lerpf(1.0, 0.7, sea) * (0.85 + 0.95 * gust))
 	sky_mat.set_shader_parameter("zenith", h[5])
 	sky_mat.set_shader_parameter("rim", h[6])
 	sky_mat.set_shader_parameter("cover", h[7])
@@ -1033,7 +1095,7 @@ func _drift(reg: Dictionary, space: float, sea: float) -> void:
 		drift = Vector3(1.0, -11.0, -0.5)
 		flutter = 0.0
 		streak = 1.0
-	for p: Array in [["streak", streak], ["tint", a], ["tint2", b], ["amount", amount], ["size", size], ["drift", drift], ["flutter", flutter], ["shine", shine]]:
+	for p: Array in [["streak", streak], ["tint", a], ["tint2", b], ["amount", amount * (1.0 + 2.2 * gust)], ["size", size], ["drift", drift], ["flutter", flutter], ["shine", shine]]:
 		f.set_shader_parameter(p[0], p[1])
 
 

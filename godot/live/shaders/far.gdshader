@@ -17,7 +17,7 @@ void vertex() {
 void fragment() {
 	vec3 s1 = texture(noise_tex, wp.xz / 390.0).rgb;
 	vec3 s2 = texture(noise_tex, wp.zx / 74.0).rgb;
-	vec3 s3 = texture(noise_tex, vec2(wp.x + wp.z, wp.y * 2.4) / 260.0).rgb;
+	vec3 s3 = mix(texture(noise_tex, vec2(wp.x, wp.y * 1.1) / 410.0).rgb, texture(noise_tex, vec2(wp.z, wp.y * 1.1) / 410.0 + 0.4).rgb, smoothstep(0.35, 0.65, abs(nn.x) / (abs(nn.x) + abs(nn.z) + 0.001)));
 	vec3 n = normalize(nn + vec3((s2.r - 0.5) * 0.35, 0.0, (s2.g - 0.5) * 0.35));
 	vec3 w = mixing(ga.b, s1.r);
 	vec4 g = trait(0, w);

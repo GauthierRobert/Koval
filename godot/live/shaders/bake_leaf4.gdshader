@@ -8,6 +8,7 @@ void fragment() {
 	int kind = int(cell.x + cell.y * 2.0);
 	vec2 p = fract(q) * 2.0 - 1.0;
 	float a = 0.0; float tone = 0.5;
+	// Each clump is lit as a whole, its leaves differ little: broad masses, not confetti.
 	int count = kind == 0 ? 120 : (kind == 1 ? 150 : (kind == 2 ? 130 : 230));
 	float size = kind == 0 ? 0.150 : (kind == 1 ? 0.30 : (kind == 2 ? 0.105 : 0.092));
 	float thin = kind == 0 ? 0.48 : (kind == 1 ? 0.085 : (kind == 2 ? 0.80 : 0.52));
@@ -24,7 +25,7 @@ void fragment() {
 		o.y += o.x * o.x * 0.22;
 		float w = kind == 2 ? 1.0 : 1.0 - 0.6 * max(o.x, 0.0);
 		float m = 1.0 - smoothstep(0.82, 1.0, length(vec2(o.x, o.y / w)));
-		if (m > 0.0) { tone = mix(tone, h21(vec2(k, 4.0)) * 0.72 + 0.10 + 0.16 * step(0.0, o.y), m); a = max(a, m); }
+		if (m > 0.0) { tone = mix(tone, 0.5 + (h21(vec2(k, 4.0)) - 0.5) * 0.34 - c.y * 0.36 - c.x * 0.14 + 0.10 * (step(0.0, o.y) - 0.5), m); a = max(a, m); }
 	}
 	COLOR = vec4(tone, tone, tone, a);
 }

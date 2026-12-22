@@ -21,16 +21,18 @@ export class RideScene implements RidePicture {
 
   /**
    * `onChange` is called whenever `shown`, `loading`, `perf` or `activeQuality` change;
-   * `onLower` when slow frames made the painting step down to a lower tier.
+   * `onLower` when slow frames made the painting step down to a lower tier; `onGust` when a
+   * gust of so many seconds goes through the 3D ride.
    */
   constructor(
     private readonly onChange: () => void,
     private readonly onLower: (level: QualityLevel, paceMs?: number) => void = () => undefined,
+    onGust: (seconds: number) => void = () => undefined,
     supported: () => boolean = canRide3d,
   ) {
     this.threeD = supported();
     this.picture = this.threeD
-      ? new Ride3dScene(onChange, (why) => this.paintInstead(why))
+      ? new Ride3dScene(onChange, (why) => this.paintInstead(why), onGust)
       : new SketchScene(onChange, onLower);
   }
 

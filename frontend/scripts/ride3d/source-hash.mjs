@@ -18,7 +18,7 @@ const PARTS = [
   'rider.gd',
   'ui.gd',
 ];
-const BAKED = new Set(['noise.bin', 'leaf4.bin', 'bough.bin', 'sky.bin', 'world.bin']);
+const BAKED = new Set(['noise.bin', 'leaf4.bin', 'bough.bin', 'figures.bin', 'sky.bin', 'world.bin']);
 
 function files(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

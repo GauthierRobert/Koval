@@ -21,9 +21,9 @@ void fragment() {
 	float slab = clamp(kd.z - 2.0, 0.0, 1.0);
 	vec3 c = mix(hue(6, w), hue(7, w), s1.g) * (0.80 + 0.34 * s2.b);
 	float track = smoothstep(0.55, 0.10, abs(abs(lat) - 0.95));
-	// Tarmac: cracks, a pale worn middle of each lane, a tired centre line.
+	// Tarmac: a pale worn middle of each lane, a tired centre line.
 	vec3 tar = c * (0.90 + 0.12 * track);
-	tar *= 1.0 - 0.45 * smoothstep(0.020, 0.0, abs(s1.r - 0.5)) * smoothstep(0.45, 0.6, s2.r);
+	tar *= 0.93 + 0.13 * smoothstep(0.44, 0.52, s3.g * 0.6 + s1.g * 0.4); // mended in broad patches
 	float dash = step(fract(al / 9.0), 0.42) * smoothstep(0.075, 0.055, abs(lat)) * smoothstep(0.30, 0.50, s2.g + 0.15);
 	tar = mix(tar, vec3(0.70, 0.67, 0.58), dash * 0.7 * (1.0 - b.b) * (1.0 - slab));
 	// Earth: two ruts, stones.

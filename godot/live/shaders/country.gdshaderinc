@@ -34,7 +34,7 @@ vec4 trait(int i, vec3 w) { return par[i] * w.x + par[2 + i] * w.y + par[4 + i] 
 
 float cloud_light(vec2 p, float t) {
 	float n = textureLod(noise_tex, (p + vec2(t * 5.0, -t * 3.0)) / 820.0, 1.0).r;
-	return 1.0 - 0.78 * smoothstep(0.57, 0.72, n);
+	return 1.0 - 0.72 * smoothstep(0.60, 0.69, n);
 }
 float gust(vec2 p, float t) {
 	return smoothstep(0.42, 0.72, textureLod(noise_tex, (p + vec2(-t * 6.5, t * 2.8)) / 110.0, 1.0).r) * gust_k;
@@ -61,9 +61,9 @@ vec3 air(vec3 c, vec3 wp, vec3 eye) {
 vec3 film(vec3 c) {
 	c = max(c, vec3(0.0));
 	float y = dot(c, vec3(0.25, 0.62, 0.13));
-	c = mix(vec3(y), c, 0.90);
+	c = mix(vec3(y), c, 1.00);
 	c = c * (1.0 + 0.10 * c) / (1.0 + 0.34 * c);
-	c = mix(c * vec3(0.93, 0.98, 1.09), c * vec3(1.05, 1.00, 0.93), smoothstep(0.02, 0.42, y));
+	c = mix(c * vec3(0.95, 1.00, 1.07), c * vec3(1.04, 1.01, 0.93), smoothstep(0.02, 0.42, y));
 	return to_screen(c * 1.16);
 }
 
@@ -108,6 +108,6 @@ vec4 land(vec2 p, vec4 a, vec4 b) {
 	// Yards of the villages, worn verges.
 	c = mix(c, hue(3, w) * 1.35, b.a * smoothstep(0.42, 0.60, n3.r) * smoothstep(26.0, 12.0, away) * 0.7);
 	grass *= 1.0 - 0.75 * b.a * smoothstep(30.0, 18.0, away);
-	c = mix(c, mix(hue(2, w), hue(3, w), 0.45), smoothstep(5.2, 2.6, away + (n3.r - 0.5) * 2.0) * 0.55);
+	c = mix(c, mix(hue(2, w), hue(3, w), 0.45), smoothstep(3.7, 2.5, away + (n3.r - 0.5) * 1.6) * 0.50);
 	return vec4(c, grass * g.y);
 }

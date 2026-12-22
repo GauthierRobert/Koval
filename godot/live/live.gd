@@ -6,7 +6,7 @@ extends Node3D
 ## Without a browser it rides a recorded stretch by itself, to work on the picture:
 ##   godot --path . res://live/live.tscn -- --course=C:/…/alpine.json [--at=800] [--hour=golden]
 ##     [--shots=dir --stops=200,900] [--frames=N --free] [--rain]
-##     [--near=30 [--her] [--outfits=7]]: a close look at a rider, 30 degrees off straight behind
+##     [--near=30 [--her] [--away=2.6] [--outfits=7]]: a close look at a rider, 30 degrees off straight behind
 
 var scene: LiveScene
 var cam: Camera3D
@@ -29,6 +29,14 @@ var ready_told := false
 var drawn := 0
 var shown := true
 var events := {} # id -> Node3D
+var calm := 0.0 # the camera draws back to let the country be seen, 0..1
+var calm_due := 38.0
+var calm_for := 0.0
+var gust := 0.0 # a gust passes, 0..1
+var gust_due := 14.0
+var gust_for := 0.0
+var wave_due := 24.0
+var wave_for := 0.0
 
 var opts := {}
 var frame_ms := PackedFloat32Array()
@@ -44,6 +52,8 @@ var most_pixels := 1.6e6
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		opts[a.get_slice("=", 0).trim_prefix("--")] = a.get_slice("=", 1) if "=" in a else "1"
+	if opts.has("ssaa"): # --ssaa=2: four times the pixels, to know what the picture ought to be
+		get_viewport().scaling_3d_scale = float(opts.ssaa)
 	if opts.has("free"):
 		Engine.max_fps = 0
 	Paint.load_live()
@@ -186,6 +196,7 @@ func _follow(delta: float) -> void:
 	scene.rain = move_toward(scene.rain, 1.0 if _on("rain") or opts.has("rain") else 0.0, delta * 0.3)
 	scene.tend(dist, 1800 if ready_told or not web else 12000)
 	scene.light(dist)
+	_breathe(delta)
 	_riders(delta)
 	_camera(delta)
 	scene.look(cam, dist)
@@ -204,6 +215,45 @@ func _follow(delta: float) -> void:
 			_tell({"type": "drawn"})
 
 
+## What nothing in the ride asks for, and that makes it a place: a gust now and then that lays
+## the grass and sends grandma's hand to her hat, a wave over her shoulder, and long quiet
+## moments when the camera rises and leaves the riders small in the land.
+func _breathe(delta: float) -> void:
+	gust_due -= delta
+	gust_for -= delta
+	if gust_due <= 0.0:
+		gust_for = randf_range(4.0, 7.0)
+		gust_due = randf_range(28.0, 55.0)
+		_tell({"type": "gust", "seconds": gust_for})
+	gust = move_toward(gust, 1.0 if gust_for > 0.0 or opts.has("gust") else 0.0, delta * 0.7)
+	scene.gust = gust
+	if opts.has("birds"):
+		scene.flock_due = minf(scene.flock_due, 0.6) if scene.flock_age > 7.0 else 9.0
+	scene.start_birds(dist, delta)
+	var busy: bool = bubble.visible or state.get("banner") != null or bool(state.get("boosting", false)) or bool(state.get("paused", false)) or not events.is_empty()
+	wave_due -= delta
+	wave_for -= delta
+	if wave_due <= 0.0 and gust < 0.1 and lead > 1.0 and lead < 22.0:
+		wave_for = 3.4
+		wave_due = randf_range(45.0, 90.0)
+	her.holds = move_toward(her.holds, 1.0 if gust > 0.45 and wave_for <= 0.0 else 0.0, delta * 2.2)
+	her.waves = move_toward(her.waves, 1.0 if wave_for > 0.0 or opts.has("wave") else 0.0, delta * 2.0) if her.holds < 0.01 else 0.0
+	her.gust = gust
+	you.gust = gust * 0.5
+	var rise := (scene.road.at(dist + 12.0).y - scene.road.at(dist - 4.0).y) / 16.0
+	you.climbs = opts.has("stand") or rise > 0.055 and sin(time * 0.16) > 0.25
+	calm_due -= delta
+	calm_for -= delta
+	var here := scene.road.at(dist)
+	var open := scene.land.tunnel(here.x, here.z) < 0.02 and scene.land.town(here.x, here.z) < 0.4 and scene.land.wooded(here.x, here.z) < 0.35 and lead > -3.0 and lead < 16.0
+	if calm_due <= 0.0 and open and not busy:
+		calm_for = randf_range(11.0, 16.0)
+		calm_due = randf_range(65.0, 110.0)
+	if busy or not open:
+		calm_for = minf(calm_for, 0.0)
+	calm = move_toward(calm, 1.0 if calm_for > 0.0 or opts.has("calm") else 0.0, delta * (0.24 if calm_for > 0.0 else 0.34))
+
+
 func _riders(delta: float) -> void:
 	var beat: float = float(state.get("cadence", 0.0)) / 60.0
 	if beat <= 0.0 and speed > 1.0:
@@ -215,7 +265,7 @@ func _riders(delta: float) -> void:
 	if near:
 		_place(her, dist + lead, -0.75, delta)
 		her.pose(delta, speed, clampf(speed / 6.4, 0.7, 1.5) if speed > 0.3 else 0.0, time)
-		her.boost(bool(state.get("boosting", false)))
+		her.boost(bool(state.get("boosting", false)) or opts.has("boost"))
 	var g: Variant = state.get("ghostGap")
 	ghost.visible = g != null and absf(float(g)) < 250.0
 	if ghost.visible:
@@ -246,18 +296,19 @@ func _camera(delta: float) -> void:
 	# Behind the rider, backing off to keep grandma in the picture when she drops back.
 	var want := 5.4 + clampf(-lead, 0.0, 7.0)
 	back = lerpf(back, want, 1.0 - exp(-delta * 1.2))
-	var from := road.side(dist - back, 0.95)
+	var far := smoothstep(0.0, 1.0, calm)
+	var from := road.side(dist - back - 6.5 * far, 0.95 + 3.4 * far)
 	var under := road.at(dist)
-	from.y = clampf(from.y + 1.95, under.y + 1.15, under.y + 2.9)
+	from.y = clampf(from.y + 1.95, under.y + 1.15, under.y + 2.9) + 4.6 * far
 	if scene.land.tunnel(from.x, from.z) < 0.02:
 		from.y = maxf(from.y, scene.land.height(from.x, from.z) + 0.6)
 	var to := road.side(dist + 13.0, 0.0)
-	to.y = lerpf(under.y + 1.25, to.y + 1.25, 0.72)
+	to.y = lerpf(under.y + 1.25, to.y + 1.25, 0.72) + 3.0 * far
 	from += Vector3(sin(time * 0.7), sin(time * 0.53) * 0.6, 0) * 0.018 # a breath of the hand
 	if opts.has("near"): # --near=<degrees>: a close look at the riders
 		var who := her if opts.has("her") else you
 		to = who.position + Vector3.UP * 0.85
-		from = to + road.dir(dist).rotated(Vector3.UP, deg_to_rad(float(opts.near) + 180.0)) * 2.6 + Vector3.UP * 0.5
+		from = to + road.dir(dist).rotated(Vector3.UP, deg_to_rad(float(opts.near) + 180.0)) * float(opts.get("away", "2.6")) + Vector3.UP * 0.5
 	cam.position = from
 	cam.look_at(to)
 	cam.fov = 56.0 if get_viewport().get_visible_rect().size.aspect() > 1.0 else 74.0

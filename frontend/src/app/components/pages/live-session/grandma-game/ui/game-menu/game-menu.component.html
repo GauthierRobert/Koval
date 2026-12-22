@@ -145,6 +145,19 @@
     </label>
     <label class="setting">
       <span class="setting-label">
+        <svg appIcon="volume" width="14" height="14" aria-hidden="true"></svg>
+        {{ 'GRANDMA_GAME.SOUNDSCAPE_LABEL' | translate }}
+      </span>
+      <select (change)="onSoundscape($event)">
+        @for (s of soundscapes; track s) {
+          <option [value]="s" [selected]="s === soundscape">
+            {{ 'GRANDMA_GAME.SOUNDSCAPE_' + s.toUpperCase() | translate }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="setting">
+      <span class="setting-label">
         <svg appIcon="columns" width="14" height="14" aria-hidden="true"></svg>
         {{ 'GRANDMA_GAME.HUD_LABEL' | translate }}
       </span>

@@ -8,6 +8,8 @@ export type Ride3dReply =
   | { type: 'awake' }
   | { type: 'progress'; done: number }
   | { type: 'drawn' }
+  /** A gust goes through the picture, this long. */
+  | { type: 'gust'; seconds: number }
   | { type: 'failed'; why?: string }
   | { type: 'capture'; id: number; data: string }
   | { type: 'perf'; report: Omit<PerfReport, 'quality'> };

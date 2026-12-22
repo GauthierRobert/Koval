@@ -89,7 +89,7 @@ static func house(b: Builder, w: float, d: float, wall: float, rise: float, wall
 	for x: float in [-1.0, 1.0]: # corner stones, a string course, a cornice under the eaves
 		for z: float in [-1.0, 1.0]:
 			for i in int(wall / 0.62):
-				b.box(Vector3(x * (w * 0.5 - 0.10), 0.95 + i * 0.62, z * (d * 0.5 - 0.10)), Vector3(0.62 if i % 2 else 0.38, 0.30, 0.38 if i % 2 else 0.62), foot * 1.12)
+				b.box(Vector3(x * (w * 0.5 - 0.17), 0.95 + i * 0.62, z * (d * 0.5 - 0.17)), Vector3(0.38, 0.46, 0.38), foot * 1.12)
 	for i in range(1, int(wall / 2.6)):
 		b.box(Vector3(0, i * 2.5 + 0.42, 0), Vector3(w + 0.12, 0.14, d + 0.12), foot * 1.15)
 	b.box(Vector3(0, wall - 0.12, 0), Vector3(w + 0.22, 0.24, d + 0.22), foot * 1.1)
@@ -244,19 +244,15 @@ static func _make(b: Builder, kind: String, v: int, rng: RandomNumberGenerator) 
 			b.ball(Vector3(0, 1.70, 0.02), Vector3(0.112, 0.10, 0.112), k(["4a3830", "8a7a68", "2e2826", "a07a48"][v % 4]), 7, 10)
 		# --- Homes ---
 		"house":
-			house(b, rng.randf_range(7, 9.5), rng.randf_range(6, 7), [5.4, 3.1, 5.6, 5.2, 7.6][v], rng.randf_range(2.6, 3.4), k(["d8cbb0", "cdbd9c", "c9ad8c", "d9d2c2", "bfae94"][v]), k(["8c5442", "7a4a3c", "6a6e74", "96604a", "5f6468"][v]), rng)
+			Town._house(b, [0, 1, 2, 3, 4][v], 2, false, rng)
 		"cottage", "hobbithole":
-			house(b, rng.randf_range(6, 7.5), 5.2, 2.7, 2.7, k(["d9d0bc", "cbbda2", "b9b1a0", "d2c4a4"][v]), k(["6b5a42", "7f6e4c", "5e6266", "8a5642"][v]), rng)
+			Town._house(b, [2, 1, 2, 0][v], 1, false, rng)
 		"barn":
 			house(b, 11.0, 7.5, 4.2, 3.6, k("7d5f48" if v == 0 else "8f8676"), k("6a4a3c" if v == 0 else "5a5a58"), rng, {"shut": false, "wood": k("4f3d30")})
 		"chalet":
-			house(b, 8.5, 7.0, 4.9, 2.2, k("6e4f38" if v < 2 else "84684c"), k("5a5048" if v == 0 else "6a6258"), rng, {"over": 1.2, "foot": k("a09a8e"), "gable": k("5f4430"), "shutters": k("4e6048")})
-			b.box(Vector3(0, 2.72, -4.1), Vector3(8.0, 0.14, 1.2), k("5a4230"))
-			b.box(Vector3(0, 3.20, -4.65), Vector3(8.0, 0.55, 0.08), k("6a4c36"))
+			Town._house(b, 1, 2, false, rng)
 		"villa":
-			house(b, 10.0, 7.5, 5.8, 1.6, k(["d6ad7a", "d9c096", "c98f6c"][v]), k("9c5a42"), rng, {"over": 0.8, "shutters": k("55705c")})
-			b.box(Vector3(-4.0, 4.2, 1.0), Vector3(2.8, 8.4, 2.8), k(["cfa674", "d2b98e", "c08866"][v]))
-			b.lathe(Vector3(-4.0, 8.4, 1.0), PackedVector2Array([Vector2(2.3, 0), Vector2(0, 1.1)]), k("96563f"), 4)
+			Town._house(b, 3, 2, false, rng)
 		"hut":
 			b.lathe(Vector3.ZERO, PackedVector2Array([Vector2(1.9, 0), Vector2(1.95, 1.9)]), k("a8825c" if v == 0 else "94704e"), 14)
 			for i in 4:
@@ -271,10 +267,7 @@ static func _make(b: Builder, kind: String, v: int, rng: RandomNumberGenerator) 
 			b.ball(Vector3(0, 0, -2.0), Vector3(0.8, 0.95, 0.9), k("cfdce6"), 7, 11)
 			b.ball(Vector3(0, 0, -2.75), Vector3(0.5, 0.62, 0.3), k("4a6078"), 6, 9)
 		"bakery":
-			house(b, 8.0, 6.5, 4.8, 2.6, k("d9c6a0"), k("8c5442"), rng, {"shutters": k("7a4a3a")})
-			b.box(Vector3(0, 1.25, -3.3), Vector3(6.4, 2.1, 0.12), k("3a4a4e"))
-			for i in 7:
-				b.quad(Vector3(-3.4 + i * 0.97, 2.75, -3.3), Vector3(-2.43 + i * 0.97, 2.75, -3.3), Vector3(-2.43 + i * 0.97, 2.25, -4.6), Vector3(-3.4 + i * 0.97, 2.25, -4.6), k("b5523f" if i % 2 else "e6dcc6"), Vector3(0, 1, -0.4))
+			Town._house(b, 4, 2, false, rng)
 		"church":
 			var stone_ := k("b9ae98")
 			b.box(Vector3(0, 7.0, 0), Vector3(4.6, 14.0, 4.6), stone_)

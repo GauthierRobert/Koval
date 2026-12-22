@@ -201,9 +201,9 @@ static func portraits(host: Node) -> void:
 		r.rotation.y = PI + 0.5 # the sun on her cheek
 		r.pose(0.0, 0.0, 0.0, 0.0)
 		var cam := Camera3D.new()
-		cam.fov = 17.5 if grandma else 13.5
+		cam.fov = 21.0 if grandma else 13.5
 		vp.add_child(cam)
-		var eye: Vector3 = r.head.global_position + Vector3(0, 0.20 if grandma else 0.17, 0)
+		var eye: Vector3 = r.to_global(Vector3(0, 1.52, 0.09) if grandma else Vector3(0, 1.45, -0.23))
 		cam.position = eye + Vector3(-0.25, 0.05, 1.75)
 		cam.look_at(eye)
 		for i in 3:
