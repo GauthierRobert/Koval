@@ -296,7 +296,7 @@ test.describe('people: clubs, coaching and groups', () => {
     await page.goto('/clubs/c-1/sessions');
     const ride = sessionCard(page, 'Saturday long ride');
     await ride.getByRole('button', { name: /^More actions/ }).press('Enter');
-    await page.getByRole('menuitem', { name: /^Copy|Duplicate/ }).press('Enter');
+    await page.getByRole('menuitem', { name: 'Copy to next week' }).press('Enter');
     await page.getByRole('button', { name: 'Show that week' }).press('Enter');
     await expect(ride).toContainText('0/3');
 
