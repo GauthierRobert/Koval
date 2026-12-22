@@ -439,7 +439,11 @@ test.describe('people: clubs, coaching and groups', () => {
       await page.getByTestId('chat-more-btn').press('Enter');
       await page.getByRole('menuitem', { name, exact: true }).press('Enter');
     };
-    if (isMobile) await room.press('Enter');
+    if (isMobile) {
+      await room.press('Enter');
+      // The focus follows into the chat; a menu opened before that would close again.
+      await expect(page.locator('.conversation')).toBeFocused();
+    }
     await choose('Mute');
     await expect(page.getByText('This chat is muted').first()).toBeVisible();
     await choose('Unmute');

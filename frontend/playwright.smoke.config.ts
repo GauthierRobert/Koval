@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { WEBGPU_ON_CPU } from './e2e-smoke/chromium-args';
 
 /**
  * UI smoke suite: runs the Angular app against the in-repo mock API
@@ -32,13 +33,9 @@ export default defineConfig({
     channel: process.env['PW_CHROMIUM_PATH'] ? undefined : 'chromium',
     launchOptions: {
       executablePath: process.env['PW_CHROMIUM_PATH'] || undefined,
-      // The ride game draws with WebGPU: headless Chromium has it on SwiftShader (the CPU).
-      args: [
-        '--enable-unsafe-webgpu',
-        '--enable-unsafe-swiftshader',
-        '--use-webgpu-adapter=swiftshader',
-        '--enable-features=Vulkan',
-      ],
+      // On a machine without graphics card the game shows its map with these: quick, and enough
+      // for the rides that are not about the picture. painting.spec.ts has the picture drawn.
+      args: WEBGPU_ON_CPU,
     },
   },
 
