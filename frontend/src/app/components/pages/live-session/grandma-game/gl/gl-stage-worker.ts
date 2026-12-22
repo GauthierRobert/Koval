@@ -10,6 +10,8 @@ const scope = self as unknown as {
 };
 
 scope.onmessage = (e) => {
+  // The page that started the worker sends no origin; nobody else has a say here.
+  if (e.origin && e.origin !== self.location.origin) return;
   const { id, input } = e.data;
   try {
     const data = buildStage(input);

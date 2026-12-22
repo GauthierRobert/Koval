@@ -210,9 +210,11 @@ export class Ride3dScene implements RidePicture {
       case 'wonder':
         if (isWonder(reply.kind)) this.onWonder(reply.kind);
         break;
-      case 'capture':
-        this.captures.get(reply.id)?.(reply.data);
+      case 'capture': {
+        const resolve = this.captures.get(reply.id);
+        if (typeof resolve === 'function') resolve(reply.data);
         break;
+      }
       case 'perf':
         this.perf = { ...reply.report, quality: this.activeQuality ?? 'high' };
         this.onChange();

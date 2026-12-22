@@ -143,7 +143,7 @@ public class GlobalExceptionHandler {
             log.debug("I/O error after response was committed: {}", ex.getMessage());
             return null;
         }
-        log.error("I/O failure while handling {}", request.getRequestURI(), ex);
+        log.error("I/O failure while handling {}", oneLine(request.getRequestURI()), ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ErrorResponse.of(500, "Internal Server Error", "IO_ERROR",
                         "An unexpected error occurred. Please try again later.", request.getRequestURI()));
@@ -155,7 +155,7 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler({HttpMessageNotReadableException.class, TypeMismatchException.class})
     public ResponseEntity<ErrorResponse> handleUnreadableRequest(Exception ex, HttpServletRequest request) {
-        log.debug("Rejected unreadable request on {}: {}", request.getRequestURI(), ex.getMessage());
+        log.debug("Rejected unreadable request on {}: {}", oneLine(request.getRequestURI()), oneLine(ex.getMessage()));
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ErrorResponse.of(400, "Bad Request", "MALFORMED_REQUEST",
                         "The request body or parameters are malformed.", request.getRequestURI()));
@@ -178,9 +178,10 @@ public class GlobalExceptionHandler {
                                                                 HttpServletRequest request) {
         HttpStatusCode status = ex.getStatusCode();
         if (status.is5xxServerError()) {
-            log.error("Framework error on {}", request.getRequestURI(), (Throwable) ex);
+            log.error("Framework error on {}", oneLine(request.getRequestURI()), (Throwable) ex);
         } else {
-            log.debug("Rejected request on {}: {}", request.getRequestURI(), ((Throwable) ex).getMessage());
+            log.debug("Rejected request on {}: {}",
+                    oneLine(request.getRequestURI()), oneLine(((Throwable) ex).getMessage()));
         }
         HttpStatus known = HttpStatus.resolve(status.value());
         String reason = known != null ? known.getReasonPhrase() : "Error";
@@ -189,5 +190,10 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(status)
                 .headers(ex.getHeaders())
                 .body(ErrorResponse.of(status.value(), reason, code, message, request.getRequestURI()));
+    }
+
+    /** Text from a request as it goes to the log: without line breaks, so it cannot forge an entry. */
+    private static String oneLine(String text) {
+        return text == null ? null : text.replace('\n', '_').replace('\r', '_');
     }
 }

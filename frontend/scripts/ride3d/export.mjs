@@ -25,6 +25,16 @@ import { sourceHash } from './source-hash.mjs';
 
 const out = path.join(frontend, 'public', 'ride3d');
 
+/** The file's bytes, or null when there is none yet. */
+function readIfThere(file) {
+  try {
+    return readFileSync(file);
+  } catch (err) {
+    if (err.code === 'ENOENT') return null;
+    throw err;
+  }
+}
+
 const tmp = mkdtempSync(path.join(tmpdir(), 'ride3d-'));
 const run = (...args) =>
   execFileSync(findGodot(), ['--headless', '--path', project, ...args], {
@@ -42,7 +52,7 @@ for (const file of ['ride.wasm', 'ride.pck']) {
   const packed = gzipSync(plain, { level: 9 });
   const target = path.join(out, `${file}.gz`);
   // The engine only changes with Godot's version: leave its file alone when it is the same.
-  if (!existsSync(target) || !readFileSync(target).equals(packed)) writeFileSync(target, packed);
+  if (!readIfThere(target)?.equals(packed)) writeFileSync(target, packed);
   sizes[file] = plain.length;
   console.log(
     `${file}: ${(plain.length / 1e6).toFixed(1)} MB, ${(packed.length / 1e6).toFixed(1)} MB gzipped`,

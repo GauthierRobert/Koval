@@ -1,7 +1,12 @@
 package com.koval.trainingplannerbackend.config;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.koval.trainingplannerbackend.race.RaceNotFoundException;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -63,5 +68,24 @@ class GlobalExceptionHandlerFrameworkErrorsTest {
     @Test
     void otherExceptions_stay500() {
         assertThat(handler.handleGeneral(new RuntimeException("boom"), request).getStatusCode().value()).isEqualTo(500);
+    }
+
+    @Test
+    void requestText_isLoggedOnOneLine() {
+        Logger logger = (Logger) LoggerFactory.getLogger(GlobalExceptionHandler.class);
+        Level before = logger.getLevel();
+        ListAppender<ILoggingEvent> entries = new ListAppender<>();
+        entries.start();
+        logger.setLevel(Level.DEBUG);
+        logger.addAppender(entries);
+        try {
+            handler.handleUnreadableRequest(new HttpMessageNotReadableException("bad\r\nERROR forged",
+                    new MockHttpInputMessage(new byte[0])), request);
+        } finally {
+            logger.detachAppender(entries);
+            logger.setLevel(before);
+        }
+        assertThat(entries.list).singleElement()
+                .satisfies(e -> assertThat(e.getFormattedMessage()).contains("ERROR forged").doesNotContain("\n", "\r"));
     }
 }
