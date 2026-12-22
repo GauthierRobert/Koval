@@ -28,6 +28,7 @@ page around the export (`bridge.js`: messages, unpacking the gzipped engine).
 godot --path godot res://live/live.tscn -- --course=C:/tmp/alpine.json --hour=golden
 godot --path godot res://live/live.tscn -- --course=… --shots=C:/tmp/shots --stops=200,900
 godot --path godot res://live/live.tscn -- --course=… --free --frames=2000   # frame times
+godot --path godot res://live/live.tscn -- --course=… --shots=… --stops=200 --near=50 --her --outfits=7   # a rider up close
 
 # Build it into the app, from frontend/ (then commit public/ride3d)
 node scripts/ride3d/export.mjs
@@ -43,6 +44,10 @@ vertex shader. Land, road and woods come a little each frame within a time budge
 picture from above, taken again every 14 m. Everything a ride will meet is drawn once behind the
 loading screen. If frames still run late, the picture shrinks a little, then the meadows thin.
 
+Nothing cut out of a picture may be finer than a pixel, or it blinks as you ride: leaves and boughs are
+baked pictures with mipmaps, drawn solid (`leaves`, `bough`) and then their outline alone, blended
+(`*_edge`, `edge.gdshaderinc`). Alpha to coverage does nothing in the Compatibility renderer.
+
 `shaders/space.gdshaderinc` matters: the Compatibility renderer does not convert colours for unshaded
 materials, the others do.
 
@@ -53,7 +58,7 @@ materials, the others do.
 
 ```bash
 godot --path godot                      # ride it
-godot --path godot -- --bake            # paint baked/ again (--bake=world, --bake=leaf4: only that)
+godot --path godot -- --bake            # paint baked/ again (--bake=world; --bake=leaf4: leaves and boughs)
 godot --path godot -- --try             # play its interface with real events
 ```
 

@@ -49,7 +49,10 @@ var here := 0.0
 
 func _ready() -> void:
 	Flora.leaves = mat("leaves", {"leaf_tex": Paint.leaf4})
+	Flora.leaves.next_pass = mat("leaves_edge", {"leaf_tex": Paint.leaf4})
 	Flora.frond = mat("frond")
+	Flora.bough = mat("bough", {"bough_tex": Paint.bough})
+	Flora.bough.next_pass = mat("bough_edge", {"bough_tex": Paint.bough})
 	Flora.bark = mat("solid", {"moss": 0.9})
 	Props.matter = mat("solid")
 	lifted_mat = mat("solid", {"drop": 0.0, "moss": 0.0})
@@ -833,6 +836,7 @@ func _sign(root: Node3D, s: Dictionary, e: Array) -> void:
 ## Words painted on a board (facing -Z).
 func lettering(words: String, tall: float, at: Vector3, wide: float) -> Label3D:
 	var l := Label3D.new()
+	words = Ui.legible(words, Ui.serif)
 	l.text = words
 	l.font = Ui.serif
 	l.font_size = 64

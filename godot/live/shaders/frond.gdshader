@@ -26,9 +26,10 @@ void vertex() {
 }
 void fragment() {
 	float x = abs(UV.x - 0.5) * 2.0;
-	bool needles = cut > 0.6 && cut < 0.9;
-	float leaflet = fract(UV.y * (needles ? 26.0 : 15.0) + x * (needles ? 2.6 : 1.6));
-	if (cut > 0.5 && leaflet > (needles ? 0.96 - 0.42 * x : 0.72 - 0.35 * x) && x > 0.10) { discard; }
+	float row = UV.y * 15.0 + x * 1.6;
+	float fine = smoothstep(0.12, 0.45, fwidth(row)); // leaflets close up before they get finer than a pixel
+	float leaflet = mix(fract(row), 0.4, fine);
+	if (cut > 0.5 && leaflet > mix(0.72 - 0.35 * x, 1.0, fine) && x > 0.10) { discard; }
 	vec3 c = col * (0.82 + 0.30 * leaflet) * mix(1.0, 1.25, smoothstep(0.12, 0.0, x));
 	ALBEDO = film(air(lit(c, sunny), wp, CAMERA_POSITION_WORLD));
 }

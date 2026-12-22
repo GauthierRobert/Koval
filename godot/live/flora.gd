@@ -3,13 +3,14 @@ class_name Flora
 ## carry their leaves at the end, so every crown has holes, layers and its own outline. Three
 ## meshes a kind, near, middle and far, the same tree each time.
 
-const BARK := {"oak": "5a4a3c", "beech": "7b766c", "birch": "cfc9bd", "poplar": "6d6354", "willow": "5f5344", "spruce": "4e4036", "pine": "7d5741", "larch": "5e4c3e", "cypress": "5c4e40", "olive": "6e6454", "umbrella": "76523f", "cherry": "4a3a38", "maple": "5a4b40", "kapok": "857c6c", "acacia": "6a5644", "charred": "221e1e", "bush": "5a4a3c", "apple": "5d4d40"}
+const BARK := {"oak": "5a4a3c", "beech": "7b766c", "birch": "cfc9bd", "poplar": "6d6354", "willow": "5f5344", "spruce": "7a6351", "pine": "7d5741", "larch": "5e4c3e", "cypress": "5c4e40", "olive": "6e6454", "umbrella": "76523f", "cherry": "4a3a38", "maple": "5a4b40", "kapok": "857c6c", "acacia": "6a5644", "charred": "221e1e", "bush": "5a4a3c", "apple": "5d4d40"}
 # sRGB leaf tints: from, to. The game's countries lend theirs to the oak and the beech.
 const LEAF := {"birch": ["7c9448", "a3a94f"], "poplar": ["66803c", "8c994a"], "willow": ["7d9050", "a3aa66"], "spruce": ["345440", "50704c"], "pine": ["3f5a3c", "5f7447"], "larch": ["6b8244", "93954a"], "cypress": ["3b5636", "566f42"], "olive": ["75806a", "959a78"], "umbrella": ["425f38", "617a40"], "cherry": ["e2a9b8", "f1cfd4"], "maple": ["9c4a2e", "c57a3a"], "acacia": ["5f7038", "7f8842"], "bush": ["4f6a38", "7a8c46"], "palm": ["4c6a38", "76883f"], "banana": ["47743a", "79983f"], "bamboo": ["64823e", "95a052"], "fern": ["3f6335", "6b8742"], "kelp": ["5a6a30", "8c8a3c"], "coral": ["c4685a", "d99a6a"], "apple": ["55743a", "7c9148"], "charred": ["2a2624", "3a3230"]}
 
 static var made := {}
 static var leaves: ShaderMaterial
 static var frond: ShaderMaterial
+static var bough: ShaderMaterial
 static var bark: ShaderMaterial
 
 
@@ -25,12 +26,13 @@ static func has(kind: String) -> bool:
 
 
 static func tint(kind: String, land: Dictionary, r: float) -> Color:
+	# Alpha: how much of the leaves' colour the bark takes.
 	if LEAF.has(kind):
-		return Color(LEAF[kind][0]).lerp(Color(LEAF[kind][1]), r).srgb_to_linear()
+		return Color(Color(LEAF[kind][0]).lerp(Color(LEAF[kind][1]), r).srgb_to_linear(), 0.35)
 	var a: Vector3 = land.pal[8]
 	var b: Vector3 = land.pal[9]
 	var c := a.lerp(b, r)
-	return Color(c.x, c.y, c.z)
+	return Color(c.x, c.y, c.z, 0.35)
 
 
 static func _grow(kind: String) -> Array:
@@ -161,30 +163,75 @@ static func _tree(kind: String, s: Array) -> Array:
 
 
 static func _spruce() -> Array:
-	# Tiers of boughs, each a blade of needles that hangs and lifts its tip.
+	# Boughs in loose layers round a dark heart: each leaves the trunk, hangs, and lifts its tip.
 	var out := []
 	for lod in 3:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 12
 		var b := Builder.new()
-		b.tube(Vector3(0, -0.5, 0), Vector3(0.1, 17.2, 0.05), 0.24, 0.02, Paint.k(BARK["spruce"]), [8, 5, 3][lod], false)
+		b.tube(Vector3(0, -0.5, 0), Vector3(0.05, 3.4, 0.02), 0.27, 0.20, Paint.k(BARK["spruce"]), [9, 6, 4][lod], false)
 		var m := b.mesh()
 		m.surface_set_material(0, bark)
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var tiers: int = [25, 16, 10][lod]
+		# The heart, so that no sky blinks through the boughs.
+		var sides: int = [8, 6, 5][lod]
+		for i in sides:
+			var a := TAU * i / sides
+			var e := TAU * (i + 1) / sides
+			for q: Array in [[a, 1.0], [e, 1.0], [0.0, 0.0]]:
+				var d: Vector3 = Vector3(cos(q[0]), 0, sin(q[0])) * q[1]
+				st.set_normal((d + Vector3.UP * 0.3).normalized())
+				st.set_uv(Vector2.ZERO)
+				st.set_color(Color(0.3, 0.3, 0.0))
+				st.add_vertex(d * 0.95 + Vector3.UP * (2.6 if q[1] > 0.0 else 15.4))
+		var tiers: int = [29, 18, 11][lod]
 		for i in tiers:
 			var t := float(i) / (tiers - 1)
-			var y := lerpf(1.9, 16.9, pow(t, 0.92))
-			var reach := lerpf(3.3, 0.30, pow(t, 0.80)) * rng.randf_range(0.80, 1.16)
-			var count := maxi(4, int(lerpf([11.0, 8.0, 7.0][lod], 5.0, t)))
+			var y := lerpf(2.5, 16.7, pow(t, 0.90))
+			var reach := lerpf(3.35, 0.42, pow(t, 0.86)) * (1.0 + 0.13 * sin(i * 2.1) + 0.07 * sin(i * 5.3))
+			var count: int = maxi([5, 4, 4][lod], int(lerpf([8.6, 7.0, 6.0][lod], 4.0, t)))
 			for q in count:
-				var a := q * TAU / count + i * 1.13 + rng.randf() * 0.35
-				_blade(st, Vector3(0, y, 0), Vector3(cos(a), 0, sin(a)), reach * rng.randf_range(0.82, 1.10), reach * [0.30, 0.44, 0.62][lod] + [0.20, 0.30, 0.46][lod], rng.randf_range(-0.06, 0.16), rng.randf(), lod == 0, [4, 3, 2][lod], 0.42, 0.75)
+				var a := q * TAU / count + i * 1.13 + rng.randf() * 0.7
+				var long := reach * (rng.randf_range(0.62, 1.16) if lod < 2 else 1.0)
+				_bough(st, Vector3(0, y + rng.randf_range(-0.34, 0.34), 0), Vector3(cos(a), 0, sin(a)), long, long * [0.54, 0.62, 0.78][lod] + 0.18, lerpf(0.66, 0.16, t) + rng.randf_range(-0.16, 0.20), rng.randf(), [4, 3, 2][lod], lod < 2)
+		for q in 3: # the leader
+			var a := q * TAU / 3.0
+			_bough(st, Vector3(0, 15.6, 0), Vector3(cos(a), 0, sin(a)) * 0.10, 1.7, 0.20, -1.0, 0.6, 2, false)
 		st.commit(m)
-		m.surface_set_material(1, frond)
+		m.surface_set_material(1, bough)
 		out.append(m)
 	return out
+
+
+## One bough: a painted spray, folded along its stem, that falls by `drop` and lifts its tip.
+static func _bough(st: SurfaceTool, from: Vector3, out: Vector3, long: float, wide: float, drop: float, tone: float, parts: int, fold: bool) -> void:
+	var side := out.cross(Vector3.UP).normalized()
+	var spray := 0.5 if tone < 0.5 else 0.0
+	var at := func(t: float) -> Vector3:
+		return from + out * long * t + Vector3.UP * long * (0.10 * t - (drop + 0.10) * pow(t, 1.35) + 0.22 * maxf(drop, 0.0) * t * t * t)
+	var hang := Vector3.DOWN * wide * (0.62 if fold else 0.0)
+	for i in parts:
+		var t0 := float(i) / parts
+		var t1 := (i + 1.0) / parts
+		var p: Vector3 = at.call(t0)
+		var q: Vector3 = at.call(t1)
+		for sg: float in ([-1.0, 1.0] if fold else [0.0]):
+			var l0: Vector3 = p + side * sg * wide + hang if fold else p - side * wide
+			var l1: Vector3 = q + side * sg * wide + hang if fold else q - side * wide
+			var r0: Vector3 = p if fold else p + side * wide
+			var r1: Vector3 = q if fold else q + side * wide
+			var ul := (0.25 + sg * 0.25) if fold else 0.0
+			var ur := 0.25 if fold else 0.5
+			var n := (q - p).cross(side).normalized()
+			n = n if n.y > 0.0 else -n
+			n = (n + side * sg * 0.55 + out.normalized() * 0.75).normalized() # round, like the tree
+			for k: Array in [[l0, ul, t0], [r0, ur, t0], [r1, ur, t1], [l0, ul, t0], [r1, ur, t1], [l1, ul, t1]]:
+				st.set_normal(n)
+				st.set_uv(Vector2(k[1] + spray, k[2] * 0.985 + 0.005))
+				st.set_color(Color(tone, k[2], 0.5))
+				st.add_vertex(k[0])
+
 
 static func _bush() -> Array:
 	var rng := RandomNumberGenerator.new()
@@ -257,7 +304,7 @@ static func _foliage(m: ArrayMesh, puffs: Array, per_puff: int, size: float, cel
 
 
 ## A blade that leaves `from` along `out`, rises, then falls under its weight.
-static func _blade(st: SurfaceTool, from: Vector3, out: Vector3, long: float, wide: float, rise: float, tone: float, cut: bool, parts: int, fall := 0.35, cut_as := 1.0) -> void:
+static func _blade(st: SurfaceTool, from: Vector3, out: Vector3, long: float, wide: float, rise: float, tone: float, cut: bool, parts: int, fall := 0.35) -> void:
 	var side := out.cross(Vector3.UP).normalized()
 	var prev := from
 	var prev_w := wide * 0.25
@@ -272,7 +319,7 @@ static func _blade(st: SurfaceTool, from: Vector3, out: Vector3, long: float, wi
 		for q: Array in [[prev - side * prev_w, 0.0, t0], [prev + side * prev_w, 1.0, t0], [p + side * w, 1.0, t], [prev - side * prev_w, 0.0, t0], [p + side * w, 1.0, t], [p - side * w, 0.0, t]]:
 			st.set_normal(n)
 			st.set_uv(Vector2(q[1], q[2]))
-			st.set_color(Color(tone, q[2], cut_as if cut else 0.0))
+			st.set_color(Color(tone, q[2], 1.0 if cut else 0.0))
 			st.add_vertex(q[0])
 		prev = p
 		prev_w = w

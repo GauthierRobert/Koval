@@ -38,6 +38,15 @@ static func text(ci: CanvasItem, at: Vector2, t: String, size: int, col := WHITE
 	ci.draw_string(f, at, t, align, w, size, col)
 
 
+## Without the signs the type does not have (a mountain, a flag): they would show as black boxes.
+static func legible(t: String, font: Font) -> String:
+	var out := ""
+	for c in t:
+		if c == "\n" or font.has_char(c.unicode_at(0)):
+			out += c
+	return out.strip_edges()
+
+
 static func width(t: String, size: int, font: Font) -> float:
 	return font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 

@@ -10,7 +10,7 @@ void fragment() {
 	float a = 0.0; float tone = 0.5;
 	int count = kind == 0 ? 120 : (kind == 1 ? 150 : (kind == 2 ? 130 : 230));
 	float size = kind == 0 ? 0.150 : (kind == 1 ? 0.30 : (kind == 2 ? 0.105 : 0.092));
-	float thin = kind == 0 ? 0.48 : (kind == 1 ? 0.055 : (kind == 2 ? 0.80 : 0.52));
+	float thin = kind == 0 ? 0.48 : (kind == 1 ? 0.085 : (kind == 2 ? 0.80 : 0.52));
 	for (int i = 0; i < count; i++) {
 		float k = float(i) + float(kind) * 300.0;
 		float an = h21(vec2(k, 1.0)) * 6.2831853;

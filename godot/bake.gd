@@ -12,6 +12,7 @@ func run(world_only := false) -> void:
 	if OS.get_cmdline_user_args().has("--bake=leaf4"):
 		var one := await _draw("../live/shaders/bake_leaf4", Vector2i(512, 512), {}, Image.FORMAT_RGBA8)
 		_save("leaf4", one.save_webp_to_buffer(false))
+		await _boughs()
 		return
 	if world_only:
 		Paint.load_all()
@@ -30,6 +31,7 @@ func run(world_only := false) -> void:
 	_save("leaf", leaf.save_webp_to_buffer(false))
 	var four := await _draw("../live/shaders/bake_leaf4", Vector2i(512, 512), {}, Image.FORMAT_RGBA8)
 	_save("leaf4", four.save_webp_to_buffer(false))
+	await _boughs()
 	Paint.load_small()
 	print("small ", Time.get_ticks_msec() - t, " ms")
 	var grid := ImageTexture.create_from_image(Image.create_from_data(Course.GRID, Course.GRID, false, Image.FORMAT_RGBAF, Course.data.to_byte_array()))
@@ -224,3 +226,8 @@ func _tile_puffs(m: ShaderMaterial, tile: Rect2, full: Vector2) -> void:
 	var all := rows[0] + rows[1] + rows[2]
 	m.set_shader_parameter("puffs", ImageTexture.create_from_image(Image.create_from_data(n, 3, false, Image.FORMAT_RGBAF, all.to_byte_array())))
 	m.set_shader_parameter("count", n)
+
+
+func _boughs() -> void:
+	var b := await _draw("../live/shaders/bake_bough", Vector2i(512, 512), {}, Image.FORMAT_RGBA8)
+	_save("bough", b.save_webp_to_buffer(false))

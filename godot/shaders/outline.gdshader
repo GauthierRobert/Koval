@@ -8,6 +8,6 @@ void vertex() {
 		VERTEX += vec3(0.6, 0.5, 0.6) * sin(TIME * 7.0 + f * 5.0) * f * 0.09;
 	}
 	// Cloth and small features (COLOR.a under 0.9) are drawn without a line.
-	VERTEX += normalize(NORMAL) * step(0.9, COLOR.a) * clamp(distance(VERTEX, CAMERA_POSITION_WORLD) * 0.0013, 0.003, 0.014);
+	VERTEX += normalize(NORMAL) * step(0.9, COLOR.a) * clamp(distance(VERTEX, CAMERA_POSITION_WORLD) * 0.0006, 0.0012, 0.008);
 }
-void fragment() { ALBEDO = to_screen(COLOR.rgb * vec3(0.10, 0.08, 0.10) + vec3(0.012, 0.008, 0.014)); }
+void fragment() { ALBEDO = to_screen(COLOR.rgb * vec3(0.26, 0.21, 0.25) + vec3(0.004, 0.003, 0.006)); }

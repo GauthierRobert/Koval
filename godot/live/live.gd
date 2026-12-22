@@ -6,6 +6,7 @@ extends Node3D
 ## Without a browser it rides a recorded stretch by itself, to work on the picture:
 ##   godot --path . res://live/live.tscn -- --course=C:/…/alpine.json [--at=800] [--hour=golden]
 ##     [--shots=dir --stops=200,900] [--frames=N --free] [--rain]
+##     [--near=30 [--her] [--outfits=7]]: a close look at a rider, 30 degrees off straight behind
 
 var scene: LiveScene
 var cam: Camera3D
@@ -65,6 +66,7 @@ func _ready() -> void:
 	add_child(cam)
 	cam.make_current()
 	Rider.kit = scene.mat
+	var t := Time.get_ticks_msec()
 	you = Rider.new()
 	add_child(you)
 	you.setup(false)
@@ -72,6 +74,13 @@ func _ready() -> void:
 	add_child(her)
 	her.setup(true)
 	her.turn = 1.3
+	ghost = Rider.new()
+	add_child(ghost)
+	ghost.setup(false)
+	ghost.fade()
+	ghost.visible = false
+	if opts.has("frames") or opts.has("shots"):
+		print("riders made in %d ms" % (Time.get_ticks_msec() - t))
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	bubble = Label.new()
@@ -208,16 +217,14 @@ func _riders(delta: float) -> void:
 		her.pose(delta, speed, clampf(speed / 6.4, 0.7, 1.5) if speed > 0.3 else 0.0, time)
 		her.boost(bool(state.get("boosting", false)))
 	var g: Variant = state.get("ghostGap")
-	if g != null and ghost == null:
-		ghost = Rider.new()
-		add_child(ghost)
-		ghost.setup(false)
-		ghost.fade()
-	if ghost:
-		ghost.visible = g != null and absf(float(g)) < 250.0
-		if ghost.visible:
-			_place(ghost, dist + float(g), 1.9, delta)
-			ghost.pose(delta, speed, beat, time)
+	ghost.visible = g != null and absf(float(g)) < 250.0
+	if ghost.visible:
+		_place(ghost, dist + float(g), 1.9, delta)
+		ghost.pose(delta, speed, beat, time)
+	if not ready_told and drawn < 5: # drawn once behind the loading screen, so that none costs a long frame later
+		ghost.visible = true
+		_place(ghost, dist + 6.0, 1.9, delta)
+		her.boost(true)
 
 
 func _place(r: Rider, d: float, lat: float, delta: float) -> void:
@@ -247,6 +254,10 @@ func _camera(delta: float) -> void:
 	var to := road.side(dist + 13.0, 0.0)
 	to.y = lerpf(under.y + 1.25, to.y + 1.25, 0.72)
 	from += Vector3(sin(time * 0.7), sin(time * 0.53) * 0.6, 0) * 0.018 # a breath of the hand
+	if opts.has("near"): # --near=<degrees>: a close look at the riders
+		var who := her if opts.has("her") else you
+		to = who.position + Vector3.UP * 0.85
+		from = to + road.dir(dist).rotated(Vector3.UP, deg_to_rad(float(opts.near) + 180.0)) * 2.6 + Vector3.UP * 0.5
 	cam.position = from
 	cam.look_at(to)
 	cam.fov = 56.0 if get_viewport().get_visible_rect().size.aspect() > 1.0 else 74.0
@@ -324,7 +335,7 @@ func _speech() -> void:
 	bubble.visible = words != null and str(words) != "" and her.visible and not cam.is_position_behind(her.global_position)
 	if not bubble.visible:
 		return
-	bubble.text = str(words)
+	bubble.text = Ui.legible(str(words), Ui.serif_plain)
 	var at := cam.unproject_position(her.global_position + Vector3.UP * 2.15)
 	var s := get_viewport().get_visible_rect().size
 	bubble.size = Vector2(minf(360.0, s.x - 24.0), 0)
@@ -412,6 +423,7 @@ func _tell_perf(delta: float) -> void:
 
 func _alone() -> void:
 	scene.hour = opts.get("hour", "day")
+	her.dress(int(opts.get("outfits", "0")))
 	var c: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(opts["course"]))
 	dist = float(opts.get("at", "60"))
 	var t := Time.get_ticks_msec()

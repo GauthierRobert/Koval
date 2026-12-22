@@ -9,6 +9,7 @@ static var noise: Texture2D
 static var leaf: Texture2D
 static var sky: Texture2D
 static var leaf4: Texture2D # four clumps of leaves (live/shaders/bake_leaf4)
+static var bough: Texture2D # two boughs of a conifer (live/shaders/bake_bough)
 static var plan: Texture2D # the valley from straight above, for the little map
 static var shadow_img: Image
 
@@ -64,6 +65,7 @@ static func load_all() -> void:
 static func load_live() -> void:
 	noise = mipped(webp("noise"))
 	leaf4 = mipped(webp("leaf4"))
+	bough = mipped(webp("bough"))
 	sky = ImageTexture.create_from_image(webp("sky"))
 
 
