@@ -12,6 +12,7 @@ import {
   weekTotals,
   workoutTitle,
 } from '../athlete-overview-tab/week-board.utils';
+import { weekProgress } from '../coach-compliance-overview/compliance.utils';
 import { DayPipe } from '../../../shared/format/when.pipes';
 
 /**
@@ -53,6 +54,15 @@ export class WeekBoardComponent {
   readonly totals = computed(() => weekTotals(this.schedule() ?? []));
   readonly loading = computed(() => this.phase() === 'loading');
 
+  /** "6h 25m, 372 TSS"; empty when nothing says how long the workouts are. */
+  readonly plannedLoad = computed(() => {
+    const { plannedSeconds, plannedTss } = this.totals();
+    return [plannedDuration(plannedSeconds), plannedTss > 0 ? `${plannedTss} TSS` : '']
+      .filter(Boolean)
+      .join(', ');
+  });
+
+  readonly weekProgress = weekProgress;
   readonly title = workoutTitle;
   readonly duration = plannedDuration;
 

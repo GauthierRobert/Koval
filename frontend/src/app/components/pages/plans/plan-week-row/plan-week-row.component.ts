@@ -11,20 +11,23 @@ import {
   Output,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { DayOfWeek, PlanDay, PlanWeek } from '../../../../models/plan.model';
 import { LoadPhase } from '../../../../utils/loadable.util';
-import { Training, TRAINING_TYPE_COLORS } from '../../../../models/training.model';
-import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
+import { Training } from '../../../../models/training.model';
 import { ScheduledWorkout } from '../../../../services/coach.service';
 import { toDateKey } from '../../../../utils/date.utils';
 import { uiLocale } from '../../../../utils/locale.util';
 import { MENU_BELOW_END } from '../../../../utils/menu-positions.util';
-import { formatDuration } from '../../../shared/format/format.utils';
+import { DurationPipe } from '../../../shared/format/duration.pipe';
 import { dateOfKey, mondayOf, workoutStatus } from '../plan-status';
+import { PlanWorkoutCardComponent } from '../plan-workout-card/plan-workout-card.component';
+import {
+  PlanWeekEditFormComponent,
+  WeekMeta,
+} from '../plan-week-edit-form/plan-week-edit-form.component';
 import { PLAN_DAYS, weekTotals, WeekTotals, WorkoutSlot } from '../plan-editing';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
@@ -56,13 +59,14 @@ export interface OpenedWorkout {
     CountKeyPipe,
     IconComponent,
     CommonModule,
-    FormsModule,
     TranslatePipe,
     DragDropModule,
     CdkMenu,
     CdkMenuItem,
     CdkMenuTrigger,
-    SportIconComponent,
+    DurationPipe,
+    PlanWeekEditFormComponent,
+    PlanWorkoutCardComponent,
   ],
   templateUrl: './plan-week-row.component.html',
   styleUrl: './plan-week-row.component.css',
@@ -86,8 +90,6 @@ export class PlanWeekRowComponent {
   @Input() schedule: ScheduledWorkout[] = [];
   @Input() canRemove = true;
   @Input() isLast = false;
-  /** Largest planned TSS among all weeks, to scale the load bar. */
-  @Input() maxTss = 0;
 
   @Output() toggled = new EventEmitter<void>();
   @Output() opened = new EventEmitter<OpenedWorkout>();
@@ -98,14 +100,12 @@ export class PlanWeekRowComponent {
   @Output() shifted = new EventEmitter<{ slot: WorkoutSlot; delta: -1 | 1 }>();
   @Output() moved = new EventEmitter<WorkoutDrop>();
   @Output() action = new EventEmitter<WeekAction>();
-  @Output() metaChange = new EventEmitter<{ label?: string; targetTss?: number }>();
+  @Output() metaChange = new EventEmitter<WeekMeta>();
 
   readonly DAYS = PLAN_DAYS;
   readonly menuPositions = MENU_BELOW_END;
   private readonly today = toDateKey(new Date());
   editingMeta = false;
-  editLabel = '';
-  editTss: number | null = null;
 
   get plannedTotals(): WeekTotals {
     return weekTotals(this.week, this.trainingMap);
@@ -141,28 +141,11 @@ export class PlanWeekRowComponent {
       : null;
   }
 
-  typeColor(t: Training | undefined): string {
-    return t?.trainingType ? TRAINING_TYPE_COLORS[t.trainingType] : 'var(--text-dim)';
-  }
-
   dateOf(day: DayOfWeek): string {
     if (!this.startDate) return '';
     const date = dateOfKey(mondayOf(this.startDate));
     date.setDate(date.getDate() + (this.week.weekNumber - 1) * 7 + PLAN_DAYS.indexOf(day));
     return date.toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
-  }
-
-  formatDuration(sec: number | undefined): string {
-    return sec ? formatDuration(sec) : '';
-  }
-
-  loadPercent(tss: number): number {
-    return this.maxTss > 0 ? Math.min(100, (tss / this.maxTss) * 100) : 0;
-  }
-
-  /** Share of the week's target TSS covered by its planned workouts. */
-  targetPercent(tss: number): number {
-    return this.week.targetTss ? Math.round((tss / this.week.targetTss) * 100) : 0;
   }
 
   onDrop(event: CdkDragDrop<{ weekNumber: number; day: DayOfWeek }, unknown, WorkoutSlot>): void {
@@ -192,30 +175,21 @@ export class PlanWeekRowComponent {
 
   startEditMeta(): void {
     this.editingMeta = true;
-    this.editLabel = this.week.label ?? '';
-    this.editTss = this.week.targetTss ?? null;
-    this.focusAfterRender('.meta-edit input');
   }
 
   closeMeta(): void {
     if (!this.editingMeta) return;
     this.editingMeta = false;
-    this.focusAfterRender('.menu-trigger');
+    // The week's header is back in place of the form, and the focus with it.
+    afterNextRender(
+      () => this.host.nativeElement.querySelector<HTMLElement>('.menu-trigger')?.focus(),
+      { injector: this.injector },
+    );
   }
 
-  /** The form and the week's header take each other's place, and the focus with them. */
-  private focusAfterRender(selector: string): void {
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
-      injector: this.injector,
-    });
-  }
-
-  saveMeta(): void {
+  saveMeta(meta: WeekMeta): void {
     this.closeMeta();
-    this.metaChange.emit({
-      label: this.editLabel.trim() || undefined,
-      targetTss: this.editTss ?? undefined,
-    });
+    this.metaChange.emit(meta);
   }
 
   @HostListener('keydown.escape')

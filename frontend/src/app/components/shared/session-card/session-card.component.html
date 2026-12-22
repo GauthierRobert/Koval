@@ -137,6 +137,7 @@
         <app-session-tools-menu
           [title]="session.title"
           [cancelled]="cancelled"
+          [copying]="copying"
           (edit)="edit.emit(session)"
           (duplicate)="duplicateSession.emit(session)"
           (remove)="cancelSession.emit(session)"

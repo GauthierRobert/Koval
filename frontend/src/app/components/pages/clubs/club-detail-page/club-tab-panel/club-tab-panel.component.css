@@ -1,0 +1,9 @@
+:host {
+  display: block;
+}
+
+/* Shown for the instant a tab's code is loading (each tab is its own lazy chunk). */
+.tab-placeholder {
+  height: 240px;
+  border-radius: var(--card-radius);
+}

@@ -100,11 +100,13 @@ type Pair = (
 /** Power for a ride with a power meter, speed without one, pace for a run or a swim. */
 function effortFigure(sport: string, pair: Pair): UsualFigure[] {
   if (sport === 'CYCLING') {
-    const power = pair((s) => s.normalizedPower ?? s.avgPower);
+    // Never one against the other: normalized power is higher than the average.
+    const normalized = pair((s) => s.normalizedPower);
+    const power = normalized ?? pair((s) => s.avgPower);
     if (power) {
       return [
         {
-          labelKey: 'ANALYSIS.METRIC_POWER',
+          labelKey: normalized ? 'ANALYSIS.HERO.TERM_NP' : 'ANALYSIS.METRIC_POWER',
           delta: `${signed(Math.round(power.now) - Math.round(power.usual))} W`,
           usual: `${Math.round(power.usual)} W`,
         },

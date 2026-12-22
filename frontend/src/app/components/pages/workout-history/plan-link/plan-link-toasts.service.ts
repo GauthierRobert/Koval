@@ -5,7 +5,8 @@ import { HistoryService, SavedSession } from '../../../../services/history.servi
 
 /**
  * Unlinks an activity from its planned workout, and says what linking or unlinking did to that
- * workout, with a way back: nothing else on the page shows it.
+ * workout, with a way back: nothing else on the page shows it. Says the same of activities linked
+ * with one another.
  */
 @Injectable({ providedIn: 'root' })
 export class PlanLinkToasts {
@@ -26,6 +27,12 @@ export class PlanLinkToasts {
 
   linked(sessionId: string): void {
     this.say('PLAN_LINKED', () => this.history.unlinkFromSchedule(sessionId).subscribe());
+  }
+
+  /** `count` activities form one group now; 0: the group is gone. */
+  activitiesLinked(count: number): void {
+    const key = count ? 'LINK_DONE' : 'LINK_REMOVED';
+    this.toasts.show(this.translate.instant(`WORKOUT_HISTORY.${key}`, { count }), 'success', 4000);
   }
 
   private say(key: string, onClick: () => void): void {

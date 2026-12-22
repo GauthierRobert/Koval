@@ -197,6 +197,14 @@ route('GET', '/api/integration/:provider/auth', (req) => ({
 route('POST', '/api/integration/:provider/callback', (req) =>
   linkApp(LINKED_ACCOUNT_KEY[req.params.provider] ?? req.params.provider),
 );
+// The "send planned workouts" switch of an app.
+route('PUT', '/api/integration/:provider/auto-push', (req) => {
+  state.user[AUTO_SYNC_KEY[req.params.provider]] = !!req.body.enabled;
+  return state.user;
+});
+route('PATCH', '/api/integration/nolio/settings', (req) => {
+  state.user.nolioAutoSyncWorkouts = !!req.body.autoSyncWorkouts;
+});
 // "Import history": three new activities the first time, nothing new after that.
 route('POST', '/api/integration/:provider/import-history', (req) => {
   state.importedFrom ??= new Set();
@@ -354,7 +362,8 @@ route('GET', '/api/sessions/:id/fit', (req) => {
     sport: s.sportType,
     startUnix: Math.round(new Date(s.completedAt).getTime() / 1000) - s.totalDurationSeconds,
     durationSec: s.totalDurationSeconds,
-    seed: s.id.length * 97 + s.totalDurationSeconds,
+    movingSec: s.movingTimeSeconds,
+    effort: s.effort,
   });
 });
 // The activity list, with its filters.
@@ -1734,7 +1743,7 @@ route('GET', '/api/training/effectiveness', (req) => {
     tssShare,
     totalDurationSeconds: sessionCount * 3600,
     avgIntensityFactor: 0.82,
-    avgAlignment: 4,
+    avgAlignment: 96,
     avgRpe: 6,
     estimatedWattsPer1000Tss: wattsPer1000,
   });

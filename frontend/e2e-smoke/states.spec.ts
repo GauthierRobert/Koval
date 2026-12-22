@@ -149,7 +149,7 @@ test.describe('shared: account, dialogs and invitations', () => {
 
 test.describe('analytics: pages and forms', () => {
   const pages = [
-    { url: '/pmc', content: 'pmc-chart', failed: 'Your form could not be loaded' },
+    { url: '/pmc', content: 'pmc-chart', failed: 'The form chart could not be loaded' },
     {
       url: '/analytics/power',
       content: 'power-headline',
@@ -335,7 +335,7 @@ test.describe('goals: races, goals, pacing and assistants', () => {
     await failApi(page, 'all');
     await page.goto('/oauth-clients');
     await expect(page.getByTestId('load-error-retry').first()).toBeVisible();
-    await expect(page.getByText('Not connected yet')).toHaveCount(0);
+    await expect(page.getByText('Connect an assistant')).toHaveCount(0);
     await expect(page.getByText('No skills available')).toHaveCount(0);
 
     await restoreApi(page);
@@ -413,7 +413,7 @@ test.describe('daily: dashboard and calendar', () => {
     await expect(
       page.getByRole('heading', { name: 'Your week could not be loaded' }),
     ).toBeVisible();
-    await expect(page.getByText('Training load').first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Readiness' })).toBeVisible();
     await expect(page.getByText('Rest', { exact: true })).toHaveCount(0);
     await expect(page.getByTestId('checkin-open')).toHaveCount(0);
 

@@ -8,7 +8,6 @@ import {
   OnChanges,
   OnInit,
   Output,
-  signal,
   SimpleChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -31,6 +30,7 @@ import { ClubSessionService } from '../../../../../../services/club-session.serv
 import { AuthService } from '../../../../../../services/auth.service';
 import { SessionCardComponent } from '../../../../../shared/session-card/session-card.component';
 import { SessionParticipation } from './session-participation.service';
+import { SessionWeekStore } from './session-week.store';
 import { SessionQuickActions } from './session-quick-actions.service';
 import { SessionEditorComponent } from './session-editor/session-editor.component';
 import { CancelSessionDialogsComponent } from './cancel-session-dialogs/cancel-session-dialogs.component';
@@ -40,7 +40,7 @@ import { KeepFocusDirective } from '../../../../../shared/keep-focus/keep-focus.
 import { LoadErrorComponent } from '../../../../../shared/load-error/load-error.component';
 import { formatDayHeader, toDateKey } from '../../../../../../utils/date.utils';
 import { WeekRangePipe } from '../../../../../shared/format/when.pipes';
-import { buildWeekDays, getMonday, isToday, shiftWeek } from './club-session-calendar.utils';
+import { isToday } from './club-session-calendar.utils';
 import { downloadSessionGpx, shareSessionGpx } from './club-sessions-tab.helpers';
 import { DayStripComponent } from './day-strip/day-strip.component';
 import {
@@ -50,7 +50,6 @@ import {
   countSessions,
   groupIdsOf,
   isOtherGroupSession,
-  isRunningWeek,
   splitAgenda,
 } from './session-agenda.util';
 
@@ -71,7 +70,7 @@ import {
     KeepFocusDirective,
     CancelSessionDialogsComponent,
   ],
-  providers: [SessionParticipation, SessionQuickActions],
+  providers: [SessionWeekStore, SessionParticipation, SessionQuickActions],
   templateUrl: './club-sessions-tab.component.html',
   styleUrl: './club-sessions-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -84,7 +83,8 @@ export class ClubSessionsTabComponent implements OnInit, OnChanges {
   private clubSessionService = inject(ClubSessionService);
   private authService = inject(AuthService);
   private router = inject(Router);
-  private readonly quickActions = inject(SessionQuickActions);
+  readonly week = inject(SessionWeekStore);
+  readonly quickActions = inject(SessionQuickActions);
   readonly participation = inject(SessionParticipation);
 
   sessions$ = this.clubSessionService.sessions$;
@@ -93,11 +93,6 @@ export class ClubSessionsTabComponent implements OnInit, OnChanges {
   readonly currentUserId = toSignal(this.authService.user$.pipe(map((u) => u?.id ?? null)), {
     initialValue: null,
   });
-
-  readonly calendarWeekStart = signal<Date>(getMonday(new Date()));
-  readonly calendarDays = signal<Date[]>([]);
-  /** Day picked in the strip to narrow the agenda; null shows the whole week. */
-  readonly selectedDay = signal<Date | null>(null);
 
   readonly clubGroups = toSignal(this.clubService.groups$, { initialValue: [] as ClubGroup[] });
 
@@ -113,8 +108,7 @@ export class ClubSessionsTabComponent implements OnInit, OnChanges {
     localStorage.getItem(ClubSessionsTabComponent.SHOW_OTHER_GROUPS_KEY) !== 'false';
 
   ngOnInit(): void {
-    this.buildCalendarDays();
-    this.loadCalendarSessions();
+    this.week.open(this.club.id);
   }
 
   /** The groups and weekly series are for members: a visitor who joins gets them then. */
@@ -168,58 +162,17 @@ export class ClubSessionsTabComponent implements OnInit, OnChanges {
   // --- Agenda ---
 
   visibleDays(sessions: ClubTrainingSession[]): AgendaDay[] {
-    return agendaDays(sessions, this.calendarDays(), this.selectedDay());
+    return agendaDays(sessions, this.week.days(), this.week.selectedDay());
   }
 
   countWeekSessions(sessions: ClubTrainingSession[]): number {
-    return countSessions(sessions, this.calendarDays());
+    return countSessions(sessions, this.week.days());
   }
 
-  readonly isCurrentWeek = computed(() => isRunningWeek(this.calendarDays()));
   readonly splitAgenda = splitAgenda;
   readonly dayId = toDateKey;
   readonly dayHeader = formatDayHeader;
   readonly isToday = isToday;
-
-  // --- Calendar navigation ---
-
-  prevWeek(): void {
-    this.setCalendarWeek(shiftWeek(this.calendarWeekStart(), -1));
-  }
-  nextWeek(): void {
-    this.setCalendarWeek(shiftWeek(this.calendarWeekStart(), 1));
-  }
-  goToday(): void {
-    this.setCalendarWeek(getMonday(new Date()));
-  }
-
-  private setCalendarWeek(weekStart: Date): void {
-    this.calendarWeekStart.set(weekStart);
-    this.buildCalendarDays();
-    this.loadCalendarSessions();
-  }
-
-  private buildCalendarDays(): void {
-    this.calendarDays.set(buildWeekDays(this.calendarWeekStart()));
-    this.selectedDay.set(null);
-  }
-
-  loadCalendarSessions(): void {
-    const weekStart = this.calendarWeekStart();
-    const from = weekStart.toISOString();
-    const to = shiftWeek(weekStart, 1).toISOString();
-    this.clubSessionService.loadSessionsForRange(this.club.id, from, to);
-  }
-
-  /** Reloads the week; `day` is where the saved session now is, so that it is on screen. */
-  onSessionSaved(day: Date | null): void {
-    if (day) {
-      const monday = getMonday(day);
-      if (monday.getTime() !== this.calendarWeekStart().getTime()) this.setCalendarWeek(monday);
-      this.selectedDay.set(day);
-    }
-    this.loadCalendarSessions();
-  }
 
   // --- GPX actions ---
 
@@ -234,19 +187,19 @@ export class ClubSessionsTabComponent implements OnInit, OnChanges {
   // --- Session actions ---
 
   joinSession(session: ClubTrainingSession): void {
-    this.participation.join(this.club.id, session, () => this.loadCalendarSessions());
+    this.participation.join(this.club.id, session, () => this.week.load());
   }
 
   leaveSession(session: ClubTrainingSession): void {
-    void this.participation.leave(this.club.id, session, () => this.loadCalendarSessions());
+    void this.participation.leave(this.club.id, session, () => this.week.load());
   }
 
   duplicateSession(session: ClubTrainingSession): void {
     this.quickActions.duplicate(
       this.club.id,
       session,
-      () => this.loadCalendarSessions(),
-      (day) => this.setCalendarWeek(getMonday(day)),
+      () => this.week.load(),
+      (day) => this.week.show(day),
     );
   }
 
@@ -259,6 +212,6 @@ export class ClubSessionsTabComponent implements OnInit, OnChanges {
   }
 
   unlinkTraining(session: ClubTrainingSession, linked: GroupLinkedTraining): void {
-    this.quickActions.unlink(this.club.id, session, linked, () => this.loadCalendarSessions());
+    this.quickActions.unlink(this.club.id, session, linked, () => this.week.load());
   }
 }

@@ -48,12 +48,34 @@ describe('week board utils', () => {
   });
 
   it('totals only coach-assigned workouts', () => {
-    const totals = weekTotals([
-      w({ status: 'COMPLETED', totalDurationSeconds: 3600, tss: 60.4 }),
-      w({ totalDurationSeconds: 1800, tss: 30 }),
-      w({ isClubSession: true, totalDurationSeconds: 7200, tss: 100 }),
-    ]);
-    expect(totals).toEqual({ planned: 2, completed: 1, plannedSeconds: 5400, plannedTss: 90 });
+    const totals = weekTotals(
+      [
+        w({ status: 'COMPLETED', totalDurationSeconds: 3600, tss: 60.4 }),
+        w({ totalDurationSeconds: 1800, tss: 30 }),
+        w({ isClubSession: true, totalDurationSeconds: 7200, tss: 100 }),
+      ],
+      '2026-12-07',
+    );
+    expect(totals).toEqual({
+      planned: 2,
+      completed: 1,
+      due: 1,
+      plannedSeconds: 5400,
+      plannedTss: 90,
+    });
+  });
+
+  it('counts as due what has an outcome or whose day has passed, like the server', () => {
+    const totals = weekTotals(
+      [
+        w({ status: 'COMPLETED', scheduledDate: '2026-12-12' }),
+        w({ status: 'SKIPPED' }),
+        w({ scheduledDate: '2026-12-08' }),
+        w({ scheduledDate: '2026-12-09' }),
+      ],
+      '2026-12-09',
+    );
+    expect(totals).toMatchObject({ planned: 4, completed: 1, due: 3 });
   });
 
   it('formats compact durations', () => {

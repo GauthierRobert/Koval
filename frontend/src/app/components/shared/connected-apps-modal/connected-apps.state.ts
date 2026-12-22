@@ -68,18 +68,3 @@ function nolioView(
   if (sharedApp || nolioApp?.configured) return { state: 'available', noteKey: '' };
   return { state: 'blocked', noteKey: 'SETTINGS.NOLIO_NEEDS_OWN_APP' };
 }
-
-export function countConnected(user: User): number {
-  const linked = user.linkedAccounts;
-  if (!linked) return 0;
-  return [
-    linked.strava,
-    linked.google,
-    linked.garmin,
-    linked.polar,
-    linked.suunto,
-    linked.coros,
-    linked.wahoo,
-    linked.nolioWrite,
-  ].filter(Boolean).length;
-}

@@ -57,6 +57,7 @@ export class CancelSessionDialogsComponent {
   }
 
   confirmCancel(session: ClubTrainingSession): void {
+    if (this.busy()) return;
     this.busy.set(true);
     this.failure.set(null);
     confirmSessionCancellation(
@@ -70,6 +71,7 @@ export class CancelSessionDialogsComponent {
   }
 
   confirmDelete(session: ClubTrainingSession): void {
+    if (this.busy()) return;
     this.busy.set(true);
     this.failure.set(null);
     confirmSessionDeletion(

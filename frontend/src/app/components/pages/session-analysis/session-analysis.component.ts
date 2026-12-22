@@ -30,10 +30,9 @@ import { ChartPanelSkeletonComponent } from '../../shared/skeleton/chart-panel-s
 import { SessionAnalysisStore } from './session-analysis.store';
 import { SessionZonesStore } from './session-zones.store';
 import {
-  ALL_SECTIONS,
   AnalysisSectionId,
   analysisSections,
-  OPEN_ON_PHONE,
+  OPEN_AT_FIRST,
   readOpenSections,
   saveOpenSections,
   sectionElementId,
@@ -165,7 +164,7 @@ export class SessionAnalysisComponent {
   /** What the athlete folded or opened, on this device; null until they do. */
   private readonly chosenSections = signal(readOpenSections());
   readonly openSections = computed<ReadonlySet<AnalysisSectionId>>(
-    () => this.chosenSections() ?? new Set(this.phone() ? OPEN_ON_PHONE : ALL_SECTIONS),
+    () => this.chosenSections() ?? new Set(OPEN_AT_FIRST),
   );
   /** Something is selected on the timeline: on a phone it stays pinned only then. */
   readonly hasSelection = signal(false);

@@ -3,16 +3,11 @@
     <div class="board-title">
       <h2 class="ui-head__title">{{ 'COACH_PAGE.WEEK_PLAN' | translate }}</h2>
       @if (totals().planned > 0) {
+        @let progress = weekProgress(totals());
         <p class="board-sub">
-          {{
-            'COACH_PAGE.WEEK_SUMMARY'
-              | translate: { done: totals().completed, planned: totals().planned }
-          }}
-          @if (totals().plannedSeconds > 0) {
-            · {{ duration(totals().plannedSeconds) }}
-          }
-          @if (totals().plannedTss > 0) {
-            · {{ totals().plannedTss }} TSS
+          {{ progress.key | translate: progress.params }}
+          @if (plannedLoad(); as load) {
+            · {{ 'COACH_PAGE.LOAD_PLANNED' | translate: { load } }}
           }
         </p>
       }

@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import { ClubTrainingSession, GroupLinkedTraining } from '../../../../../../services/club.service';
 import { ClubSessionService } from '../../../../../../services/club-session.service';
@@ -12,6 +12,13 @@ export class SessionQuickActions {
   private readonly toasts = inject(ErrorToastService);
   private readonly translate = inject(TranslateService);
 
+  /** The session being copied: asking again while the copy is on its way would make a second one. */
+  private readonly copyingId = signal<string | null>(null);
+
+  isCopying(session: ClubTrainingSession): boolean {
+    return this.copyingId() === session.id;
+  }
+
   /** The copy lands a week later, so tell the coach where it went and offer to go there. */
   duplicate(
     clubId: string,
@@ -19,8 +26,11 @@ export class SessionQuickActions {
     done: () => void,
     showDay: (day: Date) => void,
   ): void {
+    if (this.copyingId()) return;
+    this.copyingId.set(session.id);
     this.sessions.duplicateSession(clubId, session.id).subscribe({
       next: (copy) => {
+        this.copyingId.set(null);
         done();
         const day = copy?.scheduledAt ? new Date(copy.scheduledAt) : null;
         if (!day) return;
@@ -33,7 +43,8 @@ export class SessionQuickActions {
           },
         );
       },
-      error: () => undefined,
+      // The error interceptor says why; the menu offers the copy again.
+      error: () => this.copyingId.set(null),
     });
   }
 

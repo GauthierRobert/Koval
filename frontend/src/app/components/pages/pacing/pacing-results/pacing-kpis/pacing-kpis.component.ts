@@ -111,8 +111,9 @@ export class PacingKpisComponent {
       labelKey: 'PACING.RESULTS.KPI_ENERGY',
       value: `${summary.totalCalories.toLocaleString(uiLocale())} kcal`,
     });
-    if (tab !== 'RUN' && summary.averageHeadwindKmh != null)
-      kpis.push(windKpi(summary.averageHeadwindKmh));
+    // Head and tail wind that balance out change nothing: no tile for that.
+    const wind = summary.averageHeadwindKmh;
+    if (tab !== 'RUN' && wind != null && windEffect(wind) !== 'cross') kpis.push(windKpi(wind));
     return kpis;
   });
 

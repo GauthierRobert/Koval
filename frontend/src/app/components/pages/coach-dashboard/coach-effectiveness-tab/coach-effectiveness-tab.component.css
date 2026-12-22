@@ -110,7 +110,7 @@
 .ranking-head,
 .ranking-row {
   display: grid;
-  grid-template-columns: 2rem minmax(0, 1.6fr) 3.75rem 4.375rem 3.75rem 4.375rem 3.75rem 6.875rem;
+  grid-template-columns: 2rem minmax(0, 1.6fr) 3.75rem 4.375rem 3.75rem 5.5rem 3.75rem 6.875rem;
   align-items: center;
   gap: var(--space-sm);
   padding: var(--space-sm) 0;

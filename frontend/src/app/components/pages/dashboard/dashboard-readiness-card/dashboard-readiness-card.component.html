@@ -73,9 +73,6 @@
         <dd class="rc-delta" [class.is-good]="!isFlat(form.ctlDelta) && form.ctlDelta > 0">
           @let ctlChange = abs(form.ctlDelta) | number: '1.0-1';
           {{ deltaKey(form.ctlDelta) | translate: { value: ctlChange } }}
-          @if (!isFlat(form.ctlDelta) && form.rampPct !== null) {
-            ({{ form.rampPct | signed }}%)
-          }
         </dd>
       }
     </div>

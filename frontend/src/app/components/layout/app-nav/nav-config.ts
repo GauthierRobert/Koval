@@ -84,7 +84,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     route: '/dashboard',
     icon: 'home',
     group: 'main',
-    keywords: 'home today overview',
+    keywords: 'home today overview accueil stats statistics statistiques',
   },
   {
     id: 'calendar',
@@ -92,7 +92,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     route: '/calendar',
     icon: 'calendar',
     group: 'main',
-    keywords: 'schedule week month agenda',
+    keywords: 'schedule week month agenda semaine mois',
   },
 
   {
@@ -109,7 +109,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     route: '/active-session',
     icon: 'bike',
     group: 'training',
-    keywords: 'home trainer free ride grandma smart trainer erg indoor',
+    keywords: 'home trainer free ride grandma smart trainer erg indoor velo',
   },
   {
     id: 'plans',
@@ -125,7 +125,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
     route: '/history',
     icon: 'history',
     group: 'training',
-    keywords: 'activities completed fit import upload export csv download activites seances',
+    keywords:
+      'activities completed fit import upload export csv download activites seances importer exporter',
   },
   {
     id: 'goals',
@@ -185,7 +186,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     icon: 'threshold',
     group: 'analytics',
     keywords:
-      'ftp threshold pace css weight zones physiology reference values vo2 critical power heart rate max lthr profile frequence cardiaque profil seuil poids',
+      'ftp threshold pace css weight zones physiology reference values vo2 critical power heart rate max lthr profile frequence cardiaque profil seuil poids natation',
   },
 
   {
@@ -194,7 +195,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     route: '/clubs',
     icon: 'users',
     group: 'community',
-    keywords: 'team group rides feed tests leaderboard members',
+    keywords: 'team group rides feed tests leaderboard members chat message discussion',
   },
 
   {
@@ -261,7 +262,8 @@ export const ACCOUNT_ITEMS: readonly NavItem[] = [
 /**
  * Pages reached only from the command palette and from links inside other pages (the metric
  * explorer is linked from Form, Power and Running), to keep the sidebar short. The public
- * presentation (`/discover`) is for visitors: a signed-in user only finds it by searching.
+ * presentation (`/discover`) is for visitors: a signed-in user only finds it by searching, for
+ * "help" too.
  */
 export const PALETTE_ITEMS: readonly NavItem[] = [
   {
@@ -270,7 +272,7 @@ export const PALETTE_ITEMS: readonly NavItem[] = [
     route: '/discover',
     icon: 'compass',
     group: 'community',
-    keywords: 'features about tour',
+    keywords: 'features about tour help how guide aide comment decouvrir fonctions',
   },
   {
     id: 'explorer',

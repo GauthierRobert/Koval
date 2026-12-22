@@ -7,13 +7,14 @@
       <span class="wf-label" id="wf-feeling-label">{{
         'WORKOUT_FEEDBACK.FEELING_LABEL' | translate
       }}</span>
-      <div class="wf-feelings" role="group" aria-labelledby="wf-feeling-label">
+      <div class="wf-feelings" role="radiogroup" aria-labelledby="wf-feeling-label" appRovingRadios>
         @for (f of feelings; track f) {
           <button
             type="button"
             class="wf-feeling"
             [class.active]="feeling() === f"
-            [attr.aria-pressed]="feeling() === f"
+            role="radio"
+            [attr.aria-checked]="feeling() === f"
             [attr.data-testid]="'feedback-feeling-' + f"
             (click)="setFeeling(f)"
           >
@@ -32,7 +33,8 @@
         }}</span>
         <div
           class="wf-rpe"
-          role="group"
+          role="radiogroup"
+          appRovingRadios
           aria-labelledby="wf-rpe-label"
           aria-describedby="wf-rpe-hint"
           data-testid="feedback-rpe"
@@ -42,7 +44,8 @@
               type="button"
               class="wf-feeling wf-rpe-btn"
               [class.active]="rpe() === r"
-              [attr.aria-pressed]="rpe() === r"
+              role="radio"
+              [attr.aria-checked]="rpe() === r"
               [attr.data-testid]="'feedback-rpe-' + r"
               (click)="setRpe(r)"
             >

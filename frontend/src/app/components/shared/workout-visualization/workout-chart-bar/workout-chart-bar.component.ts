@@ -1,15 +1,4 @@
-import {
-  AfterViewInit,
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  NgZone,
-  OnDestroy,
-  ViewChild,
-  inject,
-  Input,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, Input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -21,7 +10,9 @@ import { ZoneSystem } from '../../../../services/zone';
 import { intensityValueFromUser } from '../workout-visualization.utils';
 import { getBlockColor as sharedGetBlockColor, withRamps } from '../../block-helpers/block-helpers';
 import { SwimMetaChipsComponent } from '../../swim-meta/swim-meta-chips.component';
+import { BarScrubDirective } from './bar-scrub.directive';
 import { SetMarkComponent } from '../set-mark/set-mark.component';
+import { uiLocale } from '../../../../utils/locale.util';
 import { SetMark, computeSetMarks } from '../set-brackets.util';
 import { SportType } from '../../../../services/zone';
 import { pauseBarIntensities } from '../workout-visualization.utils';
@@ -29,12 +20,18 @@ import { pauseBarIntensities } from '../workout-visualization.utils';
 @Component({
   selector: 'app-workout-chart-bar',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, SwimMetaChipsComponent, SetMarkComponent],
+  imports: [
+    BarScrubDirective,
+    CommonModule,
+    TranslatePipe,
+    SwimMetaChipsComponent,
+    SetMarkComponent,
+  ],
   templateUrl: './workout-chart-bar.component.html',
   styleUrl: './workout-chart-bar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class WorkoutChartBarComponent implements AfterViewInit, OnDestroy {
+export class WorkoutChartBarComponent {
   @Input({ transform: withRamps }) blocks: WorkoutBlock[] = [];
   @Input() displayUnit: 'PERCENT' | 'ABSOLUTE' = 'PERCENT';
   @Input() ftp = 0;
@@ -43,91 +40,14 @@ export class WorkoutChartBarComponent implements AfterViewInit, OnDestroy {
   @Input() training: Training | null = null;
   @Input() currentZoneSystem: ZoneSystem | null = null;
 
-  @ViewChild('chartArea') chartAreaRef?: ElementRef<HTMLDivElement>;
-
   private authService = inject(AuthService);
   private durationService = inject(DurationEstimationService);
   private translate = inject(TranslateService);
   private responsive = inject(ResponsiveService);
-  private zone = inject(NgZone);
 
   /** Block index currently under a touch-scrub finger (null when not scrubbing). Drives .active class → tooltip. */
   readonly activeIndex = signal<number | null>(null);
   readonly isMobile = toSignal(this.responsive.isMobile$, { initialValue: false });
-
-  private touchStartX = 0;
-  private touchStartY = 0;
-  private touchGesture: 'undecided' | 'scrub' | 'scroll' = 'undecided';
-  private readonly touchMoveListener = (e: TouchEvent) => this.handleTouchMove(e);
-
-  ngAfterViewInit(): void {
-    const el = this.chartAreaRef?.nativeElement;
-    if (!el) return;
-    // Native listener (passive: false) so scrubbing can preventDefault to block page scroll.
-    this.zone.runOutsideAngular(() => {
-      el.addEventListener('touchmove', this.touchMoveListener, { passive: false });
-    });
-  }
-
-  ngOnDestroy(): void {
-    this.chartAreaRef?.nativeElement.removeEventListener('touchmove', this.touchMoveListener);
-  }
-
-  onTouchStart(event: TouchEvent): void {
-    const touch = event.touches[0];
-    if (!touch) return;
-    this.touchStartX = touch.clientX;
-    this.touchStartY = touch.clientY;
-    this.touchGesture = 'undecided';
-    this.updateActiveAt(touch.clientX);
-  }
-
-  onTouchEnd(): void {
-    this.touchGesture = 'undecided';
-    this.activeIndex.set(null);
-  }
-
-  private handleTouchMove(event: TouchEvent): void {
-    const touch = event.touches[0];
-    if (!touch) return;
-
-    if (this.touchGesture === 'undecided') {
-      const dx = Math.abs(touch.clientX - this.touchStartX);
-      const dy = Math.abs(touch.clientY - this.touchStartY);
-      if (dx >= 4 || dy >= 4) {
-        if (dx >= dy) {
-          this.touchGesture = 'scrub';
-        } else {
-          this.touchGesture = 'scroll';
-          this.activeIndex.set(null);
-          return;
-        }
-      }
-    }
-
-    this.updateActiveAt(touch.clientX);
-
-    if (this.touchGesture === 'scrub' && event.cancelable) {
-      event.preventDefault();
-    }
-  }
-
-  private updateActiveAt(clientX: number): void {
-    const el = this.chartAreaRef?.nativeElement;
-    if (!el) return;
-    // Walk real DOM wrappers so the hit-test accounts for the 2px gap between bars.
-    const wrappers = el.querySelectorAll<HTMLElement>('.block-bar-wrapper');
-    if (wrappers.length === 0) return;
-    for (let i = 0; i < wrappers.length; i++) {
-      const r = wrappers[i].getBoundingClientRect();
-      if (clientX >= r.left - 1 && clientX <= r.right + 1) {
-        this.activeIndex.set(i);
-        return;
-      }
-    }
-    const firstLeft = wrappers[0].getBoundingClientRect().left;
-    this.activeIndex.set(clientX < firstLeft ? 0 : wrappers.length - 1);
-  }
 
   get displayFlatBlocks(): WorkoutBlock[] {
     return flattenElements(this.blocks);
@@ -326,7 +246,7 @@ export class WorkoutChartBarComponent implements AfterViewInit, OnDestroy {
   formatBlockDurationOrDistance(block: WorkoutBlock): string {
     if (!block.durationSeconds && block.distanceMeters) {
       const km = block.distanceMeters / 1000;
-      return km >= 1 ? `${km}km` : `${block.distanceMeters}m`;
+      return km >= 1 ? `${km.toLocaleString(uiLocale())}km` : `${block.distanceMeters}m`;
     }
     return this.formatDuration(block.durationSeconds, block);
   }

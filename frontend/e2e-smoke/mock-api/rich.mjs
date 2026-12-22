@@ -260,6 +260,17 @@ function athletePlans(id) {
   ];
 }
 
+/** Day -> TSS of the workouts still to do after today. */
+function plannedLoad(schedule) {
+  const load = new Map();
+  for (const [offset, trainingId, status] of schedule) {
+    if (offset < 1 || status !== 'PENDING') continue;
+    const date = isoDate(offset);
+    load.set(date, (load.get(date) ?? 0) + trainingOf(trainingId).estimatedTss);
+  }
+  return load;
+}
+
 function buildAthletes(baseUser) {
   return ATHLETES.map(({ user, groups, seed, schedule }) => {
     const sessions = athleteSessions(user.id, seed);
@@ -279,7 +290,7 @@ function buildAthletes(baseUser) {
         groups,
       },
       sessions,
-      pmc: seed ? buildPmc(sessions) : [],
+      pmc: seed ? buildPmc(sessions, plannedLoad(schedule)) : [],
       schedule: schedule.map(([offset, trainingId, status, feedback], i) =>
         scheduled(`${user.id}-sw-${i}`, user.id, offset, trainingId, status, {
           ...(feedback ? { feedback } : {}),
@@ -434,7 +445,7 @@ function addOwnPlans(state) {
   state.planStats = {
     'p-active': analyticsOf(active, 2, [
       weekStats(1, 'Base', 340, 242, 3, 4),
-      weekStats(2, 'Build', 345, 60, 0, 4),
+      weekStats(2, 'Build', 345, 0, 0, 4),
       weekStats(3, 'Peak', 360, 0, 0, 3),
       weekStats(4, 'Recovery', 140, 0, 0, 2),
     ]),
@@ -756,7 +767,12 @@ const ATHLETE_READS = {
     const page = Number(q.get('page') ?? 0);
     return a.sessions.slice(page * limit, (page + 1) * limit);
   },
-  pmc: (a, q) => a.pmc.filter((p) => !p.predicted && within(p.date, q.get('from'), q.get('to'))),
+  // Like the backend, the forecast comes only when asked for.
+  pmc: (a, q) => {
+    const forecast = Number(q.get('forecastDays') ?? 0);
+    const real = a.pmc.filter((p) => !p.predicted && within(p.date, q.get('from'), q.get('to')));
+    return [...real, ...a.pmc.filter((p) => p.predicted).slice(0, forecast)];
+  },
   goals: (a) => a.goals,
   volume: (a, q, { volume }) => volume(q.get('groupBy') ?? 'week', a.sessions),
   context: (a) => a.context,

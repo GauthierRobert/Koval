@@ -101,7 +101,10 @@
               <span class="family-tag tag-{{ f.family | lowercase }}">{{
                 'EFFECTIVENESS.FAMILY_' + f.family | translate
               }}</span>
-              <span class="share">{{ f.tssShare | percent: '1.0-0' }}</span>
+              <span class="share">{{
+                'EFFECTIVENESS.SHARE_OF_TSS'
+                  | translate: { percent: (f.tssShare | percent: '1.0-0') }
+              }}</span>
             </span>
             <span>{{ f.sessionCount }}</span>
             <span>{{ f.totalTss | number: '1.0-0' }}</span>

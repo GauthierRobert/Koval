@@ -45,3 +45,10 @@
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
+
+/* Room for "2,147 kcal" when the wind makes a sixth tile: it goes to a second row instead. */
+@media (min-width: 769px) {
+  :host {
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  }
+}

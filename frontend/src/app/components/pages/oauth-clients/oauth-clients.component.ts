@@ -3,6 +3,7 @@ import { AsyncPipe } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { OAuthClientItem, OAuthClientService } from '../../../services/oauth-client.service';
+import { ErrorToastService } from '../../../services/error-toast.service';
 import { SkillsService } from '../../../services/skills.service';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
@@ -34,6 +35,7 @@ export class OAuthClientsComponent implements OnInit {
   private readonly oauthClientService = inject(OAuthClientService);
   private readonly skillsService = inject(SkillsService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly toast = inject(ErrorToastService);
   private readonly translate = inject(TranslateService);
 
   readonly clients$ = this.oauthClientService.clients$;
@@ -67,7 +69,13 @@ export class OAuthClientsComponent implements OnInit {
     if (!confirmed) return;
     this.revokingId$.next(client.id);
     this.oauthClientService.revokeClient(client.id).subscribe({
-      next: () => this.revokingId$.next(null),
+      next: () => {
+        this.revokingId$.next(null);
+        this.toast.show(
+          this.translate.instant('SETTINGS.UNLINKED_TOAST', { name: client.clientName }),
+          'success',
+        );
+      },
       error: () => this.revokingId$.next(null),
     });
   }

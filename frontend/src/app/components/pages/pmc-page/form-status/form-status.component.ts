@@ -16,8 +16,6 @@ import { FORM_BANDS, formZone, gaugePercent } from '../../../../utils/form-zone.
 })
 export class FormStatusComponent {
   readonly today = input.required<PmcDataPoint>();
-  /** The same values 7 days ago, for the fitness trend. */
-  readonly weekAgo = input<PmcDataPoint | null>(null);
 
   readonly bands = FORM_BANDS.map((b) => ({
     ...b,
@@ -28,7 +26,6 @@ export class FormStatusComponent {
   readonly vm = computed(() => {
     const t = this.today();
     const zone = formZone(t.tsb);
-    const ago = this.weekAgo();
     return {
       zone,
       zoneKey: zone.toUpperCase(),
@@ -36,7 +33,6 @@ export class FormStatusComponent {
       ctl: t.ctl,
       atl: t.atl,
       tsb: t.tsb,
-      ctlDelta: ago ? t.ctl - ago.ctl : null,
     };
   });
 }

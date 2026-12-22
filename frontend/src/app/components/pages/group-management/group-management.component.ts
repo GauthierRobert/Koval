@@ -3,10 +3,10 @@ import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@ang
 import { AsyncPipe } from '@angular/common';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { combineLatest, concat, Observable, of } from 'rxjs';
+import { combineLatest, concat, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { Group, GroupService } from '../../../services/group.service';
-import { CoachService, InviteCode } from '../../../services/coach.service';
+import { CoachService } from '../../../services/coach.service';
 import { User } from '../../../services/auth.service';
 import { ErrorToastService } from '../../../services/error-toast.service';
 import { TrainingActionModalComponent } from '../../shared/training-action-modal/training-action-modal.component';
@@ -14,10 +14,10 @@ import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { failureMessage } from '../../../utils/failure-message.util';
-import { Loadable, LoadPhase } from '../../../utils/loadable.util';
 import { KeepFocusDirective } from '../../shared/keep-focus/keep-focus.directive';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { GroupCardComponent, GroupView } from './group-card/group-card.component';
+import { GroupsStore } from './groups.store';
 import { GroupAthletesModalComponent } from './group-athletes-modal/group-athletes-modal.component';
 import {
   GroupFormModalComponent,
@@ -40,6 +40,7 @@ import {
     TrainingActionModalComponent,
     TranslatePipe,
   ],
+  providers: [GroupsStore],
   templateUrl: './group-management.component.html',
   styleUrl: './group-management.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,38 +53,12 @@ export class GroupManagementComponent implements OnInit {
   private readonly toasts = inject(ErrorToastService);
   private readonly announcer = inject(LiveAnnouncer);
 
-  private readonly groups = new Loadable<Group[]>([]);
-  private readonly athletes = new Loadable<User[]>([]);
-  private readonly inviteCodes = new Loadable<InviteCode[]>([]);
-  readonly athletes$ = this.athletes.value$;
-  readonly codesFailed$ = this.inviteCodes.failed$;
+  private readonly store = inject(GroupsStore);
 
-  /** A group without its athletes would look empty: the page needs both. */
-  readonly phase$: Observable<LoadPhase> = combineLatest([
-    this.groups.phase$,
-    this.athletes.phase$,
-  ]).pipe(
-    map((phases) =>
-      phases.includes('failed') ? 'failed' : phases.includes('loading') ? 'loading' : 'ready',
-    ),
-  );
-
-  readonly groupData$: Observable<GroupView[]> = combineLatest([
-    this.groups.value$,
-    this.athletes.value$,
-    this.inviteCodes.value$,
-  ]).pipe(
-    map(([groups, athletes, codes]) =>
-      this.newestFirst(groups).map((group) => ({
-        ...group,
-        groupAthletes: athletes.filter((a) => a.groups?.includes(group.name)),
-        inviteCode: codes.find((c) => c.groupIds.includes(group.id) && c.active)?.code,
-      })),
-    ),
-  );
-
-  /** Groups made during this visit, last one first: they lead the page. */
-  private createdIds: string[] = [];
+  readonly athletes$ = this.store.athletes$;
+  readonly codesFailed$ = this.store.codesFailed$;
+  readonly phase$ = this.store.phase$;
+  readonly groupData$ = this.store.groups$;
 
   /** The group athletes are being added to, or null. */
   readonly addingTo = signal<string | null>(null);
@@ -117,13 +92,11 @@ export class GroupManagementComponent implements OnInit {
   }
 
   loadGroups(): void {
-    this.groups.load((context) => this.groupService.getGroups(context));
-    this.athletes.load((context) => this.coachService.getAthletes(context));
-    this.loadCodes();
+    this.store.load();
   }
 
   loadCodes(): void {
-    this.inviteCodes.load((context) => this.coachService.getInviteCodes(context));
+    this.store.loadCodes();
   }
 
   openForm(target: Group | 'new'): void {
@@ -136,11 +109,8 @@ export class GroupManagementComponent implements OnInit {
     this.addingTo.set(groupId);
   }
 
-  /** Names already used by the other groups, as the server compares them. */
   takenNames(target: Group | 'new'): string[] {
-    return this.groups.value
-      .filter((g) => target === 'new' || g.id !== target.id)
-      .map((g) => g.name.trim().toLowerCase());
+    return this.store.takenNames(target === 'new' ? null : target.id);
   }
 
   createGroup({ name, maxAthletes }: GroupFormValue): void {
@@ -159,7 +129,7 @@ export class GroupManagementComponent implements OnInit {
       )
       .subscribe({
         next: ({ created, codeError }) => {
-          this.createdIds = [created.id, ...this.createdIds];
+          this.store.leadWith(created.id);
           if (codeError) this.sayCodeFailed(created, codeError);
           this.closeForm();
           // An empty group is no use yet: go straight to who is in it.
@@ -247,19 +217,9 @@ export class GroupManagementComponent implements OnInit {
     });
   }
 
-  private newestFirst(groups: Group[]): Group[] {
-    const rank = (g: Group) => {
-      const i = this.createdIds.indexOf(g.id);
-      return i < 0 ? this.createdIds.length : i;
-    };
-    return [...groups].sort((a, b) => rank(a) - rank(b));
-  }
-
   /** Says who drops off the roster: a coach only sees the athletes of their groups and clubs. */
   async deleteGroup(group: Group): Promise<void> {
-    const leaving = this.athletes.value.filter(
-      (a) => a.groups?.length === 1 && a.groups[0] === group.name && !a.clubs?.length,
-    );
+    const leaving = this.store.onlyIn(group);
     const suffix = leaving.length === 0 ? '' : leaving.length === 1 ? '_LEAVES_ONE' : '_LEAVES';
     const confirmed = await this.confirmDialog.ask({
       title: this.translate.instant('GROUP_MANAGEMENT.DELETE_GROUP_CONFIRM_TITLE', {

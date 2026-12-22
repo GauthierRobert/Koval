@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { analysisSections, readOpenSections, saveOpenSections } from './analysis-sections';
+import {
+  analysisSections,
+  OPEN_AT_FIRST,
+  readOpenSections,
+  saveOpenSections,
+} from './analysis-sections';
 
 describe('analysis sections', () => {
   beforeEach(() => localStorage.clear());
@@ -19,6 +24,10 @@ describe('analysis sections', () => {
       ['endurance', null],
       ['terrain', 2],
     ]);
+  });
+
+  it('opens on what every activity is read for: intensity and laps', () => {
+    expect(OPEN_AT_FIRST).toEqual(['overview', 'intervals']);
   });
 
   it('remembers which sections were left open, even none', () => {

@@ -63,7 +63,9 @@
           }
           <app-dashboard-checkin [todayKey]="todayKey" />
         </div>
-        @if (vm.form.data; as form) {
+        @if (vm.firstDay) {
+          <!-- Nothing recorded, planned or aimed at: the checklist says what to do first. -->
+        } @else if (vm.form.data; as form) {
           <app-dashboard-readiness-card class="dash-narrow" [form]="form" />
         } @else if (vm.form.status === 'failed') {
           <app-load-error
@@ -76,7 +78,9 @@
         }
       </div>
 
-      @if (vm.week.data; as week) {
+      @if (vm.firstDay) {
+        <!-- Seven empty days say nothing. -->
+      } @else if (vm.week.data; as week) {
         <app-dashboard-week-strip [view]="week" (openWorkout)="openDetail($event)" />
       } @else if (vm.week.status === 'failed') {
         <app-load-error [title]="'DASHBOARD.FAILED_WEEK' | translate" (retry)="retry()" />
@@ -85,7 +89,9 @@
       }
 
       <div class="dash-row">
-        @if (vm.load.data; as load) {
+        <!-- Phones: left out, "Fitness chart" above opens the page that has it. -->
+        @if (vm.isPhone || vm.firstDay) {
+        } @else if (vm.load.data; as load) {
           <app-dashboard-load-card class="dash-wide" [volume]="load.volume" [pmc]="load.pmc" />
         } @else if (vm.load.status === 'failed') {
           <app-load-error
@@ -97,7 +103,11 @@
           <app-dashboard-card-skeleton class="dash-wide" variant="load" />
         }
         @if (vm.latest.data; as latest) {
-          <app-last-activity-card class="dash-narrow" [session]="latest" />
+          <app-last-activity-card
+            class="dash-narrow"
+            [session]="latest"
+            [showChart]="!vm.isPhone"
+          />
         } @else if (vm.latest.status === 'failed') {
           <app-load-error
             class="dash-narrow"
@@ -110,7 +120,9 @@
       </div>
 
       <div class="dash-row">
-        @if (vm.goal.status === 'ready') {
+        <!-- Phones: the countdown under the greeting says it and opens the goals. -->
+        @if (vm.firstDay || (vm.isPhone && (vm.goal.data || vm.goal.status === 'loading'))) {
+        } @else if (vm.goal.status === 'ready') {
           <app-dashboard-goal-card class="dash-narrow" [goal]="vm.goal.data" />
         } @else if (vm.goal.status === 'failed') {
           <app-load-error

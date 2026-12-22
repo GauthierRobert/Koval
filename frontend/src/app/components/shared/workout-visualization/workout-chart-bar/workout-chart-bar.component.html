@@ -4,13 +4,7 @@
       <span class="y-tick" [style.bottom.%]="getYPosition(label)">{{ label }}%</span>
     }
   </div>
-  <div
-    #chartArea
-    class="chart-area"
-    (touchstart)="onTouchStart($event)"
-    (touchend)="onTouchEnd()"
-    (touchcancel)="onTouchEnd()"
-  >
+  <div class="chart-area" appBarScrub=".block-bar-wrapper" (barScrub)="activeIndex.set($event)">
     <div class="grid-lines" aria-hidden="true">
       @for (label of getYAxisLabels(); track label) {
         <span

@@ -57,6 +57,8 @@ export class ModalStackService implements OnDestroy {
   private settling = false;
   /** Told once the entries are left, see {@link whenSettled}. */
   private readonly settledCallbacks: (() => void)[] = [];
+  /** Clicks made meanwhile, see {@link holdClick}. */
+  private readonly heldClicks: MouseEvent[] = [];
   /** `history.back()` was called and has not landed yet. */
   private steppingBack = false;
   /** Dialogs opened during such a step: their history entry is added once it has landed. */
@@ -78,10 +80,25 @@ export class ModalStackService implements OnDestroy {
     if (!ownStep) {
       this.zone.run(() => this.unwindHistoryTo(typeof target === 'number' ? target : null));
       // Landed on the entry of a dialog closed earlier: step over it, or back would seem dead.
-      if (typeof target === 'number' && !this.historyIds.includes(target)) this.settling = true;
+      if (typeof target === 'number' && !this.historyIds.includes(target)) this.startSettling();
     }
     // After the router's own (same page) reaction to this event, which it also defers.
     if (this.settling) setTimeout(() => this.leaveClosedEntry(), 20);
+  };
+
+  /**
+   * A link followed while the entry of a closed dialog is being left (some 30 ms after it closed)
+   * would be undone when that step lands: the click is done again right after.
+   */
+  private readonly holdClick = (event: MouseEvent): void => {
+    // Only the user's own: code that clicks a download link must find it done at once. With a
+    // modifier the link opens elsewhere and this page stays.
+    if (!event.isTrusted || event.button !== 0) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    this.heldClicks.push(event);
+    if (this.heldClicks.length === 1) setTimeout(() => this.releaseClicks(), 500); // never lost
   };
 
   constructor() {
@@ -100,6 +117,8 @@ export class ModalStackService implements OnDestroy {
     this.stack.length = 0;
     this.historyIds.length = 0;
     this.waitingForEntry.length = 0;
+    this.heldClicks.length = 0;
+    this.stopHolding();
     this.stopListening();
     this.syncScrollLock();
   }
@@ -179,7 +198,7 @@ export class ModalStackService implements OnDestroy {
     const i = this.historyIds.indexOf(id);
     if (i < 0) return;
     this.historyIds.splice(i, 1);
-    this.settling = true;
+    this.startSettling();
     // Defer: a navigation started by the same click must win, and its new entry must stay.
     setTimeout(() => this.leaveClosedEntry());
   }
@@ -197,10 +216,34 @@ export class ModalStackService implements OnDestroy {
       return;
     }
     this.settling = false;
+    this.stopHolding();
     this.settledCallbacks.splice(0).forEach((settled) => settled());
     const waiting = this.waitingForEntry.splice(0);
     waiting.filter((w) => this.stack.some((e) => e.id === w)).forEach((w) => this.pushHistory(w));
     this.stopListeningWhenIdle();
+    this.releaseClicks();
+  }
+
+  private startSettling(): void {
+    this.settling = true;
+    this.zone.runOutsideAngular(() =>
+      this.document.addEventListener('click', this.holdClick, true),
+    );
+  }
+
+  private stopHolding(): void {
+    this.document.removeEventListener('click', this.holdClick, true);
+  }
+
+  private releaseClicks(): void {
+    for (const click of this.heldClicks.splice(0)) {
+      if (!(click.target instanceof Element) || !click.target.isConnected) continue;
+      const { detail, clientX, clientY, screenX, screenY } = click;
+      const place = { detail, clientX, clientY, screenX, screenY, view: click.view };
+      click.target.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, ...place }),
+      );
+    }
   }
 
   /** Back was pressed: close every dialog opened after the entry we landed on. */

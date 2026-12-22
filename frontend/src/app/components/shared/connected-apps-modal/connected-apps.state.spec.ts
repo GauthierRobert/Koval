@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { User } from '../../../models/user.model';
 import type { IntegrationAvailability } from '../../../services/integration-availability.service';
 import type { NolioPersonalApp } from '../../../services/nolio-personal-app.service';
-import { buildConnectedApps, countConnected } from './connected-apps.state';
+import { buildConnectedApps } from './connected-apps.state';
 
 const ALL_ON: IntegrationAvailability = {
   strava: true,
@@ -100,11 +100,5 @@ describe('buildConnectedApps', () => {
     const legacy = buildConnectedApps(user({ zwift: true }), ALL_ON, null).zwift;
     expect(legacy.state).toBe('connected');
     expect(legacy.noteKey).toBe('SETTINGS.ZWIFT_LEGACY_LINK');
-  });
-});
-
-describe('countConnected', () => {
-  it('ignores the legacy Zwift link', () => {
-    expect(countConnected(user({ strava: true, zwift: true, nolioWrite: true }))).toBe(2);
   });
 });

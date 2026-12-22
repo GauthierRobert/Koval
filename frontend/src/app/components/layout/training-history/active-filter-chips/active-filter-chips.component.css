@@ -1,0 +1,84 @@
+:host {
+  display: block;
+}
+
+/* ── Applied filters as removable chips (wrap, never scroll) ── */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.chip {
+  --chip-color: var(--accent-color);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  max-width: 100%;
+  height: 26px;
+  padding: 0 var(--space-xs) 0 var(--space-sm);
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--chip-color) 30%, transparent);
+  background: color-mix(in srgb, var(--chip-color) 10%, transparent);
+  color: var(--text-color);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.chip-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: var(--text-muted);
+  font-size: var(--text-base);
+  line-height: 1;
+}
+
+.chip:hover .chip-x {
+  background: var(--overlay-10);
+  color: var(--text-color);
+}
+
+.chip-clear {
+  min-height: 32px;
+  border: none;
+  background: none;
+  padding: 0 var(--space-xs);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.chip-clear:hover {
+  color: var(--text-color);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}

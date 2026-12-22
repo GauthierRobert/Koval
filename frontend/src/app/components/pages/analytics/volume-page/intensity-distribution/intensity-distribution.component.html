@@ -94,7 +94,8 @@
         · {{ 'TID.PI' | translate }} {{ d.total.polarizationIndex | number: '1.2-2' }}
       }
     </p>
-    @if (vm.usualModel) {
+    <!-- Only when it says something the title above does not. -->
+    @if (vm.usualModel && vm.usualModel !== vm.totalModel) {
       <p class="ui-meta">
         {{ 'TID.USUAL_MODEL' | translate: { model: ('TID.MODEL_' + vm.usualModel | translate) } }}
       </p>

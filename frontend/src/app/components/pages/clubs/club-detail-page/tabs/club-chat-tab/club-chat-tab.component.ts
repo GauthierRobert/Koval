@@ -27,24 +27,13 @@ import { ChatApiService, RoomMembershipChange } from '../../../../../../services
 import { ChatRoomCacheService } from '../../../../../../services/chat-room-cache.service';
 import { ErrorToastService } from '../../../../../../services/error-toast.service';
 import { ChatSseService } from '../../../../../../services/chat-sse.service';
+import { ChatTarget, chatTargets, clubRoom, withMessage } from './chat-targets';
 import { hasLeftRoom, rememberLeftRoom } from './left-rooms';
 import { FitRemainingHeightDirective } from './fit-remaining-height.directive';
 import { LoadErrorComponent } from '../../../../../shared/load-error/load-error.component';
 import { EmbeddedChatComponent } from '../../../../../shared/embedded-chat/embedded-chat.component';
-import { ChatMessage, ChatRoomScope, ChatRoomSummary } from '../../../../../../models/chat.models';
-import { ClubGroup, ClubRaceGoalResponse } from '../../../../../../models/club.model';
-
+import { ChatMessage, ChatRoomSummary } from '../../../../../../models/chat.models';
 import { IconComponent } from '../../../../../shared/icon/icon.component';
-
-interface ChatTarget {
-  key: string;
-  scope: ChatRoomScope;
-  refId?: string;
-  title: string;
-  badge: 'CLUB' | 'GROUP' | 'OBJECTIVE';
-  /** Preview of the latest message in the matching room, if any. */
-  lastMessagePreview?: string | null;
-}
 
 /**
  * Hub for every chat surface attached to a club:
@@ -97,7 +86,7 @@ export class ClubChatTabComponent implements OnInit, OnChanges, OnDestroy {
     this.rooms$,
   ]).pipe(
     map(([user, groups, raceGoals, rooms]) =>
-      this.buildTargets(user?.id ?? null, groups, raceGoals, rooms),
+      chatTargets(this.clubId, user?.id ?? null, groups, raceGoals, rooms),
     ),
   );
 
@@ -256,75 +245,12 @@ export class ClubChatTabComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   private defaultTarget(): ChatTarget {
-    return { key: `CLUB:${this.clubId}`, scope: 'CLUB', title: 'Club', badge: 'CLUB' };
+    return clubRoom(this.clubId);
   }
 
   /** Keep last-message previews live while the chat tab is open. */
   private handleIncomingMessage(msg: ChatMessage): void {
-    const rooms = this.roomsSubject.value;
-    const idx = rooms.findIndex((r) => r.id === msg.roomId);
-    if (idx < 0) return;
-    const next = [...rooms];
-    next[idx] = {
-      ...next[idx],
-      lastMessageAt: msg.createdAt,
-      lastMessagePreview: msg.content,
-      lastMessageSenderId: msg.senderId,
-    };
-    this.roomsSubject.next(next);
-  }
-
-  private buildTargets(
-    userId: string | null,
-    groups: ClubGroup[],
-    raceGoals: ClubRaceGoalResponse[],
-    rooms: ChatRoomSummary[],
-  ): ChatTarget[] {
-    const targets: ChatTarget[] = [this.defaultTarget()];
-
-    if (userId) {
-      for (const group of groups) {
-        if (group.clubId !== this.clubId) continue;
-        if (!group.memberIds.includes(userId)) continue;
-        targets.push({
-          key: `GROUP:${group.id}`,
-          scope: 'GROUP',
-          refId: group.id,
-          title: group.name,
-          badge: 'GROUP',
-        });
-      }
-
-      for (const goal of raceGoals) {
-        if (!goal.participants.some((p) => p.userId === userId)) continue;
-        const refId = this.objectiveKey(goal);
-        targets.push({
-          key: `OBJECTIVE:${refId}`,
-          scope: 'OBJECTIVE',
-          refId,
-          title: goal.title,
-          badge: 'OBJECTIVE',
-        });
-      }
-    }
-
-    return targets.map((t) => ({
-      ...t,
-      lastMessagePreview: this.findRoomPreview(t, rooms),
-    }));
-  }
-
-  private findRoomPreview(target: ChatTarget, rooms: ChatRoomSummary[]): string | null {
-    const room = rooms.find(
-      (r) =>
-        r.scope === target.scope &&
-        r.clubId === this.clubId &&
-        (r.scopeRefId ?? null) === (target.refId ?? null),
-    );
-    return room?.lastMessagePreview ?? null;
-  }
-
-  private objectiveKey(goal: ClubRaceGoalResponse): string {
-    return goal.raceId ?? `${goal.title}|${goal.raceDate ?? ''}`;
+    const next = withMessage(this.roomsSubject.value, msg);
+    if (next) this.roomsSubject.next(next);
   }
 }

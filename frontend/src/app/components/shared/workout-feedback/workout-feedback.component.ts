@@ -13,6 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CalendarService } from '../../../services/calendar.service';
 import { ScheduledWorkout, WorkoutFeedback } from '../../../services/coach.service';
+import { RovingRadiosDirective } from '../roving-radios/roving-radios.directive';
 import { SaveErrorComponent } from '../save-error/save-error.component';
 
 export const FEEDBACK_COMMENT_MAX = 2000;
@@ -33,7 +34,7 @@ export function hasFeedbackContent(f: {
 @Component({
   selector: 'app-workout-feedback',
   standalone: true,
-  imports: [TranslatePipe, SaveErrorComponent],
+  imports: [RovingRadiosDirective, TranslatePipe, SaveErrorComponent],
   templateUrl: './workout-feedback.component.html',
   styleUrl: './workout-feedback.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

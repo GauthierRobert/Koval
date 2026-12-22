@@ -107,7 +107,7 @@ const MENU_COMPLETE: CardMenuItem = {
 const MENU_UNSKIP: CardMenuItem = {
   id: 'unskip',
   labelKey: 'CALENDAR.ACTION_UNSKIP',
-  icon: 'calendar',
+  icon: 'undo',
   testId: 'btn-unskip',
 };
 

@@ -80,6 +80,11 @@
   color: var(--text-muted);
 }
 
+/* Our own sentence, not a workout's description: read to its end. */
+.fc-desc--whole {
+  display: block;
+}
+
 .workout-profile--mini {
   min-width: 0;
 }

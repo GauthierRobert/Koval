@@ -12,28 +12,13 @@
       (closed)="closed.emit()"
     >
       @if (!preselectedTrainingId) {
-        <div
+        <app-training-action-tabs
           modal-header
-          class="ui-seg ta-tabs"
-          role="radiogroup"
-          appRovingRadios
-          [attr.aria-label]="modalTitle"
-        >
-          @for (t of tabs; track t.id) {
-            <button
-              type="button"
-              class="ui-seg__btn"
-              role="radio"
-              [attr.data-testid]="'tab-' + t.id"
-              [attr.aria-checked]="tab() === t.id"
-              [class.active]="tab() === t.id"
-              [disabled]="loading()"
-              (click)="setTab(t.id)"
-            >
-              {{ t.label | translate }}
-            </button>
-          }
-        </div>
+          [tab]="tab()"
+          [label]="modalTitle"
+          [disabled]="loading()"
+          (tabChange)="setTab($event)"
+        />
       }
 
       <div class="modal-stack ta-body">

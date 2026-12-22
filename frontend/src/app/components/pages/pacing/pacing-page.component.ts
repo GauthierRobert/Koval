@@ -14,7 +14,6 @@ import { AsyncPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
-  BehaviorSubject,
   catchError,
   distinctUntilChanged,
   filter,
@@ -23,7 +22,6 @@ import {
   of,
   shareReplay,
   skip,
-  Subscription,
   switchMap,
 } from 'rxjs';
 import { PacingContext, PacingPlanResponse, PacingService } from '../../../services/pacing.service';
@@ -32,13 +30,12 @@ import {
   SavedPacingPlan,
   SavePacingPlanRequest,
 } from '../../../services/pacing-plans.service';
-import { ErrorToastService } from '../../../services/error-toast.service';
-import { failureMessage } from '../../../utils/failure-message.util';
+import { PacingGeneration } from './pacing-generation.service';
 import { LinkedRaceStore } from './linked-race.store';
 import { PacingSavedPlanStore } from './pacing-saved-plan.store';
 import { SavedPacingPlansComponent } from './saved-pacing-plans/saved-pacing-plans.component';
 import { planTitle } from './pacing-results/pacing-results.facts';
-import { Race, RaceService, SimulationRequest } from '../../../services/race.service';
+import { Race } from '../../../services/race.service';
 import { PacingFormComponent } from './pacing-form/pacing-form.component';
 import { PacingResultsComponent } from './pacing-results/pacing-results.component';
 import { PacingSettingsModalComponent } from './pacing-settings-modal/pacing-settings-modal.component';
@@ -59,7 +56,7 @@ import { KeepFocusDirective } from '../../shared/keep-focus/keep-focus.directive
     PacingSettingsModalComponent,
     SavedPacingPlansComponent,
   ],
-  providers: [PacingFormStore, PacingSavedPlanStore, LinkedRaceStore],
+  providers: [PacingFormStore, PacingSavedPlanStore, LinkedRaceStore, PacingGeneration],
   templateUrl: './pacing-page.component.html',
   styleUrl: './pacing-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,15 +64,14 @@ import { KeepFocusDirective } from '../../shared/keep-focus/keep-focus.directive
 export class PacingPageComponent implements OnInit {
   readonly form = inject(PacingFormStore);
   private pacingService = inject(PacingService);
-  private raceService = inject(RaceService);
   private linkedRace = inject(LinkedRaceStore);
   private route = inject(ActivatedRoute);
   private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);
   private savedStore = inject(PacingSavedPlanStore);
+  private generation = inject(PacingGeneration);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private injector = inject(Injector);
-  private toasts = inject(ErrorToastService);
 
   readonly pacingPlan$ = this.pacingService.pacingPlan$;
   readonly loading$ = this.pacingService.loading$;
@@ -100,13 +96,10 @@ export class PacingPageComponent implements OnInit {
   /** The inputs of the plan on screen while its settings are open: Cancel goes back to them. */
   private inputsBefore: PacingInputs | null = null;
   showSettingsModal = false;
-  /** The plan being made: a second click while it runs must not ask for another. */
-  private generation: Subscription | null = null;
   /** Label of the saved plan being shown, used as its title. */
   readonly openedLabel = signal<string | null>(null);
 
-  private errorSubject = new BehaviorSubject<string | null>(null);
-  readonly localError$ = this.errorSubject.asObservable();
+  readonly localError$ = this.generation.error$;
 
   ngOnInit(): void {
     // Opened for a race: not the plan left on screen for another one.
@@ -145,7 +138,7 @@ export class PacingPageComponent implements OnInit {
   }
 
   clearError(): void {
-    this.errorSubject.next(null);
+    this.generation.clearError();
   }
 
   blockedReason(linkedRace: Race | null): string | null {
@@ -153,16 +146,28 @@ export class PacingPageComponent implements OnInit {
   }
 
   generate(linkedRace: Race | null): void {
-    this.runPlanGeneration(linkedRace, { saveRequest: true });
+    if (this.blockedReason(linkedRace)) return;
+    this.generation.run(linkedRace, () => {
+      this.showNewPlan();
+      if (linkedRace) this.generation.remember(linkedRace, this.linkedGoalId);
+    });
   }
 
   /** The dialog stays open until the new plan is there, so a failure is said in it. */
   regenerate(linkedRace: Race | null): void {
-    this.runPlanGeneration(linkedRace, { saveRequest: false });
+    if (!this.blockedReason(linkedRace)) {
+      this.generation.run(linkedRace, () => this.showNewPlan());
+    }
+  }
+
+  private showNewPlan(): void {
+    this.savedStore.markUnsaved();
+    this.openedLabel.set(null);
+    this.closeSettings();
   }
 
   openSettings(): void {
-    this.errorSubject.next(null);
+    this.generation.clearError();
     this.inputsBefore = this.form.inputs();
     this.showSettingsModal = true;
   }
@@ -174,7 +179,7 @@ export class PacingPageComponent implements OnInit {
   /** Closed without a new plan: the plan on screen keeps the inputs it was made from. */
   cancelSettings(): void {
     if (this.inputsBefore) this.form.restore(this.inputsBefore);
-    this.errorSubject.next(null);
+    this.generation.clearError();
     this.closeSettings();
   }
 
@@ -255,56 +260,5 @@ export class PacingPageComponent implements OnInit {
       runLoops: this.form.runLoops(),
       plan,
     };
-  }
-
-  private runPlanGeneration(linkedRace: Race | null, opts: { saveRequest: boolean }): void {
-    if (this.blockedReason(linkedRace) || this.generation?.closed === false) return;
-    this.errorSubject.next(null);
-    this.form.resolveTargets();
-
-    const { discipline, profile, bikeCourse, runCourse, bikeLoops, runLoops } = this.form.inputs();
-    const bike = this.form.needsBike();
-    const run = this.form.needsRun();
-    const source$: Observable<PacingPlanResponse> = linkedRace
-      ? this.pacingService.generateFromRace(linkedRace.id, profile, discipline, bikeLoops, runLoops)
-      : this.pacingService.generatePacingPlan(
-          null,
-          bike ? (bikeCourse?.file ?? null) : null,
-          run ? (runCourse?.file ?? null) : null,
-          profile,
-          discipline,
-          bike ? bikeLoops : 1,
-          run ? runLoops : 1,
-        );
-
-    this.generation = source$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => {
-        this.savedStore.markUnsaved();
-        this.openedLabel.set(null);
-        this.closeSettings();
-        if (opts.saveRequest && linkedRace) this.saveSimulationRequest(linkedRace);
-      },
-      error: (error: unknown) => {
-        const message = failureMessage(error, this.translate);
-        this.toasts.dismissMessage(message);
-        this.errorSubject.next(message);
-      },
-    });
-  }
-
-  private saveSimulationRequest(linkedRace: Race): void {
-    const req: SimulationRequest = {
-      raceId: linkedRace.id,
-      goalId: this.linkedGoalId ?? undefined,
-      discipline: this.form.discipline(),
-      athleteProfile: this.form.profile(),
-      bikeLoops: this.form.bikeLoops(),
-      runLoops: this.form.runLoops(),
-      label: `${this.form.discipline()} - ${linkedRace.title}`,
-    };
-    this.raceService
-      .saveSimulationRequest(req)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ error: () => undefined }); // errors surfaced by the error interceptor
   }
 }

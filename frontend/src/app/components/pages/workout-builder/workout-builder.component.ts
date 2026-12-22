@@ -15,7 +15,7 @@ import { ShellUiService } from '../../../services/shell-ui.service';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
-import { formatDuration } from '../../shared/format/format.utils';
+import { formatDuration, formatFixed } from '../../shared/format/format.utils';
 import { SegmentedComponent, SegmentedOption } from '../../shared/segmented/segmented.component';
 import { SaveErrorComponent } from '../../shared/save-error/save-error.component';
 import { BuilderRestoredComponent } from './builder-restored/builder-restored.component';
@@ -115,7 +115,7 @@ export class WorkoutBuilderComponent implements OnInit {
           ? [
               { key: 'WORKOUT_BUILDER.STAT_DURATION', value: formatDuration(metrics.seconds) },
               { key: 'WORKOUT_BUILDER.STAT_LOAD', value: `${metrics.tss} TSS` },
-              { key: 'WORKOUT_BUILDER.STAT_IF', value: metrics.intensityFactor.toFixed(2) },
+              { key: 'WORKOUT_BUILDER.STAT_IF', value: formatFixed(metrics.intensityFactor, 2) },
               {
                 key: byPower ? 'WORKOUT_BUILDER.STAT_AVG_POWER' : 'WORKOUT_BUILDER.STAT_AVG_PACE',
                 value: avgText,

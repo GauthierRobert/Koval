@@ -1,15 +1,20 @@
 <div class="page form-page">
-  @if (athleteId) {
-    <div class="coach-banner" role="status">
-      <a class="btn-ghost-neutral" routerLink="/coach">{{ 'PMC.BACK_TO_COACH' | translate }}</a>
-      <span>{{ 'PMC.ATHLETE_PMC_LABEL' | translate }}</span>
-    </div>
-  }
-
   @let vm = vm$ | async;
   <header class="page-header">
     <div class="page-header__text">
-      <h1 class="page-title">{{ 'FORM.TITLE' | translate }}</h1>
+      @if (athleteId) {
+        <a class="back-link" routerLink="/coach" [queryParams]="{ athleteId, tab: 'pmc' }">
+          <svg appIcon="chevron-left" width="16" height="16" aria-hidden="true"></svg>
+          {{ 'FORM.BACK_TO_ATHLETE' | translate }}
+        </a>
+      }
+      <h1 class="page-title">
+        @if (athleteName$ | async; as name) {
+          {{ 'FORM.TITLE_ATHLETE' | translate: { name } }}
+        } @else {
+          {{ 'FORM.TITLE' | translate }}
+        }
+      </h1>
     </div>
     <div class="page-header__actions">
       <app-segmented
@@ -41,7 +46,7 @@
       </app-empty-state>
     } @else {
       <div class="stack">
-        <app-form-status [today]="vm.today" [weekAgo]="vm.weekAgo" />
+        <app-form-status [today]="vm.today" />
 
         <section class="chart-panel ui-panel" data-testid="pmc-chart">
           <div class="chart-head ui-panel__head">

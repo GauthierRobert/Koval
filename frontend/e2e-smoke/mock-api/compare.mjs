@@ -43,13 +43,13 @@ const BLOCKS = [
 ];
 
 function blockSummaries(s, i) {
-  const base = s.avgPower || 0;
+  const level = s.avgPower ? (s.effort?.level ?? 1) : 0;
   return BLOCKS.map((b, k) => ({
     label: b.label,
     type: b.type,
     durationSeconds: b.dur,
     targetPower: Math.round(240 * b.pct),
-    actualPower: base ? Math.round(base * b.pct * (1 + ((i + k) % 3) * 0.02)) : 0,
+    actualPower: Math.round(240 * b.pct * level * (1 + ((i + k) % 3) * 0.02)),
     actualCadence: s.avgCadence,
     actualHR: Math.round(s.avgHR * (0.85 + b.pct * 0.12)),
     distanceMeters: null,
@@ -61,12 +61,6 @@ export function compareSessions(state, ids) {
   const sessions = ids.map((id) => state.sessions.find((s) => s.id === id)).filter(Boolean);
   if (sessions.length < 2 || new Set(sessions.map((s) => s.sportType)).size > 1) return null;
   const entries = sessions.map((s, i) => {
-    const scale = s.avgPower ? s.avgPower / 210 : 0;
-    const powerCurve = scale
-      ? Object.fromEntries(
-          Object.entries(state.powerCurve).map(([d, w]) => [d, Math.round(w * scale)]),
-        )
-      : {};
     return {
       id: s.id,
       title: s.title,
@@ -82,7 +76,7 @@ export function compareSessions(state, ids) {
       totalDistance: s.totalDistance,
       rpe: s.rpe,
       blockSummaries: s.sportType === 'SWIMMING' ? [] : blockSummaries(s, i),
-      powerCurve,
+      powerCurve: s.powerCurve ?? {},
     };
   });
   const alignedBlocks = entries[0].blockSummaries.map((ref, k) => ({

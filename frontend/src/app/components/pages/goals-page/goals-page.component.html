@@ -1,18 +1,22 @@
+@let status = status$ | async;
+@let vm = vm$ | async;
 <div class="page goals-page" appKeepFocus>
   <header class="page-header">
     <div class="page-header__text">
       <h1 class="page-title">{{ 'GOALS.PAGE_TITLE' | translate }}</h1>
       <p class="page-subtitle">{{ 'GOALS.PAGE_SUBTITLE' | translate }}</p>
     </div>
-    <div class="page-header__actions">
-      <button type="button" class="btn-primary" (click)="openCreate()">
-        <svg appIcon="plus" width="16" height="16" stroke-width="2.4" aria-hidden="true"></svg>
-        {{ 'GOALS.BTN_NEW_GOAL' | translate }}
-      </button>
-    </div>
+    <!-- Without any goal, the page itself has the button. -->
+    @if (status !== 'ready' || vm?.total !== 0) {
+      <div class="page-header__actions">
+        <button type="button" class="btn-primary" (click)="openCreate()">
+          <svg appIcon="plus" width="16" height="16" stroke-width="2.4" aria-hidden="true"></svg>
+          {{ 'GOALS.BTN_NEW_GOAL' | translate }}
+        </button>
+      </div>
+    }
   </header>
 
-  @let status = status$ | async;
   @if (status === 'loading') {
     <div class="goals-loading" data-testid="goals-loading" aria-hidden="true">
       <div class="skeleton goals-loading__focus"></div>
@@ -20,7 +24,7 @@
     </div>
   } @else if (status === 'failed') {
     <app-load-error [level]="2" [title]="'GOALS.LOAD_FAILED' | translate" (retry)="retry()" />
-  } @else if (vm$ | async; as vm) {
+  } @else if (vm) {
     @if (vm.total === 0) {
       <app-empty-state
         glyph="flag"

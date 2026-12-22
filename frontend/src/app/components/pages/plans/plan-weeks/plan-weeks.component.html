@@ -27,7 +27,6 @@
       [isStopped]="p.status === 'PAUSED' && focus"
       [canRemove]="p.weeks.length > 1"
       [isLast]="last"
-      [maxTss]="maxTss()"
       [schedule]="schedule()"
       [open]="open"
       (toggled)="setOpen(week.weekNumber, !open)"

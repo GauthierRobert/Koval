@@ -109,6 +109,6 @@ test.describe('Form (fitness, fatigue, form)', () => {
     await pmcPage.goto();
 
     // The outlook card projects from the scheduled workouts
-    await expect(pmcPage.outlook).toContainText('scheduled workouts', { timeout: 10_000 });
+    await expect(pmcPage.outlook).toContainText(/planned training day/, { timeout: 10_000 });
   });
 });

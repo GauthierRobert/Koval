@@ -14,11 +14,6 @@
         <dt><span class="key key-ctl"></span>{{ 'FORM.FITNESS' | translate }}</dt>
         <dd class="value mono">{{ v.ctl | number: '1.0-0' }}</dd>
         <dd class="note">{{ 'FORM.FITNESS_NOTE' | translate }}</dd>
-        @if (v.ctlDelta !== null) {
-          <dd class="note" [class.up]="v.ctlDelta >= 0.5">
-            {{ 'FORM.FITNESS_DELTA' | translate: { delta: (v.ctlDelta | signed) } }}
-          </dd>
-        }
       </div>
       <div class="number" data-testid="pmc-atl-badge">
         <dt><span class="key key-atl"></span>{{ 'FORM.FATIGUE' | translate }}</dt>

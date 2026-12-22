@@ -20,6 +20,10 @@
   gap: var(--panel-gap);
 }
 
+.dash-row:empty {
+  display: none;
+}
+
 .dash-row > * {
   min-width: 0;
 }

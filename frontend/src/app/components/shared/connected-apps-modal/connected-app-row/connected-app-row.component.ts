@@ -5,7 +5,7 @@ export type ConnectedAppProvider =
   'strava' | 'google' | 'garmin' | 'polar' | 'coros' | 'wahoo' | 'suunto' | 'zwift' | 'nolio';
 
 /**
- * - `connected`: linked, offers Unlink.
+ * - `connected`: linked, offers Disconnect.
  * - `available`: not linked, offers Connect.
  * - `blocked`: not linked and Connect is not possible yet (see `note`), no action.
  * - `unavailable`: the server is not configured for this provider, no action.
@@ -13,7 +13,7 @@ export type ConnectedAppProvider =
  */
 export type ConnectedAppState = 'connected' | 'available' | 'blocked' | 'unavailable' | 'file';
 
-const PROVIDER_NAMES: Record<ConnectedAppProvider, string> = {
+export const PROVIDER_NAMES: Record<ConnectedAppProvider, string> = {
   strava: 'Strava',
   google: 'Google',
   garmin: 'Garmin',
@@ -51,7 +51,7 @@ export class ConnectedAppRowComponent {
   readonly note = input('');
   /** Busy, or the provider is the only way to sign in. */
   readonly unlinkDisabled = input(false);
-  /** Offers Reconnect next to Unlink, to grant permissions the first connection did not. */
+  /** Offers Reconnect next to Disconnect, to grant permissions the first connection did not. */
   readonly reconnectable = input(false);
 
   /** Connect, or reconnect an app that is already connected. */

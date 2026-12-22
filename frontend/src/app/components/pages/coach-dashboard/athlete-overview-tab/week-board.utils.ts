@@ -15,6 +15,8 @@ export interface BoardDay {
 export interface WeekTotals {
   planned: number;
   completed: number;
+  /** Those with an outcome, or whose day has passed: what `completed` is out of so far. */
+  due: number;
   /** Seconds, all workouts of the week. */
   plannedSeconds: number;
   plannedTss: number;
@@ -47,11 +49,15 @@ export function buildWeekBoard(
 }
 
 /** Coach-assigned workouts only: club sessions are not the athlete's plan. */
-export function weekTotals(workouts: readonly ScheduledWorkout[]): WeekTotals {
+export function weekTotals(
+  workouts: readonly ScheduledWorkout[],
+  todayKey = toDateKey(new Date()),
+): WeekTotals {
   const own = workouts.filter((w) => !w.isClubSession);
   return {
     planned: own.length,
     completed: own.filter((w) => w.status === 'COMPLETED').length,
+    due: own.filter((w) => w.status !== 'PENDING' || w.scheduledDate < todayKey).length,
     plannedSeconds: own.reduce((sum, w) => sum + (w.totalDurationSeconds ?? 0), 0),
     plannedTss: Math.round(own.reduce((sum, w) => sum + (w.tss ?? 0), 0)),
   };

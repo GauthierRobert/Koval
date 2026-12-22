@@ -23,10 +23,13 @@ export interface SectionData {
   climbs: number;
 }
 
-/** Sections open at first on a phone; the others show their title and what they answer. */
-export const OPEN_ON_PHONE: readonly AnalysisSectionId[] = ['overview', 'intervals'];
+/**
+ * Sections open at first; the others show their title and what they answer, and open from it, from
+ * the links above the timeline or from a finding.
+ */
+export const OPEN_AT_FIRST: readonly AnalysisSectionId[] = ['overview', 'intervals'];
 
-export const ALL_SECTIONS: readonly AnalysisSectionId[] = [
+const ALL_SECTIONS: readonly AnalysisSectionId[] = [
   'overview',
   'intervals',
   'power',

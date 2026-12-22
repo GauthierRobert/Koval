@@ -1,15 +1,19 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { RovingRadiosDirective } from '../../../shared/roving-radios/roving-radios.directive';
 
 let nextId = 0;
 
-/** "How hard did it feel?": ten steps from easy to max, and the word for the one picked. */
+/**
+ * "How hard did it feel?": ten steps from easy to max, and the word for the one picked. One radio
+ * group: one Tab stop, the arrows pick the next step.
+ */
 @Component({
   selector: 'app-rpe-scale',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [RovingRadiosDirective, TranslatePipe],
   template: `
-    <div role="group" [attr.aria-labelledby]="labelId" class="rpe">
+    <div class="rpe">
       <div class="rpe-head">
         <span [id]="labelId" class="rpe-question">{{
           'ANALYSIS.HERO.RPE_QUESTION' | translate
@@ -18,16 +22,20 @@ let nextId = 0;
           <span class="rpe-current">{{ 'ANALYSIS.HERO.RPE_' + v | translate }}</span>
         }
       </div>
-      <div class="rpe-scale">
+      <div class="rpe-scale" role="radiogroup" [attr.aria-labelledby]="labelId" appRovingRadios>
         @for (n of steps; track n) {
           <button
             type="button"
+            role="radio"
             data-testid="rpe-tick"
             class="rpe-tick"
             [class.filled]="n <= (value() ?? 0)"
             [class.current]="value() === n"
-            [attr.aria-pressed]="value() === n"
-            [attr.aria-label]="'RPE ' + n"
+            [attr.aria-checked]="value() === n"
+            [attr.aria-label]="
+              'ANALYSIS.HERO.RPE_OPTION'
+                | translate: { value: n, word: ('ANALYSIS.HERO.RPE_' + n | translate) }
+            "
             (click)="valueChange.emit(n)"
           >
             {{ n }}

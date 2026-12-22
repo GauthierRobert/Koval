@@ -1,0 +1,44 @@
+@let groups = (roster.groups$ | async) || [];
+
+<app-copy-week-modal
+  [isOpen]="open() === 'copy-week'"
+  [sourceAthlete]="selected()"
+  [sourceWeekStart]="weekStart()"
+  [athletes]="(roster.athletes$ | async) || []"
+  (closed)="close()"
+  (copied)="workoutActions.notifyChanged()"
+/>
+
+<app-assign-group-modal
+  [isOpen]="open() === 'assign-group'"
+  [groups]="groups"
+  [trainings]="(trainings$ | async) || []"
+  [trainingsPhase]="(trainingsPhase$ | async) ?? 'loading'"
+  (retryTrainings)="loadTrainings()"
+  (closed)="close()"
+  (assigned)="onGroupAssigned($event)"
+/>
+
+<app-invite-code-modal
+  [isOpen]="open() === 'invite'"
+  [availableTags]="groups"
+  (closed)="close()"
+  (codeGenerated)="roster.loadGroups()"
+/>
+
+@if (messageTarget(); as target) {
+  <app-direct-message-modal
+    [userId]="target.id"
+    [displayName]="target.displayName || target.alias || ''"
+    (closed)="messageTarget.set(null)"
+  />
+}
+
+<app-share-training-modal
+  [isOpen]="open() === 'share'"
+  [availableTags]="groups"
+  [groupsPhase]="(roster.groupsPhase$ | async) ?? 'loading'"
+  (retryGroups)="roster.loadGroups()"
+  (closed)="close()"
+  (shared)="close()"
+/>

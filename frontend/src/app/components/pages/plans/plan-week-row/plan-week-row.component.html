@@ -29,50 +29,31 @@
         }
       </button>
 
-      <div
-        class="week-load"
-        [title]="
-          library !== 'ready'
-            ? ''
-            : ((week.targetTss ? 'PLANS.WEEK_LOAD_HINT_TARGET' : 'PLANS.WEEK_LOAD_HINT')
-              | translate
-                : {
-                    workouts: totals.workouts,
-                    duration: formatDuration(totals.durationSeconds),
-                    tss: totals.tss,
-                    target: week.targetTss,
-                    percent: targetPercent(totals.tss),
-                  })
-        "
-      >
-        <span class="load-text">
-          @if (finished; as f) {
-            <span class="load-done">{{ 'PLANS.WEEK_FINISHED' | translate: f }}</span>
-          } @else {
+      @let known = library === 'ready' && totals.durationSeconds > 0;
+      <p class="week-load">
+        @if (finished; as f) {
+          {{ 'PLANS.WEEK_FINISHED' | translate: f }}
+          @if (known) {
+            ·
             {{
-              'PLANS.WORKOUT_COUNT'
-                | countKey: totals.workouts
-                | translate: { count: totals.workouts }
+              'PLANS.WEEK_PLANNED'
+                | translate: { duration: (totals.durationSeconds | duration), tss: totals.tss }
             }}
           }
-          @if (totals.durationSeconds) {
-            · {{ formatDuration(totals.durationSeconds) }}
+        } @else {
+          {{
+            'PLANS.WORKOUT_COUNT'
+              | countKey: totals.workouts
+              | translate: { count: totals.workouts }
+          }}
+          @if (known) {
+            · {{ totals.durationSeconds | duration }} · {{ totals.tss }} TSS
           }
-          @if (library === 'ready') {
-            · <strong>{{ totals.tss }}</strong>
-            @if (week.targetTss) {
-              / {{ week.targetTss }}
-            }
-            TSS
-          }
-        </span>
-        <span class="load-bar" aria-hidden="true">
-          <span class="load-fill" [style.width.%]="loadPercent(totals.tss)"></span>
           @if (week.targetTss) {
-            <span class="load-target" [style.left.%]="loadPercent(week.targetTss)"></span>
+            · {{ 'PLANS.WEEK_TARGET' | translate: { tss: week.targetTss } }}
           }
-        </span>
-      </div>
+        }
+      </p>
 
       @if (editable) {
         <div class="week-menu">
@@ -140,28 +121,12 @@
         </div>
       }
     } @else {
-      <form class="meta-edit" (submit)="$event.preventDefault(); saveMeta()">
-        <span class="week-number">{{ 'PLANS.WEEK' | translate }} {{ week.weekNumber }}</span>
-        <input
-          type="text"
-          name="label"
-          [(ngModel)]="editLabel"
-          [attr.aria-label]="'PLANS.EDIT_WEEK_LABEL_PLACEHOLDER' | translate"
-          [placeholder]="'PLANS.EDIT_WEEK_LABEL_PLACEHOLDER' | translate"
-        />
-        <input
-          type="number"
-          name="tss"
-          class="tss-input"
-          [(ngModel)]="editTss"
-          [attr.aria-label]="'PLANS.EDIT_WEEK_TSS_PLACEHOLDER' | translate"
-          [placeholder]="'PLANS.EDIT_WEEK_TSS_PLACEHOLDER' | translate"
-        />
-        <button type="button" class="btn-ghost-neutral small" (click)="closeMeta()">
-          {{ 'COMMON.CANCEL' | translate }}
-        </button>
-        <button type="submit" class="btn-primary small">{{ 'COMMON.SAVE' | translate }}</button>
-      </form>
+      <app-plan-week-edit-form
+        class="week-edit"
+        [week]="week"
+        (saved)="saveMeta($event)"
+        (cancelled)="closeMeta()"
+      />
     }
   </header>
 
@@ -186,109 +151,23 @@
             (cdkDropListDropped)="onDrop($event)"
           >
             @for (tid of planDay?.trainingIds ?? []; track tid; let i = $index) {
-              @let t = training(tid);
               @let cal = entry(planDay, tid);
-              @let state = status(cal);
-              <div
-                class="workout-card"
+              @let place = slot(day, i);
+              <app-plan-workout-card
                 cdkDrag
-                [cdkDragData]="slot(day, i)"
-                [style.--type-color]="typeColor(t)"
-                [attr.data-status]="state"
-              >
-                <button
-                  type="button"
-                  class="workout-main"
-                  [disabled]="!t && !cal"
-                  (click)="opened.emit({ trainingId: tid, scheduled: cal })"
-                  [title]="t?.title ?? ''"
-                >
-                  <span class="workout-title">
-                    @if (t) {
-                      <app-sport-icon [sport]="t.sportType" [size]="12" />
-                    }
-                    <span class="workout-name">{{
-                      t?.title ?? cal?.trainingTitle ?? (unknownName | translate)
-                    }}</span>
-                  </span>
-                  <span class="workout-meta">
-                    @if (state) {
-                      <span class="workout-status">
-                        @if (state === 'COMPLETED') {
-                          <svg appIcon="check" width="12" height="12" aria-hidden="true"></svg>
-                        }
-                        {{ 'CALENDAR_WEEK.STATUS_' + state | translate }}
-                      </span>
-                      ·
-                    }
-                    {{ formatDuration(t?.estimatedDurationSeconds ?? cal?.totalDurationSeconds) }}
-                    @if (t?.estimatedTss) {
-                      · {{ t!.estimatedTss }} TSS
-                    }
-                  </span>
-                </button>
-                @if (editable) {
-                  <button
-                    type="button"
-                    class="workout-more"
-                    data-testid="plan-workout-menu"
-                    [cdkMenuTriggerFor]="workoutMenu"
-                    [cdkMenuPosition]="menuPositions"
-                    [attr.aria-label]="
-                      'PLANS.WORKOUT_ACTIONS'
-                        | translate
-                          : { title: t?.title ?? cal?.trainingTitle ?? (unknownName | translate) }
-                    "
-                  >
-                    <svg appIcon="more-vertical" width="16" height="16" aria-hidden="true"></svg>
-                  </button>
-                  <ng-template #workoutMenu>
-                    <div class="ui-menu" cdkMenu>
-                      <button
-                        type="button"
-                        class="ui-menu__item"
-                        cdkMenuItem
-                        (cdkMenuItemTriggered)="editWorkout.emit(slot(day, i))"
-                      >
-                        <svg appIcon="repeat" aria-hidden="true"></svg>
-                        {{ 'PLANS.CHANGE_WORKOUT' | translate }}
-                      </button>
-                      @if (week.weekNumber > 1 || day !== DAYS[0]) {
-                        <button
-                          type="button"
-                          class="ui-menu__item"
-                          cdkMenuItem
-                          (cdkMenuItemTriggered)="shifted.emit({ slot: slot(day, i), delta: -1 })"
-                        >
-                          <svg appIcon="arrow-left" aria-hidden="true"></svg>
-                          {{ 'PLANS.MOVE_DAY_BEFORE' | translate }}
-                        </button>
-                      }
-                      @if (!isLast || day !== DAYS[6]) {
-                        <button
-                          type="button"
-                          class="ui-menu__item"
-                          cdkMenuItem
-                          (cdkMenuItemTriggered)="shifted.emit({ slot: slot(day, i), delta: 1 })"
-                          data-testid="plan-move-after"
-                        >
-                          <svg appIcon="arrow-right" aria-hidden="true"></svg>
-                          {{ 'PLANS.MOVE_DAY_AFTER' | translate }}
-                        </button>
-                      }
-                      <button
-                        type="button"
-                        class="ui-menu__item ui-menu__item--danger"
-                        cdkMenuItem
-                        (cdkMenuItemTriggered)="removeWorkout.emit(slot(day, i))"
-                      >
-                        <svg appIcon="trash" aria-hidden="true"></svg>
-                        {{ 'PLANS.REMOVE_WORKOUT' | translate }}
-                      </button>
-                    </div>
-                  </ng-template>
-                }
-              </div>
+                [cdkDragData]="place"
+                [training]="training(tid)"
+                [scheduled]="cal"
+                [status]="status(cal)"
+                [unknownName]="unknownName"
+                [editable]="editable"
+                [canMoveBefore]="week.weekNumber > 1 || day !== DAYS[0]"
+                [canMoveAfter]="!isLast || day !== DAYS[6]"
+                (opened)="opened.emit({ trainingId: tid, scheduled: cal })"
+                (changed)="editWorkout.emit(place)"
+                (shifted)="shifted.emit({ slot: place, delta: $event })"
+                (removed)="removeWorkout.emit(place)"
+              />
             }
           </div>
           @if (planDay?.notes) {

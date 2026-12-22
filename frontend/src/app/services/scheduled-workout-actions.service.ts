@@ -3,7 +3,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { from, Observable, Subject } from 'rxjs';
 import { filter, map, switchMap, tap } from 'rxjs/operators';
 import { ConfirmDialogService } from '../components/shared/confirm-dialog/confirm-dialog.service';
-import { formatDayHeader } from '../utils/date.utils';
+import { formatDayHeader, toDateKey } from '../utils/date.utils';
 import { CalendarService } from './calendar.service';
 import { ScheduledWorkout } from './coach.service';
 import { ErrorToastService, ToastAction, ToastSeverity } from './error-toast.service';
@@ -58,13 +58,20 @@ export class ScheduledWorkoutActionsService {
     );
   }
 
-  /** Takes back a skip, whenever it was made: the workout is planned again, or missed. */
+  /**
+   * Takes back a skip, whenever it was made: the workout is planned again on its day. A day that
+   * is over shows it as missed, so the message says what is left to do.
+   */
   unskip(workout: ScheduledWorkout): Observable<ScheduledWorkout> {
     return this.calendar.unskip(workout.id).pipe(
       map((planned) => withStatus(workout, planned)),
       tap(() => {
         this.changed(workout);
-        this.toast.show(this.text('CALENDAR.UNSKIPPED'), 'success', 3000);
+        if (workout.scheduledDate < toDateKey(new Date())) {
+          this.toast.show(this.text('CALENDAR.UNSKIPPED_PAST'), 'info', 6000);
+        } else {
+          this.toast.show(this.text('CALENDAR.UNSKIPPED'), 'success', 3000);
+        }
       }),
     );
   }

@@ -76,6 +76,7 @@ export class CoachWorkoutModalComponent {
     this.actions.move(workout, dateKey).pipe(tap(() => this.closed.emit()));
 
   remove(): void {
+    if (this.busy()) return;
     this.busy.set(true);
     this.failure.set(null);
     this.actions.remove(this.workout(), this.athleteName()).subscribe({

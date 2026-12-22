@@ -27,7 +27,7 @@ import { sportMeta } from '../../../../models/sport.registry';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { WorkoutChartBarComponent } from '../../../shared/workout-visualization/workout-chart-bar/workout-chart-bar.component';
 import { formatTimeOfDay } from '../../../../utils/date.utils';
-import { formatDuration } from '../../../shared/format/format.utils';
+import { formatFixed, formatDuration } from '../../../shared/format/format.utils';
 import { formatDistance } from '../../calendar/calendar-totals.util';
 import { FocusState, FocusView } from './focus.utils';
 
@@ -119,7 +119,7 @@ export class DashboardFocusCardComponent {
         unit: 'TSS',
         planned: session?.tss ? planned.tss : '',
       },
-      { labelKey: 'DASHBOARD.RAIL_IF', value: factor ? factor.toFixed(2) : '', unit: 'IF' },
+      { labelKey: 'DASHBOARD.RAIL_IF', value: factor ? formatFixed(factor, 2) : '', unit: 'IF' },
     ].filter((stat) => !!stat.value);
   });
 

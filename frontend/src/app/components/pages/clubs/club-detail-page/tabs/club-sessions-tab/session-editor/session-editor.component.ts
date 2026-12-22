@@ -94,6 +94,7 @@ export class SessionEditorComponent {
   }
 
   save(kind: SessionFormKind, event: SessionFormSaveEvent): void {
+    if (this.saving()) return;
     this.saving.set(true);
     this.saveError.set(null);
     const session = this.editing();

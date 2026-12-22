@@ -1,11 +1,6 @@
 @let list = rows();
 <section class="ui-panel" aria-labelledby="apps-title">
-  <div class="section-head">
-    <h2 id="apps-title" class="section-label">{{ 'OAUTH_CLIENTS.SECTION_CLIENTS' | translate }}</h2>
-    @if (list && list.length > 0) {
-      <span class="count">{{ list.length }}</span>
-    }
-  </div>
+  <h2 id="apps-title" class="section-label">{{ 'OAUTH_CLIENTS.SECTION_CLIENTS' | translate }}</h2>
 
   @if (list === null) {
     <ul class="app-list" aria-busy="true">
@@ -54,9 +49,5 @@
         </li>
       }
     </ul>
-    <p class="footnote">
-      <svg appIcon="lock" width="12" height="12" aria-hidden="true"></svg>
-      {{ 'OAUTH_CLIENTS.REVOKE_HINT' | translate }}
-    </p>
   }
 </section>

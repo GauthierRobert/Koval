@@ -207,10 +207,6 @@
   color: var(--text-dim);
 }
 
-.note.up {
-  color: var(--success-text);
-}
-
 .key {
   display: inline-block;
   width: 14px;

@@ -24,10 +24,12 @@
       type="button"
       class="ui-menu__item"
       cdkMenuItem
+      data-testid="session-copy-btn"
+      [cdkMenuItemDisabled]="copying()"
       (cdkMenuItemTriggered)="duplicate.emit()"
     >
       <svg appIcon="copy" aria-hidden="true"></svg>
-      {{ 'CLUB_SESSIONS.BTN_DUPLICATE_SESSION' | translate }}
+      {{ 'CLUB_SESSIONS.' + (copying() ? 'COPYING' : 'BTN_DUPLICATE_SESSION') | translate }}
     </button>
     <div class="ui-menu__sep" role="separator"></div>
     <button

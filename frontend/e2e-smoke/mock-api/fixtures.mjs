@@ -2,6 +2,8 @@
  * Deterministic fixture data for the mock API. Dates are relative to "today"
  * so the dashboard, calendar and PMC always have something current to show.
  */
+import { activitySummary } from './fit.mjs';
+
 const DAY = 86400e3;
 
 export function isoDate(offsetDays) {
@@ -90,7 +92,7 @@ export const TRAININGS = [
         restIntensity: 50,
         elements: [{ type: 'INTERVAL', durationSeconds: 240, intensityTarget: 118, label: 'VO2' }],
       },
-      { type: 'COOLDOWN', durationSeconds: 600, intensityTarget: 50, label: 'Cool down' },
+      { type: 'COOLDOWN', durationSeconds: 840, intensityTarget: 50, label: 'Cool down' },
     ],
   },
   {
@@ -126,7 +128,7 @@ export const TRAININGS = [
         restIntensity: 60,
         elements: [{ type: 'INTERVAL', durationSeconds: 600, intensityTarget: 95, label: 'Tempo' }],
       },
-      { type: 'COOLDOWN', durationSeconds: 600, intensityTarget: 65, label: 'Cool down' },
+      { type: 'COOLDOWN', durationSeconds: 660, intensityTarget: 65, label: 'Cool down' },
     ],
   },
   {
@@ -189,43 +191,61 @@ export function buildSessions(seed = 7) {
   const rand = rng(seed);
   const sessions = [];
   const kinds = [
-    { title: 'Morning ride', sportType: 'CYCLING', power: 210, dur: 5400 },
-    { title: 'Easy run', sportType: 'RUNNING', power: 0, dur: 2700 },
-    { title: 'Pool swim', sportType: 'SWIMMING', power: 0, dur: 2400 },
-    { title: 'Sweet spot 3x12', sportType: 'CYCLING', power: 235, dur: 4200 },
+    { title: 'Morning ride', sportType: 'CYCLING', dur: 5400 },
+    { title: 'Easy run', sportType: 'RUNNING', dur: 2700 },
+    { title: 'Pool swim', sportType: 'SWIMMING', dur: 2400 },
+    { title: 'Sweet spot 3x12', sportType: 'CYCLING', dur: 4200 },
   ];
   for (let d = -1; d > -60; d -= 1) {
     if (rand() < 0.35) continue;
     const k = kinds[Math.floor(rand() * kinds.length)];
     const dur = Math.round(k.dur * (0.8 + rand() * 0.5));
+    const moving = Math.round(dur * 0.95);
+    const isRide = k.sportType === 'CYCLING';
     const tss = Math.round((dur / 3600) * (45 + rand() * 40));
+    // Every activity is a little harder or easier than the last, at a heart rate of its own.
+    const level = isRide ? 0.9 + rand() * 0.1 : 0.97;
+    const effort = { level, hrShift: Math.round(rand() * 12 - 10) };
+    const hour = 7 + Math.floor(rand() * 10);
+    if (isRide) rand(); // keeps the draws below, and so the other fixtures, as they were
+    const recorded = k.sportType !== 'SWIMMING';
     sessions.push({
       id: `s${-d}`,
       title: k.title,
       sportType: k.sportType,
       totalDurationSeconds: dur,
-      movingTimeSeconds: Math.round(dur * 0.95),
-      avgPower: k.power ? Math.round(k.power * (0.9 + rand() * 0.2)) : 0,
-      avgHR: Math.round(130 + rand() * 25),
-      avgCadence: k.sportType === 'CYCLING' ? 88 : k.sportType === 'RUNNING' ? 172 : 0,
-      avgSpeed: k.sportType === 'CYCLING' ? 8.6 : k.sportType === 'RUNNING' ? 3.2 : 0.9,
-      totalDistance:
-        k.sportType === 'CYCLING' ? dur * 8.6 : k.sportType === 'RUNNING' ? dur * 3.2 : dur * 0.9,
-      completedAt: isoDateTime(d, 7 + Math.floor(rand() * 10)),
+      movingTimeSeconds: moving,
+      avgPower: 0,
+      avgHR: 132 + effort.hrShift,
+      avgCadence: 0,
+      avgSpeed: 0.9,
+      totalDistance: Math.round(moving * 0.9),
+      completedAt: isoDateTime(d, hour),
       tss,
-      intensityFactor: k.power ? +(0.65 + rand() * 0.25).toFixed(2) : null,
-      normalizedPower: k.power ? Math.round(k.power * 1.05) : null,
+      intensityFactor: null,
+      normalizedPower: null,
       rpe: rand() < 0.5 ? Math.ceil(rand() * 10) : null,
       stravaActivityId: rand() < 0.7 ? String(1000 + -d) : null,
       blockSummaries: [],
-      // Rides and runs carry a stored FIT (synthesised by the mock's /fit route).
-      fitFileId: k.sportType === 'SWIMMING' ? null : `fit-s${-d}`,
+      // Rides and runs carry a stored FIT (synthesised by the mock's /fit route), and the figures
+      // the backend would have read from that same file.
+      fitFileId: recorded ? `fit-s${-d}` : null,
+      effort,
+      ...(recorded &&
+        activitySummary({
+          sport: k.sportType,
+          durationSec: dur,
+          movingSec: moving,
+          effort,
+          ftp: 265,
+        })),
     });
   }
   return sessions;
 }
 
-export function buildPmc(sessions) {
+/** `planned` (day -> TSS) replaces the default forecast of an hour every other day. */
+export function buildPmc(sessions, planned = null) {
   const byDay = new Map();
   for (const s of sessions) {
     const day = String(s.completedAt).slice(0, 10);
@@ -234,9 +254,10 @@ export function buildPmc(sessions) {
   const points = [];
   let ctl = 45;
   let atl = 50;
-  for (let d = -90; d <= 14; d += 1) {
+  for (let d = -90; d <= (planned ? 120 : 14); d += 1) {
     const date = isoDate(d);
-    const tss = d <= 0 ? (byDay.get(date) ?? 0) : d % 2 ? 60 : 0;
+    const forecast = planned ? (planned.get(date) ?? 0) : d % 2 ? 60 : 0;
+    const tss = d <= 0 ? (byDay.get(date) ?? 0) : forecast;
     ctl += (tss - ctl) / 42;
     atl += (tss - atl) / 7;
     points.push({

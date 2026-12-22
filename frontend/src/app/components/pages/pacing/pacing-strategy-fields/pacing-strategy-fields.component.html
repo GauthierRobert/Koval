@@ -16,8 +16,6 @@
       />
       @if (targetPowerWatts(profile.ftp, targetPowerPct); as w) {
         <span class="field-hint is-computed">= {{ w }} W</span>
-      } @else {
-        <span class="field-hint">{{ 'PACING.HINT_AUTO' | translate }}</span>
       }
     </div>
   }
@@ -38,8 +36,6 @@
       />
       @if (formatMinSec(targetPaceSec(profile.thresholdPaceSec, targetPacePct)); as p) {
         <span class="field-hint is-computed">= {{ p }} /km</span>
-      } @else {
-        <span class="field-hint">{{ 'PACING.HINT_AUTO' | translate }}</span>
       }
     </div>
   }
@@ -63,7 +59,6 @@
       [fieldId]="idPrefix + '-swim-pace'"
       kind="pace"
       labelKey="PACING.FIELD_SWIM_PACE_LABEL"
-      hintKey="PACING.HINT_AUTO"
       unit="/100 m"
       [value]="profile.targetSwimPaceSecPer100m ?? null"
       (valueChange)="patch({ targetSwimPaceSecPer100m: $event ?? undefined })"

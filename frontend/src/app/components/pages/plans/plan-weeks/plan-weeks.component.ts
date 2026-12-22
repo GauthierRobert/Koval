@@ -21,7 +21,7 @@ import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dia
 import { IconComponent } from '../../../shared/icon/icon.component';
 import * as edit from '../plan-editing';
 import { WorkoutSlot } from '../plan-editing';
-import { openAtFirst, planTotals } from '../plan-view';
+import { openAtFirst } from '../plan-view';
 import {
   OpenedWorkout,
   PlanWeekRowComponent,
@@ -78,7 +78,6 @@ export class PlanWeeksComponent {
 
   readonly picking = signal<Picking | null>(null);
   readonly trainingMap = computed(() => new Map(this.trainings().map((t) => [t.id, t])));
-  readonly maxTss = computed(() => planTotals(this.plan(), this.trainingMap()).maxTss);
 
   // ── Folding ─────────────────────────────────────────────
 

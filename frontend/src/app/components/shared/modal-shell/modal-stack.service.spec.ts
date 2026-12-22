@@ -230,4 +230,75 @@ describe('ModalStackService', () => {
     outerRef.release();
     vi.useRealTimers();
   });
+
+  describe('a click made while the entry of a closed dialog is being left', () => {
+    /** Closes a dialog whose step back is under way, with a link under the pointer. */
+    function closeWithStepUnderWay() {
+      vi.useFakeTimers();
+      vi.spyOn(history, 'pushState');
+      vi.spyOn(history, 'back').mockImplementation(() => {});
+      const listen = vi.spyOn(document, 'addEventListener');
+      const state = vi.spyOn(history, 'state', 'get');
+      const ref = service.register({ dismiss: () => {} });
+      state.mockReturnValue({ [MODAL_HISTORY_KEY]: ref.id });
+      ref.release();
+      vi.advanceTimersByTime(1);
+
+      const link = document.body.appendChild(document.createElement('button'));
+      const followed = vi.fn();
+      link.addEventListener('click', followed);
+      // A test cannot make a trusted event: the listener gets what a real click looks like.
+      const hold = listen.mock.calls.find(([type]) => type === 'click')![1] as (e: unknown) => void;
+      const click = (more: object = {}) => {
+        const event = {
+          isTrusted: true,
+          button: 0,
+          target: link,
+          preventDefault: vi.fn(),
+          stopImmediatePropagation: vi.fn(),
+          ...more,
+        };
+        hold(event);
+        return event;
+      };
+      const land = () => {
+        state.mockReturnValue({});
+        popTo(null);
+        vi.advanceTimersByTime(50);
+      };
+      return { link, followed, click, land };
+    }
+
+    afterEach(() => vi.useRealTimers());
+
+    it('waits for the step to land, then is done once', () => {
+      const { link, followed, click, land } = closeWithStepUnderWay();
+      expect(click().preventDefault).toHaveBeenCalled();
+      expect(followed).not.toHaveBeenCalled();
+      land();
+      expect(followed).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(1000);
+      expect(followed).toHaveBeenCalledTimes(1);
+      link.remove();
+    });
+
+    it('is done even when the step never lands', () => {
+      const { link, followed, click } = closeWithStepUnderWay();
+      click();
+      vi.advanceTimersByTime(600);
+      expect(followed).toHaveBeenCalledTimes(1);
+      link.remove();
+    });
+
+    it('leaves alone the clicks of code and those that open another tab', () => {
+      const { link, followed, click, land } = closeWithStepUnderWay();
+      expect(click({ isTrusted: false }).preventDefault).not.toHaveBeenCalled();
+      expect(click({ ctrlKey: true }).preventDefault).not.toHaveBeenCalled();
+      link.click();
+      expect(followed).toHaveBeenCalledTimes(1);
+      land();
+      expect(followed).toHaveBeenCalledTimes(1);
+      link.remove();
+    });
+  });
 });

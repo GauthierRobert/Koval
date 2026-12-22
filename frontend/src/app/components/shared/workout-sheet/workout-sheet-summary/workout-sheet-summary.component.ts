@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, HostBinding, Input, OnChanges } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { formatDuration } from '../../format/format.utils';
+import { formatDuration, formatFixed } from '../../format/format.utils';
 import { sportColor } from '../../../../utils/sport-color.util';
 import { WorkoutSheet } from '../workout-sheet.model';
 import { formatKm, formatMeters } from '../workout-sheet-format';
@@ -59,7 +59,7 @@ export class WorkoutSheetSummaryComponent implements OnChanges {
     const intensity: SummaryStat[] = this.intensityFactor
       ? [
           {
-            value: this.intensityFactor.toFixed(2),
+            value: formatFixed(this.intensityFactor, 2),
             labelKey: 'WORKOUT_SHEET.STAT_IF',
             estimated: false,
           },

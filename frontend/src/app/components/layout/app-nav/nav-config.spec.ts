@@ -24,6 +24,12 @@ describe('nav-config', () => {
     expect(new Set(all.map((i) => i.route)).size).toBe(all.length);
   });
 
+  it('leads somebody who searches for help to a page', () => {
+    for (const word of ['help', 'aide', 'guide']) {
+      expect(PALETTE_ITEMS.some((i) => i.keywords?.includes(word))).toBe(true);
+    }
+  });
+
   it('assigns every item to a declared group', () => {
     const groups = new Set(NAV_GROUPS.map((g) => g.id));
     expect(NAV_ITEMS.every((i) => groups.has(i.group))).toBe(true);

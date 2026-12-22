@@ -6,7 +6,7 @@
 @let groups = (roster.groups$ | async) || [];
 @let week = detail.scheduleWeek$ | async;
 @let complianceById = (roster.complianceById$ | async) ?? emptyCompliance;
-@let activeTab = (activeTab$ | async) ?? 'performance';
+@let activeTab = (nav.tab$ | async) ?? 'performance';
 
 @let opening = !selected && (openingAthlete$ | async);
 
@@ -15,7 +15,7 @@
 
 <div
   class="coach"
-  [appAthleteFocus]="selected?.id ?? null"
+  [appAthleteFocus]="selected?.id ?? (opening || null)"
   [class.has-selection]="!!selected || opening"
   [class.is-empty]="withoutRoster"
   [attr.data-mobile-view]="mobileView()"
@@ -32,7 +32,7 @@
             type="button"
             class="btn-ghost-neutral"
             data-testid="assign-group-btn"
-            (click)="isAssignGroupOpen = true"
+            (click)="dialogs.assignGroup()"
           >
             <svg appIcon="users" width="15" height="15" aria-hidden="true"></svg>
             {{ 'COACH_BULK.ASSIGN_GROUP_BTN_OPEN' | translate }}
@@ -69,11 +69,11 @@
         [loading]="loading"
         [groupsFailed]="groupsPhase === 'failed'"
         (retryGroups)="roster.loadGroups()"
-        (selectAthlete)="selectAthlete($event)"
+        (selectAthlete)="nav.openAthlete($event.id)"
         (toggleTagFilter)="roster.toggleTagFilter($event)"
         (toggleClubFilter)="roster.toggleClubFilter($event)"
         (searchChange)="roster.setSearch($event)"
-        (addAthlete)="addAthlete()"
+        (addAthlete)="dialogs.invite()"
         (clearFilters)="roster.clearFilters()"
         (toggleMultiSelect)="roster.toggleMultiSelectMode()"
         (toggleAthleteSelection)="roster.toggleAthleteSelection($event)"
@@ -91,22 +91,22 @@
           [metricsLoading]="(detail.pmcPhase$ | async) === 'loading'"
           [compliance]="complianceById.get(selected.id)"
           [compact]="activeTab !== 'performance'"
-          (back)="backToRoster()"
+          (back)="nav.closeAthlete()"
           (assign)="workouts.assignToOpenAthlete()"
-          (messageAthlete)="messageTarget.set(selected)"
-          (share)="isShareModalOpen = true"
-          (copyWeek)="isCopyWeekOpen = true"
+          (messageAthlete)="dialogs.message(selected.id)"
+          (share)="dialogs.share()"
+          (copyWeek)="dialogs.copyWeek()"
           (removeGroup)="removeGroup(selected, $event)"
         />
 
         <app-athlete-tabs
           [athlete]="selected"
           [activeTab]="activeTab"
-          (tabChange)="setTab($event)"
+          (tabChange)="nav.openTab($event)"
           (assignWorkout)="workouts.assignToOpenAthlete($event)"
           (openWorkout)="workouts.open($event)"
-          (openSession)="showSession($event)"
-          (viewFullPmc)="viewAthletePmc(selected.id)"
+          (openSession)="nav.openSession($event)"
+          (viewFullPmc)="nav.openFullPmc(selected.id)"
         />
       </div>
     } @else if (opening) {
@@ -133,7 +133,7 @@
             type="button"
             class="btn-primary"
             data-testid="invite-code-btn"
-            (click)="addAthlete()"
+            (click)="dialogs.invite()"
           >
             {{ 'COACH_DASHBOARD.BTN_INVITE_ATHLETES' | translate }}
           </button>
@@ -142,8 +142,8 @@
     } @else {
       <div class="home">
         <app-coach-compliance-overview
-          (selectAthlete)="selectAthleteById($event)"
-          (messageAthlete)="messageAthleteById($event)"
+          (selectAthlete)="nav.openAthlete($event)"
+          (messageAthlete)="dialogs.message($event)"
           (assignTo)="workouts.assignTo($event)"
           (openWorkout)="workouts.open($event)"
         />
@@ -155,49 +155,13 @@
 <app-workout-dialogs
   #workouts
   [selected]="selected"
-  (messageAthlete)="messageAthleteById($event)"
-  (openSession)="showSession($event)"
+  (messageAthlete)="dialogs.message($event)"
+  (openSession)="nav.openSession($event)"
 />
 
-<app-copy-week-modal
-  [isOpen]="isCopyWeekOpen"
-  [sourceAthlete]="selected"
-  [sourceWeekStart]="week!.start"
-  [athletes]="athletes"
-  (closed)="isCopyWeekOpen = false"
-  (copied)="onWeekCopied()"
-/>
-
-<app-assign-group-modal
-  [isOpen]="isAssignGroupOpen"
-  [groups]="groups"
-  [trainings]="(coachTrainings$ | async) || []"
-  [trainingsPhase]="(trainingsPhase$ | async) ?? 'loading'"
-  (retryTrainings)="loadTrainings()"
-  (closed)="isAssignGroupOpen = false"
-  (assigned)="onGroupAssigned(); workouts.sayAssigned($event)"
-/>
-
-<app-invite-code-modal
-  [isOpen]="isInviteCodeModalOpen"
-  [availableTags]="groups"
-  (closed)="isInviteCodeModalOpen = false"
-  (codeGenerated)="onCodeGenerated()"
-/>
-
-@if (messageTarget(); as target) {
-  <app-direct-message-modal
-    [userId]="target.id"
-    [displayName]="target.displayName || target.alias || ''"
-    (closed)="messageTarget.set(null)"
-  />
-}
-
-<app-share-training-modal
-  [isOpen]="isShareModalOpen"
-  [availableTags]="groups"
-  [groupsPhase]="groupsPhase"
-  (retryGroups)="roster.loadGroups()"
-  (closed)="isShareModalOpen = false"
-  (shared)="isShareModalOpen = false"
+<app-roster-dialogs
+  #dialogs
+  [selected]="selected"
+  [weekStart]="week!.start"
+  (assigned)="workouts.sayAssigned($event)"
 />

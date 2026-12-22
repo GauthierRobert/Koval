@@ -1,62 +1,30 @@
 @if (vm$ | async; as vm) {
   <div class="stats-tab">
     @if (vm.phase === 'loading') {
-      <div class="kpis" aria-busy="true">
-        @for (i of [0, 1, 2, 3]; track i) {
-          <div class="skeleton kpi-skeleton"></div>
+      <div class="trends" aria-busy="true">
+        @for (i of [0, 1, 2]; track i) {
+          <div class="skeleton trend-skeleton"></div>
         }
       </div>
       <div class="skeleton chart-skeleton"></div>
     } @else if (vm.phase === 'failed') {
       <app-load-error [title]="'CLUB_STATS.LOAD_FAILED' | translate" (retry)="reload()" />
     } @else if (vm.stats && vm.hasData) {
-      @let s = vm.stats;
-
       <!-- ═══ This week ═══ -->
       <section>
         <div class="ui-head">
           <div class="ui-head__text">
             <h2 class="ui-head__title">{{ 'CLUB_STATS.SECTION_THIS_WEEK' | translate }}</h2>
             <p class="ui-head__sub">
-              {{ 'CLUB_STATS.ACTIVE_MEMBERS_NOTE' | translate: { count: s.memberCount } }}
+              {{ 'CLUB_STATS.BARS_NOTE' | translate }}
             </p>
           </div>
         </div>
-        <dl class="ui-stats kpis">
-          <div class="ui-stat">
-            <dt>{{ 'CLUB_STATS.TRAINING_TIME' | translate }}</dt>
-            <dd>{{ s.totalDurationHours * 3600 | duration }}</dd>
-          </div>
-          <div class="ui-stat">
-            <dt>{{ 'CLUB_STATS.STAT_SESSIONS' | translate }}</dt>
-            <dd>{{ s.totalSessions | number }}</dd>
-          </div>
-          <div class="ui-stat">
-            <dt>{{ 'CLUB_STATS.TOTAL_TSS' | translate }}</dt>
-            <dd>
-              {{ s.totalTss | number: '1.0-0' }}
-            </dd>
-            <dd class="ui-stat__note">
-              {{
-                'CLUB_STATS.AVG_PER_MEMBER'
-                  | translate: { value: (s.avgTssPerMember | number: '1.0-0') }
-              }}
-            </dd>
-          </div>
-          <div class="ui-stat" [attr.title]="'CLUB_STATS.ATTENDANCE_HINT' | translate">
-            <dt>{{ 'CLUB_STATS.ATTENDANCE_4_WEEKS' | translate }}</dt>
-            <dd>{{ s.attendanceRate | percent: '1.0-0' }}</dd>
-            <dd class="ui-stat__note">{{ 'CLUB_STATS.ATTENDANCE_BASE' | translate }}</dd>
-            @if (s.totalSignUps) {
-              <dd class="ui-stat__note">
-                {{
-                  'CLUB_STATS.SHOWED_UP'
-                    | translate: { attended: s.totalAttended ?? 0, signedUp: s.totalSignUps }
-                }}
-              </dd>
-            }
-          </div>
-        </dl>
+        <div class="trends">
+          @for (card of vm.week; track card.labelKey) {
+            <app-trend-card [card]="card" />
+          }
+        </div>
       </section>
 
       <!-- ═══ Sport mix ═══ -->
@@ -100,62 +68,22 @@
         </section>
       }
 
-      <!-- ═══ Trends ═══ -->
-      @if (vm.trends.length > 0) {
-        <section>
-          <div class="ui-head">
-            <div class="ui-head__text">
-              <h2 class="ui-head__title">{{ 'CLUB_STATS.SECTION_TRENDS' | translate }}</h2>
-            </div>
+      <!-- ═══ Who comes to the club's sessions ═══ -->
+      <section>
+        <div class="ui-head">
+          <div class="ui-head__text">
+            <h2 class="ui-head__title">{{ 'CLUB_STATS.SECTION_ATTENDANCE' | translate }}</h2>
+            <p class="ui-head__sub" [attr.title]="'CLUB_STATS.ATTENDANCE_HINT' | translate">
+              {{ 'CLUB_STATS.ATTENDANCE_BASE' | translate }}
+            </p>
           </div>
-          <div class="trends">
-            @for (chart of vm.trends; track chart.key) {
-              <figure class="panel trend">
-                <figcaption class="trend__head">
-                  <span class="section-label panel__title">{{
-                    trendLabels[chart.key] | translate
-                  }}</span>
-                  <span class="trend__value">{{ chart.bars.at(-1)?.display }}</span>
-                  @if (chart.delta !== null) {
-                    <span
-                      class="trend__delta"
-                      [class.is-up]="chart.delta > 0"
-                      [class.is-down]="chart.delta < 0"
-                    >
-                      {{ chart.delta > 0 ? '↑' : chart.delta < 0 ? '↓' : '→' }}
-                      {{
-                        (chart.unit === 'pt'
-                          ? 'CLUB_STATS.DELTA_POINTS'
-                          : 'CLUB_STATS.DELTA_PERCENT'
-                        ) | translate: { value: chart.delta < 0 ? -chart.delta : chart.delta }
-                      }}
-                    </span>
-                  }
-                </figcaption>
-                <div class="trend__plot" role="list">
-                  @for (b of chart.bars; track $index; let isLast = $last) {
-                    <div
-                      class="trend__col"
-                      role="listitem"
-                      [attr.title]="b.week + ' · ' + b.display"
-                      [attr.aria-label]="b.week + ' · ' + b.display"
-                    >
-                      <span class="trend__track">
-                        <span
-                          class="trend__bar"
-                          [class.is-current]="isLast"
-                          [style.height.%]="b.height"
-                        ></span>
-                      </span>
-                      <span class="trend__label" aria-hidden="true">{{ b.label }}</span>
-                    </div>
-                  }
-                </div>
-              </figure>
-            }
-          </div>
-        </section>
-      }
+        </div>
+        <div class="trends" [class.trends--two]="vm.attendance.length > 1">
+          @for (card of vm.attendance; track card.labelKey) {
+            <app-trend-card [card]="card" />
+          }
+        </div>
+      </section>
 
       <!-- ═══ Recurring sessions ═══ -->
       @if (vm.recurring.length > 0) {

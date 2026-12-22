@@ -6,7 +6,7 @@ import {
   WorkoutBlock,
 } from '../../../models/training.model';
 import { User } from '../../../services/auth.service';
-import { formatPace as sharedFormatPace } from '../format/format.utils';
+import { formatFixed, formatPace as sharedFormatPace } from '../format/format.utils';
 
 /**
  * Intensity percent in the sport's own unit: watts from FTP, pace per km from threshold pace,
@@ -174,7 +174,7 @@ export function formatBlockDuration(seconds: number | undefined): string {
 
 export function formatDistanceMeters(meters: number): string {
   const km = meters / 1000;
-  return km >= 1 ? `${km >= 10 ? km.toFixed(0) : km.toFixed(1)}km` : `${meters}m`;
+  return km >= 1 ? `${formatFixed(km, km >= 10 ? 0 : 1)}km` : `${meters}m`;
 }
 
 export interface BlockEstimateDisplay {

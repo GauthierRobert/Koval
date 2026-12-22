@@ -50,7 +50,7 @@ import {
   TrainingActionTab,
   TrainingActionTarget,
 } from './training-action-form';
-import { RovingRadiosDirective } from '../roving-radios/roving-radios.directive';
+import { TrainingActionTabsComponent } from './training-action-tabs/training-action-tabs.component';
 
 export type { TrainingActionMode, TrainingActionVm };
 
@@ -58,7 +58,6 @@ export type { TrainingActionMode, TrainingActionVm };
   selector: 'app-training-action-modal',
   standalone: true,
   imports: [
-    RovingRadiosDirective,
     CommonModule,
     TranslatePipe,
     ModalShellComponent,
@@ -66,6 +65,7 @@ export type { TrainingActionMode, TrainingActionVm };
     SaveErrorComponent,
     AiPromptFormComponent,
     TrainingSelectPanelComponent,
+    TrainingActionTabsComponent,
   ],
   templateUrl: './training-action-modal.component.html',
   styleUrl: './training-action-modal.component.css',
@@ -96,13 +96,7 @@ export class TrainingActionModalComponent implements OnChanges {
   private readonly injector = inject(Injector);
   private readonly submitDeps = injectSubmitDeps();
 
-  // The strip lists "Select existing" first (the common case)
   readonly tab = signal<TrainingActionTab>('ai');
-  readonly tabs = [
-    { id: 'select', label: 'TRAINING_ACTION.TAB_SELECT_EXISTING' },
-    { id: 'ai', label: 'TRAINING_ACTION.TAB_CREATE_WITH_AI' },
-  ] as const;
-
   readonly form = new TrainingActionForm();
   target: TrainingActionTarget = { mode: this.mode, athletes: [] };
 
@@ -195,7 +189,7 @@ export class TrainingActionModalComponent implements OnChanges {
     }
   }
 
-  setTab(tab: 'ai' | 'select'): void {
+  setTab(tab: TrainingActionTab): void {
     this.tab.set(tab);
     this.tried.set(false);
     this.failure.set(null);

@@ -137,7 +137,10 @@
     gap: var(--space-sm);
   }
 
-  .meta,
+  .meta {
+    padding-left: 0;
+  }
+
   .description {
     margin-left: 0;
   }

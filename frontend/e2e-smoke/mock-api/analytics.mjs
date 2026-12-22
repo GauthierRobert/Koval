@@ -29,10 +29,12 @@ export function explorerSessions(state, query) {
         variabilityIndex: np && s.avgPower ? +(np / s.avgPower).toFixed(2) : undefined,
         efficiencyFactor: np ? +(np / s.avgHR).toFixed(2) : undefined,
         decoupling: +(2 + (i % 5) * 0.9).toFixed(1),
-        best5min: Math.round(s.avgPower * 1.35),
-        best20min: Math.round(s.avgPower * 1.15),
-        ...(s.movingTimeSeconds >= 3600 && { best60min: Math.round(s.avgPower * 1.02) }),
-        ...(s.movingTimeSeconds * s.avgPower >= 1_000_000 && { durability1000: +(3 + (i % 4)).toFixed(1) }),
+        best5min: s.powerCurve?.[300],
+        best20min: s.powerCurve?.[1200],
+        best60min: s.powerCurve?.[3600],
+        ...(s.movingTimeSeconds * s.avgPower >= 1_000_000 && {
+          durability1000: +(3 + (i % 4)).toFixed(1),
+        }),
       }),
       ...(run && {
         decoupling: +(3 + (i % 4) * 0.8).toFixed(1),
@@ -72,7 +74,10 @@ const zones = (weekStart, z1, z2, z3, sessions) => {
     z3Seconds: z3,
     sessions,
     model: total < 3600 ? null : s1 >= 0.75 && s3 > z2 / total ? 'POLARIZED' : 'PYRAMIDAL',
-    polarizationIndex: total < 3600 ? null : +Math.log10(((s1 * 100) / Math.max(1, (z2 / total) * 100)) * s3 * 100).toFixed(2),
+    polarizationIndex:
+      total < 3600
+        ? null
+        : +Math.log10(((s1 * 100) / Math.max(1, (z2 / total) * 100)) * s3 * 100).toFixed(2),
   };
 };
 
@@ -87,7 +92,12 @@ export function intensityDistribution(state, query) {
     const t = s.movingTimeSeconds;
     const w = byWeek.get(monday) ?? [0, 0, 0, 0];
     const hard = s.title.includes('3x12');
-    byWeek.set(monday, [w[0] + t * (hard ? 0.6 : 0.85), w[1] + t * (hard ? 0.3 : 0.12), w[2] + t * (hard ? 0.1 : 0.03), w[3] + 1]);
+    byWeek.set(monday, [
+      w[0] + t * (hard ? 0.6 : 0.85),
+      w[1] + t * (hard ? 0.3 : 0.12),
+      w[2] + t * (hard ? 0.1 : 0.03),
+      w[3] + 1,
+    ]);
   }
   const weeks = [...byWeek.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
@@ -101,7 +111,15 @@ export function intensityDistribution(state, query) {
     upperBoundPct: 100,
     total: weeks.length
       ? zones(null, sum('z1Seconds'), sum('z2Seconds'), sum('z3Seconds'), sum('sessions'))
-      : { weekStart: null, z1Seconds: 0, z2Seconds: 0, z3Seconds: 0, sessions: 0, model: null, polarizationIndex: null },
+      : {
+          weekStart: null,
+          z1Seconds: 0,
+          z2Seconds: 0,
+          z3Seconds: 0,
+          sessions: 0,
+          model: null,
+          polarizationIndex: null,
+        },
     weeks,
     sessionsWithoutData: 0,
     sessionsWithoutThreshold: 0,
@@ -113,7 +131,11 @@ const monthsBetween = (query) => {
   const to = new Date(query.get('to') ?? Date.now());
   const from = new Date(query.get('from') ?? to.getTime() - 365 * DAY);
   const out = [];
-  for (let d = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), 1)); d <= to; d.setUTCMonth(d.getUTCMonth() + 1)) {
+  for (
+    let d = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), 1));
+    d <= to;
+    d.setUTCMonth(d.getUTCMonth() + 1)
+  ) {
     out.push(monthKey(d.getTime()));
   }
   return out;
@@ -134,7 +156,7 @@ export function criticalPowerHistory(state, query) {
       best5min: cp ? cp + 55 : null,
       best10min: cp ? cp + 28 : null,
       best20min: cp ? cp + 14 : null,
-      ftp: has ? state.user.ftp ?? 250 : null,
+      ftp: has ? (state.user.ftp ?? 250) : null,
       rides: has && recent ? 6 + (i % 4) : 0,
     };
   });
@@ -146,8 +168,12 @@ const level = (afterKj, b5, b20, rides, fresh) => ({
   best5min: b5,
   best20min: b20,
   rides,
-  drop5Pct: fresh && b5 && afterKj ? +(((fresh.best5min - b5) / fresh.best5min) * 100).toFixed(1) : null,
-  drop20Pct: fresh && b20 && afterKj ? +(((fresh.best20min - b20) / fresh.best20min) * 100).toFixed(1) : null,
+  drop5Pct:
+    fresh && b5 && afterKj ? +(((fresh.best5min - b5) / fresh.best5min) * 100).toFixed(1) : null,
+  drop20Pct:
+    fresh && b20 && afterKj
+      ? +(((fresh.best20min - b20) / fresh.best20min) * 100).toFixed(1)
+      : null,
 });
 
 const levelsFor = (base, n) => {
@@ -163,7 +189,22 @@ const levelsFor = (base, n) => {
 /** GET /api/analytics/power/durability */
 export function durability(state, query) {
   const n = rides(state).length;
-  if (!n) return { from: query.get('from'), to: query.get('to'), levels: [], months: [], pendingRides: 0 };
-  const months = monthsBetween(query).slice(-3).map((month, i) => ({ month, levels: levelsFor(270 + i * 3, 4) }));
-  return { from: query.get('from'), to: query.get('to'), levels: levelsFor(276, n), months, pendingRides: 0 };
+  if (!n)
+    return {
+      from: query.get('from'),
+      to: query.get('to'),
+      levels: [],
+      months: [],
+      pendingRides: 0,
+    };
+  const months = monthsBetween(query)
+    .slice(-3)
+    .map((month, i) => ({ month, levels: levelsFor(270 + i * 3, 4) }));
+  return {
+    from: query.get('from'),
+    to: query.get('to'),
+    levels: levelsFor(276, n),
+    months,
+    pendingRides: 0,
+  };
 }

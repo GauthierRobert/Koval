@@ -1,15 +1,19 @@
+@let isEmpty = !catalog.failed() && catalog.loaded() && catalog.races().length === 0;
 <div class="page races">
   <header class="page-header">
     <div class="page-header__text">
       <h1 class="page-title">{{ 'RACES.PAGE_TITLE' | translate }}</h1>
       <p class="page-subtitle desktop-only">{{ 'RACES.PAGE_SUBTITLE' | translate }}</p>
     </div>
-    <div class="page-header__actions">
-      <button type="button" class="btn-primary" (click)="createPrefill.set('')">
-        <svg appIcon="plus" width="16" height="16" stroke-width="2.4" aria-hidden="true"></svg>
-        {{ 'RACES.BTN_CREATE' | translate }}
-      </button>
-    </div>
+    <!-- An empty catalog has the button in its place. -->
+    @if (!isEmpty) {
+      <div class="page-header__actions">
+        <button type="button" class="btn-primary" (click)="createPrefill.set('')">
+          <svg appIcon="plus" width="16" height="16" stroke-width="2.4" aria-hidden="true"></svg>
+          {{ 'RACES.BTN_CREATE' | translate }}
+        </button>
+      </div>
+    }
   </header>
 
   @if (catalog.failed()) {
@@ -18,7 +22,7 @@
       [title]="'RACES.LOAD_FAILED_TITLE' | translate"
       (retry)="catalog.load()"
     />
-  } @else if (catalog.loaded() && catalog.races().length === 0) {
+  } @else if (isEmpty) {
     <app-empty-state
       glyph="flag"
       [title]="'RACES.EMPTY_CATALOG_TITLE' | translate"

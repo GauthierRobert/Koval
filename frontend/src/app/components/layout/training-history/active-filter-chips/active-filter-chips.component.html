@@ -1,0 +1,23 @@
+<ul class="chips" [attr.aria-label]="'WORKOUT_SELECTION.ACTIVE_FILTERS' | translate">
+  @for (chip of chips(); track chip.kind + chip.value) {
+    <li>
+      <button
+        type="button"
+        class="chip"
+        [style.--chip-color]="chip.color || null"
+        [attr.aria-label]="
+          'WORKOUT_SELECTION.REMOVE_FILTER_ARIA' | translate: { label: (chip.label | translate) }
+        "
+        (click)="removeChip(chip)"
+      >
+        <span class="chip-text">{{ chip.label | translate }}</span>
+        <span class="chip-x" aria-hidden="true">×</span>
+      </button>
+    </li>
+  }
+  <li>
+    <button type="button" class="chip-clear" (click)="clearFilters()">
+      {{ 'TRAINING_HISTORY.BTN_CLEAR_FILTERS' | translate }}
+    </button>
+  </li>
+</ul>

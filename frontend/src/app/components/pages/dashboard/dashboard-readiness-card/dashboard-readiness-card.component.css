@@ -257,10 +257,11 @@
     gap: var(--space-md);
   }
   .rc-gauge {
-    width: 84px;
-    height: 84px;
+    width: 92px;
+    height: 92px;
   }
-  .rc-tsb-label {
+  /* The label names the figure; what form is made of is on the page the link opens. */
+  .rc-explain {
     display: none;
   }
   .rc {

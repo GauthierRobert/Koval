@@ -139,7 +139,7 @@ export class CommandPaletteComponent {
           'settings',
           'NAV.SETTINGS',
           'settings',
-          'preferences theme language role langue apparence',
+          'preferences theme language role langue apparence reglages',
           () => this.auth.toggleSettings(true),
         ),
         hint: t(account),
@@ -149,7 +149,7 @@ export class CommandPaletteComponent {
           'connected-apps',
           'NAV.CONNECTED_APPS',
           'link',
-          'strava garmin polar suunto coros wahoo zwift nolio sync import watch',
+          'strava garmin polar suunto coros wahoo zwift nolio sync import watch montre importer synchroniser',
           () => this.connectedApps.emit(),
         ),
         hint: t(account),
@@ -165,8 +165,23 @@ export class CommandPaletteComponent {
         hint: t(account),
       },
       {
-        ...action('notifications', 'NAV.NOTIFICATIONS', 'bell', 'alerts unread inbox alertes', () =>
-          this.notifications.emit(),
+        ...action(
+          'notifications',
+          'NAV.NOTIFICATIONS',
+          'bell',
+          'alerts unread inbox alertes reminder rappel',
+          () => this.notifications.emit(),
+        ),
+        hint: t(account),
+      },
+      {
+        // Says who to write to and how to have the account deleted.
+        ...action(
+          'privacy',
+          'PAGE_TITLES.PRIVACY',
+          'id-card',
+          'help support contact email delete account data gdpr aide supprimer compte donnees rgpd',
+          () => this.router.navigateByUrl('/privacy'),
         ),
         hint: t(account),
       },

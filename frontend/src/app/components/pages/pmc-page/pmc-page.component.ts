@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AsyncPipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest, Observable, Subject } from 'rxjs';
-import { map, shareReplay, switchMap } from 'rxjs/operators';
+import { BehaviorSubject, combineLatest, Observable, of, Subject } from 'rxjs';
+import { catchError, map, shareReplay, switchMap } from 'rxjs/operators';
 import { MetricsService, PmcDataPoint, PmcSport } from '../../../services/metrics.service';
 import { CoachService } from '../../../services/coach.service';
 import { RaceGoal, RaceGoalService } from '../../../services/race-goal.service';
@@ -17,6 +17,8 @@ import { raceMarkers } from '../../shared/form-chart/marker-lanes';
 import { FormStatusComponent } from './form-status/form-status.component';
 import { FormInsightsComponent } from './form-insights/form-insights.component';
 import { TrainingVolumeComponent } from './training-volume/training-volume.component';
+import { IconComponent } from '../../shared/icon/icon.component';
+import { pageShowsFailure } from '../../../interceptors/error.interceptor';
 import { ExplorerLinkComponent } from '../analytics/explorer-link/explorer-link.component';
 import {
   daysBetween,
@@ -54,6 +56,7 @@ const addDays = (days: number) => {
   standalone: true,
   imports: [
     DecimalPipe,
+    IconComponent,
     SegmentedComponent,
     EmptyStateComponent,
     LoadErrorComponent,
@@ -78,6 +81,15 @@ export class PmcPageComponent {
   private raceGoalService = inject(RaceGoalService);
 
   readonly athleteId = inject(ActivatedRoute).snapshot.queryParamMap.get('athleteId');
+
+  /** Whose form a coach is reading; null (a plain title) for one's own, or when it cannot be loaded. */
+  readonly athleteName$: Observable<string | null> = this.athleteId
+    ? this.coachService.getAthletes(pageShowsFailure()).pipe(
+        map((athletes) => athletes.find((a) => a.id === this.athleteId)),
+        map((athlete) => athlete?.displayName || athlete?.alias || null),
+        catchError(() => of(null)),
+      )
+    : of(null);
 
   readonly sports: SegmentedOption<PmcSport>[] = PMC_SPORTS.map(({ sport, key }) => ({
     value: sport,
@@ -134,7 +146,6 @@ export class PmcPageComponent {
         status: 'ready' as const,
         goalsFailed,
         today: real[real.length - 1],
-        weekAgo: real[real.length - 8] ?? null,
         visible,
         markers,
         story: fitnessStory(visible),

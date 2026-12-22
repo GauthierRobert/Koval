@@ -1,0 +1,28 @@
+<figure class="trend">
+  <figcaption class="trend__head">
+    <span class="section-label">{{ card().labelKey | translate }}</span>
+    <span class="trend__value">{{ card().value }}</span>
+    @if (card().note; as note) {
+      <span class="trend__note">{{ note.key | translate: note.params }}</span>
+    }
+  </figcaption>
+  <div class="trend__plot" role="list">
+    @for (b of card().bars; track $index) {
+      <div
+        class="trend__col"
+        role="listitem"
+        [attr.title]="b.week + ' · ' + b.display"
+        [attr.aria-label]="b.week + ' · ' + b.display"
+      >
+        <span class="trend__track">
+          <span
+            class="trend__bar"
+            [class.is-current]="$last || !card().ofLastWeek"
+            [style.height.%]="b.height"
+          ></span>
+        </span>
+        <span class="trend__label" aria-hidden="true">{{ b.label }}</span>
+      </div>
+    }
+  </div>
+</figure>

@@ -56,7 +56,7 @@ import { IconComponent } from '../../icon/icon.component';
           [disabled]="disabled()"
           (click)="unskip.emit()"
         >
-          <svg appIcon="calendar" width="18" height="18" aria-hidden="true"></svg>
+          <svg appIcon="undo" width="18" height="18" aria-hidden="true"></svg>
           {{ 'CALENDAR.ACTION_UNSKIP' | translate }}
         </button>
       }

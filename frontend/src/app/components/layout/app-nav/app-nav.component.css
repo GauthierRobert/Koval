@@ -552,7 +552,8 @@
     border: 0;
     background: transparent;
     color: var(--text-dim);
-    font-size: var(--text-sm);
+    /* Grows with the text size as far as a fifth of the screen holds a whole word. */
+    font-size: min(var(--text-sm), 3.6vw);
     font-weight: var(--weight-medium);
     text-decoration: none;
     cursor: pointer;

@@ -12,42 +12,19 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { combineLatest, distinctUntilChanged, map, pairwise } from 'rxjs';
 import { BuilderStateService } from '../builder-state.service';
 import { BuilderUnitsService } from '../builder-units.service';
 import { BuilderDeckService } from '../builder-deck.service';
 import { BuilderBlockRowComponent } from '../builder-block-row/builder-block-row.component';
+import { BuilderTemplatesComponent } from '../builder-templates/builder-templates.component';
 import { BuilderInspectorComponent } from '../builder-inspector/builder-inspector.component';
 import { BlockPath } from '../model/builder-blocks';
-import { TEMPLATES } from '../model/builder-presets';
-import { computeMetrics } from '../model/builder-metrics';
-import { shapeIcon } from '../model/builder-shapes';
-import { BuilderUnits } from '../builder-units.service';
-import { TrainingType, WorkoutBlock } from '../../../../models/training.model';
 import { buildRows } from '../model/builder-view';
 
-import { formatDuration } from '../../../shared/format/format.utils';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { KeepFocusDirective } from '../../../shared/keep-focus/keep-focus.directive';
-
-/** A ready-made workout as offered in the empty state, for the current sport. */
-interface TemplateView {
-  key: string;
-  nameKey: string;
-  type: TrainingType;
-  blocks: WorkoutBlock[];
-  d: string;
-  color: string;
-  duration: string;
-  tss: number;
-}
-
-const TEMPLATE_TYPE: Record<string, TrainingType> = {
-  SWEET_SPOT: 'SWEET_SPOT',
-  VO2: 'VO2MAX',
-  ENDURANCE: 'ENDURANCE',
-};
 
 /**
  * The block list. Tapping a row opens its editor in place; shapes from the deck are dropped
@@ -63,6 +40,7 @@ const TEMPLATE_TYPE: Record<string, TrainingType> = {
     TranslatePipe,
     BuilderBlockRowComponent,
     BuilderInspectorComponent,
+    BuilderTemplatesComponent,
     KeepFocusDirective,
   ],
   templateUrl: './builder-block-list.component.html',
@@ -73,7 +51,6 @@ export class BuilderBlockListComponent {
   private state = inject(BuilderStateService);
   private units = inject(BuilderUnitsService);
   private deck = inject(BuilderDeckService);
-  private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);
   private injector = inject(Injector);
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -131,7 +108,6 @@ export class BuilderBlockListComponent {
   ]).pipe(
     map(([blocks, selection, units, dropAt]) => ({
       rows: buildRows(blocks, selection, units),
-      templates: blocks.length ? [] : templateViews(units),
       dropAt,
     })),
   );
@@ -170,39 +146,9 @@ export class BuilderBlockListComponent {
     this.state.move(event.previousIndex, event.currentIndex);
   }
 
-  /** Fills the builder with a ready-made workout, naming and typing it unless the user did. */
-  useTemplate(template: TemplateView): void {
-    this.state.replace(template.blocks);
-    const { title, trainingType } = this.state.meta;
-    this.state.updateMeta({
-      title: title.trim() ? title : this.translate.instant(template.nameKey),
-      trainingType: trainingType === 'MIXED' ? template.type : trainingType,
-    });
-  }
-
   top(index: number): BlockPath {
     return { index, child: -1 };
   }
-}
-
-function templateViews(units: BuilderUnits): TemplateView[] {
-  const swim = units.sport === 'SWIMMING';
-  return TEMPLATES.filter((t) => t.key !== 'BLANK').map((t) => {
-    const blocks = t.make(units.sport);
-    const metrics = computeMetrics(blocks, units.secondsOf);
-    const icon = shapeIcon(blocks, units.secondsOf);
-    return {
-      key: t.key,
-      // Swims are set by distance: the same template reads 4×300, not 3×10.
-      nameKey: `WORKOUT_BUILDER.${swim ? 'TEMPLATE_SWIM' : 'TEMPLATE'}.${t.key}`,
-      type: TEMPLATE_TYPE[t.key],
-      blocks,
-      d: icon.d,
-      color: units.colorOf(icon.pct ?? 60, units.legAt(-1)),
-      duration: formatDuration(metrics.seconds),
-      tss: metrics.tss,
-    };
-  });
 }
 
 /** Top-level index for a drop at viewport y: before the first row whose middle is below it. */

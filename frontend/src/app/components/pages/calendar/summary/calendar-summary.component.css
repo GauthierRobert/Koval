@@ -130,6 +130,8 @@
 }
 
 .plan {
+  /* The sports next to it wrap; its name stays whole. */
+  flex: none;
   margin-left: auto;
   display: flex;
   flex-direction: column;

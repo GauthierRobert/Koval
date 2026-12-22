@@ -15,6 +15,7 @@ import { IconComponent } from '../../icon/icon.component';
 export class SessionToolsMenuComponent {
   readonly title = input.required<string>();
   readonly cancelled = input(false);
+  readonly copying = input(false);
   readonly edit = output<void>();
   readonly duplicate = output<void>();
   readonly remove = output<void>();

@@ -6,24 +6,24 @@
     @let countKnown = weekCount > 0 || !unanswered;
 
     <app-sessions-toolbar
-      [weekLabel]="calendarWeekStart() | weekRange"
+      [weekLabel]="week.start() | weekRange"
       [sessionCount]="countKnown ? weekCount : null"
-      [isCurrentWeek]="isCurrentWeek()"
+      [isCurrentWeek]="week.isCurrent()"
       [canCreateSingle]="canCreateSingle"
       [canCreateRecurring]="canCreateRecurring"
-      (prevWeek)="prevWeek()"
-      (nextWeek)="nextWeek()"
-      (goToday)="goToday()"
+      (prevWeek)="week.previous()"
+      (nextWeek)="week.next()"
+      (goToday)="week.showToday()"
       (create)="editor.create($event)"
     />
 
     <div class="week-bar">
       <app-day-strip
-        [days]="calendarDays()"
+        [days]="week.days()"
         [sessions]="filtered"
         [countKnown]="!!countKnown"
-        [selected]="selectedDay()"
-        (selectedChange)="selectedDay.set($event)"
+        [selected]="week.selectedDay()"
+        (selectedChange)="week.selectedDay.set($event)"
       />
       @if (hasOtherGroupSessions(sessions)) {
         <label class="other-groups">
@@ -48,7 +48,7 @@
         }
       </div>
     } @else if (days.length > 0) {
-      @let agenda = splitAgenda(days, !selectedDay() && isCurrentWeek());
+      @let agenda = splitAgenda(days, !week.selectedDay() && week.isCurrent());
       <div class="agenda">
         @for (group of agenda.current; track group.day.toISOString()) {
           <ng-container
@@ -75,10 +75,7 @@
         }
       </div>
     } @else if (sessionsFailed$ | async) {
-      <app-load-error
-        [title]="'CLUB_SESSIONS.LOAD_ERROR' | translate"
-        (retry)="loadCalendarSessions()"
-      />
+      <app-load-error [title]="'CLUB_SESSIONS.LOAD_ERROR' | translate" (retry)="week.load()" />
     } @else {
       <app-empty-state
         glyph="calendar"
@@ -121,6 +118,7 @@
             [canCreate]="canEditSession(session)"
             [isMember]="canCreateSingle"
             [busy]="participation.isBusy(session)"
+            [copying]="quickActions.isCopying(session)"
             (join)="joinSession($event)"
             (leave)="leaveSession($event)"
             (edit)="editor.edit($event)"
@@ -153,8 +151,8 @@
   [clubGroups]="clubGroups()"
   [coachMembers]="coachMembers()"
   [canCreateRecurring]="canCreateRecurring"
-  (saved)="onSessionSaved($event)"
-  (changed)="loadCalendarSessions()"
+  (saved)="week.showSaved($event)"
+  (changed)="week.load()"
 />
 
-<app-cancel-session-dialogs #cancelDialogs [clubId]="club.id" (changed)="loadCalendarSessions()" />
+<app-cancel-session-dialogs #cancelDialogs [clubId]="club.id" (changed)="week.load()" />

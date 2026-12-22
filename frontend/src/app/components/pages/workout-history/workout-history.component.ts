@@ -349,11 +349,12 @@ export class WorkoutHistoryComponent implements OnInit {
   onLinkApply(change: LinkChange): void {
     const anchor = this.linkAnchor();
     if (!anchor) return;
-    const updates = linkPatches(anchor.id, change).map((p) =>
-      this.historyService.setSessionGroup(p.id, p.groupId),
-    );
-    forkJoin(updates).subscribe({
-      next: () => this.closeLinkModal(),
+    const patches = linkPatches(anchor.id, change);
+    forkJoin(patches.map((p) => this.historyService.setSessionGroup(p.id, p.groupId))).subscribe({
+      next: () => {
+        this.closeLinkModal();
+        this.planLinks.activitiesLinked(change.memberIds.length);
+      },
       error: (err) => this.linkModal?.failed(err),
     });
   }

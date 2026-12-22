@@ -1,6 +1,7 @@
 import { flattenElements, isSet, Training, WorkoutBlock } from '../../../models/training.model';
 import { blockColor as sharedBlockColor } from '../../../services/zone-classification.service';
 import { SportType } from '../../../services/zone';
+import { formatFixed } from '../format/format.utils';
 
 /**
  * Pure utility functions for computing workout block visual properties.
@@ -134,7 +135,7 @@ export function formatBlockSize(block: WorkoutBlock): string {
   if (meters > 0) {
     if (meters >= 1000) {
       const km = meters / 1000;
-      return `${Number.isInteger(km) ? km : km.toFixed(1)}km`;
+      return `${formatFixed(km, Number.isInteger(km) ? 0 : 1)}km`;
     }
     return `${meters}m`;
   }

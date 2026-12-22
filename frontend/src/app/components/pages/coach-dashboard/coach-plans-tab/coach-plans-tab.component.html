@@ -32,7 +32,10 @@
                 <span class="ui-tag adherence-chip">{{
                   'COACH_DASHBOARD.PLANS_DONE'
                     | translate
-                      : { percent: plan.progress.completionPercent / 100 | percent: '1.0-0' }
+                      : {
+                          done: plan.progress.completedWorkouts,
+                          total: plan.progress.totalWorkouts,
+                        }
                 }}</span>
                 <app-plan-status-tag [status]="plan.status" />
                 <svg

@@ -20,6 +20,7 @@ import { HistoryService } from '../../../services/history.service';
 import { MetricsService } from '../../../services/metrics.service';
 import { CoachService, ScheduledWorkout } from '../../../services/coach.service';
 import { RaceGoalService } from '../../../services/race-goal.service';
+import { ResponsiveService } from '../../../services/responsive.service';
 import { AnalyticsService } from '../../../services/analytics.service';
 import { dateOffsetKey, getMonday, toDateKey } from '../../../utils/date.utils';
 import { LoadState, loadState } from '../../../utils/load-state.util';
@@ -92,6 +93,7 @@ export class DashboardComponent {
   private analyticsService = inject(AnalyticsService);
   private workoutActions = inject(ScheduledWorkoutActionsService);
   private router = inject(Router);
+  private readonly isPhone$ = inject(ResponsiveService).isMobile$;
 
   readonly today = new Date();
   readonly todayKey = toDateKey(this.today);
@@ -155,13 +157,21 @@ export class DashboardComponent {
     volume: this.volume$,
     goal: this.goal$,
     reminders: this.reminders$,
+    isPhone: this.isPhone$,
   }).pipe(
-    map(({ user, schedule, clubs, sessions, pmc, volume, goal, reminders }) => {
+    map(({ user, schedule, clubs, sessions, pmc, volume, goal, reminders, isPhone }) => {
       const failed = (states: LoadState<unknown>[]) => states.filter((s) => s.status === 'failed');
       return {
         user,
         goal,
         reminders,
+        isPhone,
+        /** Known to have nothing yet: cards about past and planned training would all be empty. */
+        firstDay:
+          schedule.data?.length === 0 &&
+          sessions.data?.length === 0 &&
+          goal.status === 'ready' &&
+          !goal.data,
         focus: mapLoaded(schedule, (list) =>
           buildFocus(list, clubs.data ?? [], sessions.data ?? [], this.todayKey),
         ),

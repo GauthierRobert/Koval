@@ -93,8 +93,30 @@
   .cc {
     padding: var(--space-md);
   }
+  /* When the club meets next, under its name: more use on a phone than its size. */
+  .cc-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 2px var(--space-md);
+  }
+  .cc-avatar,
+  .cc-chevron {
+    grid-row: span 2;
+  }
+  .cc-info {
+    align-self: end;
+  }
+  .cc-meta {
+    display: none;
+  }
   .cc-next,
   .cc-quiet {
-    display: none;
+    grid-area: 2 / 2;
+    justify-self: start;
+    align-self: start;
+  }
+  .cc-chevron {
+    grid-column: 3;
+    grid-row: 1 / span 2;
   }
 }

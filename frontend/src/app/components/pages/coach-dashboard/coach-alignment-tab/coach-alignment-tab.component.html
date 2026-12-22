@@ -11,7 +11,10 @@
     <div class="align">
       <section class="ui-panel">
         <header class="ui-panel__head">
-          <h2 class="ui-head__title">{{ 'ALIGNMENT.EVOLUTION_TITLE' | translate }}</h2>
+          <div class="ui-head__text">
+            <h2 class="ui-head__title">{{ 'ALIGNMENT.EVOLUTION_TITLE' | translate }}</h2>
+            <p class="ui-head__sub">{{ 'ALIGNMENT.HOW_TO_READ' | translate }}</p>
+          </div>
         </header>
         <app-alignment-evolution-chart [points]="points" />
       </section>

@@ -3,6 +3,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConfirmDialogService } from '../components/shared/confirm-dialog/confirm-dialog.service';
+import { toDateKey } from '../utils/date.utils';
 import { CalendarService } from './calendar.service';
 import { ScheduledWorkout } from './coach.service';
 import { ErrorToastService, Toast } from './error-toast.service';
@@ -77,9 +78,17 @@ describe('ScheduledWorkoutActionsService', () => {
 
   it('plans a workout skipped earlier again', () => {
     let planned: ScheduledWorkout | undefined;
-    actions.unskip({ ...workout, status: 'SKIPPED' }).subscribe((w) => (planned = w));
+    const today = toDateKey(new Date());
+    actions
+      .unskip({ ...workout, status: 'SKIPPED', scheduledDate: today })
+      .subscribe((w) => (planned = w));
     expect(planned).toMatchObject({ status: 'PENDING', trainingTitle: 'Ride' });
     expect(toasts.map((t) => t.message)).toEqual(['CALENDAR.UNSKIPPED']);
+  });
+
+  it('says that a skip taken back on a past day leaves a missed workout', () => {
+    actions.unskip({ ...workout, status: 'SKIPPED', scheduledDate: '2020-01-06' }).subscribe();
+    expect(toasts.map((t) => t.message)).toEqual(['CALENDAR.UNSKIPPED_PAST']);
   });
 
   it('no longer offers to undo a skip once the workout is done, moved or removed', async () => {

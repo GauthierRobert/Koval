@@ -1,0 +1,129 @@
+:host {
+  display: block;
+  padding: var(--card-padding);
+  background: var(--card-bg);
+  border: var(--card-border);
+  border-radius: var(--card-radius);
+  backdrop-filter: var(--card-backdrop-filter);
+  -webkit-backdrop-filter: var(--card-backdrop-filter);
+  box-shadow: var(--shadow-glass);
+}
+
+.trend {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  margin: 0;
+}
+
+.trend__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: var(--space-md);
+}
+
+.trend__value {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.trend__note {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.trend__plot {
+  margin-top: auto;
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-sm);
+  height: 96px;
+}
+
+.trend__col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  min-width: 0;
+  cursor: default;
+}
+
+.trend__track {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-height: 0;
+}
+
+.trend__bar {
+  display: block;
+  width: 100%;
+  max-width: 28px;
+  border-radius: 4px 4px 0 0;
+  background: var(--overlay-8);
+  transition: background var(--transition-fast);
+}
+
+.trend__bar.is-current {
+  background: var(--accent-color);
+}
+
+.trend__col:hover .trend__bar:not(.is-current) {
+  background: var(--overlay-15);
+}
+
+.trend__label {
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* First and last week are enough to read the axis. */
+.trend__col:not(:first-child):not(:last-child) .trend__label {
+  visibility: hidden;
+}
+
+/* Phones: a line per figure, with its four weeks beside. The tab draws one panel around them. */
+@media (max-width: 768px) {
+  :host {
+    padding: 12px var(--card-padding);
+    background: none;
+    border: none;
+    border-radius: 0;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  .trend {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+  }
+
+  .trend__head {
+    margin-bottom: 0;
+  }
+
+  .trend__plot {
+    flex-shrink: 0;
+    width: 112px;
+    height: 36px;
+    margin-top: 0;
+    gap: var(--space-xs);
+  }
+
+  .trend__label {
+    display: none;
+  }
+}

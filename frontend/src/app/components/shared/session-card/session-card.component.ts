@@ -56,6 +56,8 @@ export class SessionCardComponent {
   @Input() isMember = true;
   /** Joining or leaving is on its way to the server. */
   @Input() busy = false;
+  /** A copy of it is on its way to next week. */
+  @Input() copying = false;
 
   @Output() join = new EventEmitter<ClubTrainingSession>();
   @Output() leave = new EventEmitter<ClubTrainingSession>();

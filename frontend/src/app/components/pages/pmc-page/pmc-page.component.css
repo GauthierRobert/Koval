@@ -1,10 +1,24 @@
-.coach-banner {
-  display: flex;
-  flex-wrap: wrap;
+.back-link {
+  display: inline-flex;
+  align-self: flex-start;
   align-items: center;
-  gap: var(--space-md);
+  gap: var(--space-xs);
+  min-height: 32px;
+  margin-left: calc(-1 * var(--space-xs));
   font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   color: var(--text-muted);
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--text-color);
+}
+
+@media (pointer: coarse) {
+  .back-link {
+    min-height: 44px;
+  }
 }
 
 .chart-story {

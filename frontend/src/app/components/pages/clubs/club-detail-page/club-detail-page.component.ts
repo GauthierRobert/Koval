@@ -19,14 +19,6 @@ import {
 } from '../../../../services/club.service';
 import { ClubSessionService } from '../../../../services/club-session.service';
 import { ClubFeedService } from '../../../../services/club-feed.service';
-import { ClubFeedTabComponent } from './tabs/club-feed-tab/club-feed-tab.component';
-import { ClubSessionsTabComponent } from './tabs/club-sessions-tab/club-sessions-tab.component';
-import { ClubMembersTabComponent } from './tabs/club-members-tab/club-members-tab.component';
-import { ClubStatsTabComponent } from './tabs/club-stats-tab/club-stats-tab.component';
-import { ClubLeaderboardTabComponent } from './tabs/club-leaderboard-tab/club-leaderboard-tab.component';
-import { ClubRaceGoalsTabComponent } from './tabs/club-race-goals-tab/club-race-goals-tab.component';
-import { ClubChatTabComponent } from './tabs/club-chat-tab/club-chat-tab.component';
-import { ClubTestsTabComponent } from './tabs/club-tests-tab/club-tests-tab.component';
 import { ClubTestService } from '../../../../services/club-test.service';
 import { ChartPanelSkeletonComponent } from '../../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
@@ -47,6 +39,7 @@ import { ErrorToastService } from '../../../../services/error-toast.service';
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
 import { ClubHeaderComponent } from './club-header/club-header.component';
 import { ClubSessionTrainingComponent } from './club-session-training/club-session-training.component';
+import { ClubTabPanelComponent } from './club-tab-panel/club-tab-panel.component';
 import { ClubTabBarComponent } from './club-tab-bar/club-tab-bar.component';
 import { ClubTabId, parseClubTab } from './club-tab-bar/club-tabs';
 
@@ -60,16 +53,9 @@ const isMember = (club: ClubDetail) => club.currentMembershipStatus === 'ACTIVE'
     CommonModule,
     RouterModule,
     TranslatePipe,
-    ClubFeedTabComponent,
-    ClubSessionsTabComponent,
-    ClubMembersTabComponent,
-    ClubStatsTabComponent,
-    ClubLeaderboardTabComponent,
-    ClubRaceGoalsTabComponent,
-    ClubChatTabComponent,
-    ClubTestsTabComponent,
     ClubSessionTrainingComponent,
     ClubTabBarComponent,
+    ClubTabPanelComponent,
     ChartPanelSkeletonComponent,
     EmptyStateComponent,
     LoadErrorComponent,

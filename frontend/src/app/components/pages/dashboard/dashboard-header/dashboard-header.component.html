@@ -14,7 +14,9 @@
       </p>
     } @else if (goal && goalDays !== null) {
       <p class="page-subtitle">
-        {{ goalStatusKey | translate: { days: goalDays, goal: goal.title } }}
+        <a class="dh-goal" routerLink="/goals"
+          >{{ goalStatusKey | translate: { days: goalDays, goal: goal.title } }}&nbsp;→</a
+        >
       </p>
     }
   </div>

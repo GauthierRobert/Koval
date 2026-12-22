@@ -65,6 +65,8 @@ test.describe('shell: signing in and out', () => {
     await expect(page).toHaveURL(/\/dashboard/);
     await expect(page.getByText('Get started with Koval')).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(0);
+    // First day: the guide and what to do today, no cards that can only be empty.
+    await expect(page.getByRole('heading', { name: 'Readiness' })).toHaveCount(0);
     expect(problems.errors).toEqual([]);
   });
 
@@ -137,16 +139,43 @@ test.describe('shell: signing in and out', () => {
 test.describe('shell: search, settings and connected apps', () => {
   test.beforeEach(() => resetMockApi());
 
-  test('the search finds a workout by its name', async ({ page, problems }) => {
+  test('the search finds help, and a workout by its name', async ({ page, problems }) => {
     await page.goto('/dashboard');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await page.keyboard.press('Control+k');
     await expect(page.getByRole('combobox')).toBeFocused();
-    await page.keyboard.type('sweet spot');
+    await page.keyboard.type('help');
+    await expect(page.getByRole('option', { name: 'Privacy policy' })).toBeVisible();
+    await page.getByRole('combobox').fill('sweet spot');
     await expect(page.getByRole('option', { name: /sweet spot/i }).first()).toBeVisible();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/trainings\/t-/);
     await expect(page.locator('#main-content')).toBeFocused();
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('a link followed right after a dialog closes is not lost', async ({
+    page,
+    problems,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'same code on phones');
+    const search = page.getByRole('combobox', { name: /^Search pages/ });
+    await page.goto('/races');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.keyboard.press('Control+k');
+    await expect(search).toBeFocused();
+    // The step out of the dialog's history entry takes some 30 ms: longer here, to click within it.
+    await page.evaluate(() => {
+      const back = history.back.bind(history);
+      history.back = () => void setTimeout(back, 300);
+    });
+    await page.keyboard.press('Escape');
+    await expect(search).toHaveCount(0);
+    await page.getByRole('link', { name: 'Goals', exact: true }).click();
+    await expect(page).toHaveURL(/\/goals/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/races/);
     expect(problems.errors).toEqual([]);
   });
 
@@ -197,7 +226,7 @@ test.describe('shell: search, settings and connected apps', () => {
     await importButton.press('Enter');
     await expect(page.getByText(/^Polar: nothing new/)).toBeVisible();
 
-    await page.getByRole('button', { name: 'Unlink Polar' }).press('Enter');
+    await page.getByRole('button', { name: 'Disconnect Polar' }).press('Enter');
     await page.getByTestId('confirm-dialog-confirm').press('Enter');
     await expect(page.getByRole('button', { name: 'Connect Polar' })).toBeFocused();
     expect(problems.errors).toEqual([]);
@@ -285,6 +314,60 @@ test.describe('people: clubs, coaching and groups', () => {
     await page.getByTestId('btn-confirm-cancel').press('Enter');
     await expect(ride).toContainText('Cancelled');
     await announced(page, 'Saturday long ride is cancelled');
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('copying and cancelling a session can fail, be retried, and are done once', async ({
+    page,
+    problems,
+  }) => {
+    await resetMockApi();
+    await page.goto('/clubs/c-1/sessions');
+    const ride = sessionCard(page, 'Saturday long ride');
+    const more = ride.getByRole('button', { name: /^More actions/ });
+    const sent = { copy: 0, cancel: 0 };
+    page.on('request', (request) => {
+      if (request.method() === 'OPTIONS') return;
+      if (request.url().endsWith('/duplicate')) sent.copy++;
+      if (request.url().endsWith('/cancel')) sent.cancel++;
+    });
+
+    await failApi(page, '/duplicate');
+    await more.press('Enter');
+    await page.getByTestId('session-copy-btn').press('Enter');
+    await expect(page.locator('.error-toast').first()).toBeVisible();
+    await expect(more).toBeFocused();
+    await restoreApi(page);
+
+    // The server takes its time: the menu says the copy is on its way, and does not start another.
+    let answer!: () => void;
+    const waiting = new Promise<void>((resolve) => (answer = resolve));
+    await page.route('**/duplicate', async (route) => {
+      await waiting;
+      await route.fallback();
+    });
+    await more.press('Enter');
+    await page.getByTestId('session-copy-btn').press('Enter');
+    await more.press('Enter');
+    await expect(page.getByTestId('session-copy-btn')).toHaveText('Copying…');
+    await page.getByTestId('session-copy-btn').press('Enter');
+    answer();
+    await expect(page.getByRole('button', { name: 'Show that week' })).toHaveCount(1);
+    expect(sent.copy).toBe(2);
+    await page.keyboard.press('Escape');
+
+    await more.press('Enter');
+    await page.getByTestId('session-cancel-btn').press('Enter');
+    const dialog = page.getByRole('alertdialog');
+    await dialog.getByRole('textbox').fill('Storm warning');
+    await failApi(page, '/cancel');
+    await page.getByTestId('btn-confirm-cancel').press('Enter');
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    await expect(dialog.getByRole('textbox')).toHaveValue('Storm warning');
+    await restoreApi(page);
+    await page.getByTestId('btn-confirm-cancel').dblclick();
+    await expect(ride).toContainText('Cancelled');
+    expect(sent.cancel).toBe(2);
     expect(problems.errors).toEqual([]);
   });
 
@@ -689,13 +772,15 @@ test.describe('analysis: activities, charts, thresholds and rides', () => {
     await expect(title).toBeFocused();
     const created = page.url();
     const rated = page.waitForResponse((r) => r.request().method() === 'PATCH' && r.ok());
-    await page.getByRole('button', { name: 'RPE 6' }).press('Enter');
+    // One Tab stop, then the arrows: 1 is focused, five steps on is 6.
+    const effort = page.getByRole('radiogroup', { name: 'How hard did it feel?' });
+    await expect(effort.locator('[role="radio"][tabindex="0"]')).toHaveCount(1);
+    await effort.getByRole('radio').first().focus();
+    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
+    await expect(effort.getByRole('radio', { name: '6 out of 10, Somewhat hard' })).toBeFocused();
     await rated;
     await page.reload();
-    await expect(page.getByRole('button', { name: 'RPE 6' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    await expect(effort.getByRole('radio', { checked: true })).toHaveAccessibleName(/^6 out of 10/);
 
     await activityMenu(page, 'Link to planned workout');
     await dialog.getByRole('button', { name: 'Link to this workout' }).press('Enter');
@@ -707,6 +792,80 @@ test.describe('analysis: activities, charts, thresholds and rides', () => {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).press('Enter');
     await expect(page).not.toHaveURL(created);
     await expect(page.getByText('Lunch run')).toHaveCount(0);
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('two activities of one day are linked and unlinked, and it is said each time', async ({
+    page,
+    problems,
+  }) => {
+    const day = new Date().toISOString().slice(0, 10);
+    for (const [title, hour] of [
+      ['Warm-up run', '06'],
+      ['Race run', '07'],
+    ]) {
+      await fetch(`${MOCK_API}/api/sessions`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          sportType: 'RUNNING',
+          totalDurationSeconds: 1800,
+          completedAt: `${day}T${hour}:00:00Z`,
+        }),
+      });
+    }
+    await page.goto('/history');
+    await page
+      .getByRole('button', { name: /Race run/ })
+      .first()
+      .press('Enter');
+    const other = page.getByRole('dialog').getByRole('button', { name: /Warm-up run/ });
+    const save = page.getByRole('dialog').getByRole('button', { name: 'Save' });
+    await activityMenu(page, 'Link activities');
+    await other.press('Space');
+    await save.press('Enter');
+    await expect(page.getByRole('status').getByText('2 activities linked.')).toBeVisible();
+    await activityMenu(page, 'Link activities');
+    await expect(other).toHaveAttribute('aria-pressed', 'true');
+    await other.press('Space');
+    await save.press('Enter');
+    await expect(
+      page.getByRole('status').getByText('These activities are no longer linked.'),
+    ).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('an activity opens on the essentials, a finding opens the section it is about', async ({
+    page,
+    problems,
+  }) => {
+    await page.goto('/history/s22');
+    const head = (name: string) =>
+      page.getByRole('button', { name: new RegExp(`^${name}`), expanded: true });
+    await expect(head('Intensity')).toBeVisible();
+    await expect(head('Laps')).toBeVisible();
+    await expect(head('Power')).toHaveCount(0);
+    await expect(head('Climbs')).toHaveCount(0);
+    await page.getByRole('button', { name: /^1 climb/ }).press('Enter');
+    await expect(head('Climbs')).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('a coach reads the form of an athlete, by name, and goes back to them', async ({
+    page,
+    problems,
+  }) => {
+    await resetMockApi({ rich: true });
+    await page.goto('/pmc?athleteId=u-2');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'BraveFalcon-7’s form' }),
+    ).toBeVisible();
+    await expect(page.getByTestId('form-outlook')).toContainText(/Projected from \d+ planned/);
+    await expect(page.locator('main')).not.toContainText(/\byours?\b/i);
+    await page.getByRole('link', { name: 'Back to the athlete' }).press('Enter');
+    await expect(page).toHaveURL(/\/coach\?athleteId=u-2&tab=pmc/);
+    await expect(page.getByRole('heading', { name: 'BraveFalcon-7' })).toBeVisible();
     expect(problems.errors).toEqual([]);
   });
 

@@ -1,33 +1,7 @@
 @if (vm$ | async; as vm) {
   <div class="list glass" #zone appKeepFocus>
     @if (!vm.rows.length) {
-      <div class="empty">
-        <strong>{{ 'WORKOUT_BUILDER.EMPTY_TITLE' | translate }}</strong>
-        <div class="templates">
-          @for (t of vm.templates; track t.key) {
-            <button
-              type="button"
-              class="template"
-              (click)="useTemplate(t)"
-              [attr.data-testid]="'builder-template-' + t.key"
-            >
-              <svg viewBox="0 0 56 32" aria-hidden="true">
-                <path [attr.d]="t.d" [attr.fill]="t.color"></path>
-              </svg>
-              <span class="template-name">{{ t.nameKey | translate }}</span>
-              <span class="template-meta"
-                >{{ t.duration }}<span class="template-tss"> · {{ t.tss }} TSS</span></span
-              >
-            </button>
-          }
-        </div>
-        <p class="empty-hint">
-          {{ 'WORKOUT_BUILDER.EMPTY_HINT' | translate }}
-          <button type="button" class="text-link" (click)="writeText.emit()">
-            {{ 'WORKOUT_BUILDER.EMPTY_WRITE' | translate }}
-          </button>
-        </p>
-      </div>
+      <app-builder-templates (writeText)="writeText.emit()" />
     }
 
     <div
@@ -82,13 +56,15 @@
                     ></svg>
                     <strong class="repeat-name">{{ repeatName }}</strong>
                     <span class="muted">
-                      {{ r.repeat.reps }} × {{ r.repeat.round }} = {{ r.repeat.total }}
-                      @if (r.repeat.rest) {
-                        ·
+                      {{ r.repeat.reps }} × {{ r.repeat.round }}
+                      @if (r.repeat.rest && r.repeat.reps > 1) {
+                        +
                         {{
-                          'WORKOUT_BUILDER.REST_BETWEEN_SHORT' | translate: { time: r.repeat.rest }
+                          'WORKOUT_BUILDER.RESTS_BETWEEN'
+                            | translate: { count: r.repeat.reps - 1, time: r.repeat.rest }
                         }}
                       }
+                      = {{ r.repeat.total }}
                     </span>
                   </button>
                   <div
