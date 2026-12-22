@@ -35,7 +35,7 @@
 /* ── Row ─────────────────────────────────────────────── */
 .sc-row {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr) minmax(150px, auto) minmax(156px, auto);
+  grid-template-columns: 84px minmax(0, 1fr) minmax(150px, auto) auto minmax(116px, auto);
   align-items: center;
   gap: var(--space-md);
   padding: var(--space-md);
@@ -237,18 +237,12 @@
 
 .sc-tools {
   display: flex;
-  gap: 2px;
+  margin-right: calc(-1 * var(--space-sm));
 }
 
-@media (hover: hover) {
-  .sc-tools {
-    opacity: 0;
-    transition: opacity var(--transition-fast);
-  }
-  .sc:hover .sc-tools,
-  .sc:focus-within .sc-tools {
-    opacity: 1;
-  }
+/* Without organiser tools the actions keep the last column. */
+.sc-actions {
+  grid-column: -2 / -1;
 }
 
 .sc-chevron {
@@ -270,10 +264,11 @@
 /* ── Responsive ──────────────────────────────────────── */
 @media (max-width: 768px) {
   .sc-row {
-    grid-template-columns: 64px minmax(0, 1fr);
+    position: relative;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
     grid-template-areas:
-      'time main'
-      'time foot';
+      'time main main'
+      'time attend actions';
     row-gap: var(--space-sm);
     padding: var(--space-sm) var(--space-md);
     column-gap: var(--space-sm);
@@ -299,14 +294,29 @@
     display: none !important;
   }
 
+  /* The menu button sits on the title line, in the corner: keep the title clear of it. */
+  .sc-tools {
+    position: absolute;
+    top: 2px;
+    right: var(--space-xs);
+  }
+
+  .sc-row:has(.sc-tools) .sc-title-row {
+    padding-right: 36px;
+  }
+
   .sc-attend {
-    grid-area: foot;
-    justify-self: start;
+    grid-area: attend;
+    flex-wrap: wrap;
+    justify-content: flex-start;
   }
 
   .sc-actions {
-    grid-area: foot;
-    justify-self: end;
+    grid-area: actions;
+  }
+
+  .sc-actions .small {
+    min-height: 36px;
   }
 
   .sc-details {

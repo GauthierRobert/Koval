@@ -1,4 +1,5 @@
 <app-analysis-panel
+  [alone]="true"
   [heading]="'ANALYSIS.INTERVALS.TITLE' | translate"
   [subtitle]="
     (source() === 'laps' ? 'ANALYSIS.INTERVALS.SUBTITLE_LAPS' : 'ANALYSIS.INTERVALS.SUBTITLE_AUTO')
@@ -56,11 +57,11 @@
       @if (hasDistance()) {
         <span class="r hide-sm">{{ 'ANALYSIS.INTERVALS.COL_DISTANCE' | translate }}</span>
       }
-      <span class="r main-col">{{ 'ANALYSIS.INTERVALS.COL_OUTPUT' | translate }}</span>
+      <span class="r main-col">{{ outputLabel() | translate }}</span>
       <span class="r hide-sm">{{ 'ANALYSIS.METRIC_HR' | translate }}</span>
       <span class="r hide-sm">{{ 'ANALYSIS.METRIC_CADENCE' | translate }}</span>
     </div>
-    @for (v of views(); track v.row.key) {
+    @for (v of listed(); track v.row.key) {
       <button
         type="button"
         class="row"
@@ -116,4 +117,9 @@
       </button>
     }
   </div>
+  @if (listed().length < views().length) {
+    <button type="button" class="btn-ghost-neutral show-all" (click)="expanded.set(true)">
+      {{ 'ANALYSIS.INTERVALS.SHOW_ALL' | translate: { count: views().length } }}
+    </button>
+  }
 </app-analysis-panel>

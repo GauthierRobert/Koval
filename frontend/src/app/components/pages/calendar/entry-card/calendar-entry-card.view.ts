@@ -2,6 +2,7 @@ import { CalendarClubSession } from '../../../../services/calendar.service';
 import { ScheduledWorkout } from '../../../../services/coach.service';
 import { SYNC_PROVIDER_NAMES, SyncProviderId } from '../../../../services/workout-sync.service';
 import { SavedSession } from '../../../../services/history.service';
+import { UiIconName } from '../../../shared/icon/ui-icon.shapes';
 import { CalendarEntry, formatDurationShort } from '../calendar.utils';
 
 /** What the card tells at a glance. Each state maps to one tag (or none) and one surface. */
@@ -17,11 +18,12 @@ export type CardState =
   | 'cancelled';
 
 export type CardMenuId =
-  'skip' | 'reschedule' | 'send' | 'copy' | 'delete' | 'link-plan' | 'link-club';
+  'complete' | 'skip' | 'reschedule' | 'send' | 'copy' | 'delete' | 'link-plan' | 'link-club';
 
 export interface CardMenuItem {
   id: CardMenuId;
   labelKey: string;
+  icon: UiIconName;
   testId: string;
   danger?: boolean;
   /** Translation parameters of the label. */
@@ -70,6 +72,7 @@ const TAGS: Partial<Record<CardState, string>> = {
 const MENU_DELETE: CardMenuItem = {
   id: 'delete',
   labelKey: 'CALENDAR.ACTION_REMOVE',
+  icon: 'trash',
   testId: 'btn-delete',
   danger: true,
 };
@@ -77,8 +80,27 @@ const MENU_DELETE: CardMenuItem = {
 const MENU_COPY: CardMenuItem = {
   id: 'copy',
   labelKey: 'CALENDAR.ACTION_COPY',
+  icon: 'copy',
   testId: 'btn-copy',
 };
+
+/** Skipped by mistake, or done after all. */
+const MENU_COMPLETE: CardMenuItem = {
+  id: 'complete',
+  labelKey: 'CALENDAR.ACTION_COMPLETE',
+  icon: 'check',
+  testId: 'btn-complete-skipped',
+};
+
+const PENDING_MENU: CardMenuItem[] = [
+  {
+    id: 'reschedule',
+    labelKey: 'CALENDAR.ACTION_MOVE',
+    icon: 'calendar',
+    testId: 'btn-reschedule',
+  },
+  { id: 'skip', labelKey: 'CALENDAR.ACTION_SKIP', icon: 'skip-forward', testId: 'btn-skip' },
+];
 
 function tss(value: number | undefined | null): number | null {
   return value ? Math.round(value) : null;
@@ -109,6 +131,7 @@ function sendItems(providers: SyncProviderId[]): CardMenuItem[] {
   return providers.map((providerId) => ({
     id: 'send',
     labelKey: 'CALENDAR.ACTION_SEND_TO_APP',
+    icon: 'send',
     labelParams: { app: SYNC_PROVIDER_NAMES[providerId] },
     testId: `btn-send-${providerId}`,
     providerId,
@@ -139,14 +162,13 @@ function scheduledView(sw: ScheduledWorkout, past: boolean, sendTo: SyncProvider
     draggable: pending,
     menu: pending
       ? [
-          { id: 'skip', labelKey: 'CALENDAR.ACTION_SKIP', testId: 'btn-skip' },
-          { id: 'reschedule', labelKey: 'CALENDAR.ACTION_MOVE', testId: 'btn-reschedule' },
+          ...PENDING_MENU,
           // Apps only take upcoming workouts: not a missed one.
           ...(state === 'planned' ? sendItems(sendTo) : []),
           MENU_COPY,
           MENU_DELETE,
         ]
-      : [MENU_COPY, MENU_DELETE],
+      : [...(state === 'skipped' ? [MENU_COMPLETE] : []), MENU_COPY, MENU_DELETE],
   };
 }
 
@@ -220,8 +242,18 @@ export function buildCardView(
         tss: tss(entry.session.tss),
         session: entry.session,
         menu: [
-          { id: 'link-plan', labelKey: 'CALENDAR.ACTION_LINK_PLAN', testId: 'btn-link-plan' },
-          { id: 'link-club', labelKey: 'CALENDAR.ACTION_LINK_CLUB', testId: 'btn-link-club' },
+          {
+            id: 'link-plan',
+            labelKey: 'CALENDAR.ACTION_LINK_PLAN',
+            icon: 'calendar-check',
+            testId: 'btn-link-plan',
+          },
+          {
+            id: 'link-club',
+            labelKey: 'CALENDAR.ACTION_LINK_CLUB',
+            icon: 'users',
+            testId: 'btn-link-club',
+          },
         ],
       };
     case 'club-session':

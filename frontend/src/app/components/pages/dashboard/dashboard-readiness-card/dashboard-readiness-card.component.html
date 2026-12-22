@@ -1,7 +1,7 @@
 <section class="rc glass" [attr.data-state]="form.state" aria-labelledby="rc-title">
   <header class="ui-head rc-head">
     <h2 id="rc-title" class="section-label">{{ 'DASHBOARD.READINESS_TITLE' | translate }}</h2>
-    <a class="rc-link" routerLink="/pmc">{{ 'DASHBOARD.READINESS_LINK' | translate }} →</a>
+    <a class="ui-panel__link" routerLink="/pmc">{{ 'DASHBOARD.READINESS_LINK' | translate }} →</a>
   </header>
 
   <div class="rc-body">
@@ -33,35 +33,25 @@
     <div class="rc-stat">
       <dt>{{ 'DASHBOARD.LABEL_FITNESS' | translate }}</dt>
       <dd class="mono">{{ form.ctl !== null ? (form.ctl | number: '1.0-0') : '—' }}</dd>
-      <dd class="rc-delta mono" [class.is-good]="!isFlat(form.ctlDelta) && form.ctlDelta! > 0">
-        @if (isFlat(form.ctlDelta)) {
-          — · 7d
-        } @else {
-          {{ form.ctlDelta! > 0 ? '▲' : '▼' }} {{ abs(form.ctlDelta) | number: '1.0-1' }} · 7d
+      <dd class="rc-delta" [class.is-good]="!isFlat(form.ctlDelta) && form.ctlDelta! > 0">
+        @let ctlChange = abs(form.ctlDelta) | number: '1.0-1';
+        {{ deltaKey(form.ctlDelta) | translate: { value: ctlChange } }}
+        @if (!isFlat(form.ctlDelta) && form.rampPct !== null) {
+          ({{ form.rampPct >= 0 ? '+' : '' }}{{ form.rampPct | number: '1.0-0' }}%)
         }
       </dd>
     </div>
     <div class="rc-stat">
       <dt>{{ 'DASHBOARD.LABEL_FATIGUE' | translate }}</dt>
       <dd class="mono">{{ form.atl !== null ? (form.atl | number: '1.0-0') : '—' }}</dd>
-      <dd class="rc-delta mono">
-        @if (isFlat(form.atlDelta)) {
-          — · 7d
-        } @else {
-          {{ form.atlDelta! > 0 ? '▲' : '▼' }} {{ abs(form.atlDelta) | number: '1.0-1' }} · 7d
-        }
-      </dd>
-    </div>
-    <div class="rc-stat">
-      <dt>{{ 'DASHBOARD.KPI_RAMP' | translate }}</dt>
-      <dd class="mono">
-        @if (form.rampPct !== null) {
-          {{ form.rampPct >= 0 ? '+' : '' }}{{ form.rampPct | number: '1.0-0' }}<small>%</small>
-        } @else {
-          —
-        }
-      </dd>
-      <dd class="rc-delta mono">{{ 'DASHBOARD.READINESS_RAMP_HINT' | translate }}</dd>
+      @if (form.atl !== null) {
+        <dd class="rc-delta">
+          @let atlChange = abs(form.atlDelta) | number: '1.0-1';
+          {{ deltaKey(form.atlDelta) | translate: { value: atlChange } }}
+        </dd>
+      }
     </div>
   </dl>
+
+  <p class="rc-explain">{{ 'DASHBOARD.READINESS_EXPLAIN' | translate }}</p>
 </section>

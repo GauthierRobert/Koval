@@ -101,7 +101,7 @@
 
 /* ── Text ── */
 .join-title,
-.join-card h2 {
+.join-card h1 {
   margin: 0;
   font-family: var(--font-display);
   font-size: var(--text-xl);

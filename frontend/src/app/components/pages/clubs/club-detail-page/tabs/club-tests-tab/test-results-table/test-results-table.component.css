@@ -92,10 +92,13 @@ tr.is-self td {
 .row-actions {
   display: inline-flex;
   gap: var(--space-md);
+  margin: calc(-1 * var(--space-sm)) 0;
 }
 
 .link {
-  padding: var(--space-xs) 0;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
   font: inherit;
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);

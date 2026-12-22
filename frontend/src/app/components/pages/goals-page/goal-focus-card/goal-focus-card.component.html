@@ -19,7 +19,7 @@
         @if (v.date) {
           <li>{{ v.date | date: 'EEE d MMM y' : undefined : locale }}</li>
         } @else {
-          <li>{{ 'GOALS.DATE_TBD' | translate }}</li>
+          <li>{{ 'GOALS.NO_DATE' | translate }}</li>
         }
         @if (v.goal.location || v.goal.race?.location; as location) {
           <li>{{ location }}</li>
@@ -36,70 +36,98 @@
         </div>
       }
 
+      @if (step() === 'date') {
+        <p class="focus__next">{{ 'GOALS.NEXT_DATE' | translate }}</p>
+      } @else if (step() === 'plan') {
+        <p class="focus__next">{{ 'GOALS.NEXT_PLAN' | translate }}</p>
+      }
+
       <div class="focus__actions">
-        @if (v.goal.raceId) {
+        @switch (step()) {
+          @case ('date') {
+            <button type="button" class="btn-primary" (click)="edit.emit(v.goal)">
+              {{ 'GOALS.BTN_ADD_DATE' | translate }}
+            </button>
+          }
+          @case ('open-plan') {
+            <a class="btn-primary" [routerLink]="['/plans', planId()]">
+              {{ 'GOALS.BTN_OPEN_PLAN' | translate }}
+            </a>
+          }
+          @case ('plan') {
+            <a class="btn-primary" routerLink="/plans" [queryParams]="{ goalId: v.goal.id }">
+              {{ 'GOALS.BTN_CREATE_PLAN' | translate }}
+            </a>
+          }
+        }
+        @if (v.goal.raceId; as raceId) {
           <a
-            class="btn-primary"
+            [class]="step() === 'race' ? 'btn-primary' : 'btn-ghost-neutral'"
+            [routerLink]="['/races', raceId, 'briefing']"
+          >
+            {{ 'GOALS.BTN_BRIEFING' | translate }}
+          </a>
+          <a
+            class="btn-ghost-neutral"
             routerLink="/pacing"
-            [queryParams]="{ raceId: v.goal.raceId, goalId: v.goal.id }"
+            [queryParams]="{ raceId, goalId: v.goal.id }"
           >
             {{ 'GOALS.BTN_SIMULATE' | translate }}
           </a>
-          <a class="btn-ghost-neutral" [routerLink]="['/races', v.goal.raceId, 'briefing']">
-            {{ 'GOALS.BTN_BRIEFING' | translate }}
-          </a>
-          <button type="button" class="btn-ghost" (click)="edit.emit(v.goal)">
+        }
+        @if (step() !== 'date') {
+          <button type="button" class="btn-ghost-neutral" (click)="edit.emit(v.goal)">
             {{ 'GOALS.BTN_EDIT_TITLE' | translate }}
-          </button>
-        } @else {
-          <button type="button" class="btn-primary" (click)="edit.emit(v.goal)">
-            {{ 'GOALS.BTN_EDIT_GOAL' | translate }}
           </button>
         }
       </div>
     </div>
 
-    <div class="focus__countdown">
-      <div
-        class="ring"
-        role="img"
-        [attr.aria-label]="'GOALS.DAYS_LEFT' | translate: { days: v.days ?? '—' }"
-      >
-        <svg viewBox="0 0 120 120" aria-hidden="true">
-          <circle class="ring__track" cx="60" cy="60" [attr.r]="ringRadius" />
-          @if (progress() !== null) {
-            <circle
-              class="ring__value"
-              cx="60"
-              cy="60"
-              [attr.r]="ringRadius"
-              [attr.stroke-dasharray]="ringCircumference"
-              [attr.stroke-dashoffset]="ringOffset()"
-            />
-          }
-        </svg>
-        <div class="ring__label" aria-hidden="true">
-          @if (v.days === 0) {
-            <span class="ring__today">{{ 'GOALS.RACE_DAY' | translate }}</span>
-          } @else {
-            <span class="ring__days">{{ v.days ?? '—' }}</span>
-            <span class="ring__unit">{{ 'GOALS.COUNTDOWN_DAYS' | translate }}</span>
-          }
+    @if (v.days !== null) {
+      <div class="focus__countdown">
+        <div
+          class="ring"
+          role="img"
+          [attr.aria-label]="'GOALS.DAYS_LEFT' | translate: { days: v.days }"
+        >
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="ring__track" cx="60" cy="60" [attr.r]="ringRadius" />
+            @if (progress() !== null) {
+              <circle
+                class="ring__value"
+                cx="60"
+                cy="60"
+                [attr.r]="ringRadius"
+                [attr.stroke-dasharray]="ringCircumference"
+                [attr.stroke-dashoffset]="ringOffset()"
+              />
+            }
+          </svg>
+          <div class="ring__label" aria-hidden="true">
+            @if (v.days === 0) {
+              <span class="ring__today">{{ 'GOALS.RACE_DAY' | translate }}</span>
+            } @else {
+              <span class="ring__days">{{ v.days }}</span>
+              <span class="ring__unit">{{
+                (v.days === 1 ? 'GOALS.COUNTDOWN_DAY' : 'GOALS.COUNTDOWN_DAYS') | translate
+              }}</span>
+            }
+          </div>
         </div>
+        @if (weeks() || progress() !== null) {
+          <div class="focus__countdown-text">
+            @if (weeks(); as w) {
+              <p class="focus__weeks">{{ 'GOALS.WEEKS_TO_PREPARE' | translate: { weeks: w } }}</p>
+            }
+            @if (progress() !== null) {
+              <p class="focus__progress">
+                {{ 'GOALS.PROGRESS_LABEL' | translate: { percent: progress() } }}
+              </p>
+            }
+          </div>
+        }
       </div>
-      @if (weeks() || progress() !== null) {
-        <div class="focus__countdown-text">
-          @if (weeks(); as w) {
-            <p class="focus__weeks">{{ 'GOALS.WEEKS_TO_PREPARE' | translate: { weeks: w } }}</p>
-          }
-          @if (progress() !== null) {
-            <p class="focus__progress">
-              {{ 'GOALS.PROGRESS_LABEL' | translate: { percent: progress() } }}
-            </p>
-          }
-        </div>
-      }
-    </div>
+    }
   </article>
 } @else {
   <div class="focus focus--empty">

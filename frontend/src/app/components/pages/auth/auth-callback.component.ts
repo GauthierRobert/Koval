@@ -4,6 +4,7 @@ import { AuthService } from '../../../services/auth.service';
 import { TranslatePipe } from '@ngx-translate/core';
 import { consumeOAuthState } from '../../../utils/oauth-state';
 import { navigateAfterLogin } from '../../../utils/post-login-navigation';
+import { signInFailed } from './sign-in-failed';
 
 @Component({
   selector: 'app-auth-callback',
@@ -22,7 +23,7 @@ export class AuthCallbackComponent implements OnInit {
     this.route.queryParams.subscribe((params) => {
       const code = params['code'];
       if (!code) {
-        this.router.navigate(['/login']);
+        signInFailed(this.router);
         return;
       }
 
@@ -37,7 +38,7 @@ export class AuthCallbackComponent implements OnInit {
           );
           window.close();
         }
-        this.router.navigate(['/login']);
+        signInFailed(this.router);
         return;
       }
       const isLinking = flow === 'link';
@@ -76,7 +77,7 @@ export class AuthCallbackComponent implements OnInit {
 
       handler.subscribe({
         next: (res) => navigateAfterLogin(this.router, res.user),
-        error: () => this.router.navigate(['/login']),
+        error: () => signInFailed(this.router),
       });
     });
   }

@@ -4,6 +4,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { PolarSyncService } from '../../../services/polar-sync.service';
 import { AuthService } from '../../../services/auth.service';
 import { consumeOAuthState } from '../../../utils/oauth-state';
+import { navigateAfterLogin } from '../../../utils/post-login-navigation';
+import { signInFailed } from './sign-in-failed';
 
 @Component({
   selector: 'app-polar-callback',
@@ -30,9 +32,7 @@ export class PolarCallbackComponent implements OnInit {
 
       if (error || !code) {
         if (isLogin) {
-          this.router.navigate(['/login'], {
-            queryParams: { polarError: error ?? 'Polar authorization was cancelled' },
-          });
+          signInFailed(this.router);
         } else {
           this.notifyOpener(false, error ?? 'Polar authorization was cancelled');
         }
@@ -43,23 +43,12 @@ export class PolarCallbackComponent implements OnInit {
         // Only finish a sign-in this browser started: a code from someone else's login would
         // sign the user in to that person's account (login CSRF).
         if (consumeOAuthState(state) !== 'login') {
-          this.router.navigate(['/login'], {
-            queryParams: { polarError: 'Polar sign-in could not be verified, please try again' },
-          });
+          signInFailed(this.router);
           return;
         }
         this.authService.handlePolarCallback(code).subscribe({
-          next: (res) => {
-            if (res.user.needsOnboarding) {
-              this.router.navigate(['/onboarding']);
-              return;
-            }
-            this.router.navigate(['/']);
-          },
-          error: (err) =>
-            this.router.navigate(['/login'], {
-              queryParams: { polarError: err?.error?.error ?? 'Polar login failed' },
-            }),
+          next: (res) => navigateAfterLogin(this.router, res.user),
+          error: () => signInFailed(this.router),
         });
         return;
       }

@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AsyncPipe, DatePipe } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { combineLatest, distinctUntilChanged, filter, map, Observable, take } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -20,7 +20,8 @@ import { TrainingActionModalComponent } from '../../shared/training-action-modal
 import { InviteCodeModalComponent } from '../../shared/invite-code-modal/invite-code-modal.component';
 import { ShareTrainingModalComponent } from '../../shared/share-training-modal/share-training-modal.component';
 import { DirectMessageModalComponent } from '../../shared/direct-message-modal/direct-message-modal.component';
-import { CoachEmptyRosterComponent } from './coach-empty-roster/coach-empty-roster.component';
+import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
+import { SegmentedComponent, SegmentedOption } from '../../shared/segmented/segmented.component';
 import { RosterPaneComponent } from './roster-pane/roster-pane.component';
 import { AthleteHeaderComponent } from './athlete-header/athlete-header.component';
 import { AthleteTabsComponent } from './athlete-tabs/athlete-tabs.component';
@@ -43,10 +44,10 @@ import { CoachTab, toCoachTab } from './coach-dashboard-tabs';
   standalone: true,
   imports: [
     AsyncPipe,
-    DatePipe,
     TranslatePipe,
     IconComponent,
-    CoachEmptyRosterComponent,
+    EmptyStateComponent,
+    SegmentedComponent,
     TrainingActionModalComponent,
     InviteCodeModalComponent,
     ShareTrainingModalComponent,
@@ -72,7 +73,6 @@ export class CoachDashboardComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly today = new Date();
   readonly emptyIds: ReadonlySet<string> = new Set();
   readonly emptyCompliance: ReadonlyMap<string, AthleteCompliance> = new Map();
 
@@ -81,15 +81,21 @@ export class CoachDashboardComponent implements OnInit {
     distinctUntilChanged(),
   );
 
-  /** Phones without an open athlete: the roster list or the roster's week. */
-  readonly mobileView = signal<'roster' | 'week'>('roster');
+  /** Phones without an open athlete: the roster's week (who needs attention) or the full list. */
+  readonly mobileView = signal<'roster' | 'week'>('week');
+  readonly mobileViews = [
+    { value: 'week', label: 'COACH_COMPLIANCE.THIS_WEEK' },
+    { value: 'roster', label: 'COACH_ROSTER.TITLE' },
+  ] as const satisfies readonly SegmentedOption<'roster' | 'week'>[];
+
+  /** The athlete the message dialog writes to, or null when it is closed. */
+  readonly messageTarget = signal<User | null>(null);
 
   bulkAssignAthletes: User[] = [];
   assignDate: string | undefined;
   isScheduleModalOpen = false;
   isInviteCodeModalOpen = false;
   isShareModalOpen = false;
-  isMessageModalOpen = false;
   isCopyWeekOpen = false;
   isAssignGroupOpen = false;
   trainingToShare: Training | null = null;
@@ -142,6 +148,10 @@ export class CoachDashboardComponent implements OnInit {
   selectAthleteById(athleteId: string): void {
     const athlete = this.roster.findAthlete(athleteId);
     if (athlete) this.selectAthlete(athlete);
+  }
+
+  messageAthleteById(athleteId: string): void {
+    this.messageTarget.set(this.roster.findAthlete(athleteId) ?? null);
   }
 
   backToRoster(): void {

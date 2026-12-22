@@ -1,35 +1,27 @@
-/* Choosing what to ride: a normal page in the app shell. */
-.live-page {
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  box-sizing: border-box;
-  min-height: var(--app-content-height);
-  padding: var(--page-padding, var(--space-lg));
-}
-
 /* A ride is loaded: it takes over the screen (above the app shell). */
-.live-page.fixed {
+.live-page {
   position: fixed;
   inset: 0;
   z-index: 2000;
+  display: flex;
+  justify-content: center;
   align-items: stretch;
-  min-height: 0;
+  box-sizing: border-box;
   padding: var(--space-lg);
   background: var(--bg-color);
   overflow-y: auto;
 }
 
-.live-page.fixed > * {
+.live-page > * {
   flex: 1;
   min-width: 0;
 }
 
-.setup-page.fixed {
+.setup-page.live-page {
   align-items: center;
 }
 
-.setup-page.fixed > * {
+.setup-page.live-page > * {
   flex: 0 1 720px;
   display: flex;
   max-height: 100%;
@@ -58,7 +50,7 @@
 
 /* A phone, upright or on its side: the screen is small, the page's margin too. */
 @media (max-width: 640px), (max-height: 480px) {
-  .live-page.fixed {
+  .live-page {
     padding: var(--space-sm);
   }
 }

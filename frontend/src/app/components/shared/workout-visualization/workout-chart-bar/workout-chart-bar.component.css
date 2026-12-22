@@ -201,21 +201,24 @@
   z-index: 5;
   overflow: hidden;
   max-width: 90%;
+  /* Dark on the zone colours in every theme: white is unreadable on the yellow and green bars. */
+  color: rgba(0, 0, 0, 0.88);
+}
+
+/* Hatched blocks, and bars too low to hold their label. */
+.block-label.off-bar {
+  color: var(--text-muted);
 }
 
 .block-label .label-intensity {
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
-  color: var(--text-95);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
   white-space: nowrap;
 }
 
 .block-label .label-duration {
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
-  color: var(--text-70);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
   white-space: nowrap;
 }
 
@@ -234,7 +237,7 @@
 }
 
 .block-label.vertical .label-duration {
-  font-size: 9px;
+  font-size: var(--text-xs);
 }
 
 /* Compact mode overrides applied from host */
@@ -248,7 +251,7 @@
 }
 
 :host-context(.compact) .block-label .label-duration {
-  font-size: 9px;
+  font-size: var(--text-xs);
 }
 
 :host-context(.compact) .block-tooltip {

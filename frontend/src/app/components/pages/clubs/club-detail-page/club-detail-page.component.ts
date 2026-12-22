@@ -10,7 +10,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   canManageClub,
   ClubDetail,
@@ -20,6 +20,7 @@ import {
   ClubTrainingSession,
   GroupLinkedTraining,
   getEffectiveLinkedTrainings,
+  isClubAdmin,
 } from '../../../../services/club.service';
 import { ClubSessionService } from '../../../../services/club-session.service';
 import { ClubFeedService } from '../../../../services/club-feed.service';
@@ -36,10 +37,19 @@ import { TrainingActionModalComponent } from '../../../shared/training-action-mo
 import { ChartPanelSkeletonComponent } from '../../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { ActionContext } from '../../../../services/ai-action.service';
-import { BehaviorSubject, distinctUntilChanged, map, Observable, shareReplay, take } from 'rxjs';
+import {
+  BehaviorSubject,
+  distinctUntilChanged,
+  map,
+  Observable,
+  shareReplay,
+  skip,
+  take,
+} from 'rxjs';
 import { uiLocale } from '../../../../utils/locale.util';
 
-import { IconComponent } from '../../../shared/icon/icon.component';
+import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
+import { ClubHeaderComponent } from './club-header/club-header.component';
 
 type TabId =
   'feed' | 'sessions' | 'members' | 'stats' | 'leaderboard' | 'race-goals' | 'chat' | 'tests';
@@ -48,7 +58,7 @@ type TabId =
   selector: 'app-club-detail-page',
   standalone: true,
   imports: [
-    IconComponent,
+    ClubHeaderComponent,
     CommonModule,
     RouterModule,
     TranslatePipe,
@@ -75,6 +85,8 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
   private clubSessionService = inject(ClubSessionService);
   private clubFeedService = inject(ClubFeedService);
   private clubTestService = inject(ClubTestService);
+  private confirmDialog = inject(ConfirmDialogService);
+  private translate = inject(TranslateService);
 
   selectedClub$ = this.clubService.selectedClub$;
 
@@ -95,6 +107,8 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
   loadedTabs = new Set<TabId>();
 
   readonly clubId = signal('');
+  /** The club does not exist, is not visible to this user, or the request failed. */
+  readonly loadFailed = signal(false);
   readonly showAiModal = signal(false);
   readonly aiContext = signal<ActionContext>({});
   readonly aiSessionInfo = signal<{
@@ -107,12 +121,14 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
   readonly aiSessionGroupId = signal<string | undefined>(undefined);
   private destroyRef = inject(DestroyRef);
 
-  readonly copiedClubCodeId = signal<string | null>(null);
   readonly isJoiningClub$ = new BehaviorSubject(false);
   readonly isLeavingClub$ = new BehaviorSubject(false);
   clubInviteCode$: Observable<ClubInviteCode | null> = this.clubService.inviteCodes$.pipe(
     map((codes) => codes.find((c) => c.active && !c.clubGroupId) ?? null),
   );
+
+  /** Join requests waiting for an admin, shown on the Members tab. */
+  readonly pendingCount$ = this.clubService.pending$.pipe(map((pending) => pending.length));
 
   /** Ordered by how often members reach for them: plan, follow, talk, then club admin. */
   readonly tabs: Array<{ id: TabId; label: string }> = [
@@ -142,17 +158,29 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
         this.clubService.resetDetail();
         this.clubSessionService.resetDetail();
         this.clubFeedService.resetDetail();
-        this.clubService.loadClubDetail(id);
+        this.loadClub(id);
       }
       this.applyTab(tab);
     });
 
-    // Load invite codes early for header display (gated by role in template)
+    // Invite code (header) and join requests (badge on Members), for those allowed to use them.
     this.selectedClub$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((club) => {
       if (club && this.canManageInvites(club)) {
         this.clubService.loadInviteCodes(club.id);
       }
+      if (club && this.canReviewRequests(club)) {
+        this.clubService.loadPendingRequests(club.id);
+      }
     });
+  }
+
+  loadClub(id: string): void {
+    this.loadFailed.set(false);
+    this.clubService.loadClubDetail(id);
+    // selectedClub$ replays the null set while loading; the next value is the answer.
+    this.selectedClub$
+      .pipe(skip(1), take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((club) => this.loadFailed.set(!club && id === this.clubId()));
   }
 
   ngOnDestroy(): void {
@@ -218,8 +246,21 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
       });
   }
 
-  leave(club: ClubDetail): void {
+  async leave(club: ClubDetail): Promise<void> {
     if (club.currentMemberRole === 'OWNER') return;
+    if (club.currentMembershipStatus === 'ACTIVE') {
+      const confirmed = await this.confirmDialog.ask({
+        title: this.translate.instant('CLUB_DETAIL.LEAVE_CONFIRM_TITLE', { name: club.name }),
+        message: this.translate.instant(
+          club.visibility === 'PRIVATE'
+            ? 'CLUB_DETAIL.LEAVE_CONFIRM_PRIVATE'
+            : 'CLUB_DETAIL.LEAVE_CONFIRM',
+        ),
+        confirmLabel: this.translate.instant('CLUB_DETAIL.BTN_LEAVE'),
+        danger: true,
+      });
+      if (!confirmed) return;
+    }
     this.isLeavingClub$.next(true);
     this.clubService
       .leaveClub(club.id)
@@ -305,15 +346,11 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
     return date;
   }
 
-  canManageInvites(club: ClubDetail): boolean {
-    return canManageClub(club?.currentMemberRole);
+  canReviewRequests(club: ClubDetail): boolean {
+    return isClubAdmin(club.currentMemberRole);
   }
 
-  copyClubInviteLink(code: string, codeId: string): void {
-    const link = `${window.location.origin}/clubs/join/${code}`;
-    navigator.clipboard.writeText(link).then(() => {
-      this.copiedClubCodeId.set(codeId);
-      setTimeout(() => this.copiedClubCodeId.set(null), 2000);
-    });
+  canManageInvites(club: ClubDetail): boolean {
+    return canManageClub(club?.currentMemberRole);
   }
 }

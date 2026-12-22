@@ -21,17 +21,6 @@
   margin: 0;
 }
 
-.gc-link {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  text-decoration: none;
-}
-
-.gc-link:hover {
-  color: var(--text-color);
-}
-
 .gc-count {
   display: flex;
   align-items: baseline;
@@ -99,18 +88,5 @@
 @media (max-width: 480px) {
   .gc {
     padding: var(--space-md);
-  }
-}
-
-/* Touch screens: a one-line text link needs a taller hit area. */
-@media (pointer: coarse) {
-  .gc-link {
-    position: relative;
-  }
-
-  .gc-link::after {
-    content: '';
-    position: absolute;
-    inset: -12px -6px;
   }
 }

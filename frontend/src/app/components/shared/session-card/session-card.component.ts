@@ -7,6 +7,7 @@ import {
   inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { TranslateService, TranslatePipe } from '@ngx-translate/core';
 import {
   ClubGroup,
@@ -17,6 +18,7 @@ import {
 } from '../../../services/club.service';
 import { SportIconComponent } from '../sport-icon/sport-icon.component';
 import { SessionCardDetailsComponent } from './session-card-details/session-card-details.component';
+import { MENU_BELOW_END } from '../../../utils/menu-positions.util';
 import { uiLocale } from '../../../utils/locale.util';
 
 import { IconComponent } from '../icon/icon.component';
@@ -31,6 +33,9 @@ import { IconComponent } from '../icon/icon.component';
   imports: [
     IconComponent,
     CommonModule,
+    CdkMenu,
+    CdkMenuItem,
+    CdkMenuTrigger,
     TranslatePipe,
     SportIconComponent,
     SessionCardDetailsComponent,
@@ -64,6 +69,7 @@ export class SessionCardComponent {
   @Output() shareGpx = new EventEmitter<ClubTrainingSession>();
 
   expanded = false;
+  readonly menuPositions = MENU_BELOW_END;
 
   private translate = inject(TranslateService);
 
@@ -204,21 +210,6 @@ export class SessionCardComponent {
 
   private stop(event: Event): void {
     event.stopPropagation();
-  }
-
-  onEdit(event: Event): void {
-    this.stop(event);
-    this.edit.emit(this.session);
-  }
-
-  onDuplicateSession(event: Event): void {
-    this.stop(event);
-    this.duplicateSession.emit(this.session);
-  }
-
-  onCancelSession(event: Event): void {
-    this.stop(event);
-    this.cancelSession.emit(this.session);
   }
 
   onJoin(event: Event): void {

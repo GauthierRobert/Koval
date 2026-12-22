@@ -136,7 +136,7 @@
 }
 
 .f-hint.error {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .cgu {
@@ -164,6 +164,8 @@
 }
 
 .cgu-link {
+  /* Room to tap without changing the line. */
+  padding-block: 12px;
   color: var(--accent-text);
   text-decoration: underline;
 }

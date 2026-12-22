@@ -59,12 +59,13 @@
             <svg appIcon="more" width="16" height="16" aria-hidden="true"></svg>
           </button>
           @if (menuOpen) {
-            <div class="menu" role="menu">
-              <button type="button" role="menuitem" (click)="startEditMeta()">
+            <div class="ui-menu menu" role="menu">
+              <button type="button" class="ui-menu__item" role="menuitem" (click)="startEditMeta()">
                 {{ 'PLANS.WEEK_ACTION_EDIT' | translate }}
               </button>
               <button
                 type="button"
+                class="ui-menu__item"
                 role="menuitem"
                 (click)="runAction('duplicate')"
                 data-testid="week-duplicate"
@@ -72,17 +73,32 @@
                 {{ 'PLANS.WEEK_ACTION_DUPLICATE' | translate }}
               </button>
               @if (!isLast) {
-                <button type="button" role="menuitem" (click)="runAction('copyToFollowing')">
+                <button
+                  type="button"
+                  class="ui-menu__item"
+                  role="menuitem"
+                  (click)="runAction('copyToFollowing')"
+                >
                   {{ 'PLANS.WEEK_ACTION_COPY_FOLLOWING' | translate }}
                 </button>
               }
               @if (totals.workouts) {
-                <button type="button" role="menuitem" (click)="runAction('clear')">
+                <button
+                  type="button"
+                  class="ui-menu__item"
+                  role="menuitem"
+                  (click)="runAction('clear')"
+                >
                   {{ 'PLANS.WEEK_ACTION_CLEAR' | translate }}
                 </button>
               }
               @if (canRemove) {
-                <button type="button" role="menuitem" class="danger" (click)="runAction('remove')">
+                <button
+                  type="button"
+                  class="ui-menu__item ui-menu__item--danger"
+                  role="menuitem"
+                  (click)="runAction('remove')"
+                >
                   {{ 'PLANS.WEEK_ACTION_REMOVE' | translate }}
                 </button>
               }
@@ -121,7 +137,7 @@
       @let planDay = dayOf(day);
       <div class="day-slot" [class.has-workout]="planDay?.trainingIds?.length">
         <div class="day-head">
-          <span class="day-label">{{ DAY_LABELS[day] }}</span>
+          <span class="day-label">{{ 'NOTATION_IMPORT.DAYS.' + day | translate }}</span>
           <span class="day-date">{{ dateOf(day) }}</span>
         </div>
         <div
@@ -169,7 +185,13 @@
                   [attr.aria-label]="'PLANS.REMOVE_WORKOUT' | translate"
                   [title]="'PLANS.REMOVE_WORKOUT' | translate"
                 >
-                  ×
+                  <svg
+                    appIcon="close"
+                    width="12"
+                    height="12"
+                    stroke-width="2.4"
+                    aria-hidden="true"
+                  ></svg>
                 </button>
               }
             </div>
@@ -183,9 +205,13 @@
             type="button"
             class="day-add"
             (click)="addWorkout.emit(day)"
-            [attr.aria-label]="('PLANS.ADD_WORKOUT_TO' | translate) + ' ' + DAY_LABELS[day]"
+            [attr.aria-label]="
+              ('PLANS.ADD_WORKOUT_TO' | translate) +
+              ' ' +
+              ('NOTATION_IMPORT.DAYS.' + day | translate)
+            "
           >
-            +
+            <svg appIcon="plus" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>
             @if (!planDay?.trainingIds?.length) {
               <span class="day-add-text">{{ 'PLANS.ADD_WORKOUT' | translate }}</span>
             }

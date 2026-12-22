@@ -4,18 +4,12 @@
       <h2 class="ui-head__title">{{ 'CLUB_MEMBERS.ENGAGEMENT_INSIGHTS' | translate }}</h2>
       <p class="ui-head__sub">{{ 'CLUB_MEMBERS.ENGAGEMENT_SUB' | translate }}</p>
     </div>
-    <div class="ui-seg" role="group" [attr.aria-label]="'CLUB_MEMBERS.PERIOD_ARIA' | translate">
-      @for (p of periods; track p) {
-        <button
-          type="button"
-          class="ui-seg__btn"
-          [attr.aria-pressed]="days === p"
-          (click)="setPeriod(p)"
-        >
-          {{ 'CLUB_MEMBERS.PERIOD_DAYS' | translate: { count: p } }}
-        </button>
-      }
-    </div>
+    <app-segmented
+      label="CLUB_MEMBERS.PERIOD_ARIA"
+      [options]="periods"
+      [value]="days"
+      (valueChange)="setPeriod($event)"
+    />
   </div>
 
   @if (vm$ | async; as vm) {

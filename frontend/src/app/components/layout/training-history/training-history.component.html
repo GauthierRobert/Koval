@@ -7,69 +7,104 @@
 
 <div class="panel">
   <header class="panel-hd">
-    <h1 class="ui-head__title panel-title">
+    <!-- The page title while the library is the page; a section title next to a workout. -->
+    @if (activeId) {
+      <h2 class="panel-title">
+        <a
+          class="all-link"
+          routerLink="/trainings"
+          [title]="'WORKOUT_SELECTION.BACK_TO_LIBRARY' | translate"
+        >
+          <svg
+            appIcon="chevron-left"
+            width="16"
+            height="16"
+            stroke-width="2"
+            aria-hidden="true"
+          ></svg>
+          <ng-container [ngTemplateOutlet]="titleText" />
+        </a>
+      </h2>
+    } @else {
+      <h1 class="page-title panel-title"><ng-container [ngTemplateOutlet]="titleText" /></h1>
+    }
+    <ng-template #titleText>
       {{ 'WORKOUT_SELECTION.PANEL_TITLE' | translate }}
       <span class="panel-count">{{ count }}{{ hasMore ? '+' : '' }}</span>
-    </h1>
-    <div class="panel-actions">
-      <button
-        type="button"
-        class="btn-icon ai-btn"
-        [title]="'WORKOUT_SELECTION.BTN_CREATE_WITH_AI' | translate"
-        [attr.aria-label]="'WORKOUT_SELECTION.BTN_CREATE_WITH_AI' | translate"
-        (click)="createWithAi.emit()"
-      >
-        ✦
-      </button>
-      <button
-        type="button"
-        class="btn-icon ai-btn"
-        data-testid="import-workouts-btn"
-        [title]="'TRAINING_HISTORY.BTN_IMPORT' | translate"
-        [attr.aria-label]="'TRAINING_HISTORY.BTN_IMPORT' | translate"
-        (click)="importWorkouts.emit()"
-      >
-        <svg appIcon="sort" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
-      </button>
-      <a class="btn-primary new-btn" routerLink="/trainings/new">
-        <span aria-hidden="true">+</span> {{ 'TRAINING_HISTORY.BTN_NEW' | translate }}
-      </a>
-    </div>
+    </ng-template>
+    <app-new-workout-button
+      (createWithAi)="createWithAi.emit()"
+      (importWorkouts)="importWorkouts.emit()"
+    />
   </header>
 
-  <div class="toolbar">
-    <label class="search-field">
-      <svg
-        appIcon="search"
-        width="14"
-        height="14"
-        stroke-width="2"
-        class="search-icon"
-        aria-hidden="true"
-      ></svg>
-      <input
-        type="search"
-        [value]="search$ | async"
-        (input)="onSearch($any($event.target).value)"
-        [placeholder]="'TRAINING_HISTORY.SEARCH_PLACEHOLDER' | translate"
-        [attr.aria-label]="'TRAINING_HISTORY.SEARCH_PLACEHOLDER' | translate"
-      />
-    </label>
-    <button
-      type="button"
-      class="filter-btn"
-      [class.active]="chips.length > 0"
-      [attr.aria-label]="'WORKOUT_SELECTION.FILTERS_BTN' | translate"
-      [attr.aria-expanded]="filtersOpen"
-      aria-haspopup="dialog"
-      (click)="filtersOpen ? closeFilters() : openFilters()"
+  <div class="controls">
+    <div class="toolbar">
+      <label class="search-field">
+        <svg
+          appIcon="search"
+          width="14"
+          height="14"
+          stroke-width="2"
+          class="search-icon"
+          aria-hidden="true"
+        ></svg>
+        <input
+          type="search"
+          [value]="search$ | async"
+          (input)="onSearch($any($event.target).value)"
+          [placeholder]="'TRAINING_HISTORY.SEARCH_PLACEHOLDER' | translate"
+          [attr.aria-label]="'TRAINING_HISTORY.SEARCH_PLACEHOLDER' | translate"
+        />
+      </label>
+      <button
+        type="button"
+        class="filter-btn"
+        [class.active]="chips.length > 0"
+        [attr.aria-label]="'WORKOUT_SELECTION.FILTERS_BTN' | translate"
+        [attr.aria-expanded]="filtersOpen"
+        aria-haspopup="dialog"
+        (click)="filtersOpen ? closeFilters() : openFilters()"
+      >
+        <svg appIcon="filter" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>
+        <span class="filter-btn-label">{{ 'WORKOUT_SELECTION.FILTERS_BTN' | translate }}</span>
+        @if (chips.length) {
+          <span class="filter-badge">{{ chips.length }}</span>
+        }
+      </button>
+    </div>
+
+    <!-- Sport: an equal-width segmented control, always fits the panel width. -->
+    <div
+      class="ui-seg sport-seg"
+      role="group"
+      [attr.aria-label]="'WORKOUT_SELECTION.FILTER_SPORT' | translate"
     >
-      <svg appIcon="filter" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>
-      <span class="filter-btn-label">{{ 'WORKOUT_SELECTION.FILTERS_BTN' | translate }}</span>
-      @if (chips.length) {
-        <span class="filter-badge">{{ chips.length }}</span>
+      <button
+        type="button"
+        class="ui-seg__btn seg-btn"
+        [class.active]="!activeSport"
+        [attr.aria-pressed]="!activeSport"
+        (click)="onSportSelect(null)"
+      >
+        <span class="seg-label">{{ 'WORKOUT_SELECTION.FILTER_SPORT_ALL' | translate }}</span>
+      </button>
+      @for (opt of sportOptions; track opt.value) {
+        <button
+          type="button"
+          class="ui-seg__btn seg-btn"
+          [class.active]="activeSport === opt.value"
+          [attr.aria-pressed]="activeSport === opt.value"
+          [title]="'SPORT.' + opt.value | translate"
+          (click)="onSportSelect(opt.value)"
+        >
+          <app-sport-icon [sport]="opt.value!" [size]="16" />
+          <span class="seg-label">{{
+            'WORKOUT_SELECTION.SPORT_SHORT.' + opt.value | translate
+          }}</span>
+        </button>
       }
-    </button>
+    </div>
   </div>
 
   <app-training-filter-sheet
@@ -78,36 +113,6 @@
     [activeCount]="chips.length"
     (closed)="closeFilters()"
   />
-
-  <!-- Sport: an equal-width segmented control, always fits the panel width. -->
-  <div
-    class="ui-seg sport-seg"
-    role="group"
-    [attr.aria-label]="'WORKOUT_SELECTION.FILTER_SPORT' | translate"
-  >
-    <button
-      type="button"
-      class="ui-seg__btn seg-btn"
-      [class.active]="!activeSport"
-      [attr.aria-pressed]="!activeSport"
-      (click)="onSportSelect(null)"
-    >
-      <span class="seg-label">{{ 'WORKOUT_SELECTION.FILTER_SPORT_ALL' | translate }}</span>
-    </button>
-    @for (opt of sportOptions; track opt.value) {
-      <button
-        type="button"
-        class="ui-seg__btn seg-btn"
-        [class.active]="activeSport === opt.value"
-        [attr.aria-pressed]="activeSport === opt.value"
-        [title]="'SPORT.' + opt.value | translate"
-        [attr.aria-label]="'SPORT.' + opt.value | translate"
-        (click)="onSportSelect(opt.value)"
-      >
-        <app-sport-icon [sport]="opt.value!" [size]="16" />
-      </button>
-    }
-  </div>
 
   @if (chips.length) {
     <ul class="chips" [attr.aria-label]="'WORKOUT_SELECTION.ACTIVE_FILTERS' | translate">
@@ -166,6 +171,7 @@
                 [training]="training"
                 [selected]="activeId === training.id"
                 [showActions]="isMine"
+                [detailed]="wide"
                 (opened)="onSelect()"
               ></li>
             }
@@ -175,37 +181,30 @@
         @if (hasMore) {
           <!-- Nothing matches in the loaded pages yet: the footer below loads the next one. -->
         } @else if (hasActiveFilters$ | async) {
-          <div class="empty-list">
-            <svg
-              appIcon="search"
-              width="36"
-              height="36"
-              stroke-width="1.5"
-              class="empty-icon"
-              aria-hidden="true"
-            ></svg>
-            <p class="empty-title">{{ 'TRAINING_HISTORY.EMPTY_NO_MATCH' | translate }}</p>
-            <p class="empty-hint">{{ 'TRAINING_HISTORY.EMPTY_NO_MATCH_HINT' | translate }}</p>
+          <app-empty-state
+            glyph="search"
+            [bare]="true"
+            [title]="'TRAINING_HISTORY.EMPTY_NO_MATCH' | translate"
+            [caption]="'TRAINING_HISTORY.EMPTY_NO_MATCH_HINT' | translate"
+          >
             <button type="button" class="btn-ghost-neutral" (click)="clearFilters()">
               {{ 'TRAINING_HISTORY.BTN_CLEAR_FILTERS' | translate }}
             </button>
-          </div>
+          </app-empty-state>
         } @else {
-          <div class="empty-list">
-            <svg
-              appIcon="card"
-              width="36"
-              height="36"
-              stroke-width="1.5"
-              class="empty-icon"
-              aria-hidden="true"
-            ></svg>
-            <p class="empty-title">{{ 'TRAINING_HISTORY.EMPTY_NO_TRAININGS' | translate }}</p>
-            <p class="empty-hint">{{ 'TRAINING_HISTORY.EMPTY_HINT' | translate }}</p>
+          <app-empty-state
+            glyph="workout"
+            [bare]="true"
+            [title]="'TRAINING_HISTORY.EMPTY_NO_TRAININGS' | translate"
+            [caption]="'TRAINING_HISTORY.EMPTY_HINT' | translate"
+          >
             <a class="btn-primary empty-cta" routerLink="/trainings/new">
-              + {{ 'WORKOUT_SELECTION.BTN_CREATE_WORKOUT' | translate }}
+              {{ 'WORKOUT_SELECTION.BTN_CREATE_WORKOUT' | translate }}
             </a>
-          </div>
+            <button type="button" class="btn-ghost-neutral" (click)="createWithAi.emit()">
+              {{ 'WORKOUT_SELECTION.BTN_CREATE_WITH_AI' | translate }}
+            </button>
+          </app-empty-state>
         }
       }
       @if (hasMore) {

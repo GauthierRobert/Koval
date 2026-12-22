@@ -11,7 +11,7 @@ import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { TrainingSearchListComponent } from '../../../shared/training-action-modal/training-search-list/training-search-list.component';
 import { Training } from '../../../../models/training.model';
-import { DayOfWeek, DAY_LABELS } from '../../../../models/plan.model';
+import { DayOfWeek } from '../../../../models/plan.model';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 
 @Component({
@@ -43,8 +43,6 @@ export class WorkoutPickerModalComponent implements OnChanges {
   selectedTrainingId: string | null = null;
   notes = '';
   showNotes = false;
-
-  readonly DAY_LABELS = DAY_LABELS;
 
   ngOnChanges(): void {
     if (this.isOpen) {

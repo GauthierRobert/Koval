@@ -1,5 +1,5 @@
-import {Injectable} from '@angular/core';
-import {BehaviorSubject} from 'rxjs';
+import { Injectable } from '@angular/core';
+import { BehaviorSubject } from 'rxjs';
 
 export type ToastSeverity = 'error' | 'warning' | 'info' | 'success';
 
@@ -41,7 +41,10 @@ export class ErrorToastService {
 
   private push(partial: Omit<Toast, 'id'>, duration: number): void {
     const toast: Toast = { id: this.nextId++, ...partial };
-    const current = this.toastsSubject.value;
+    // The same message again (several requests failing together) replaces the one on screen.
+    const current = this.toastsSubject.value.filter(
+      (t) => t.action || t.message !== toast.message || t.severity !== toast.severity,
+    );
 
     // Keep only the most recent toasts
     const updated = [...current, toast].slice(-this.maxToasts);

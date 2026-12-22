@@ -5,17 +5,22 @@
     <header class="target__head">
       <h3 class="target__sport">{{ 'SPORT.' + v.target.sportType | translate }}</h3>
       <span class="target__ref">
-        {{ v.target.referenceName ?? v.target.referenceType }}
-        @if (v.target.referenceUnit) {
-          ({{ v.target.referenceUnit }})
-        }
+        {{
+          'RACE_BRIEFING.PERCENT_OF'
+            | translate
+              : {
+                  reference:
+                    v.target.referenceName ??
+                    ('ZONE_MANAGER.REF_' + v.target.referenceType + '_LABEL' | translate),
+                }
+        }}
       </span>
     </header>
     <ul class="zones">
       @for (z of v.zones; track z.zone.label) {
         <li class="zone" [title]="z.zone.description ?? ''">
           <span class="zone__label">{{ z.zone.label }}</span>
-          <span class="zone__range">{{ z.zone.low }}–{{ z.zone.high }}</span>
+          <span class="zone__range">{{ z.zone.low }}–{{ z.zone.high }} %</span>
           <span class="zone__bar" aria-hidden="true">
             <span class="zone__fill" [style.left.%]="z.bar.left" [style.width.%]="z.bar.width">
             </span>

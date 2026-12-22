@@ -53,9 +53,19 @@
             (groupChange)="selectedGroupId = $event"
           />
         } @else {
+          @if (showDatePicker) {
+            <app-schedule-date-field
+              [date]="selectedDate"
+              [known]="!!preselectedDate"
+              [disabled]="loading()"
+              (dateChange)="selectedDate = $event"
+            />
+          }
+
           <app-training-search-list
             [trainings]="vm.trainings"
             [selectedTrainingId]="selectedTrainingId"
+            [pinnedTrainingId]="preselectedTrainingId"
             [searchQuery]="searchQuery"
             [mode]="mode"
             [selectedGroupId]="selectedGroupId"
@@ -67,14 +77,6 @@
             (chooseTraining)="canSubmit(vm) && submit(vm)"
             (groupChange)="selectedGroupId = $event"
           />
-
-          @if (showDatePicker) {
-            <app-schedule-date-field
-              [date]="selectedDate"
-              [disabled]="loading()"
-              (dateChange)="selectedDate = $event"
-            />
-          }
 
           <app-athlete-tag-selector
             [preselectedAthletes]="preselectedAthletes ?? []"

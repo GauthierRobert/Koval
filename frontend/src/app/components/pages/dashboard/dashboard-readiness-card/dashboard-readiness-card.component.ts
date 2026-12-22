@@ -9,7 +9,7 @@ const GAUGE_ARC = 235.6;
 const TSB_MIN = -30;
 const TSB_MAX = 25;
 
-/** Form (TSB) gauge with fitness, fatigue and ramp rate: "how ready am I today?". */
+/** Form (TSB) gauge with fitness, fatigue and their 7-day change: "how ready am I today?". */
 @Component({
   selector: 'app-dashboard-readiness-card',
   standalone: true,
@@ -41,6 +41,11 @@ export class DashboardReadinessCardComponent {
 
   abs(v: number | null): number {
     return Math.abs(v ?? 0);
+  }
+
+  deltaKey(v: number | null): string {
+    if (this.isFlat(v)) return 'DASHBOARD.READINESS_DELTA_FLAT';
+    return v! > 0 ? 'DASHBOARD.READINESS_DELTA_UP' : 'DASHBOARD.READINESS_DELTA_DOWN';
   }
 
   /** Changes under 0.05 read as flat. */

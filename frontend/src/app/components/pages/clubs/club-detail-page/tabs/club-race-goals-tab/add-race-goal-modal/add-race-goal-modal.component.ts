@@ -6,6 +6,10 @@ import { ModalShellComponent } from '../../../../../../shared/modal-shell/modal-
 import { ClubRaceGoalResponse } from '../../../../../../../models/club.model';
 import { RacePriority, parseRaceDate } from '../race-goals.utils';
 import { uiLocale } from '../../../../../../../utils/locale.util';
+import {
+  SegmentedComponent,
+  SegmentedOption,
+} from '../../../../../../shared/segmented/segmented.component';
 
 export interface AddRaceGoalForm {
   priority: RacePriority;
@@ -17,7 +21,7 @@ export interface AddRaceGoalForm {
 @Component({
   selector: 'app-add-race-goal-modal',
   standalone: true,
-  imports: [DatePipe, FormsModule, TranslatePipe, ModalShellComponent],
+  imports: [SegmentedComponent, DatePipe, FormsModule, TranslatePipe, ModalShellComponent],
   template: `
     <app-modal-shell
       #modal
@@ -44,18 +48,13 @@ export interface AddRaceGoalForm {
 
         <fieldset class="modal-field">
           <legend>{{ 'CLUB_RACE_GOALS.ADD_FIELD_PRIORITY' | translate }}</legend>
-          <div class="ui-seg prio">
-            @for (p of priorities; track p) {
-              <button
-                type="button"
-                class="ui-seg__btn"
-                [attr.aria-pressed]="form.priority === p"
-                (click)="form.priority = p"
-              >
-                {{ 'CLUB_RACE_GOALS.PRIORITY_SHORT_' + p | translate }}
-              </button>
-            }
-          </div>
+          <app-segmented
+            label="CLUB_RACE_GOALS.ADD_FIELD_PRIORITY"
+            [options]="priorities"
+            [value]="form.priority"
+            [fill]="true"
+            (valueChange)="form.priority = $event"
+          />
           <span class="modal-hint">{{
             'CLUB_RACE_GOALS.PRIORITY_HINT_' + form.priority | translate
           }}</span>
@@ -122,9 +121,6 @@ export interface AddRaceGoalForm {
       textarea {
         resize: vertical;
       }
-      .prio {
-        align-self: flex-start;
-      }
     `,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -135,7 +131,10 @@ export class AddRaceGoalModalComponent {
   readonly confirmed = output<AddRaceGoalForm>();
   readonly cancelled = output<void>();
 
-  readonly priorities: RacePriority[] = ['A', 'B', 'C'];
+  readonly priorities: SegmentedOption<RacePriority>[] = (['A', 'B', 'C'] as const).map((p) => ({
+    value: p,
+    label: `CLUB_RACE_GOALS.PRIORITY_SHORT_${p}`,
+  }));
   readonly locale = uiLocale();
   form: AddRaceGoalForm = { priority: 'A', targetTime: '', notes: '' };
 

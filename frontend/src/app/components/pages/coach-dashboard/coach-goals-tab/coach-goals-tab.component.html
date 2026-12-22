@@ -58,10 +58,11 @@
         }
       </ul>
     } @else {
-      <div class="empty-state">
-        <span aria-hidden="true">🏁</span>
-        <span>{{ 'COACH_DASHBOARD.EMPTY_RACE_GOALS' | translate }}</span>
-      </div>
+      <app-empty-state
+        glyph="flag"
+        [title]="'COACH_DASHBOARD.EMPTY_RACE_GOALS' | translate"
+        [caption]="'COACH_DASHBOARD.EMPTY_RACE_GOALS_CAPTION' | translate"
+      />
     }
   } @else {
     <div class="skeleton-stack skeleton-stack--tight" aria-busy="true" aria-hidden="true">

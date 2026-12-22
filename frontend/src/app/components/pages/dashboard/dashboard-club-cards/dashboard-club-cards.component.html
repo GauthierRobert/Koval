@@ -8,7 +8,9 @@
         <h2 id="cc-title" class="section-label">
           {{ 'DASHBOARD.MY_CLUBS_TITLE' | translate }} · {{ rows.length }}
         </h2>
-        <a class="cc-link" routerLink="/clubs">{{ 'DASHBOARD.CLUBS_VIEW_ALL' | translate }} →</a>
+        <a class="ui-panel__link" routerLink="/clubs"
+          >{{ 'DASHBOARD.CLUBS_VIEW_ALL' | translate }} →</a
+        >
       </header>
       <ul class="cc-list">
         @for (item of rows; track item.club.id) {

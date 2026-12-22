@@ -27,8 +27,19 @@
   </p>
 </div>
 
-<div class="plot" (pointermove)="onPointerMove($event)" (pointerleave)="clearHover()">
-  <div class="lines">
+<div
+  #plot
+  class="plot"
+  tabindex="0"
+  role="group"
+  [attr.aria-label]="'FORM.HOVER_HINT' | translate"
+  (pointerdown)="onPointerMove($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerleave)="onPointerLeave($event)"
+  (keydown.arrowleft)="step($event, -1)"
+  (keydown.arrowright)="step($event, 1)"
+>
+  <div class="lines" [style.padding-top.px]="headroom()">
     <svg
       viewBox="0 0 1000 260"
       preserveAspectRatio="none"
@@ -53,7 +64,7 @@
       <path class="ctl dashed" [attr.d]="g.ctlFuture" vector-effect="non-scaling-stroke" />
     </svg>
     @for (line of g.grid; track line.value) {
-      <span class="grid-label mono" [style.top.%]="line.top">{{ line.value }}</span>
+      <span class="grid-label mono" [style.top.px]="headroom() + line.y">{{ line.value }}</span>
     }
     @if (g.todayPct !== null) {
       <span class="vline today" [class.flip]="g.todayPct > 85" [style.left.%]="g.todayPct">
@@ -61,7 +72,7 @@
       </span>
     }
     @for (m of markerViews(); track m.index) {
-      <span class="vline goal" [class.flip]="m.flip" [style.left.%]="m.pct">
+      <span class="vline goal" [class.flip]="m.flip" [style.left.%]="m.pct" [style.top.px]="m.top">
         <span class="vline-label">{{ m.label }}</span>
       </span>
     }

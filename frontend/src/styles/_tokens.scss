@@ -51,6 +51,9 @@
   --on-primary-color: black;
   --on-secondary-color: white;
   --on-accent-color: black;
+  /* Filled destructive button: dark enough for white text (AA) in every theme. */
+  --danger-solid: oklch(0.54 0.2 27);
+  --on-danger-color: white;
 
   // Sentiment tints (derived)
   --accent-subtle: color-mix(in oklch, var(--accent-color) 8%, transparent);
@@ -140,9 +143,9 @@
   --font-body: 'Inter', sans-serif;
   --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
 
-  // ~90% of the former 11/12/14/16/20/24/32/44/56px ramp.
-  --text-xs: 0.625rem; // 10px — smallest legible size
-  --text-sm: 0.6875rem; // 11px
+  // Nothing readable goes under 11px: --text-xs is the floor, never set a smaller size.
+  --text-xs: 0.6875rem; // 11px — labels, tags, timestamps
+  --text-sm: 0.75rem; // 12px — secondary text
   --text-base: 0.8125rem; // 13px
   --text-lg: 0.875rem; // 14px
   --text-xl: 1.125rem; // 18px
@@ -172,6 +175,10 @@
   --leading-normal: 1.4;
   --leading-relaxed: 1.6;
 
+  // Page title: one line box, so header actions can line up with it on every page.
+  --page-title-size: clamp(1.625rem, 2.6vw, 2.25rem);
+  --page-title-leading: 1.15;
+
   // Display heading style
   --display-transform: none; // themes can set 'uppercase'
 
@@ -184,8 +191,8 @@
   --space-2xl: 48px;
   --space-3xl: 64px;
 
-  // Space between panels (cards) on a page: half the section rhythm. 8px on phones.
-  --panel-gap: calc(var(--space-lg) / 2);
+  // Space between panels (cards) on a page. 12px on phones.
+  --panel-gap: var(--space-md);
   // Page margins use the same value, so edges and gaps line up.
   --page-padding: var(--panel-gap);
   --page-max-width: 100%;
@@ -256,10 +263,15 @@
   --btn-radius-square: var(--radius-md);
   --btn-padding-y: 7px;
   --btn-padding-x: 16px;
-  --btn-font-size: 12px;
+  --btn-font-size: var(--text-base);
   --btn-font-weight: var(--weight-semibold);
   --btn-letter-spacing: 0;
   --btn-text-transform: none;
+
+  // Segmented control (.ui-seg): the active segment is raised above its track in every theme.
+  --seg-track: var(--overlay-5);
+  --seg-active: var(--overlay-15);
+  --seg-active-shadow: var(--shadow-sm);
 
   // Focus ring
   --focus-ring-color: var(--accent-color);
@@ -365,6 +377,9 @@
   --overlay-backdrop: rgba(0, 0, 0, 0.5);
 
   --google-border: #dadce0;
+
+  --seg-track: var(--overlay-8);
+  --seg-active: var(--surface-color);
 
   --noise-opacity: 0;
   --orb-opacity: 0.06;

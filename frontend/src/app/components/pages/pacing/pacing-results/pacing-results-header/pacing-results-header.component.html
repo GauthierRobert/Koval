@@ -32,28 +32,28 @@
         }
       </div>
     }
-    <button type="button" class="btn-ghost-neutral" (click)="newPlan.emit()">
-      {{ 'PACING.RESULTS.NEW_PLAN' | translate }}
-    </button>
-    <button type="button" class="btn-primary" (click)="editInputs.emit()">
-      {{ 'PACING.RESULTS.EDIT_INPUTS' | translate }}
-    </button>
+    @if (saved()) {
+      <span class="saved-tag ui-tag ui-tag--success" role="status">{{
+        'PACING.RESULTS.SAVED' | translate
+      }}</span>
+    } @else {
+      <button type="button" class="btn-primary" [disabled]="busy()" (click)="savePlan.emit()">
+        @if (busy()) {
+          <span class="btn-spinner"></span>
+        }
+        {{ 'PACING.RESULTS.SAVE_PLAN' | translate }}
+      </button>
+    }
   </div>
 </header>
 
 <div class="tools" role="group" [attr.aria-label]="'PACING.RESULTS.TOOLS_LABEL' | translate">
-  @if (saved()) {
-    <span class="saved-tag ui-tag ui-tag--success" role="status">{{
-      'PACING.RESULTS.SAVED' | translate
-    }}</span>
-  } @else {
-    <button type="button" class="btn-ghost-neutral" [disabled]="busy()" (click)="savePlan.emit()">
-      @if (busy()) {
-        <span class="btn-spinner"></span>
-      }
-      {{ 'PACING.RESULTS.SAVE_PLAN' | translate }}
-    </button>
-  }
+  <button type="button" class="btn-ghost-neutral" (click)="editInputs.emit()">
+    {{ 'PACING.RESULTS.EDIT_INPUTS' | translate }}
+  </button>
+  <button type="button" class="btn-ghost-neutral" (click)="newPlan.emit()">
+    {{ 'PACING.RESULTS.NEW_PLAN' | translate }}
+  </button>
   <button type="button" class="btn-ghost-neutral" [disabled]="busy()" (click)="exportCsv.emit()">
     {{ 'PACING.RESULTS.EXPORT_CSV' | translate }}
   </button>
@@ -67,8 +67,5 @@
     @for (f of facts(); track f.key) {
       <span>{{ f.key | translate: f.params }}</span>
     }
-    <button type="button" class="ui-panel__link change-link" (click)="editInputs.emit()">
-      {{ 'PACING.RESULTS.CHANGE' | translate }}
-    </button>
   </div>
 }

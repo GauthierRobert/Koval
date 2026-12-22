@@ -1,14 +1,20 @@
 <section class="gc glass" aria-labelledby="gc-title">
   <header class="ui-head gc-head">
     <h2 id="gc-title" class="section-label">{{ 'DASHBOARD.CARD_NEXT_RACE_GOAL' | translate }}</h2>
-    <a class="gc-link" routerLink="/goals">{{ 'DASHBOARD.GOAL_LINK' | translate }} →</a>
+    <a class="ui-panel__link" routerLink="/goals">{{ 'DASHBOARD.GOAL_LINK' | translate }} →</a>
   </header>
 
   @if (goal) {
     @if (days !== null) {
       <div class="gc-count">
-        <span class="gc-days mono">{{ days }}</span>
-        <span class="gc-unit">{{ 'DASHBOARD.GOAL_DAYS_TO_GO' | translate: { count: days } }}</span>
+        @if (days === 0) {
+          <span class="gc-days">{{ 'DASHBOARD.WEEK_TODAY' | translate }}</span>
+        } @else {
+          <span class="gc-days mono">{{ days }}</span>
+          <span class="gc-unit">{{
+            (days === 1 ? 'DASHBOARD.GOAL_DAY_TO_GO' : 'DASHBOARD.GOAL_DAYS_TO_GO') | translate
+          }}</span>
+        }
       </div>
     }
     <div class="gc-race">
@@ -34,7 +40,7 @@
           'DASHBOARD.GOAL_TARGET' | translate: { time: goal.targetTime }
         }}</span>
       }
-      @if (weeks !== null && weeks > 0) {
+      @if (weeks !== null && weeks >= 4) {
         <span class="ui-tag">{{ 'DASHBOARD.GOAL_WEEKS' | translate: { count: weeks } }}</span>
       }
     </div>

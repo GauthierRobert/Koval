@@ -31,11 +31,11 @@ global utility classes on top.
 
 `ThemeService` writes two attributes on `<html>`:
 
-| Attribute          | Values                                                          |
-| ------------------ | --------------------------------------------------------------- |
-| `data-theme`       | `dark` \| `light` — color scheme axis (system-resolved)         |
-| `data-theme-pack`  | a slug from `THEME_PACKS` (`btc`, `pain-cave`, …) \| `custom`  |
-| _(no attribute)_   | default pack                                                    |
+| Attribute         | Values                                                        |
+| ----------------- | ------------------------------------------------------------- |
+| `data-theme`      | `dark` \| `light` — color scheme axis (system-resolved)       |
+| `data-theme-pack` | a slug from `THEME_PACKS` (`btc`, `pain-cave`, …) \| `custom` |
+| _(no attribute)_  | default pack                                                  |
 
 Packs may declare their own light variant inside their file:
 
@@ -53,18 +53,18 @@ Packs may declare their own light variant inside their file:
 These are the groups every pack should consider. The leftmost column shows
 the prefix; see `_tokens.scss` for the exhaustive list.
 
-| Group          | Examples                                                     |
-| -------------- | ------------------------------------------------------------ |
-| Color          | `--primary-color`, `--accent-color`, `--accent-glow`         |
-| Surface        | `--bg-color`, `--surface-card`, `--glass-bg`                 |
-| Border         | `--border-width`, `--border-color`, `--radius-*`             |
-| Typography     | `--font-display`, `--weight-display`, `--tracking-display`   |
-| Spacing        | `--space-xs..3xl`, `--page-padding`, `--card-padding`        |
-| Shadow         | `--shadow-sm..lg`, `--shadow-glass`, `--shadow-accent-glow`  |
-| Glass          | `--glass-blur`, `--glass-saturation`, `--glass-filter`       |
-| Atmosphere     | `--noise-opacity`, `--orb-opacity`, `--mesh-stop-1..3`       |
-| Motion         | `--transition-fast/base/slow`, `--ease-*`                    |
-| Component      | `--card-*`, `--btn-*`, `--focus-ring-*`, `--scrollbar-*`     |
+| Group      | Examples                                                    |
+| ---------- | ----------------------------------------------------------- |
+| Color      | `--primary-color`, `--accent-color`, `--accent-glow`        |
+| Surface    | `--bg-color`, `--surface-card`, `--glass-bg`                |
+| Border     | `--border-width`, `--border-color`, `--radius-*`            |
+| Typography | `--font-display`, `--weight-display`, `--tracking-display`  |
+| Spacing    | `--space-xs..3xl`, `--page-padding`, `--card-padding`       |
+| Shadow     | `--shadow-sm..lg`, `--shadow-glass`, `--shadow-accent-glow` |
+| Glass      | `--glass-blur`, `--glass-saturation`, `--glass-filter`      |
+| Atmosphere | `--noise-opacity`, `--orb-opacity`, `--mesh-stop-1..3`      |
+| Motion     | `--transition-fast/base/slow`, `--ease-*`                   |
+| Component  | `--card-*`, `--btn-*`, `--focus-ring-*`, `--scrollbar-*`    |
 
 The overlay & text alpha scales (`--overlay-3..30`, `--text-30..95`) are
 parameterised over `--overlay-channel` / `--text-channel`. To flip the
@@ -171,18 +171,18 @@ iterations (e.g. `border-radius: 8px`, `oklch(0.78 0.14 130 / 0.08)`,
 `rgba(255, 255, 255, 0.08)`). When you touch a component file, replace
 those with token references:
 
-| Hardcoded                              | Token                                  |
-| -------------------------------------- | -------------------------------------- |
-| `border-radius: 8px`                   | `border-radius: var(--radius-md)`      |
-| `border-radius: 6px`                   | `var(--radius-sm)`                     |
-| `border-radius: 14px`                  | `var(--radius-lg)`                     |
-| `border-radius: 20px` / `24px`         | `var(--radius-xl)`                     |
-| `1px solid rgba(255,255,255,0.1)`      | `var(--card-border)`                   |
-| `rgba(255,255,255,0.05)`               | `var(--overlay-5)`                     |
-| `font-weight: 700` (body) / `800`      | `var(--weight-bold)` / `--weight-extrabold` |
-| `letter-spacing: 0.5px` / `1px`        | `var(--tracking-wide)` / `--tracking-widest` |
-| `oklch(0.75 0.18 65 / 0.3)`            | `var(--accent-glow)`                   |
-| inline `transition: all 0.2s`          | `var(--transition-base)`               |
+| Hardcoded                         | Token                                        |
+| --------------------------------- | -------------------------------------------- |
+| `border-radius: 8px`              | `border-radius: var(--radius-md)`            |
+| `border-radius: 6px`              | `var(--radius-sm)`                           |
+| `border-radius: 14px`             | `var(--radius-lg)`                           |
+| `border-radius: 20px` / `24px`    | `var(--radius-xl)`                           |
+| `1px solid rgba(255,255,255,0.1)` | `var(--card-border)`                         |
+| `rgba(255,255,255,0.05)`          | `var(--overlay-5)`                           |
+| `font-weight: 700` (body) / `800` | `var(--weight-bold)` / `--weight-extrabold`  |
+| `letter-spacing: 0.5px` / `1px`   | `var(--tracking-wide)` / `--tracking-widest` |
+| `oklch(0.75 0.18 65 / 0.3)`       | `var(--accent-glow)`                         |
+| inline `transition: all 0.2s`     | `var(--transition-base)`                     |
 
 `grep -E "oklch\(|rgba\(255,|rgba\(0, 0, 0|border-radius: [0-9]"` against
 `src/app/components` is a reasonable starting point for an incremental

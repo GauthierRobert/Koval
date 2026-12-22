@@ -11,7 +11,7 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-xs);
-  padding: var(--space-xl) var(--space-md);
+  padding: var(--space-md) 0;
   text-align: center;
   color: var(--text-muted);
 }
@@ -163,11 +163,68 @@
 }
 
 .templates {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-sm);
+  width: 100%;
+  max-width: 640px;
   margin-top: var(--space-sm);
+}
+
+.template {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-md) var(--space-sm);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--overlay-5);
+  color: var(--text-color);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.template:hover {
+  border-color: var(--accent-border);
+  background: var(--surface-hover);
+}
+
+.template svg {
+  width: 100%;
+  max-width: 120px;
+  height: 48px;
+}
+
+.template-name {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.template-meta {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.empty-hint {
+  margin: var(--space-sm) 0 0;
+  font-size: var(--text-sm);
+}
+
+.text-link {
+  min-height: 32px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .items--empty {
@@ -221,6 +278,22 @@
 }
 
 @media (max-width: 480px) {
+  .template-tss {
+    display: none;
+  }
+
+  .template svg {
+    height: 36px;
+  }
+
+  .empty {
+    padding: 0;
+  }
+
+  .items--empty {
+    min-height: 24px;
+  }
+
   .grip {
     width: 24px;
     height: 52px;
@@ -233,6 +306,15 @@
 
   .editor--nested {
     margin-left: 0;
+  }
+
+  /* Name on its own line, then the rounds and the buttons. */
+  .repeat-title {
+    flex-basis: 100%;
+  }
+
+  .stepper {
+    margin-right: auto;
   }
 
   .repeat-foot {

@@ -1,0 +1,157 @@
+/* The bell is at the top in both layouts: the panel drops from it. */
+.notif-center-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1002;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: var(--space-sm) var(--space-md) var(--space-md)
+    calc(var(--sidebar-width) + var(--space-sm));
+  background: color-mix(in srgb, var(--overlay-backdrop) 45%, transparent);
+}
+
+:host(.nc-rail) .notif-center-overlay {
+  padding-left: calc(68px + var(--space-sm));
+}
+
+@media (max-width: 768px) {
+  .notif-center-overlay,
+  :host(.nc-rail) .notif-center-overlay {
+    justify-content: flex-end;
+    padding: calc(var(--mobile-header-height) + env(safe-area-inset-top) + var(--space-xs))
+      var(--space-sm) var(--space-sm);
+  }
+}
+
+.notif-center-panel {
+  display: flex;
+  flex-direction: column;
+  width: 400px;
+  max-width: 100%;
+  max-height: min(80dvh, 680px);
+  overflow: hidden;
+  background: var(--surface-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-elevated);
+}
+
+.notif-center-header {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-sm) var(--space-sm) var(--space-xs) var(--space-md);
+}
+
+.notif-center-header h2 {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+}
+
+.notif-center-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: 0 var(--space-md);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.notif-list {
+  margin: 0;
+  padding: var(--space-xs);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.notif-item {
+  display: flex;
+  align-items: flex-start;
+  border-radius: var(--radius-md);
+  transition: background var(--transition-fast);
+}
+
+.notif-item:hover {
+  background: var(--overlay-5);
+}
+
+.notif-open {
+  display: flex;
+  flex: 1;
+  gap: var(--space-sm);
+  min-width: 0;
+  padding: 10px 0 10px 12px;
+  background: none;
+  border: none;
+  border-radius: inherit;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notif-open:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Unread: a dot, plus the title weight and hidden text for screen readers. */
+.notif-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 50%;
+}
+
+.unread .notif-dot {
+  background: var(--accent-color);
+}
+
+.notif-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.notif-title {
+  font-size: var(--text-base);
+  color: var(--text-muted);
+}
+
+.unread .notif-title {
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
+}
+
+.notif-body {
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.notif-time {
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.notif-delete {
+  margin: 6px 6px 0 0;
+}
+
+.notif-loading {
+  padding: var(--space-sm) var(--space-md) var(--space-md);
+}
+
+.notif-skeleton {
+  height: 56px;
+}

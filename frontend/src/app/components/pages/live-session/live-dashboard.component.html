@@ -57,11 +57,7 @@
   }
 
   @if (setup) {
-    <div
-      class="live-page setup-page"
-      [class.fixed]="!!state.training"
-      [class.over-game]="gameShown"
-    >
+    <div class="setup-page" [class.live-page]="!!state.training" [class.over-game]="gameShown">
       <app-ride-setup
         [state]="state"
         [view]="view"
@@ -79,7 +75,7 @@
       />
     </div>
   } @else if (state.training && !gameShown && metrics) {
-    <div class="live-page fixed" [appFocusWhen]="true">
+    <div class="live-page" [appFocusWhen]="true">
       <app-ride-data-view
         [state]="state"
         [metrics]="metrics"

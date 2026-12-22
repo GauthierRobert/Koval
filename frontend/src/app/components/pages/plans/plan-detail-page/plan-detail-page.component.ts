@@ -5,7 +5,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { map, Observable, of, shareReplay } from 'rxjs';
+import { combineLatest, map, Observable, of, shareReplay } from 'rxjs';
 import { PlanService } from '../../../../services/plan.service';
 import { TrainingService } from '../../../../services/training.service';
 import { AuthService } from '../../../../services/auth.service';
@@ -14,10 +14,14 @@ import { ErrorToastService } from '../../../../services/error-toast.service';
 import { User } from '../../../../models/user.model';
 import { DayOfWeek, PlanWeek, TrainingPlan } from '../../../../models/plan.model';
 import { Training } from '../../../../models/training.model';
-import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
 import { WorkoutPickerModalComponent } from '../workout-picker-modal/workout-picker-modal.component';
+import { PlanHeaderAction, PlanHeaderComponent } from '../plan-header/plan-header.component';
+import { PlanOverviewComponent, PlanTotals } from '../plan-overview/plan-overview.component';
+import { dateOfKey, PlanTiming, planTiming } from '../plan-status';
+import { uiLocale } from '../../../../utils/locale.util';
 import { PlanAnalyticsPanelComponent } from '../plan-analytics-panel/plan-analytics-panel.component';
 import {
   PlanWeekRowComponent,
@@ -59,7 +63,9 @@ type ConfirmAction = 'delete' | 'activate' | 'pause' | 'complete';
     FormsModule,
     RouterLink,
     TranslatePipe,
-    SportIconComponent,
+    EmptyStateComponent,
+    PlanHeaderComponent,
+    PlanOverviewComponent,
     WorkoutPickerModalComponent,
     PlanWeekRowComponent,
     PlanAnalyticsPanelComponent,
@@ -83,8 +89,13 @@ export class PlanDetailPageComponent implements OnInit {
 
   plan$ = this.planService.selectedPlan$;
   planLoading$ = this.planService.selectedPlanLoading$;
-  progress$ = this.planService.progress$;
-  analytics$ = this.planService.analytics$;
+  /** Only this plan's figures: the service still holds the previous plan's while they load. */
+  progress$ = combineLatest([this.plan$, this.planService.progress$]).pipe(
+    map(([plan, progress]) => (progress?.planId === plan?.id ? progress : null)),
+  );
+  analytics$ = combineLatest([this.plan$, this.planService.analytics$]).pipe(
+    map(([plan, analytics]) => (analytics?.planId === plan?.id ? analytics : null)),
+  );
   trainings$ = this.trainingService.trainings$;
 
   trainingMap$ = this.trainings$.pipe(
@@ -269,6 +280,11 @@ export class PlanDetailPageComponent implements OnInit {
     });
   }
 
+  onHeaderAction(plan: TrainingPlan, action: PlanHeaderAction): void {
+    if (action === 'edit') this.startEditMeta(plan);
+    else this.showConfirm(action);
+  }
+
   // ── Status changes ──────────────────────────────────────
 
   showConfirm(action: ConfirmAction): void {
@@ -340,7 +356,7 @@ export class PlanDetailPageComponent implements OnInit {
 
   // ── View helpers ────────────────────────────────────────
 
-  planTotals(plan: TrainingPlan, trainings: Map<string, Training>) {
+  planTotals(plan: TrainingPlan, trainings: Map<string, Training>): PlanTotals {
     const perWeek = plan.weeks.map((w) => weekTotals(w, trainings));
     return {
       perWeek,
@@ -351,19 +367,45 @@ export class PlanDetailPageComponent implements OnInit {
     };
   }
 
-  isCurrentWeek(startDate: string | null | undefined, weekNumber: number): boolean {
-    if (!startDate) return false;
-    const weekStart = new Date(startDate);
-    weekStart.setDate(weekStart.getDate() + (weekNumber - 1) * 7);
-    const weekEnd = new Date(weekStart);
-    weekEnd.setDate(weekStart.getDate() + 7);
-    const now = new Date();
-    return now >= weekStart && now < weekEnd;
+  timingOf(plan: TrainingPlan): PlanTiming | null {
+    return planTiming(plan, toDateKey(new Date()));
+  }
+
+  /** What to do now, or null when the week in progress already says it. */
+  nextStep(
+    plan: TrainingPlan,
+    workouts: number,
+    timing: PlanTiming | null,
+  ): { title: string; text: string; params: Record<string, unknown> } | null {
+    const step = (key: string, params = {}) => ({
+      title: `PLANS.${key}_TITLE`,
+      text: `PLANS.${key}_HINT`,
+      params,
+    });
+    switch (plan.status) {
+      case 'DRAFT':
+        return workouts ? step('DRAFT', { count: workouts }) : step('EMPTY_PLAN');
+      case 'PAUSED':
+        return step('PAUSED');
+      case 'ACTIVE':
+        if (timing?.state === 'over') return step('OVER');
+        return timing?.state === 'upcoming'
+          ? step('UPCOMING', {
+              date: dateOfKey(plan.startDate).toLocaleDateString(uiLocale(), {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+              }),
+            })
+          : null;
+      default:
+        return null;
+    }
   }
 
   scrollToWeek(weekNumber: number): void {
     document
       .querySelector(`[data-week="${weekNumber}"]`)
-      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }

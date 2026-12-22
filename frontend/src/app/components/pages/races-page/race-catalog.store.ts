@@ -1,123 +1,142 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { switchMap } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  EMPTY,
+  filter,
+  finalize,
+  map,
+  Observable,
+  switchMap,
+} from 'rxjs';
 import {
   CountryFacet,
-  PageResponse,
   Race,
   RaceMapPin,
   RaceService,
   SportFacet,
 } from '../../../services/race.service';
-import { replaceRaceInPage } from './races-page.utils';
+import { mergeRaces } from './races-page.utils';
+
+/** Largest page the browse endpoint serves. */
+const BROWSE_PAGE_SIZE = 100;
 
 /**
- * Catalog state of the races page: sport and country facets, the browsed page of races and
- * every race fetched or edited since. Provided by the page, so it lives as long as the page.
+ * Catalog state of the races page. The list and the map show the same races: every upcoming
+ * race with a known location (light pins, one request), completed by the races fetched since
+ * (a search, a sport and country, an opened or edited race), which also cover the few without a
+ * location. Provided by the page, so it lives as long as the page.
  */
 @Injectable()
 export class RaceCatalogStore {
   private readonly raceService = inject(RaceService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly sportFacets = signal<SportFacet[]>([]);
-  readonly countryFacets = signal<CountryFacet[]>([]);
-  readonly selectedSport = signal<string | null>(null);
-  readonly selectedCountry = signal<string | null>(null);
-  readonly facetsLoaded = signal(false);
-  readonly loading = signal(false);
   readonly gpxUploading = signal<Record<string, boolean>>({});
-  /** Every upcoming race with a location (all sports, all countries), for the map. */
-  readonly mapPins = signal<RaceMapPin[]>([]);
+  /** The first load is over (even if it failed). */
+  readonly loaded = signal(false);
 
-  private readonly page = signal<PageResponse<Race> | null>(null);
-  private readonly pageIndex = signal(0);
-  /** Races fetched or edited since the page loaded: newer data wins over the browse page. */
+  private readonly pins = signal<RaceMapPin[]>([]);
+  private readonly sportFacets = signal<SportFacet[]>([]);
+  private readonly countryFacets = signal<Record<string, CountryFacet[]>>({});
+  /** Full races, by id: they win over the light pins. */
   private readonly cache = signal<Record<string, Race>>({});
 
-  readonly races = computed<Race[]>(() => {
-    const cache = this.cache();
-    return (this.page()?.content ?? []).map((r) => cache[r.id] ?? r);
+  readonly races = computed<Race[]>(() => mergeRaces(this.pins(), Object.values(this.cache())));
+
+  /** Sports with at least one race, most races first. */
+  readonly sports = computed<string[]>(() => {
+    const known = this.races()
+      .map((r) => r.sport)
+      .filter(Boolean);
+    return [...new Set([...this.sportFacets().map((f) => f.sport), ...known])].filter(Boolean);
   });
 
-  readonly hasMore = computed(() => {
-    const p = this.page();
-    return !!p && this.pageIndex() < p.totalPages - 1;
-  });
+  /** Countries offered for a sport (or for every sport), by name. */
+  countriesFor(sport: string | null): string[] {
+    const fromRaces = this.races()
+      .filter((r) => !sport || r.sport === sport)
+      .map((r) => r.country);
+    const fromFacets = sport ? (this.countryFacets()[sport] ?? []).map((f) => f.country) : [];
+    return [...new Set([...fromRaces, ...fromFacets])]
+      .filter((c): c is string => !!c)
+      .sort((a, b) => a.localeCompare(b));
+  }
 
   find(id: string): Race | null {
-    return this.cache()[id] ?? this.page()?.content.find((r) => r.id === id) ?? null;
+    return this.cache()[id] ?? this.pins().find((p) => p.id === id) ?? null;
   }
 
-  loadMapPins(): void {
+  /** Whether the race has its details (distances, course files…), not just its map pin. */
+  isComplete(id: string): boolean {
+    return id in this.cache();
+  }
+
+  load(): void {
+    this.loadPins();
+    this.raceService
+      .getSportFacets()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (facets) => this.sportFacets.set(facets) });
+  }
+
+  private loadPins(): void {
     this.raceService
       .getMapPins()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (pins) => this.mapPins.set(pins) });
+      .pipe(
+        finalize(() => this.loaded.set(true)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({ next: (pins) => this.pins.set(pins) });
   }
 
-  /** Makes a race available to {@link find} even when it is not on the browsed page. */
+  /** Makes a race available to {@link find}, with its details. */
   fetch(id: string): void {
-    if (this.find(id)) return;
+    if (this.isComplete(id)) return;
     this.raceService
       .getRace(id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (race) => this.store(race) });
   }
 
-  loadSportFacets(): void {
-    this.raceService
-      .getSportFacets()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (all) => {
-          // Races without a sport cannot be browsed and have no label.
-          const facets = all.filter((f) => !!f.sport);
-          this.sportFacets.set(facets);
-          this.facetsLoaded.set(true);
-          if (!this.selectedSport() && facets.length > 0) this.selectSport(facets[0].sport);
-        },
-        error: () => this.facetsLoaded.set(true),
-      });
-  }
-
-  /** Browses a sport, in `country` when it has races there, else in its first country. */
-  selectSport(sport: string, country?: string): void {
-    if (this.selectedSport() === sport) return;
-    this.selectedSport.set(sport);
-    this.selectedCountry.set(null);
-    this.countryFacets.set([]);
-    this.page.set(null);
-    this.loading.set(true);
+  /** Countries of a sport, including those whose races have no known location. */
+  loadCountries(sport: string): void {
+    if (this.countryFacets()[sport]) return;
     this.raceService
       .getCountryFacets(sport)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (facets) => {
-          this.countryFacets.set(facets);
-          const wanted = facets.find((f) => !!country && f.country === country) ?? facets[0];
-          if (wanted) this.selectCountry(wanted.country);
-          else this.loading.set(false);
-        },
-        error: () => this.loading.set(false),
+        next: (facets) => this.countryFacets.update((c) => ({ ...c, [sport]: facets })),
       });
   }
 
-  selectCountry(country: string): void {
-    this.selectedCountry.set(country);
-    this.pageIndex.set(0);
-    this.loadPage();
+  /** Searches the server too: it also knows the races without a location. */
+  searchAsTyped(query$: Observable<string>): void {
+    query$
+      .pipe(
+        map((q) => q.trim()),
+        debounceTime(350),
+        filter((q) => q.length >= 3),
+        switchMap((q) => this.raceService.searchRaces(q).pipe(catchError(() => EMPTY))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((races) => this.storeAll(races));
   }
 
-  loadMore(): void {
-    if (!this.hasMore()) return;
-    this.pageIndex.update((p) => p + 1);
-    this.loadPage();
+  browse(sport: string, country: string): void {
+    this.raceService
+      .browseRaces(sport, country, 0, BROWSE_PAGE_SIZE)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (page) => this.storeAll(page.content) });
   }
 
   store(race: Race): void {
-    this.cache.update((c) => ({ ...c, [race.id]: race }));
-    this.page.update((p) => (p ? replaceRaceInPage(p, race) : p));
+    this.storeAll([race]);
+  }
+
+  storeAll(races: Race[]): void {
+    this.cache.update((c) => ({ ...c, ...Object.fromEntries(races.map((r) => [r.id, r])) }));
   }
 
   uploadGpx(race: Race, discipline: string, file: File): void {
@@ -145,27 +164,5 @@ export class RaceCatalogStore {
       .updateRace(race.id, { [key]: Math.max(1, Math.min(99, loops || 1)) })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({ next: (updated) => this.store(updated) });
-  }
-
-  private loadPage(): void {
-    const sport = this.selectedSport();
-    const country = this.selectedCountry();
-    if (!sport || !country) return;
-    this.loading.set(true);
-    this.raceService
-      .browseRaces(sport, country, this.pageIndex(), 50)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (page) => {
-          // "Load more" adds the next races under the ones already listed.
-          this.page.update((prev) =>
-            prev && page.number > 0
-              ? { ...page, content: [...prev.content, ...page.content] }
-              : page,
-          );
-          this.loading.set(false);
-        },
-        error: () => this.loading.set(false),
-      });
   }
 }

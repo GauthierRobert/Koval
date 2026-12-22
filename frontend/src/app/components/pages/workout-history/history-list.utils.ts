@@ -18,6 +18,15 @@ export function formatShortDate(date: Date | string): string {
   return new Date(date).toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
 }
 
+/** "Tue, Dec 2" date of a list row: athletes look for "Tuesday's run". */
+export function formatRowDate(date: Date | string): string {
+  return new Date(date).toLocaleDateString(uiLocale(), {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
 /** Weekday + day for the list row date tile: { weekday: 'Tue', day: '2' }. */
 export function dayTile(date: Date | string): { weekday: string; day: string } {
   const d = new Date(date);

@@ -106,6 +106,28 @@ export function projectGoal(
   return { goal: next.goal, date: next.date, point, peak: best.date !== point.date ? best : null };
 }
 
+/** What the fitness line did over the visible past, and where planned workouts take it. */
+export interface FitnessStory {
+  trend: 'UP' | 'DOWN' | 'FLAT';
+  /** Fitness points gained or lost, without sign. */
+  points: number;
+  /** End of the projection, when workouts are planned in it. */
+  planned: { ctl: number; date: string } | null;
+}
+
+export function fitnessStory(visible: PmcDataPoint[]): FitnessStory | null {
+  const { real, predicted } = splitForecast(visible);
+  if (real.length < 2) return null;
+  const change = Math.round(real[real.length - 1].ctl) - Math.round(real[0].ctl);
+  const last = predicted.at(-1);
+  return {
+    trend: change > 1 ? 'UP' : change < -1 ? 'DOWN' : 'FLAT',
+    points: Math.abs(change),
+    planned:
+      last && predicted.some((p) => p.dailyTss > 0) ? { ctl: last.ctl, date: last.date } : null,
+  };
+}
+
 /** Whole days from `from` to `to`, both `YYYY-MM-DD`. */
 export function daysBetween(from: string, to: string): number {
   return Math.round(

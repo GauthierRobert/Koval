@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AsyncPipe } from '@angular/common';
 import { BehaviorSubject, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { AuthService } from '../../../../services/auth.service';
+import { IconComponent } from '../../../shared/icon/icon.component';
 
 interface ConsentView {
   state: 'loading' | 'consent' | 'redirecting' | 'error';
@@ -46,7 +47,7 @@ export function safeRedirectUrl(raw: string | null | undefined): URL | null {
 @Component({
   selector: 'app-oauth-consent',
   standalone: true,
-  imports: [TranslatePipe, AsyncPipe],
+  imports: [TranslatePipe, AsyncPipe, RouterLink, IconComponent],
   templateUrl: './oauth-consent.component.html',
   styleUrl: './oauth-consent.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,6 +60,14 @@ export class OauthConsentComponent implements OnInit {
 
   private readonly viewSubject = new BehaviorSubject<ConsentView>({ state: 'loading' });
   readonly view$ = this.viewSubject.asObservable();
+
+  /** What the assistant gets, in plain words. */
+  readonly access = [
+    'OAUTH_CONSENT.ACCESS_READ',
+    'OAUTH_CONSENT.ACCESS_WRITE',
+    'OAUTH_CONSENT.ACCESS_CLUBS',
+    'OAUTH_CONSENT.ACCESS_COACH',
+  ];
 
   private params: Record<string, string> = {};
 

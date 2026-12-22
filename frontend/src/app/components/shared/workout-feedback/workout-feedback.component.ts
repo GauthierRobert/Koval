@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   EventEmitter,
   inject,
@@ -51,10 +52,17 @@ export class WorkoutFeedbackComponent {
   readonly rpe = signal<number | null>(null);
   readonly comment = signal('');
 
+  private readonly status = signal<ScheduledWorkout['status']>('COMPLETED');
+  readonly done = computed(() => this.status() === 'COMPLETED');
+  readonly titleKey = computed(() =>
+    this.done() ? 'WORKOUT_FEEDBACK.TITLE' : 'WORKOUT_FEEDBACK.TITLE_NOT_DONE',
+  );
+
   private workoutId = '';
 
   @Input({ required: true }) set workout(value: ScheduledWorkout) {
     this.workoutId = value.id;
+    this.status.set(value.status);
     this.feedback.set(value.feedback ?? null);
     this.resetForm();
   }
@@ -76,8 +84,8 @@ export class WorkoutFeedbackComponent {
     this.feeling.set(this.feeling() === value ? null : value);
   }
 
-  setRpe(raw: string): void {
-    this.rpe.set(raw ? Number(raw) : null);
+  setRpe(value: number): void {
+    this.rpe.set(this.rpe() === value ? null : value);
   }
 
   setComment(raw: string): void {

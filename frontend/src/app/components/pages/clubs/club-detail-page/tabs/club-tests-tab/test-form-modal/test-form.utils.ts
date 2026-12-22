@@ -14,3 +14,12 @@ export function newTestItemId(prefix: 's' | 'r', existing: string[]): string {
 export function segmentVariable(seg: TestSegment): string {
   return seg.id ? `#seg_${seg.id}` : '';
 }
+
+/** Formula as a person reads it: `#seg_ab12 * 0.95` becomes `20 min all-out × 0.95`. */
+export function readableFormula(expression: string, segments: TestSegment[]): string {
+  const named = segments
+    .filter((seg) => seg.id && seg.label)
+    .sort((a, b) => b.id.length - a.id.length)
+    .reduce((text, seg) => text.replaceAll(segmentVariable(seg), seg.label), expression);
+  return named.replaceAll(' * ', ' × ').replaceAll(' / ', ' ÷ ');
+}

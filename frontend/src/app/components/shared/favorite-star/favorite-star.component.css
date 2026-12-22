@@ -44,17 +44,17 @@
 
 /* ── Sizes ──────────────────────────────────────────────── */
 .fav-btn.size-sm {
-  width: 22px;
-  height: 22px;
+  width: 32px;
+  height: 32px;
 }
 .fav-btn.size-sm svg {
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
 }
 
 .fav-btn.size-md {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
 }
 .fav-btn.size-md svg {
   width: 16px;
@@ -87,7 +87,7 @@
   }
 }
 
-/* Touch screens: the button stays small but its hit area grows to about 40px. */
+/* Touch screens: the button stays small but its hit area grows to about 44px. */
 @media (pointer: coarse) {
   .fav-btn {
     position: relative;
@@ -96,6 +96,6 @@
   .fav-btn::after {
     content: '';
     position: absolute;
-    inset: -8px;
+    inset: -6px;
   }
 }

@@ -84,17 +84,12 @@ test.describe('Form (fitness, fatigue, form)', () => {
     await pmcPage.goto();
 
     await expect(pmcPage.formZone).toBeVisible({ timeout: 10_000 });
-    await pmcPage.selectRange('1 yr');
-    await expect(page.getByRole('button', { name: '1 yr' })).toHaveAttribute('aria-pressed', 'true');
+    await pmcPage.selectRange('1 year');
+    await expect(pmcPage.range('1 year')).toHaveAttribute('aria-checked', 'true');
     await expect(pmcPage.pmcChart).toBeVisible();
   });
 
-  test('scheduled workouts feed the outlook card', async ({
-    page,
-    athlete,
-    coach,
-    apiContext,
-  }) => {
+  test('scheduled workouts feed the outlook card', async ({ page, athlete, coach, apiContext }) => {
     // Create and assign a training to athlete
     const training = await createTraining(apiContext, coach.token, {
       title: 'PMC Scheduled Workout',

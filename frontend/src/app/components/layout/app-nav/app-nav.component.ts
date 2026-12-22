@@ -2,35 +2,31 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   HostListener,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AsyncPipe, NgTemplateOutlet } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { combineLatest, distinctUntilChanged, filter, map } from 'rxjs';
+import { combineLatest, distinctUntilChanged, filter, map, skip, startWith } from 'rxjs';
 import { AuthService } from '../../../services/auth.service';
 import { ClubService } from '../../../services/club.service';
 import { NotificationCenterService } from '../../../services/notification-center.service';
 import { ResponsiveService } from '../../../services/responsive.service';
 import { ShellUiService } from '../../../services/shell-ui.service';
-import { ThemeService } from '../../../services/theme.service';
 import { MembershipsModalComponent } from '../../shared/memberships-modal/memberships-modal.component';
 import { NotificationPreferencesComponent } from '../../shared/notification-preferences/notification-preferences.component';
 import { NotificationCenterComponent } from '../../shared/notification-center/notification-center.component';
 import { ConnectedAppsModalComponent } from '../../shared/connected-apps-modal/connected-apps-modal.component';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { CommandPaletteComponent } from './command-palette.component';
 import { NavIconComponent } from './nav-icon.component';
-import {
-  ACCOUNT_ITEMS,
-  mobileTabIds,
-  NAV_GROUPS,
-  NavGroup,
-  NavItem,
-  navItemsFor,
-} from './nav-config';
+import { UserMenuComponent } from './user-menu/user-menu.component';
+import { isOnRoute, mobileTabs, NAV_GROUPS, NavGroup, NavItem, navItemsFor } from './nav-config';
 
 interface RenderedGroup extends NavGroup {
   items: NavItem[];
@@ -50,11 +46,12 @@ const MAX_SIDEBAR_CLUBS = 4;
   standalone: true,
   imports: [
     AsyncPipe,
-    NgTemplateOutlet,
     RouterLink,
     RouterLinkActive,
     TranslatePipe,
+    IconComponent,
     NavIconComponent,
+    UserMenuComponent,
     CommandPaletteComponent,
     MembershipsModalComponent,
     NotificationPreferencesComponent,
@@ -73,12 +70,10 @@ export class AppNavComponent {
   private readonly clubService = inject(ClubService);
   private readonly notificationCenter = inject(NotificationCenterService);
   readonly shell = inject(ShellUiService);
-  readonly themeService = inject(ThemeService);
+  private readonly sidenav = viewChild<ElementRef<HTMLElement>>('sidenav');
 
-  readonly user$ = this.authService.user$;
   readonly collapsed$ = this.shell.sidebarCollapsed$;
   readonly drawerOpen$ = this.shell.mobileDrawerOpen$;
-  readonly scheme$ = this.themeService.scheme$;
   readonly unread$ = this.notificationCenter.unreadCount$;
   readonly isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -91,16 +86,13 @@ export class AppNavComponent {
     }),
   );
 
-  readonly accountItems = ACCOUNT_ITEMS;
+  readonly tabs$ = this.authService.isCoach$.pipe(map(mobileTabs));
 
-  readonly tabs$ = this.authService.isCoach$.pipe(
-    map((isCoach) => {
-      const items = navItemsFor(isCoach);
-      const hasBluetooth = typeof navigator !== 'undefined' && 'bluetooth' in navigator;
-      return mobileTabIds(hasBluetooth)
-        .map((id) => items.find((i) => i.id === id))
-        .filter((i): i is NavItem => !!i);
-    }),
+  private readonly path$ = this.router.events.pipe(
+    filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+    map((e) => e.urlAfterRedirects),
+    startWith(this.router.url),
+    map((url) => url.split(/[?#]/)[0]),
   );
 
   readonly clubs$ = this.clubService.userClubs$.pipe(
@@ -113,12 +105,21 @@ export class AppNavComponent {
     collapsed: this.collapsed$,
     closedGroups: this.shell.closedGroups$,
     drawerOpen: this.drawerOpen$,
-  });
+    unread: this.unread$,
+    tabs: this.tabs$,
+    path: this.path$,
+  }).pipe(
+    map((vm) => ({
+      ...vm,
+      tabIds: new Set(vm.tabs.map((t) => t.id)),
+      /** False when the page lives behind "More", which is then the lit tab. */
+      onTabPage: vm.tabs.some((t) => isOnRoute(vm.path, t.route)),
+    })),
+  );
 
-  readonly userMenuOpen = signal(false);
-  showMemberships = false;
-  showNotifPrefs = false;
-  showNotifCenter = false;
+  readonly showMemberships = signal(false);
+  readonly showNotifPrefs = signal(false);
+  readonly showNotifCenter = signal(false);
   readonly showConnectedApps = signal(false);
 
   constructor() {
@@ -143,12 +144,21 @@ export class AppNavComponent {
       )
       .subscribe(() => {
         this.shell.closeDrawer();
-        this.userMenuOpen.set(false);
+        this.revealActiveItem();
       });
+
+    // The drawer takes the focus when it opens, so keyboard and screen readers land in it.
+    this.drawerOpen$
+      .pipe(skip(1), filter(Boolean), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => setTimeout(() => this.sidenav()?.nativeElement.focus()));
 
     this.shell.connectedAppsRequests$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.openConnectedApps());
+
+    this.shell.notificationPreferencesRequests$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.showNotifPrefs.set(true));
 
     // Leaving the mobile breakpoint must never leave the drawer open.
     inject(ResponsiveService)
@@ -171,69 +181,29 @@ export class AppNavComponent {
     return (name || '?').trim().charAt(0).toUpperCase();
   }
 
-  toggleUserMenu(event: Event): void {
-    event.stopPropagation();
-    this.userMenuOpen.update((open) => !open);
-  }
-
-  closeUserMenu(): void {
-    this.userMenuOpen.set(false);
-  }
-
   openNotifications(): void {
     this.shell.closeDrawer();
     // The panel refreshes the unread count itself when it opens.
-    this.showNotifCenter = true;
-  }
-
-  openSettings(): void {
-    this.closeMenus();
-    this.authService.toggleSettings();
+    this.showNotifCenter.set(true);
   }
 
   openMemberships(): void {
-    this.closeMenus();
-    this.showMemberships = true;
+    this.shell.closeDrawer();
+    this.showMemberships.set(true);
   }
 
   openConnectedApps(): void {
-    this.closeMenus();
+    this.shell.closeDrawer();
     this.showConnectedApps.set(true);
   }
 
-  goTo(route: string): void {
-    this.closeMenus();
-    this.router.navigateByUrl(route);
-  }
-
-  toggleTheme(): void {
-    this.themeService.toggle();
-  }
-
-  toggleLanguage(): void {
-    const next = (this.translate.getCurrentLang() || 'en') === 'en' ? 'fr' : 'en';
-    try {
-      localStorage.setItem('lang', next);
-    } catch {
-      /* ignore */
-    }
-    // Angular's LOCALE_ID (date/number pipes) is fixed at bootstrap, so reload to apply the
-    // new language everywhere consistently instead of mixing English dates with French copy.
-    window.location.reload();
-  }
-
-  currentLang(): string {
-    return (this.translate.getCurrentLang() || 'en').toUpperCase();
-  }
-
-  logout(): void {
-    this.closeMenus();
-    this.authService.logout();
-  }
-
-  private closeMenus(): void {
-    this.userMenuOpen.set(false);
-    this.shell.closeDrawer();
+  /** On short screens the current page's entry may be scrolled out of the sidebar. */
+  private revealActiveItem(): void {
+    setTimeout(() =>
+      this.sidenav()
+        ?.nativeElement.querySelector('.nav-item.is-active')
+        ?.scrollIntoView({ block: 'nearest' }),
+    );
   }
 
   @HostListener('document:keydown', ['$event'])
@@ -245,9 +215,6 @@ export class AppNavComponent {
       this.shell.togglePalette();
       return;
     }
-    if (event.key === 'Escape') {
-      this.userMenuOpen.set(false);
-      this.shell.closeDrawer();
-    }
+    if (event.key === 'Escape' && !event.defaultPrevented) this.shell.closeDrawer();
   }
 }

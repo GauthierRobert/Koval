@@ -18,6 +18,7 @@ import { ClubGroup, ClubService, ClubSummary } from '../../../services/club.serv
 import { Group, GroupService } from '../../../services/group.service';
 import { CoachService } from '../../../services/coach.service';
 import { AuthService } from '../../../services/auth.service';
+import { ConfirmDialogService } from '../confirm-dialog/confirm-dialog.service';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 
 interface ClubGroupWithMembership {
@@ -47,6 +48,7 @@ export class MembershipsModalComponent implements OnInit {
   private authService = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   private translate = inject(TranslateService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   readonly inviteCode = signal('');
   private messageSubject = new BehaviorSubject<string>('');
@@ -133,7 +135,8 @@ export class MembershipsModalComponent implements OnInit {
       });
   }
 
-  leaveClub(clubId: string): void {
+  async leaveClub(clubId: string, name: string): Promise<void> {
+    if (!(await this.confirmLeave(name, 'MEMBERSHIPS.LEAVE_CLUB_MESSAGE'))) return;
     this.clubService
       .leaveClub(clubId)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -180,7 +183,8 @@ export class MembershipsModalComponent implements OnInit {
       });
   }
 
-  leaveCoachGroup(groupId: string): void {
+  async leaveCoachGroup(groupId: string, name: string): Promise<void> {
+    if (!(await this.confirmLeave(name, 'MEMBERSHIPS.LEAVE_GROUP_MESSAGE'))) return;
     this.groupService
       .leaveGroup(groupId)
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -188,6 +192,16 @@ export class MembershipsModalComponent implements OnInit {
         this.loadCoachGroups();
         this.authService.refreshUser();
       });
+  }
+
+  /** Coming back needs an invitation (or the club's approval): ask before leaving. */
+  private confirmLeave(name: string, messageKey: string): Promise<boolean> {
+    return this.confirmDialog.ask({
+      title: this.translate.instant('MEMBERSHIPS.LEAVE_TITLE', { name }) as string,
+      message: this.translate.instant(messageKey) as string,
+      confirmLabel: this.translate.instant('MEMBERSHIPS.BTN_LEAVE') as string,
+      danger: true,
+    });
   }
 
   isOwner(club: ClubSummary): boolean {

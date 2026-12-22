@@ -9,9 +9,9 @@
         <svg appIcon="arrow-left" width="18" height="18" stroke-width="2" aria-hidden="true"></svg>
       </a>
       <div class="title-block">
-        <label class="section-label" for="builder-title">
+        <h1 class="section-label">
           {{ (isEditing ? 'BUILDER.EDIT_TITLE' : 'BUILDER.CREATE_TITLE') | translate }}
-        </label>
+        </h1>
         <input
           id="builder-title"
           class="page-title title-input"
@@ -39,33 +39,12 @@
             (click)="setSport(s)"
           >
             <app-sport-icon [sport]="s" [size]="14" />
-            <span>{{ 'SPORT.' + s | translate }}</span>
+            <span class="sport-name">{{ 'WORKOUT_SELECTION.SPORT_SHORT.' + s | translate }}</span>
           </button>
         }
       </div>
 
       <div class="actions">
-        <button
-          type="button"
-          class="btn-icon"
-          [disabled]="!vm.history.canUndo"
-          [title]="'BUILDER.UNDO' | translate"
-          [attr.aria-label]="'BUILDER.UNDO' | translate"
-          (click)="undo()"
-          data-testid="builder-undo"
-        >
-          <svg appIcon="undo" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
-        </button>
-        <button
-          type="button"
-          class="btn-icon"
-          [disabled]="!vm.history.canRedo"
-          [title]="'BUILDER.REDO' | translate"
-          [attr.aria-label]="'BUILDER.REDO' | translate"
-          (click)="redo()"
-        >
-          <svg appIcon="redo" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
-        </button>
         <a class="btn-ghost-neutral desktop-only" routerLink="/trainings">{{
           'COMMON.CANCEL' | translate
         }}</a>

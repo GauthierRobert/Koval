@@ -3,10 +3,10 @@ import { DatePipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ScheduledWorkout } from '../../../../services/coach.service';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
-import { buildRange } from '../calendar.utils';
+import { buildRange, CalendarDay, shiftAnchor } from '../calendar.utils';
 
 /**
- * Moves a planned workout: pick a day of its week (or any date), then confirm.
+ * Moves a planned workout: pick a day of this week or the next (or any date), then confirm.
  * (On desktop the quicker path is dragging the card to another day.)
  */
 @Component({
@@ -29,12 +29,13 @@ import { buildRange } from '../calendar.utils';
     >
       <div class="modal-stack">
         <div class="move-days" role="group" [attr.aria-label]="labels().title | translate">
-          @for (day of week(); track day.key) {
+          @for (day of days(); track day.key) {
             @let isCurrent = day.key === workout().scheduledDate;
             <button
               type="button"
               class="move-day"
               [class.is-today]="day.isToday"
+              [class.is-past]="day.isPast"
               [attr.aria-pressed]="day.key === target()"
               [attr.aria-current]="isCurrent ? 'date' : null"
               [attr.aria-label]="day.date | date: 'fullDate'"
@@ -50,6 +51,7 @@ import { buildRange } from '../calendar.utils';
           <span>{{ 'CALENDAR.MOVE_OTHER_DATE' | translate }}</span>
           <input
             type="date"
+            data-testid="move-date-input"
             class="reschedule-date-input"
             [value]="target() ?? workout().scheduledDate"
             (change)="onDate($any($event.target).value)"
@@ -103,6 +105,9 @@ import { buildRange } from '../calendar.utils';
       background: var(--overlay-10);
       cursor: default;
     }
+    .move-day.is-past .move-num {
+      color: var(--text-muted);
+    }
     .move-day.is-today .move-num {
       color: var(--accent-text);
     }
@@ -111,8 +116,8 @@ import { buildRange } from '../calendar.utils';
       color: var(--text-muted);
     }
     .move-num {
-      font-size: var(--text-sm);
-      font-weight: var(--weight-bold);
+      font-size: var(--text-lg);
+      font-weight: var(--weight-semibold);
       font-variant-numeric: tabular-nums;
     }
   `,
@@ -138,9 +143,13 @@ export class CalendarRescheduleModalComponent {
         },
   );
 
-  readonly week = computed(
-    () => buildRange('week', new Date(this.workout().scheduledDate + 'T00:00:00')).days,
-  );
+  /** Two weeks, from the workout's own week, or from this one when it is already behind. */
+  readonly days = computed<CalendarDay[]>(() => {
+    const own = new Date(this.workout().scheduledDate + 'T00:00:00');
+    const today = new Date();
+    const first = buildRange('week', own > today ? own : today);
+    return [...first.days, ...buildRange('week', shiftAnchor('week', first.days[0].date, 1)).days];
+  });
 
   onDate(value: string): void {
     const sameDay = value === this.workout().scheduledDate && this.mode() === 'move';

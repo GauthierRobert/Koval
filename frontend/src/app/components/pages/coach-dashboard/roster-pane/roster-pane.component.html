@@ -4,7 +4,7 @@
   [attr.aria-label]="'COACH_ROSTER.TITLE' | translate"
 >
   <header class="roster-head">
-    <h2 class="section-label roster-title">
+    <h2 class="roster-title">
       {{ 'COACH_ROSTER.TITLE' | translate }}
       @if (!loading) {
         <span class="roster-count">{{ allAthletes.length }}</span>
@@ -104,18 +104,6 @@
           </div>
         }
       </div>
-    } @else if (allAthletes.length === 0) {
-      <!-- Desktop shows the big empty state in the main area instead. -->
-      <div class="roster-empty mobile-only">
-        <span class="roster-empty-icon" aria-hidden="true">
-          <svg appIcon="users" width="22" height="22"></svg>
-        </span>
-        <p class="roster-empty-title">{{ 'COACH_DASHBOARD.NO_ATHLETES_YET' | translate }}</p>
-        <p class="roster-empty-hint">{{ 'COACH_DASHBOARD.EMPTY_ROSTER_HINT' | translate }}</p>
-        <button type="button" class="btn-primary" (click)="addAthlete.emit()">
-          {{ 'COACH_DASHBOARD.BTN_INVITE_ATHLETES' | translate }}
-        </button>
-      </div>
     } @else {
       <ul class="roster-rows" role="list">
         @for (athlete of athletes; track athlete.id) {
@@ -146,7 +134,12 @@
               />
               <span class="row-text">
                 <span class="row-name">{{ athlete.displayName || athlete.alias }}</span>
-                @if (rowMeta(athlete); as meta) {
+                @if (c && c.missed > 0) {
+                  <span class="row-meta row-meta--missed">{{
+                    (c.missed === 1 ? 'COACH_PAGE.MISSED_COUNT_ONE' : 'COACH_PAGE.MISSED_COUNT')
+                      | translate: { count: c.missed }
+                  }}</span>
+                } @else if (rowMeta(athlete); as meta) {
                   <span class="row-meta">{{ meta }}</span>
                 }
               </span>

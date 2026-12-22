@@ -14,27 +14,6 @@
   gap: var(--panel-gap);
 }
 
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-md);
-}
-
-.stat {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  padding: var(--space-md) var(--card-padding);
-  border-radius: var(--card-radius);
-}
-
-.stat-number {
-  font-family: var(--font-mono);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
-}
-
 .builder-skeleton {
   display: flex;
   flex-direction: column;
@@ -71,10 +50,6 @@
   align-self: center;
   width: min(240px, 80%);
   height: 120px;
-}
-
-.builder-skeleton__stat {
-  height: 76px;
 }
 
 .builder-skeleton__profile {
@@ -133,8 +108,16 @@
   gap: var(--space-sm);
 }
 
-.mode {
-  align-self: flex-end;
+.blocks-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.history {
+  display: flex;
+  gap: var(--space-xs);
 }
 
 @media (max-width: 768px) {
@@ -163,8 +146,9 @@
     box-shadow: none;
   }
 
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* An open block editor gets the room; "Done" brings the shapes back. */
+  .deck-panel.is-editing {
+    display: none;
   }
 }
 

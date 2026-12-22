@@ -6,6 +6,8 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, filter, map, switchMap } from 'rxjs';
 import { RaceGoal, RaceGoalService } from '../../../services/race-goal.service';
 import { Race, RaceService } from '../../../services/race.service';
+import { PlanService } from '../../../services/plan.service';
+import { SegmentedComponent, SegmentedOption } from '../../shared/segmented/segmented.component';
 import { SkeletonComponent } from '../../shared/skeleton/skeleton.component';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import {
@@ -14,6 +16,7 @@ import {
   GOAL_PRIORITIES,
   GoalPriority,
   groupByMonth,
+  planForGoal,
 } from './goal-utils';
 import { GoalFocusCardComponent } from './goal-focus-card/goal-focus-card.component';
 import { GoalListComponent } from './goal-list/goal-list.component';
@@ -42,6 +45,7 @@ const VIEW_STORAGE_KEY = 'koval.goals.view';
     TranslatePipe,
     SkeletonComponent,
     EmptyStateComponent,
+    SegmentedComponent,
     GoalFocusCardComponent,
     GoalListComponent,
     GoalHistoryComponent,
@@ -60,6 +64,10 @@ export class GoalsPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly priorities = GOAL_PRIORITIES;
+  readonly views: SegmentedOption<GoalsView>[] = [
+    { value: 'list', label: 'GOALS.VIEW_LIST' },
+    { value: 'season', label: 'GOALS.VIEW_SEASON' },
+  ];
   readonly loading$ = this.raceGoalService.loading$;
   readonly priorityFilter$ = new BehaviorSubject<GoalPriority | null>(null);
   readonly view$ = new BehaviorSubject<GoalsView>(this.readStoredView());
@@ -69,15 +77,18 @@ export class GoalsPageComponent implements OnInit {
     this.raceGoalService.goals$.pipe(map((goals) => buildGoalViews(goals))),
     this.priorityFilter$,
     this.view$,
+    inject(PlanService).plans$,
   ]).pipe(
-    map(([views, priority, view]) => {
+    map(([views, priority, view, plans]) => {
+      const primary = views.find((v) => v.isPrimary) ?? null;
       const upcoming = views.filter((v) => v.upcoming);
       const shown = priority ? upcoming.filter((v) => v.goal.priority === priority) : upcoming;
       const counts: Record<GoalPriority, number> = { A: 0, B: 0, C: 0 };
       upcoming.forEach((v) => counts[v.goal.priority]++);
       return {
         total: views.length,
-        primary: upcoming.find((v) => v.isPrimary) ?? null,
+        primary,
+        planId: primary ? planForGoal(primary.goal, plans) : null,
         upcomingCount: upcoming.length,
         counts,
         groups: groupByMonth(shown),

@@ -105,7 +105,7 @@
           }
         }
         @if (row.sports.length) {
-          <app-calendar-sport-totals [sports]="row.sports" density="compact" />
+          <app-calendar-sport-totals [sports]="row.sports" />
         }
         @if (row.plan) {
           <a class="week-plan" [routerLink]="['/plans', row.plan.id]" [title]="row.plan.title">

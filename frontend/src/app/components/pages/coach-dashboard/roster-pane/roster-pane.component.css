@@ -26,10 +26,13 @@
   align-items: baseline;
   gap: var(--space-sm);
   margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
 }
 
 .roster-count {
-  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -238,6 +241,11 @@
   color: var(--text-dim);
 }
 
+.row-meta--missed {
+  font-weight: var(--weight-medium);
+  color: var(--danger-text);
+}
+
 .row-week {
   display: inline-flex;
   align-items: center;
@@ -296,7 +304,6 @@
   width: 40%;
 }
 
-.roster-empty,
 .roster-no-match {
   display: flex;
   flex-direction: column;
@@ -308,30 +315,8 @@
   font-size: var(--text-base);
 }
 
-.roster-empty p,
 .roster-no-match p {
   margin: 0;
-}
-
-.roster-empty-icon {
-  width: 44px;
-  height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-circle);
-  background: var(--overlay-5);
-  color: var(--text-dim);
-}
-
-.roster-empty-title {
-  font-weight: var(--weight-semibold);
-  color: var(--text-color);
-}
-
-.roster-empty-hint {
-  font-size: var(--text-sm);
-  max-width: 260px;
 }
 
 /* ── Bulk bar ───────────────────────────────────────── */

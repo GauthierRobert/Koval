@@ -6,7 +6,7 @@
 .insights {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-lg);
+  gap: var(--panel-gap);
 }
 
 .insight {
@@ -20,12 +20,11 @@
 
 .insight-title {
   margin: 0;
-  overflow: hidden;
   font-family: var(--font-display);
   font-size: var(--text-xl);
   font-weight: var(--weight-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: var(--leading-snug);
+  overflow-wrap: anywhere;
 }
 
 .pair {
@@ -59,6 +58,7 @@
 }
 
 .small {
+  margin: 0;
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
@@ -71,23 +71,16 @@
 }
 
 .insight-body.ok {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .insight-body.warn {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .insight-link {
+  align-self: flex-start;
   margin-top: auto;
-  padding-top: var(--space-sm);
-  font-size: var(--text-sm);
-  color: var(--text-color);
-  text-decoration: none;
-}
-
-.insight-link:hover {
-  color: var(--accent-color);
 }
 
 .bars {

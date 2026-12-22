@@ -61,7 +61,7 @@
   flex: 0 0 clamp(280px, 26%, 380px);
   position: sticky;
   top: var(--pin-gap);
-  height: min(720px, calc(var(--app-content-height, 100dvh) - 2 * var(--pin-gap)));
+  height: min(420px, calc(var(--app-content-height, 100dvh) - 2 * var(--pin-gap)));
 }
 
 /* ── Deep-dive sections ────────────────────────────────

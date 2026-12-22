@@ -7,6 +7,7 @@ import { MemberEngagement } from '../../../../../../../models/club.model';
 import { uiLocale } from '../../../../../../../utils/locale.util';
 
 import { IconComponent } from '../../../../../../shared/icon/icon.component';
+import { SegmentedComponent } from '../../../../../../shared/segmented/segmented.component';
 
 type SortColumn = 'name' | 'comments' | 'reactions' | 'sessions' | 'lastActive';
 interface SortState {
@@ -18,7 +19,7 @@ interface SortState {
 @Component({
   selector: 'app-engagement-insights-panel',
   standalone: true,
-  imports: [IconComponent, CommonModule, TranslatePipe],
+  imports: [SegmentedComponent, IconComponent, CommonModule, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './engagement-insights-panel.component.html',
   styleUrl: './engagement-insights-panel.component.css',
@@ -28,7 +29,10 @@ export class EngagementInsightsPanelComponent implements OnInit {
 
   private feedService = inject(ClubFeedService);
 
-  readonly periods = [7, 30, 90];
+  readonly periods = [7, 30, 90].map((days) => ({
+    value: days,
+    label: `CLUB_MEMBERS.PERIOD_${days}`,
+  }));
   days = 30;
   readonly sort$ = new BehaviorSubject<SortState>({ col: 'comments', dir: 'desc' });
 

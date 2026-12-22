@@ -1,355 +1,199 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  EventEmitter,
+  computed,
+  DestroyRef,
   inject,
-  Input,
   OnInit,
-  Output,
   signal,
+  viewChild,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest } from 'rxjs';
-import { map } from 'rxjs/operators';
-import { Router } from '@angular/router';
-import { ZoneService } from '../../../services/zone.service';
-import { ZoneClassificationService } from '../../../services/zone-classification.service';
-import { DEFAULT_ZONES_BY_SPORT } from '../../../services/default-zones';
+import { of } from 'rxjs';
+import { catchError, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../services/auth.service';
-import { SportType, Zone, ZoneReferenceType, ZoneSystem } from '../../../services/zone';
-import { defaultHeartRateZones, isHeartRateReference } from './heart-rate-zones';
-import { SportIconComponent } from '../../shared/sport-icon/sport-icon.component';
+import { DEFAULT_ZONES_BY_SPORT } from '../../../services/default-zones';
+import { SportType, ZoneSystem } from '../../../services/zone';
+import { ZoneClassificationService } from '../../../services/zone-classification.service';
+import { ZoneService } from '../../../services/zone.service';
+import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 import { CreateWithAiModalComponent } from '../../shared/create-with-ai-modal/create-with-ai-modal.component';
-import { ActionResult } from '../../../services/ai-action.service';
-
+import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { IconComponent } from '../../shared/icon/icon.component';
+import { SportIconComponent } from '../../shared/sport-icon/sport-icon.component';
+import { referenceLabelKey, REFERENCES_BY_SPORT } from './zone-references';
+import {
+  ZoneSaveState,
+  ZoneSystemEditorComponent,
+} from './zone-system-editor/zone-system-editor.component';
 
+const SPORTS: SportType[] = ['CYCLING', 'RUNNING', 'SWIMMING'];
+
+/**
+ * The coach's zone systems: the list by sport, and the editor of the one that is open. A wide
+ * screen opens on a system; a phone shows the list first, then the editor on its own.
+ */
 @Component({
   selector: 'app-zone-manager',
   standalone: true,
   imports: [
-    IconComponent,
-    CommonModule,
-    FormsModule,
     TranslatePipe,
+    IconComponent,
     SportIconComponent,
+    EmptyStateComponent,
     CreateWithAiModalComponent,
+    ZoneSystemEditorComponent,
   ],
   templateUrl: './zone-manager.component.html',
-  styleUrls: ['./zone-manager.component.css'],
+  styleUrl: './zone-manager.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ZoneManagerComponent implements OnInit {
-  @Input() embedded = false;
-  @Output() closed = new EventEmitter<void>();
+  private readonly zoneService = inject(ZoneService);
+  private readonly zoneCls = inject(ZoneClassificationService);
+  private readonly auth = inject(AuthService);
+  private readonly translate = inject(TranslateService);
+  private readonly confirm = inject(ConfirmDialogService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  private zoneService = inject(ZoneService);
-  private zoneCls = inject(ZoneClassificationService);
-  private authService = inject(AuthService);
-  private router = inject(Router);
-  private translate = inject(TranslateService);
+  private readonly editor = viewChild(ZoneSystemEditorComponent);
+
+  readonly sports = SPORTS;
+  readonly referenceLabelKey = referenceLabelKey;
 
   /** Null until the first load settles, so the list shows a skeleton instead of "no systems". */
-  private zoneSystemsSubject = new BehaviorSubject<ZoneSystem[] | null>(null);
-  private sportFilterSubject = new BehaviorSubject<SportType | null>(null);
-
-  zoneSystems$ = this.zoneSystemsSubject.asObservable();
-  filteredSystems$ = combineLatest([this.zoneSystemsSubject, this.sportFilterSubject]).pipe(
-    map(([systems, filter]) =>
-      systems && filter ? systems.filter((s) => s.sportType === filter) : systems,
-    ),
+  readonly systems = signal<ZoneSystem[] | null>(null);
+  readonly groups = computed(() =>
+    SPORTS.map((sport) => ({
+      sport,
+      systems: (this.systems() ?? []).filter((s) => s.sportType === sport),
+    })).filter((g) => g.systems.length),
   );
 
-  get activeSportFilter(): SportType | null {
-    return this.sportFilterSubject.value;
-  }
-
-  readonly selectedSystem = signal<ZoneSystem | null>(null);
-  /**
-   * Edited field by field through ngModel, so it stays a plain object. Every async write to it
-   * also sets one of the signals below, which refreshes the view.
-   */
-  editingSystem: ZoneSystem | null = null;
-  readonly saving = signal(false);
-  readonly saved = signal(false);
+  readonly selected = signal<ZoneSystem | null>(null);
+  readonly saveState = signal<ZoneSaveState>('idle');
   readonly deleting = signal(false);
-  readonly showCreateMenu = signal(false);
-  showAiModal = false;
+  readonly createMenuOpen = signal(false);
+  readonly aiOpen = signal(false);
 
-  sportTypes: SportType[] = ['CYCLING', 'RUNNING', 'SWIMMING'];
+  ngOnInit(): void {
+    this.load();
+  }
 
-  get referenceTypesBySport(): Record<SportType, { value: ZoneReferenceType; label: string }[]> {
-    const heartRate: { value: ZoneReferenceType; label: string }[] = [
-      {
-        value: 'THRESHOLD_HR',
-        label: this.translate.instant('ZONE_MANAGER.REF_THRESHOLD_HR_LABEL'),
-      },
-      { value: 'MAX_HR', label: this.translate.instant('ZONE_MANAGER.REF_MAX_HR_LABEL') },
-    ];
-    return {
-      CYCLING: [
-        { value: 'FTP', label: this.translate.instant('ZONE_MANAGER.REF_FTP_LABEL') },
-        {
-          value: 'VO2MAX_POWER',
-          label: this.translate.instant('ZONE_MANAGER.REF_VO2MAX_POWER_LABEL'),
+  load(): void {
+    this.zoneService
+      .getCoachZoneSystems()
+      .pipe(
+        catchError(() => of(this.systems() ?? [])),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((systems) => {
+        this.systems.set(systems);
+        if (!this.selected() && window.matchMedia('(min-width: 769px)').matches) this.openFirst();
+      });
+  }
+
+  color(index: number, system: ZoneSystem): string {
+    return this.zoneCls.getZoneColor(index, system.zones, system.sportType);
+  }
+
+  async select(system: ZoneSystem | null): Promise<void> {
+    if (system && system.id === this.selected()?.id) return;
+    if (!(await this.canLeaveEditor())) return;
+    this.selected.set(system);
+    this.saveState.set('idle');
+  }
+
+  async create(sport: SportType): Promise<void> {
+    this.createMenuOpen.set(false);
+    const user = this.auth.currentUser;
+    if (!user || !(await this.canLeaveEditor())) return;
+    this.zoneService
+      .createZoneSystem({
+        name: this.translate.instant('ZONE_MANAGER.SPORT_ZONES_OPTION', {
+          sport: this.translate.instant('SPORT.' + sport),
+        }),
+        coachId: user.id,
+        sportType: sport,
+        referenceType: REFERENCES_BY_SPORT[sport][0].value,
+        zones: DEFAULT_ZONES_BY_SPORT[sport].map((z) => ({ ...z })),
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (saved) => {
+          this.systems.update((all) => [...(all ?? []), saved]);
+          this.selected.set(saved);
+          this.saveState.set('idle');
         },
-        ...heartRate,
-        { value: 'CUSTOM', label: this.translate.instant('ZONE_MANAGER.REF_CUSTOM_LABEL') },
-      ],
-      RUNNING: [
-        {
-          value: 'THRESHOLD_PACE',
-          label: this.translate.instant('ZONE_MANAGER.REF_THRESHOLD_PACE_LABEL'),
-        },
-        {
-          value: 'VO2MAX_PACE',
-          label: this.translate.instant('ZONE_MANAGER.REF_VO2MAX_PACE_LABEL'),
-        },
-        { value: 'PACE_5K', label: this.translate.instant('ZONE_MANAGER.REF_PACE_5K_LABEL') },
-        { value: 'PACE_10K', label: this.translate.instant('ZONE_MANAGER.REF_PACE_10K_LABEL') },
-        {
-          value: 'PACE_HALF_MARATHON',
-          label: this.translate.instant('ZONE_MANAGER.REF_PACE_HALF_MARATHON_LABEL'),
-        },
-        {
-          value: 'PACE_MARATHON',
-          label: this.translate.instant('ZONE_MANAGER.REF_PACE_MARATHON_LABEL'),
-        },
-        ...heartRate,
-        { value: 'CUSTOM', label: this.translate.instant('ZONE_MANAGER.REF_CUSTOM_LABEL') },
-      ],
-      SWIMMING: [
-        { value: 'CSS', label: this.translate.instant('ZONE_MANAGER.REF_CSS_LABEL') },
-        ...heartRate,
-        { value: 'CUSTOM', label: this.translate.instant('ZONE_MANAGER.REF_CUSTOM_LABEL') },
-      ],
-    };
+        error: () => undefined,
+      });
   }
 
-  /** Starting zones of a new system: Koval's defaults (`default-zones.json`), copied before editing. */
-  readonly defaultZonesBySport = DEFAULT_ZONES_BY_SPORT;
-
-  ngOnInit() {
-    this.loadZoneSystems();
-  }
-
-  loadZoneSystems() {
-    this.zoneService.getCoachZoneSystems().subscribe({
-      next: (systems) => this.zoneSystemsSubject.next(systems),
-      error: (err) => {
-        console.error('Failed to load zone systems', err);
-        this.zoneSystemsSubject.next(this.zoneSystemsSubject.value ?? []);
-      },
-    });
-  }
-
-  /** Human label for a system's reference (e.g. 'Threshold pace' instead of THRESHOLD_PACE). */
-  referenceLabel(system: ZoneSystem): string {
-    const match = (this.referenceTypesBySport[system.sportType] || []).find(
-      (r) => r.value === system.referenceType,
-    );
-    return match?.label ?? system.referenceType;
-  }
-
-  get availableReferenceTypes(): { value: ZoneReferenceType; label: string }[] {
-    if (!this.editingSystem) return [];
-    return this.referenceTypesBySport[this.editingSystem.sportType] || [];
-  }
-
-  /** Switching between a heart-rate reference and a power/pace one loads matching default zones. */
-  onReferenceTypeChange(type: ZoneReferenceType): void {
-    const sys = this.editingSystem;
-    if (!sys) return;
-    const crossesKind = isHeartRateReference(sys.referenceType) !== isHeartRateReference(type);
-    sys.referenceType = type;
-    if (!crossesKind) return;
-    sys.zones = isHeartRateReference(type)
-      ? defaultHeartRateZones(sys.sportType, type)
-      : this.defaultZonesBySport[sys.sportType].map((z) => ({ ...z }));
-  }
-
-  setSportFilter(sport: SportType | null) {
-    this.sportFilterSubject.next(this.sportFilterSubject.value === sport ? null : sport);
-  }
-
-  createNewSystem(sport: SportType) {
-    const user = this.authService.currentUser;
-    if (!user) return;
-
-    const defaultRef: Record<SportType, ZoneReferenceType> = {
-      CYCLING: 'FTP',
-      RUNNING: 'THRESHOLD_PACE',
-      SWIMMING: 'CSS',
-    };
-
-    const newSystem: ZoneSystem = {
-      name: this.translate.instant('ZONE_MANAGER.SPORT_ZONES_OPTION', {
-        sport: this.getSportLabel(sport),
-      }),
-      coachId: user.id,
-      sportType: sport,
-      referenceType: defaultRef[sport],
-      zones: this.defaultZonesBySport[sport].map((z) => ({ ...z })),
-    };
-
-    this.zoneService.createZoneSystem(newSystem).subscribe({
-      next: (saved) => {
-        this.zoneSystemsSubject.next([...(this.zoneSystemsSubject.value ?? []), saved]);
-        this.selectSystem(saved);
-        this.showCreateMenu.set(false);
-      },
-      error: (err) => console.error('Failed to create zone system', err),
-    });
-  }
-
-  selectSystem(system: ZoneSystem) {
-    this.selectedSystem.set(system);
-    this.editingSystem = { ...system, zones: system.zones.map((z) => ({ ...z })) };
-    this.saved.set(false);
-  }
-
-  deselectSystem() {
-    this.selectedSystem.set(null);
-    this.editingSystem = null;
-  }
-
-  saveSystem() {
-    if (!this.editingSystem?.id) return;
-    this.saving.set(true);
-    this.saved.set(false);
-
-    const defaultChanged =
-      this.editingSystem.defaultForSport !== this.selectedSystem()?.defaultForSport;
-
-    this.zoneService.updateZoneSystem(this.editingSystem.id, this.editingSystem).subscribe({
-      next: (updated) => {
-        const finalize = (final: ZoneSystem) => {
-          const systems = this.zoneSystemsSubject.value ?? [];
-          const index = systems.findIndex((s) => s.id === final.id);
-          if (index !== -1) {
-            const next = [...systems];
-            next[index] = final;
-            this.zoneSystemsSubject.next(next);
-          }
-          this.selectedSystem.set(final);
-          this.editingSystem = { ...final, zones: final.zones.map((z) => ({ ...z })) };
-          this.saving.set(false);
-          this.saved.set(true);
-          this.loadZoneSystems();
-          setTimeout(() => this.saved.set(false), 2500);
-        };
-
-        if (defaultChanged && updated.id) {
-          this.zoneService.setDefaultForSport(updated.id, !!updated.defaultForSport).subscribe({
-            next: (defaultUpdated) => finalize(defaultUpdated),
-            error: () => finalize(updated),
-          });
-        } else {
-          finalize(updated);
-        }
-      },
-      error: (err) => {
-        console.error('Failed to save zone system', err);
-        this.saving.set(false);
-      },
-    });
-  }
-
-  deleteSystem() {
-    const id = this.selectedSystem()?.id;
+  save(draft: ZoneSystem): void {
+    const id = draft.id;
     if (!id) return;
+    const defaultChanged = !!draft.defaultForSport !== !!this.selected()?.defaultForSport;
+    this.saveState.set('saving');
+    this.zoneService
+      .updateZoneSystem(id, draft)
+      .pipe(
+        switchMap((updated) =>
+          defaultChanged
+            ? this.zoneService
+                .setDefaultForSport(id, !!draft.defaultForSport)
+                .pipe(catchError(() => of(updated)))
+            : of(updated),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (saved) => {
+          this.selected.set(saved);
+          this.saveState.set('saved');
+          this.load();
+        },
+        error: () => this.saveState.set('idle'),
+      });
+  }
+
+  async remove(system: ZoneSystem): Promise<void> {
+    const id = system.id;
+    if (!id) return;
+    const message = this.translate.instant('ZONE_MANAGER.CONFIRM_DELETE', { name: system.name });
+    if (!(await this.confirm.ask({ message, danger: true }))) return;
     this.deleting.set(true);
+    this.zoneService
+      .deleteZoneSystem(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.deleting.set(false);
+          this.selected.set(null);
+          this.saveState.set('idle');
+          this.load();
+        },
+        error: () => this.deleting.set(false),
+      });
+  }
 
-    this.zoneService.deleteZoneSystem(id).subscribe({
-      next: () => {
-        this.zoneSystemsSubject.next(
-          (this.zoneSystemsSubject.value ?? []).filter((s) => s.id !== id),
-        );
-        this.selectedSystem.set(null);
-        this.editingSystem = null;
-        this.deleting.set(false);
-      },
-      error: (err) => {
-        console.error('Failed to delete zone system', err);
-        this.deleting.set(false);
-      },
+  onAiCreated(): void {
+    this.aiOpen.set(false);
+    this.load();
+  }
+
+  /** The cycling default when there is one: the system workouts resolve against most often. */
+  private openFirst(): void {
+    const all = this.groups().flatMap((g) => g.systems);
+    this.selected.set(all.find((s) => s.defaultForSport) ?? all[0] ?? null);
+  }
+
+  private async canLeaveEditor(): Promise<boolean> {
+    if (!this.editor()?.dirty) return true;
+    return this.confirm.ask({
+      message: this.translate.instant('ZONE_MANAGER.CONFIRM_DISCARD'),
+      confirmLabel: this.translate.instant('ZONE_MANAGER.BTN_DISCARD'),
+      danger: true,
     });
-  }
-
-  addZone() {
-    if (!this.editingSystem) return;
-    const lastZone = this.editingSystem.zones[this.editingSystem.zones.length - 1];
-    this.editingSystem.zones.push({
-      label: `Z${this.editingSystem.zones.length + 1}`,
-      low: lastZone ? lastZone.high + 1 : 0,
-      high: lastZone ? lastZone.high + 20 : 50,
-      description: '',
-    });
-  }
-
-  removeZone(index: number) {
-    if (!this.editingSystem) return;
-    this.editingSystem.zones.splice(index, 1);
-  }
-
-  getZoneColor(index: number): string {
-    return this.zoneCls.getZoneColor(
-      index,
-      this.editingSystem?.zones,
-      this.editingSystem?.sportType ?? 'CYCLING',
-    );
-  }
-
-  /** Color for a zone inside a system card in the list (not the currently-edited one). */
-  getZoneColorForSystem(index: number, sys: ZoneSystem): string {
-    return this.zoneCls.getZoneColor(index, sys.zones, sys.sportType);
-  }
-
-  getZoneWidth(zone: Zone): number {
-    const maxHigh = this.editingSystem
-      ? Math.max(...this.editingSystem.zones.map((z) => z.high), 100)
-      : 100;
-    return Math.max(((zone.high - zone.low) / maxHigh) * 100, 8);
-  }
-
-  getSportLabel(sport: SportType): string {
-    return this.translate.instant('SPORT.' + sport);
-  }
-
-  getDefaultUnit(referenceType: ZoneReferenceType): string {
-    switch (referenceType) {
-      case 'FTP':
-      case 'VO2MAX_POWER':
-        return this.translate.instant('ZONE_MANAGER.UNIT_WATTS');
-      case 'THRESHOLD_PACE':
-      case 'VO2MAX_PACE':
-      case 'PACE_5K':
-      case 'PACE_10K':
-      case 'PACE_HALF_MARATHON':
-      case 'PACE_MARATHON':
-        return this.translate.instant('ZONE_MANAGER.UNIT_MIN_PER_KM');
-      case 'CSS':
-        return this.translate.instant('ZONE_MANAGER.UNIT_MIN_PER_100M');
-      case 'THRESHOLD_HR':
-      case 'MAX_HR':
-        return this.translate.instant('ZONE_MANAGER.UNIT_BPM');
-      default:
-        return '';
-    }
-  }
-
-  onAiZoneCreated(_result: ActionResult): void {
-    this.showAiModal = false;
-    this.loadZoneSystems();
-  }
-
-  goToAthletes() {
-    this.router.navigate(['/coach']);
-  }
-
-  trackByIndex(index: number): number {
-    return index;
   }
 }

@@ -6,73 +6,78 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest, forkJoin } from 'rxjs';
+import { BehaviorSubject, combineLatest, forkJoin, Observable } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
 import { Group, GroupService } from '../../../services/group.service';
 import { CoachService, InviteCode } from '../../../services/coach.service';
 import { User } from '../../../services/auth.service';
-import { Router } from '@angular/router';
+import { ErrorToastService } from '../../../services/error-toast.service';
 import { TrainingActionModalComponent } from '../../shared/training-action-modal/training-action-modal.component';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
+import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
+import { IconComponent } from '../../shared/icon/icon.component';
+import { GroupCardComponent, GroupView } from './group-card/group-card.component';
+import {
+  GroupFormModalComponent,
+  GroupFormValue,
+} from './group-form-modal/group-form-modal.component';
 
+/** The coach's training groups: who is in them, invite links and group assignment. */
 @Component({
   selector: 'app-group-management',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, TrainingActionModalComponent],
+  imports: [
+    AsyncPipe,
+    EmptyStateComponent,
+    GroupCardComponent,
+    GroupFormModalComponent,
+    IconComponent,
+    TrainingActionModalComponent,
+    TranslatePipe,
+  ],
   templateUrl: './group-management.component.html',
   styleUrl: './group-management.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GroupManagementComponent implements OnInit {
-  /** Null until the groups have loaded (the page shows a skeleton meanwhile). */
-  private groupsSubject = new BehaviorSubject<Group[] | null>(null);
-  private athletesSubject = new BehaviorSubject<User[]>([]);
-  private inviteCodesSubject = new BehaviorSubject<InviteCode[]>([]);
+  private readonly groupService = inject(GroupService);
+  private readonly coachService = inject(CoachService);
+  private readonly translate = inject(TranslateService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly toasts = inject(ErrorToastService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  groupData$ = combineLatest([
+  /** Null until the groups have loaded (the page shows a skeleton meanwhile). */
+  private readonly groupsSubject = new BehaviorSubject<Group[] | null>(null);
+  private readonly athletesSubject = new BehaviorSubject<User[]>([]);
+  private readonly inviteCodesSubject = new BehaviorSubject<InviteCode[]>([]);
+  readonly athletes$ = this.athletesSubject.asObservable();
+
+  readonly groupData$: Observable<GroupView[] | null> = combineLatest([
     this.groupsSubject,
     this.athletesSubject,
     this.inviteCodesSubject,
   ]).pipe(
     map(
       ([groups, athletes, codes]) =>
-        groups?.map((group) => {
-          const matchingCode = codes.find((c) => c.groupIds.includes(group.id) && c.active);
-          return {
-            ...group,
-            groupAthletes: athletes.filter((a) => a.groups?.includes(group.name)),
-            inviteCode: matchingCode?.code,
-          };
-        }) ?? null,
+        groups?.map((group) => ({
+          ...group,
+          groupAthletes: athletes.filter((a) => a.groups?.includes(group.name)),
+          inviteCode: codes.find((c) => c.groupIds.includes(group.id) && c.active)?.code,
+        })) ?? null,
     ),
   );
 
-  readonly editingGrouId = signal<string | null>(null);
-  editingName = '';
-  readonly newGroupName = signal('');
-  /** Empty means unlimited (sent as 0); the placeholder explains it. */
-  readonly newGroupMaxAthletes = signal<number | null>(null);
-
-  readonly copiedCodeId = signal<string | null>(null);
+  /** The form dialog: creating, renaming that group, or closed. */
+  readonly formGroup = signal<Group | 'new' | null>(null);
+  readonly saving = signal(false);
 
   isScheduleModalOpen = false;
   assigningGroupId: string | null = null;
-  assigningGroupName: string | null = null;
-  assigningGroupAthletes: User[] = [];
-
-  private translate = inject(TranslateService);
-  private confirmDialog = inject(ConfirmDialogService);
-  private destroyRef = inject(DestroyRef);
-
-  constructor(
-    private groupService: GroupService,
-    private coachService: CoachService,
-    private router: Router,
-  ) {}
+  assigningAthletes: User[] = [];
 
   ngOnInit(): void {
     this.loadGroups();
@@ -82,112 +87,100 @@ export class GroupManagementComponent implements OnInit {
     this.groupService
       .getGroups()
       .pipe(
-        switchMap((groups) => {
-          this.groupsSubject.next(groups);
-          return forkJoin({
+        switchMap((groups) =>
+          forkJoin({
             athletes: this.coachService.getAthletes(),
             codes: this.coachService.getInviteCodes(),
-          });
-        }),
+          }).pipe(map((rest) => ({ groups, ...rest }))),
+        ),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
-        next: ({ athletes, codes }) => {
+        next: ({ groups, athletes, codes }) => {
           this.athletesSubject.next(athletes);
           this.inviteCodesSubject.next(codes);
+          this.groupsSubject.next(groups);
         },
-        error: () => this.groupsSubject.next([]),
+        error: () => this.groupsSubject.next(this.groupsSubject.value ?? []),
       });
   }
 
-  startEdit(group: Group): void {
-    this.editingGrouId.set(group.id);
-    this.editingName = group.name;
+  createGroup({ name, maxAthletes }: GroupFormValue): void {
+    this.saving.set(true);
+    this.groupService
+      .createGroup(name, maxAthletes)
+      .pipe(
+        // Every group gets an invite code, so its link can be shared right away.
+        switchMap((created) => this.coachService.generateInviteCode([created.id], maxAthletes)),
+      )
+      .subscribe({ next: () => this.closeForm(), error: () => this.closeForm() });
   }
 
-  saveEdit(group: Group): void {
-    if (!this.editingName.trim() || this.editingName.trim() === group.name) {
-      this.editingGrouId.set(null);
+  renameGroup(group: Group, name: string): void {
+    if (name === group.name) {
+      this.formGroup.set(null);
       return;
     }
-    this.groupService.renameGroup(group.id, this.editingName.trim()).subscribe({
-      next: () => {
-        this.editingGrouId.set(null);
-        this.loadGroups();
-      },
-      error: () => {
-        this.editingGrouId.set(null);
-      },
-    });
+    this.saving.set(true);
+    this.groupService.renameGroup(group.id, name).subscribe(() => this.closeForm());
   }
 
-  cancelEdit(): void {
-    this.editingGrouId.set(null);
+  private closeForm(): void {
+    this.saving.set(false);
+    this.formGroup.set(null);
+    this.loadGroups();
   }
 
-  removeAthleteFromTag(athlete: User, group: Group): void {
-    this.coachService.removeAthleteGroup(athlete.id, group.name).subscribe({
-      next: () => this.loadGroups(),
-      error: () => {},
-    });
+  addAthlete(athlete: User, group: Group): void {
+    this.coachService
+      .addAthleteGroup(athlete.id, group.name)
+      .subscribe({ next: () => this.loadGroups(), error: () => undefined });
   }
 
-  createGroup(): void {
-    const name = this.newGroupName().trim();
-    if (!name) return;
-    const maxAthletes = this.newGroupMaxAthletes() ?? 0;
-    this.groupService.createGroup(name, maxAthletes).subscribe({
-      next: (created) => {
-        this.newGroupName.set('');
-        this.newGroupMaxAthletes.set(null);
-        // Auto-generate random invite code for the new group
-        this.coachService.generateInviteCode([created.id], maxAthletes || 0).subscribe({
-          next: () => this.loadGroups(),
-          error: () => this.loadGroups(),
-        });
-      },
-      error: () => {},
-    });
+  removeAthlete(athlete: User, group: Group): void {
+    this.coachService
+      .removeAthleteGroup(athlete.id, group.name)
+      .subscribe({ next: () => this.loadGroups(), error: () => undefined });
   }
 
   async deleteGroup(group: Group): Promise<void> {
     const confirmed = await this.confirmDialog.ask({
-      message: this.translate.instant('GROUP_MANAGEMENT.DELETE_GROUP_CONFIRM', {
+      title: this.translate.instant('GROUP_MANAGEMENT.DELETE_GROUP_CONFIRM_TITLE', {
         name: group.name,
       }),
+      message: this.translate.instant('GROUP_MANAGEMENT.DELETE_GROUP_CONFIRM'),
       confirmLabel: this.translate.instant('COMMON.DELETE'),
       danger: true,
     });
     if (!confirmed) return;
-    this.groupService.deleteGroup(group.id).subscribe({
-      next: () => this.loadGroups(),
-      error: () => {},
-    });
+    this.groupService
+      .deleteGroup(group.id)
+      .subscribe({ next: () => this.loadGroups(), error: () => undefined });
   }
 
-  copyCode(tag: { id: string; inviteCode?: string }): void {
-    if (tag.inviteCode) {
-      navigator.clipboard.writeText(tag.inviteCode);
-      this.copiedCodeId.set(tag.id);
-      setTimeout(() => this.copiedCodeId.set(null), 2000);
-    }
+  /** The link opens the join page with the code filled in, so athletes type nothing. */
+  async copyInvite(group: GroupView): Promise<void> {
+    if (!group.inviteCode) return;
+    const code = group.inviteCode;
+    await navigator.clipboard.writeText(
+      `${window.location.origin}/join/${encodeURIComponent(code)}`,
+    );
+    this.toasts.show(
+      this.translate.instant('GROUP_MANAGEMENT.INVITE_COPIED_TOAST', { code }),
+      'success',
+      5000,
+    );
   }
 
-  assignToGroup(tag: { id: string; name: string; groupAthletes: User[] }): void {
-    this.assigningGroupId = tag.id;
-    this.assigningGroupName = tag.name;
-    this.assigningGroupAthletes = tag.groupAthletes;
+  assignToGroup(group: GroupView): void {
+    this.assigningGroupId = group.id;
+    this.assigningAthletes = group.groupAthletes;
     this.isScheduleModalOpen = true;
   }
 
   onScheduled(): void {
     this.isScheduleModalOpen = false;
     this.assigningGroupId = null;
-    this.assigningGroupName = null;
-    this.assigningGroupAthletes = [];
-  }
-
-  navigateToCoach(athleteId: string): void {
-    this.router.navigate(['/coach'], { queryParams: { athleteId } });
+    this.assigningAthletes = [];
   }
 }

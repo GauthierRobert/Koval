@@ -7,116 +7,115 @@
     </div>
     @if (vm) {
       <div class="page-header__actions">
-        <div
-          class="ui-seg range-seg"
-          role="group"
-          [attr.aria-label]="'EXPLORER.RANGE_LABEL' | translate"
-        >
-          @for (r of ranges; track r.days) {
-            <button
-              type="button"
-              class="ui-seg__btn"
-              [attr.aria-pressed]="vm.config.rangeDays === r.days"
-              (click)="setRange(r.days)"
-            >
-              {{ r.key | translate }}
-            </button>
-          }
-        </div>
+        <app-period-picker
+          [periods]="periods"
+          [value]="vm.period"
+          (valueChange)="setRange($event)"
+        />
       </div>
     }
   </header>
 
   @if (vm) {
-    <app-explorer-controls
-      [config]="vm.config"
-      [counts]="vm.view?.counts ?? {}"
-      (configChange)="setConfig($event)"
+    <app-explorer-saved-charts
+      [charts]="(savedCharts$ | async) ?? []"
+      (apply)="applySaved($event)"
+      (remove)="deleteChart($event)"
     />
+
+    @if (vm.loading || vm.total > 0) {
+      <app-explorer-controls
+        [config]="vm.config"
+        [counts]="vm.view?.counts ?? {}"
+        (configChange)="setConfig($event)"
+      />
+    }
 
     @if (vm.loading) {
       <app-chart-panel-skeleton height="380px" [showHeader]="false" />
     } @else if (vm.total === 0) {
-      <div class="empty-state ui-panel" data-testid="explorer-empty">
-        <svg
-          appIcon="chart"
-          width="32"
-          height="32"
-          stroke-width="1.5"
-          class="empty-icon"
-          aria-hidden="true"
-        ></svg>
-        <h2>{{ 'EXPLORER.EMPTY_TITLE' | translate }}</h2>
-        <p>{{ 'EXPLORER.EMPTY_BODY' | translate }}</p>
-        <a class="btn-ghost-neutral" routerLink="/history">{{
-          'EXPLORER.EMPTY_CTA' | translate
-        }}</a>
-      </div>
+      <app-empty-state
+        data-testid="explorer-empty"
+        glyph="chart"
+        [title]="'EXPLORER.EMPTY_TITLE' | translate"
+        [caption]="'EXPLORER.EMPTY_BODY' | translate"
+      >
+        <a class="btn-primary" routerLink="/history">{{ 'EXPLORER.EMPTY_CTA' | translate }}</a>
+      </app-empty-state>
     } @else if (vm.view; as view) {
-      @if (view.headline; as h) {
-        <p class="headline" data-testid="explorer-headline">
-          {{ h.key | translate: h.params }}
-        </p>
-      }
       @if (vm.pending) {
         <p class="ui-meta" role="status">
           {{ 'EXPLORER.PENDING' | translate: { count: vm.pending } }}
         </p>
       }
 
-      <section class="chart-card ui-panel">
+      <section class="ui-panel" [attr.aria-label]="vm.suggestedName">
         @if (view.geometry; as g) {
+          <div class="ui-panel__head">
+            <p class="headline" data-testid="explorer-headline">
+              @if (view.headline; as h) {
+                {{
+                  h.key
+                    | translate
+                      : {
+                          pct: h.params['pct'],
+                          count: h.params['count'],
+                          r: h.params['r'],
+                          median: h.params['median'],
+                          metric: (view.y.labelKey | translate),
+                          other: ((view.x ?? view.y).labelKey | translate),
+                        }
+                }}
+              } @else {
+                {{ view.y.labelKey | translate }}
+              }
+            </p>
+            <app-explorer-save-chart
+              [suggestedName]="vm.suggestedName"
+              [saving]="(saving$ | async) ?? false"
+              (save)="saveChart($event)"
+            />
+          </div>
           <app-explorer-chart
             [type]="vm.config.chartType"
             [geometry]="g"
-            [yUnit]="vm.config.chartType === 'DISTRIBUTION' ? '' : view.y.unit"
-            [xUnit]="vm.config.chartType === 'DISTRIBUTION' ? view.y.unit : (view.x?.unit ?? '')"
+            [yLabel]="
+              vm.config.chartType === 'DISTRIBUTION'
+                ? ('EXPLORER.LEGEND_SESSIONS_PER_BIN' | translate)
+                : axisLabel(view.y)
+            "
+            [xLabel]="
+              vm.config.chartType === 'DISTRIBUTION'
+                ? axisLabel(view.y)
+                : view.x
+                  ? axisLabel(view.x)
+                  : ''
+            "
             [ariaLabel]="view.y.labelKey | translate"
-            (openSession)="openSession($event)"
           />
+          @if (view.summary; as s) {
+            <dl class="ui-stats">
+              @for (stat of stats; track stat.id) {
+                <div class="ui-stat">
+                  <dt>{{ stat.label | translate }}</dt>
+                  <dd>{{ s[stat.id] }}</dd>
+                </div>
+              }
+            </dl>
+          }
           <p class="ui-meta plotted">
             {{ 'EXPLORER.PLOTTED' | translate: { plotted: view.plotted, filtered: view.filtered } }}
           </p>
         } @else {
-          <p class="no-points" data-testid="explorer-no-points">
-            {{ 'EXPLORER.NO_POINTS' | translate }}
-          </p>
+          <app-empty-state
+            data-testid="explorer-no-points"
+            glyph="chart"
+            [bare]="true"
+            [title]="'EXPLORER.NO_POINTS_TITLE' | translate"
+            [caption]="'EXPLORER.NO_POINTS' | translate"
+          />
         }
       </section>
-
-      @if (view.summary; as s) {
-        <dl class="summary ui-panel">
-          <div>
-            <dt>{{ 'EXPLORER.STAT_COUNT' | translate }}</dt>
-            <dd class="mono">{{ s.count }}</dd>
-          </div>
-          <div>
-            <dt>{{ 'EXPLORER.STAT_MEDIAN' | translate }}</dt>
-            <dd class="mono">{{ s.median }}</dd>
-          </div>
-          <div>
-            <dt>{{ 'EXPLORER.STAT_MEAN' | translate }}</dt>
-            <dd class="mono">{{ s.mean }}</dd>
-          </div>
-          <div>
-            <dt>{{ 'EXPLORER.STAT_MIN' | translate }}</dt>
-            <dd class="mono">{{ s.min }}</dd>
-          </div>
-          <div>
-            <dt>{{ 'EXPLORER.STAT_MAX' | translate }}</dt>
-            <dd class="mono">{{ s.max }}</dd>
-          </div>
-        </dl>
-      }
     }
-
-    <app-explorer-saved-charts
-      [charts]="(savedCharts$ | async) ?? []"
-      [suggestedName]="vm.suggestedName"
-      [saving]="(saving$ | async) ?? false"
-      (apply)="applySaved($event)"
-      (remove)="deleteChart($event)"
-      (save)="saveChart($event)"
-    />
   }
 </div>

@@ -3,7 +3,9 @@ import {
   Component,
   ElementRef,
   computed,
+  effect,
   inject,
+  output,
   signal,
   viewChild,
   afterNextRender,
@@ -14,17 +16,33 @@ import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { A11yModule } from '@angular/cdk/a11y';
 import { AuthService } from '../../../services/auth.service';
+import { ClubService } from '../../../services/club.service';
 import { ShellUiService } from '../../../services/shell-ui.service';
 import { ThemeService } from '../../../services/theme.service';
 import { NavIconComponent } from './nav-icon.component';
-import { ACCOUNT_ITEMS, NavIconName, navItemsFor, PALETTE_ITEMS } from './nav-config';
+import {
+  ACCOUNT_ITEMS,
+  NAV_GROUPS,
+  NavIconName,
+  NavItem,
+  navItemsFor,
+  PALETTE_ITEMS,
+} from './nav-config';
+
+/** Lowercase without accents, so "seances" finds "Séances". */
+const fold = (text: string): string =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 
 interface PaletteEntry {
   id: string;
   label: string;
   hint: string;
   icon: NavIconName;
-  haystack: string;
+  /** Extra words to match on, besides the label and the hint. */
+  keywords: string;
   run: () => void;
 }
 
@@ -46,12 +64,18 @@ export class CommandPaletteComponent {
   private readonly auth = inject(AuthService);
   private readonly theme = inject(ThemeService);
   private readonly injector = inject(Injector);
+  private readonly clubs = inject(ClubService);
   readonly shell = inject(ShellUiService);
+
+  readonly notifications = output<void>();
+  readonly connectedApps = output<void>();
+  readonly memberships = output<void>();
 
   private readonly input = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
   readonly open = toSignal(this.shell.paletteOpen$, { initialValue: false });
   private readonly isCoach = toSignal(this.auth.isCoach$, { initialValue: false });
+  private readonly userClubs = toSignal(this.clubs.userClubs$, { initialValue: null });
   /** Re-evaluate labels when the language changes. */
   private readonly lang = this.translate.currentLang;
 
@@ -61,53 +85,96 @@ export class CommandPaletteComponent {
   private readonly entries = computed<PaletteEntry[]>(() => {
     this.lang();
     const t = (k: string) => this.translate.instant(k) as string;
-    const pages = [
-      ...navItemsFor(this.isCoach()),
-      ...ACCOUNT_ITEMS,
-      ...PALETTE_ITEMS,
-    ].map<PaletteEntry>((item) => ({
+    const page = (item: NavItem, hintKey: string | null | undefined): PaletteEntry => ({
       id: 'nav:' + item.id,
       label: t(item.labelKey),
-      hint: t('NAV.PALETTE_HINT_PAGE'),
+      hint: hintKey ? t(hintKey) : '',
       icon: item.icon,
-      haystack: `${t(item.labelKey)} ${item.keywords ?? ''} ${item.route}`.toLowerCase(),
+      keywords: `${item.keywords ?? ''} ${item.route}`,
       run: () => this.router.navigateByUrl(item.route),
-    }));
-    const actions: PaletteEntry[] = [
+    });
+    const groupKey = (item: NavItem) => NAV_GROUPS.find((g) => g.id === item.group)?.labelKey;
+    const action = (
+      id: string,
+      labelKey: string,
+      icon: NavIconName,
+      keywords: string,
+      run: () => void,
+    ): PaletteEntry => ({
+      id: 'act:' + id,
+      label: t(labelKey),
+      hint: t('NAV.PALETTE_HINT_ACTION'),
+      icon,
+      keywords,
+      run,
+    });
+    const account = 'NAV.PALETTE_HINT_ACCOUNT';
+    return [
+      action('new-workout', 'NAV.ACTION_NEW_WORKOUT', 'plus', 'new create training builder', () =>
+        this.router.navigateByUrl('/trainings/new'),
+      ),
+      ...[...navItemsFor(this.isCoach()), ...PALETTE_ITEMS].map((i) => page(i, groupKey(i))),
+      ...(this.userClubs() ?? []).map<PaletteEntry>((club) => ({
+        id: 'club:' + club.id,
+        label: club.name,
+        hint: t('NAV.CLUBS'),
+        icon: 'users',
+        keywords: 'club team',
+        run: () => this.router.navigate(['/clubs', club.id]),
+      })),
+      ...ACCOUNT_ITEMS.map((i) => page(i, account)),
       {
-        id: 'act:new-workout',
-        label: t('NAV.ACTION_NEW_WORKOUT'),
-        hint: t('NAV.PALETTE_HINT_ACTION'),
-        icon: 'plus',
-        haystack: 'new create workout training builder',
-        run: () => this.router.navigateByUrl('/trainings/new'),
+        ...action('settings', 'NAV.SETTINGS', 'settings', 'preferences theme language role', () =>
+          this.auth.toggleSettings(true),
+        ),
+        hint: t(account),
       },
       {
-        id: 'act:theme',
-        label: t('NAV.ACTION_TOGGLE_THEME'),
-        hint: t('NAV.PALETTE_HINT_ACTION'),
-        icon: 'moon',
-        haystack: 'theme dark light mode appearance',
-        run: () => this.theme.toggle(),
+        ...action(
+          'connected-apps',
+          'NAV.CONNECTED_APPS',
+          'link',
+          'strava garmin polar suunto coros wahoo zwift nolio sync import watch',
+          () => this.connectedApps.emit(),
+        ),
+        hint: t(account),
       },
       {
-        id: 'act:settings',
-        label: t('NAV.SETTINGS'),
-        hint: t('NAV.PALETTE_HINT_ACTION'),
-        icon: 'settings',
-        haystack: 'settings preferences profile account',
-        run: () => this.auth.toggleSettings(),
+        ...action('memberships', 'NAV.MEMBERSHIPS', 'id-card', 'join invite code group coach', () =>
+          this.memberships.emit(),
+        ),
+        hint: t(account),
       },
+      {
+        ...action('notifications', 'NAV.NOTIFICATIONS', 'bell', 'alerts unread inbox', () =>
+          this.notifications.emit(),
+        ),
+        hint: t(account),
+      },
+      action('theme', 'NAV.ACTION_TOGGLE_THEME', 'moon', 'theme dark light mode appearance', () =>
+        this.theme.toggle(),
+      ),
     ];
-    return [...actions.slice(0, 1), ...pages, ...actions.slice(1)];
   });
 
+  /** Entries matching every typed word; those whose name starts with the query come first. */
   readonly results = computed(() => {
-    const q = this.query().trim().toLowerCase();
+    const q = fold(this.query().trim());
     const all = this.entries();
     if (!q) return all;
     const terms = q.split(/\s+/);
-    return all.filter((e) => terms.every((term) => e.haystack.includes(term)));
+    const rank = (e: PaletteEntry): number => {
+      const label = fold(e.label);
+      if (label.startsWith(q)) return 0;
+      if (terms.every((term) => label.includes(term))) return 1;
+      return 2;
+    };
+    return all
+      .filter((e) => {
+        const text = fold(`${e.label} ${e.hint} ${e.keywords}`);
+        return terms.every((term) => text.includes(term));
+      })
+      .sort((a, b) => rank(a) - rank(b));
   });
 
   constructor() {
@@ -117,6 +184,16 @@ export class CommandPaletteComponent {
       this.query.set('');
       this.activeIndex.set(0);
       afterNextRender(() => this.input()?.nativeElement.focus(), { injector: this.injector });
+    });
+
+    // Keep the entry chosen with the arrow keys in view.
+    effect(() => {
+      const index = this.activeIndex();
+      if (!this.open()) return;
+      afterNextRender(
+        () => document.getElementById('pal-' + index)?.scrollIntoView({ block: 'nearest' }),
+        { injector: this.injector },
+      );
     });
   }
 

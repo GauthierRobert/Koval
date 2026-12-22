@@ -17,7 +17,7 @@ type JoinState = 'confirm' | 'joining' | 'joined' | 'error';
   standalone: true,
   imports: [IconComponent, RouterLink, TranslatePipe],
   templateUrl: './join-page.component.html',
-  styleUrl: '../clubs/club-join-page/club-join-page.component.css',
+  styleUrls: ['../clubs/club-join-page/club-join-page.component.css', './join-page.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JoinPageComponent {

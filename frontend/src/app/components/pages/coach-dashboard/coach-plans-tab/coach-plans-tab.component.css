@@ -62,16 +62,6 @@
   min-width: 0;
 }
 
-/* Background colour comes from the plan status (data-driven, set inline). */
-.status-badge {
-  padding: 2px var(--space-sm);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  color: var(--text-color);
-  white-space: nowrap;
-}
-
 .plan-progress-bar {
   grid-column: 1 / -1;
   height: 4px;

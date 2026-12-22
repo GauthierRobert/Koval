@@ -34,7 +34,7 @@
   } @else {
     <div class="card-head">
       <span class="card-sport" aria-hidden="true"
-        ><app-sport-icon [sport]="$any(v.sport)" [size]="12" color="currentColor"
+        ><app-sport-icon [sport]="$any(v.sport)" [size]="14" color="currentColor"
       /></span>
       @if (v.time) {
         <span class="card-time">{{ v.time }}</span>
@@ -45,7 +45,7 @@
           {{ 'TRAINING_TYPE.' + v.trainingType | translate }}
         </span>
       } @else if (v.clubName) {
-        <span class="card-type">{{ v.clubName }}</span>
+        <span class="card-club-name">{{ v.clubName }}</span>
       }
       @if (v.state === 'done') {
         <span class="status-badge status-badge--done" [title]="v.tagKey ?? '' | translate">
@@ -99,7 +99,7 @@
     @if (v.clubSession) {
       <div class="card-club">
         <span class="card-people">
-          <svg appIcon="users" width="12" height="12" aria-hidden="true"></svg>
+          <svg appIcon="users" width="13" height="12" aria-hidden="true"></svg>
           {{ v.participants }}
           @if (v.state === 'waitlist') {
             · #{{ v.clubSession.waitingListPosition }}
@@ -133,23 +133,26 @@
 
     @if (v.workout || v.menu.length) {
       <div class="card-actions">
-        @if (v.workout) {
+        @if (v.workout && !isAhead()) {
           <button
             type="button"
             class="icon-btn icon-btn--done"
-            [disabled]="completeDisabled()"
             (click)="complete($event)"
             [title]="'CALENDAR.ACTION_COMPLETE' | translate"
             [attr.aria-label]="'CALENDAR.ACTION_COMPLETE' | translate"
             data-testid="btn-complete"
           >
-            <svg appIcon="check" width="14" height="14" aria-hidden="true"></svg>
+            <span class="done-ring"
+              ><svg appIcon="check" width="12" height="12" aria-hidden="true"></svg
+            ></span>
           </button>
         }
         @if (v.menu.length) {
           <button
             type="button"
             class="icon-btn"
+            cdkOverlayOrigin
+            #menuOrigin="cdkOverlayOrigin"
             (click)="toggleMenu($event)"
             [attr.aria-expanded]="menuOpen()"
             aria-haspopup="menu"
@@ -157,25 +160,39 @@
             [title]="'CALENDAR.ACTION_MORE' | translate"
             data-testid="btn-card-menu"
           >
-            <svg appIcon="more" width="14" height="14" aria-hidden="true"></svg>
+            <svg appIcon="more" width="16" height="16" aria-hidden="true"></svg>
           </button>
-        }
-      </div>
-    }
 
-    @if (menuOpen()) {
-      <div class="card-menu" role="menu">
-        @for (item of v.menu; track item.id) {
-          <button
-            type="button"
-            role="menuitem"
-            class="card-menu-item"
-            [class.is-danger]="item.danger"
-            (click)="runMenuItem(item, $event)"
-            [attr.data-testid]="item.testId"
+          <ng-template
+            cdkConnectedOverlay
+            [cdkConnectedOverlayOrigin]="menuOrigin"
+            [cdkConnectedOverlayOpen]="menuOpen()"
+            [cdkConnectedOverlayPositions]="menuPositions"
+            [cdkConnectedOverlayHasBackdrop]="true"
+            cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+            (backdropClick)="menuOpen.set(false)"
+            (overlayKeydown)="$event.key === 'Escape' && menuOpen.set(false)"
+            (detach)="menuOpen.set(false)"
           >
-            {{ item.labelKey | translate: item.labelParams }}
-          </button>
+            <div class="ui-menu" role="menu">
+              @for (item of v.menu; track item.testId) {
+                @if (item.danger) {
+                  <div class="ui-menu__sep" role="separator"></div>
+                }
+                <button
+                  type="button"
+                  role="menuitem"
+                  class="ui-menu__item"
+                  [class.ui-menu__item--danger]="item.danger"
+                  (click)="runMenuItem(item, $event)"
+                  [attr.data-testid]="item.testId"
+                >
+                  <svg [appIcon]="item.icon" aria-hidden="true"></svg>
+                  {{ item.labelKey | translate: item.labelParams }}
+                </button>
+              }
+            </div>
+          </ng-template>
         }
       </div>
     }

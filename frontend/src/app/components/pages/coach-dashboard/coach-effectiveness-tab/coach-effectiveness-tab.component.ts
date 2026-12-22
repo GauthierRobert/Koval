@@ -8,6 +8,8 @@ import {
   TrainingEffectivenessService,
 } from '../../../../services/training-effectiveness.service';
 import { toDateKey } from '../../../../utils/date.utils';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { SegmentedComponent } from '../../../shared/segmented/segmented.component';
 
 /**
  * Coach-dashboard tab: which workout families produced the most fitness return for this athlete
@@ -17,14 +19,17 @@ import { toDateKey } from '../../../../utils/date.utils';
 @Component({
   selector: 'app-coach-effectiveness-tab',
   standalone: true,
-  imports: [CommonModule, TranslatePipe],
+  imports: [EmptyStateComponent, SegmentedComponent, CommonModule, TranslatePipe],
   templateUrl: './coach-effectiveness-tab.component.html',
   styleUrl: './coach-effectiveness-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CoachEffectivenessTabComponent {
   private readonly defaultWindowDays = 90;
-  readonly windowOptions = [60, 90, 180];
+  readonly windowOptions = [60, 90, 180].map((d) => ({
+    value: d,
+    label: `EFFECTIVENESS.WINDOW_${d}`,
+  }));
   readonly reportedDurations = [300, 1200, 3600];
   readonly durationLabels: Record<number, string> = {
     300: '5min',

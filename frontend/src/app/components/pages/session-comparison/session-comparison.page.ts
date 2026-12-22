@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, Observable, combineLatest, of } from 'rxjs';
 import {
@@ -61,6 +62,7 @@ const TAB_IDS: CompareTab[] = ['overview', 'timeline', 'intervals', 'power'];
   selector: 'app-session-comparison-page',
   standalone: true,
   imports: [
+    EmptyStateComponent,
     IconComponent,
     AsyncPipe,
     RouterLink,

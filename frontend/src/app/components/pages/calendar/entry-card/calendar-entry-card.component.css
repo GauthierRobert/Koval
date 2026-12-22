@@ -44,7 +44,7 @@
 .card[data-state='skipped'],
 .card[data-state='cancelled'] {
   --card-fill: var(--overlay-3);
-  color: var(--text-dim);
+  color: var(--text-muted);
 }
 
 .card[data-state='skipped'] .card-title,
@@ -145,6 +145,13 @@
   text-overflow: ellipsis;
 }
 
+.card-club-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .type-dot {
   width: 6px;
   height: 6px;
@@ -160,7 +167,7 @@
 }
 
 .card[data-state='going'] .status-badge {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 /* Round green check at the end of the head row (hidden behind the hover actions). */
@@ -186,12 +193,12 @@
 
 .status-badge--missed,
 .card[data-state='cancelled'] .status-badge {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .card-title {
   margin: 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   font-weight: var(--weight-semibold);
   line-height: 1.3;
   display: -webkit-box;
@@ -286,7 +293,6 @@
 }
 
 .card-people svg,
-.card-actions svg,
 .mini-check {
   fill: none;
   stroke: currentColor;
@@ -296,7 +302,7 @@
 }
 
 .card-rsvp {
-  height: 24px;
+  height: 32px;
   padding: 0 var(--space-sm);
   border-radius: var(--radius-pill);
   border: 0;
@@ -316,12 +322,12 @@
 }
 
 .card-rsvp.is-join {
-  background: var(--accent-color);
-  color: var(--on-primary-color);
+  background: var(--accent-subtle);
+  color: var(--accent-text);
 }
 
 .card-rsvp.is-join:hover {
-  background: color-mix(in srgb, var(--accent-color) 88%, var(--text-color));
+  background: color-mix(in srgb, var(--accent-color) 22%, transparent);
 }
 
 .card-note {
@@ -331,15 +337,13 @@
   pointer-events: none;
 }
 
-/* Hover actions: float over the top-right corner of the card. */
+/* Mouse: the actions float over the top-right corner of the card on hover. */
 .card-actions {
   position: absolute;
-  top: 5px;
-  right: 5px;
+  top: 4px;
+  right: 4px;
   z-index: 2;
   display: flex;
-  gap: 2px;
-  padding: 2px;
   border-radius: var(--radius-sm);
   background: var(--surface-color);
   box-shadow: var(--shadow-sm);
@@ -349,8 +353,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -361,18 +365,24 @@
     color var(--transition-fast);
 }
 
-.icon-btn:hover:not(:disabled) {
+.icon-btn:hover {
   background: var(--overlay-10);
   color: var(--text-color);
 }
 
-.icon-btn--done:hover:not(:disabled) {
-  color: var(--success-color);
+.icon-btn--done:hover {
+  color: var(--success-text);
 }
 
-.icon-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
+/* An empty ring to tick: reads as "not done yet" next to the filled check of a done card. */
+.done-ring {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
 }
 
 @media (hover: hover) {
@@ -387,41 +397,6 @@
     opacity: 1;
     pointer-events: auto;
   }
-}
-
-.card-menu {
-  position: absolute;
-  top: 36px;
-  right: 5px;
-  z-index: 120;
-  min-width: 168px;
-  padding: var(--space-xs);
-  display: flex;
-  flex-direction: column;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--overlay-10);
-  background: var(--surface-color);
-  box-shadow: var(--shadow-md);
-}
-
-.card-menu-item {
-  text-align: left;
-  padding: var(--space-sm);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-color);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.card-menu-item:hover,
-.card-menu-item:focus-visible {
-  background: var(--overlay-8);
-}
-
-.card-menu-item.is-danger {
-  color: var(--danger-color);
 }
 
 /* ── Compact chip (month grid) ─────────────────────────────────── */
@@ -480,15 +455,62 @@
   flex-shrink: 0;
 }
 
-/* Touch screens: the button stays small but its hit area grows to about 40px. */
-@media (pointer: coarse) {
-  .icon-btn {
+/* Touch: no hover, so the actions are always there, plainly on the card. */
+@media (hover: none), (max-width: 768px) {
+  .card-actions {
     position: relative;
+    top: auto;
+    right: auto;
+    align-self: flex-end;
+    opacity: 1;
+    pointer-events: auto;
+    background: none;
+    box-shadow: none;
+  }
+}
+
+/* Phones: a full-width row, roomier text, the actions beside it. */
+@media (max-width: 768px) {
+  .workout-card {
+    padding: 10px 12px;
+    gap: 4px;
   }
 
-  .icon-btn::after {
-    content: '';
+  .workout-card:has(.card-actions) {
+    padding-right: 92px;
+  }
+
+  .workout-card:has(.card-actions):not(:has(.icon-btn--done)) {
+    padding-right: 52px;
+  }
+
+  .card-title {
+    font-size: var(--text-lg);
+  }
+
+  .card-meta {
+    font-size: var(--text-sm);
+  }
+
+  .card-actions {
     position: absolute;
-    inset: -8px;
+    top: 50%;
+    right: 4px;
+    transform: translateY(-50%);
+  }
+
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .done-ring {
+    width: 26px;
+    height: 26px;
+  }
+
+  .card-rsvp {
+    height: 36px;
+    padding: 0 var(--space-md);
   }
 }

@@ -4,26 +4,21 @@
   } @else if (asReport(state); as report) {
     <div class="eff">
       <div class="eff-controls">
-        <span class="section-label" id="eff-window-label">{{
-          'EFFECTIVENESS.WINDOW_LABEL' | translate
-        }}</span>
-        <div class="ui-seg" role="group" aria-labelledby="eff-window-label">
-          @for (d of windowOptions; track d) {
-            <button
-              class="ui-seg__btn window-btn mono"
-              [class.active]="windowDays === d"
-              [attr.aria-pressed]="windowDays === d"
-              (click)="setWindow(d)"
-              type="button"
-            >
-              {{ d }}d
-            </button>
-          }
-        </div>
+        <span class="section-label">{{ 'EFFECTIVENESS.WINDOW_LABEL' | translate }}</span>
+        <app-segmented
+          label="EFFECTIVENESS.WINDOW_LABEL"
+          [options]="windowOptions"
+          [value]="windowDays"
+          (valueChange)="setWindow($event)"
+        />
       </div>
 
       @if (report.sessionCount === 0) {
-        <div class="empty-state">{{ 'EFFECTIVENESS.NO_SESSIONS' | translate }}</div>
+        <app-empty-state
+          glyph="bar-chart"
+          [title]="'EFFECTIVENESS.NO_SESSIONS' | translate"
+          [caption]="'EFFECTIVENESS.NO_SESSIONS_CAPTION' | translate"
+        />
       } @else {
         <section class="ui-panel eff-summary">
           <h2 class="section-label">{{ 'EFFECTIVENESS.SUMMARY_TITLE' | translate }}</h2>
@@ -39,7 +34,7 @@
             >
             <span
               >{{ 'EFFECTIVENESS.SPLIT_AT' | translate }}:
-              <strong>{{ report.splitDate | date: 'MMM d' }}</strong></span
+              <strong>{{ report.splitDate | date: 'd MMM' }}</strong></span
             >
           </div>
         </section>

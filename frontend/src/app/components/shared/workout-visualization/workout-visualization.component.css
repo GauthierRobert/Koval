@@ -84,11 +84,6 @@
   gap: var(--space-xs);
 }
 
-.sport-pill-bullet {
-  font-size: 8px;
-  opacity: 0.85;
-}
-
 .hero-title {
   font-family: var(--font-display);
   font-size: var(--text-2xl);
@@ -155,52 +150,6 @@
 
 .unit-switch__btn {
   min-width: 36px;
-}
-
-/* ── Summary metrics ───────────────────────────────────── */
-
-.summary-row {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-sm);
-  margin: 0;
-}
-
-.summary-row .s {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  padding: var(--space-sm) var(--space-md);
-  background: var(--overlay-5);
-  border-radius: var(--radius-lg);
-  min-width: 0;
-}
-
-.summary-row dt {
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-dim);
-}
-
-.summary-row dd {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-  color: var(--text-color);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.summary-row dd.estimated {
-  font-style: italic;
-  color: var(--text-muted);
 }
 
 /* ── Zone distribution ─────────────────────────────────── */
@@ -448,24 +397,10 @@
 }
 
 @media (max-width: 768px) {
-  .summary-row dd {
-    font-size: var(--text-lg);
-  }
-
-  .summary-row .s {
-    padding: var(--space-sm);
-  }
-
   .chart-heading {
     flex-direction: column;
     align-items: flex-start;
     gap: 2px;
-  }
-}
-
-@container viz (max-width: 440px) {
-  .summary-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -495,7 +430,7 @@
 /* Phones: compact actions sized to their label, sharing a row and wrapping only when needed. */
 @media (max-width: 768px) {
   .hero-actions button {
-    min-height: 32px;
+    min-height: 44px;
   }
 
   .hero-actions > .btn-primary,
@@ -508,7 +443,7 @@
   }
 
   .hero-actions .more-btn {
-    min-width: 32px;
+    min-width: 44px;
     padding-inline: var(--space-sm);
   }
 
@@ -518,5 +453,17 @@
 
   .hero-actions .label-short {
     display: inline;
+  }
+}
+
+/* Narrow phones: all four stay on one line. */
+@media (max-width: 360px) {
+  .hero-actions {
+    gap: var(--space-xs);
+  }
+
+  .hero-actions > .btn-primary,
+  .hero-actions > .btn-ghost-neutral {
+    padding-inline: var(--space-sm);
   }
 }

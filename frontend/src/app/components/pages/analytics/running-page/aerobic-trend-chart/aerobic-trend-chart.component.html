@@ -1,4 +1,5 @@
 @let g = geometry();
+@let r = readout();
 <ul class="legend">
   <li><span class="key key-run"></span>{{ 'RUNNING.AEROBIC_LEGEND_RUN' | translate }}</li>
   <li><span class="key key-period"></span>{{ 'RUNNING.AEROBIC_LEGEND_WEEK' | translate }}</li>
@@ -13,7 +14,7 @@
       <span [style.top.%]="line.top">{{ line.value }}</span>
     }
   </div>
-  <div class="plot">
+  <div class="plot" (pointermove)="pick($event)" (pointerdown)="pick($event)">
     <svg
       viewBox="0 0 1000 280"
       preserveAspectRatio="none"
@@ -29,7 +30,12 @@
       <path class="period" [attr.d]="g.weekPath" vector-effect="non-scaling-stroke" />
     </svg>
     @for (d of g.dots; track d.id) {
-      <span class="run-dot" [style.left.%]="d.left" [style.top.%]="d.top" [title]="d.title"></span>
+      <span
+        class="run-dot"
+        [class.picked]="d === r"
+        [style.left.%]="d.left"
+        [style.top.%]="d.top"
+      ></span>
     }
   </div>
 </div>
@@ -38,3 +44,6 @@
     <span [style.left.%]="t.pct">{{ t.label }}</span>
   }
 </div>
+@if (r) {
+  <p class="run-readout" aria-live="polite">{{ r.title }}</p>
+}

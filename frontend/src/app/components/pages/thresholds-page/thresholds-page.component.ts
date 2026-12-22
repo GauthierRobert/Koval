@@ -16,6 +16,8 @@ import {
   ftpFromTwentyMinutes,
   shouldSuggestFtp,
 } from '../analytics/power-page/power-profile.utils';
+import { IconComponent } from '../../shared/icon/icon.component';
+import { SegmentedComponent, SegmentedOption } from '../../shared/segmented/segmented.component';
 import { CpTestComponent } from './cp-test/cp-test.component';
 import { ThresholdFieldComponent } from './threshold-field/threshold-field.component';
 import { HeartRateFieldsComponent } from './heart-rate-fields/heart-rate-fields.component';
@@ -54,6 +56,8 @@ const RACE_PACES: { key: ThresholdKey; label: string }[] = [
     AsyncPipe,
     DecimalPipe,
     TranslatePipe,
+    IconComponent,
+    SegmentedComponent,
     ZonesPanelComponent,
     ThresholdFieldComponent,
     CpTestComponent,
@@ -70,7 +74,10 @@ export class ThresholdsPageComponent {
   private analytics = inject(AnalyticsService);
   private destroyRef = inject(DestroyRef);
 
-  readonly sports = ZONE_SPORTS;
+  readonly sports: SegmentedOption<SportType>[] = ZONE_SPORTS.map((sport) => ({
+    value: sport,
+    label: 'THRESHOLDS.SPORT_' + sport,
+  }));
   readonly racePaces = RACE_PACES;
 
   private readonly sport$ = new BehaviorSubject<SportType>('CYCLING');

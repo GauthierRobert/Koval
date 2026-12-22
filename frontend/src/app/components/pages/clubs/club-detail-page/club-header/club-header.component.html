@@ -1,0 +1,129 @@
+@let c = club();
+<header class="club-header">
+  <a
+    class="crumb"
+    routerLink="/clubs"
+    data-testid="back-btn"
+    [attr.aria-label]="'CLUB_DETAIL.BACK_ARIA' | translate"
+  >
+    <svg appIcon="chevron-left" width="16" height="16" stroke-width="2.25" aria-hidden="true"></svg>
+    <span class="crumb__label">{{ 'CLUB_DETAIL.BACK_TO_CLUBS' | translate }}</span>
+  </a>
+
+  @if (c.logoUrl) {
+    <img class="club-mark" [src]="c.logoUrl" [alt]="'CLUB_DETAIL.LOGO_ALT' | translate" />
+  } @else {
+    <span class="club-mark club-mark--initial" aria-hidden="true">{{
+      c.name.trim().charAt(0).toUpperCase()
+    }}</span>
+  }
+
+  <div class="club-header__text">
+    <h1 class="page-title club-name header-title">{{ c.name }}</h1>
+    <ul class="ui-meta">
+      @if (isPending()) {
+        <li class="h-badge--role role">{{ 'CLUB_DETAIL.MEMBERSHIP_PENDING' | translate }}</li>
+      } @else if (c.currentMembershipStatus && c.currentMemberRole) {
+        <li class="h-badge--role role">
+          {{ 'MEMBERSHIPS.ROLE_' + c.currentMemberRole | translate }}
+        </li>
+      }
+      <li>
+        {{
+          (c.memberCount === 1
+            ? 'CLUB_DETAIL.HEADER_MEMBER_COUNT_ONE'
+            : 'CLUB_DETAIL.HEADER_MEMBER_COUNT'
+          ) | translate: { count: c.memberCount }
+        }}
+      </li>
+      @if (c.location) {
+        <li>{{ c.location }}</li>
+      }
+      <li class="visibility">{{ 'CLUBS_LIST.VIS_' + c.visibility | translate }}</li>
+    </ul>
+    @if (c.description) {
+      <p class="club-desc">{{ c.description }}</p>
+    }
+  </div>
+
+  <div class="club-header__actions">
+    @if (canInvite() && inviteCode(); as code) {
+      <button
+        type="button"
+        class="btn-ghost-neutral invite-btn"
+        data-testid="btn-copy-invite-code"
+        (click)="shareInvite(code.code)"
+        [attr.aria-label]="'CLUB_DETAIL.INVITE_ARIA' | translate: { code: code.code }"
+      >
+        <svg
+          [appIcon]="copied() ? 'check' : 'user-plus'"
+          width="16"
+          height="16"
+          stroke-width="2"
+          aria-hidden="true"
+        ></svg>
+        <span class="invite-btn__label">{{
+          (copied() ? 'CLUB_DETAIL.INVITE_BTN_COPIED' : 'CLUB_DETAIL.INVITE_BTN') | translate
+        }}</span>
+        <span class="invite-code" data-testid="invite-code-chip">{{ code.code }}</span>
+      </button>
+    }
+
+    @if (!c.currentMembershipStatus) {
+      <button
+        type="button"
+        class="btn-primary"
+        data-testid="btn-join-club"
+        (click)="join.emit()"
+        [disabled]="joining()"
+      >
+        @if (joining()) {
+          <span class="btn-spinner"></span>
+        }
+        {{
+          (c.visibility === 'PRIVATE' ? 'CLUB_DETAIL.BTN_REQUEST' : 'CLUB_DETAIL.BTN_JOIN')
+            | translate
+        }}
+      </button>
+    } @else if (isPending()) {
+      <button
+        type="button"
+        class="btn-ghost-neutral"
+        data-testid="btn-leave-club"
+        (click)="leave.emit()"
+        [disabled]="leaving()"
+      >
+        @if (leaving()) {
+          <span class="btn-spinner"></span>
+        }
+        {{ 'CLUB_DETAIL.BTN_CANCEL_REQUEST' | translate }}
+      </button>
+    } @else if (c.currentMemberRole !== 'OWNER') {
+      <!-- Leaving is rare and has consequences: behind the menu, not next to the tabs. -->
+      <button
+        type="button"
+        class="btn-icon"
+        data-testid="btn-club-more"
+        [disabled]="leaving()"
+        [cdkMenuTriggerFor]="moreMenu"
+        [cdkMenuPosition]="menuPositions"
+        [attr.aria-label]="'CLUB_DETAIL.MORE_ACTIONS' | translate"
+      >
+        <svg appIcon="more" width="18" height="18" stroke-width="2" aria-hidden="true"></svg>
+      </button>
+      <ng-template #moreMenu>
+        <div class="ui-menu" cdkMenu>
+          <button
+            type="button"
+            class="ui-menu__item ui-menu__item--danger"
+            cdkMenuItem
+            data-testid="btn-leave-club"
+            (cdkMenuItemTriggered)="leave.emit()"
+          >
+            {{ 'CLUB_DETAIL.BTN_LEAVE' | translate }}
+          </button>
+        </div>
+      </ng-template>
+    }
+  </div>
+</header>

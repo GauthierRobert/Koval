@@ -192,8 +192,8 @@
                     >
                       <svg
                         appIcon="edit"
-                        width="12"
-                        height="12"
+                        width="16"
+                        height="16"
                         stroke-width="2"
                         aria-hidden="true"
                       ></svg>
@@ -205,11 +205,12 @@
                       class="chat-message-action chat-message-delete"
                       (click)="deleteMsg.emit(msg.id)"
                       [title]="'CHAT.DELETE_TITLE' | translate"
+                      [attr.aria-label]="'CHAT.DELETE_TITLE' | translate"
                     >
                       <svg
                         appIcon="trash"
-                        width="12"
-                        height="12"
+                        width="16"
+                        height="16"
                         stroke-width="2"
                         aria-hidden="true"
                       ></svg>

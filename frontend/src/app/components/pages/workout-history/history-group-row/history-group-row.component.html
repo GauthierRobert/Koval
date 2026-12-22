@@ -3,15 +3,12 @@
   class="row"
   data-testid="group-card"
   [class.is-selected]="selected()"
-  [class.is-compact]="compact()"
   style="--sport-color: var(--accent-color)"
 >
   <button
     type="button"
     class="row__main"
     [attr.aria-current]="selected() ? 'true' : null"
-    [attr.title]="compact() ? railTitle() : null"
-    [attr.aria-label]="compact() ? railTitle() : null"
     (click)="open.emit(g)"
   >
     <span class="row__icon row__icon--group" aria-hidden="true">
@@ -22,33 +19,29 @@
       }
     </span>
 
-    @if (!compact()) {
-      <span class="row__body">
-        <span class="row__title">
-          <span class="row__name">{{ title() }}</span>
-          <span class="ui-tag" [class.ui-tag--accent]="g.kind === 'race'">{{
-            (g.kind === 'race'
-              ? 'WORKOUT_HISTORY.GROUP_TAG_RACE'
-              : 'WORKOUT_HISTORY.GROUP_TAG_BRICK'
-            ) | translate
-          }}</span>
-        </span>
-        <span class="ui-meta row__meta">
-          <span>{{ date() }}</span>
-          <span class="row__chain">
-            @for (sport of g.sportSequence; track sport) {
-              <app-sport-icon [sport]="sport" [size]="12" />
-            }
-          </span>
-          <span>{{ duration() }}</span>
-        </span>
+    <span class="row__body">
+      <span class="row__title">
+        <span class="row__name">{{ title() }}</span>
+        <span class="ui-tag" [class.ui-tag--accent]="g.kind === 'race'">{{
+          (g.kind === 'race' ? 'WORKOUT_HISTORY.GROUP_TAG_RACE' : 'WORKOUT_HISTORY.GROUP_TAG_BRICK')
+            | translate
+        }}</span>
       </span>
+      <span class="ui-meta row__meta">
+        <span>{{ date() }}</span>
+        <span class="row__chain">
+          @for (sport of g.sportSequence; track sport) {
+            <app-sport-icon [sport]="sport" [size]="12" />
+          }
+        </span>
+        <span>{{ duration() }}</span>
+      </span>
+    </span>
 
-      <span class="row__side">
-        @if (tss() > 0) {
-          <span class="row__load">{{ tss() }}<span class="row__unit">TSS</span></span>
-        }
-      </span>
-    }
+    <span class="row__side">
+      @if (tss() > 0) {
+        <span class="row__load">{{ tss() }}<span class="row__unit">TSS</span></span>
+      }
+    </span>
   </button>
 </div>

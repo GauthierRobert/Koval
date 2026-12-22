@@ -85,6 +85,10 @@ route('GET', '/api/thresholds/history', () => {
   }
   return items;
 });
+route('POST', '/api/auth/role', (req) => {
+  state.user.role = req.body.role;
+  return state.user;
+});
 route('PUT', '/api/auth/me', (req) => Object.assign(state.user, req.body));
 route('PATCH', '/api/auth/me', (req) => Object.assign(state.user, req.body));
 // Like the backend: custom zone references are merged, a null value removes one.
@@ -808,10 +812,20 @@ const sessionRoute = (sessionId) =>
         elevation: 80 + 25 * Math.sin((i / 39) * 4 * Math.PI),
         distance: i * 650,
       }));
-route('GET', '/api/clubs/:id/sessions/:sessionId/route', (req) => sessionRoute(req.params.sessionId));
+route('GET', '/api/clubs/:id/sessions/:sessionId/route', (req) =>
+  sessionRoute(req.params.sessionId),
+);
 route('GET', '/api/clubs/:id/sessions', (req) =>
   state.clubs.some((c) => c.id === req.params.id) ? clubSessionsFor(req.params.id) : [],
 );
+// "Copy to next week": the copy one week later, not stored.
+route('POST', '/api/clubs/:id/sessions/:sessionId/duplicate', (req) => {
+  const source = clubSessionsFor(req.params.id).find((s) => s.id === req.params.sessionId);
+  if (!source) return null;
+  const day = new Date(source.scheduledAt);
+  day.setDate(day.getDate() + 7);
+  return { ...source, id: `${source.id}-copy`, scheduledAt: day.toISOString().slice(0, 19) };
+});
 // The calendar's view of the same sessions, from the caller's side (joined / waiting list).
 const rsvp = () => (state.clubSessionRsvp ??= {});
 const calendarClubSession = (club, cs) => {
@@ -1452,6 +1466,29 @@ route('POST', '/api/notifications/read-all', () => {
   const marked = state.notifications.filter((n) => !n.read).length;
   state.notifications.forEach((n) => (n.read = true));
   return { marked };
+});
+route(
+  'GET',
+  '/api/notifications/preferences',
+  () =>
+    state.notificationPreferences ?? {
+      workoutAssigned: true,
+      workoutReminder: true,
+      workoutCompletedCoach: false,
+      clubSessionCreated: true,
+      clubSessionCancelled: true,
+      waitingListPromoted: true,
+      planActivated: true,
+      sessionImported: true,
+    },
+);
+route('PUT', '/api/notifications/preferences', (req) => {
+  state.notificationPreferences = req.body;
+  return state.notificationPreferences;
+});
+route('DELETE', '/api/notifications/:id', (req) => {
+  state.notifications = state.notifications.filter((n) => n.id !== req.params.id);
+  return null;
 });
 route('PUT', '/api/notifications/time-zone', (req) => {
   state.user.timeZone = req.body.timeZone;

@@ -44,6 +44,8 @@ import { WorkoutSheetService } from '../workout-sheet/workout-sheet.service';
 import { WorkoutSheetSummaryComponent } from '../workout-sheet/workout-sheet-summary/workout-sheet-summary.component';
 import { WorkoutSheetSetsComponent } from '../workout-sheet/workout-sheet-sets/workout-sheet-sets.component';
 import { WorkoutChartBarComponent } from './workout-chart-bar/workout-chart-bar.component';
+import { IconComponent } from '../icon/icon.component';
+import { SportIconComponent } from '../sport-icon/sport-icon.component';
 import { FavoriteStarComponent } from '../favorite-star/favorite-star.component';
 import { TrainingTagEditorComponent } from '../training-tag-editor/training-tag-editor.component';
 import { AuthService } from '../../../services/auth.service';
@@ -86,6 +88,8 @@ export interface WorkoutVizStats {
     WorkoutSheetSetsComponent,
     WorkoutChartBarComponent,
     FavoriteStarComponent,
+    IconComponent,
+    SportIconComponent,
     TrainingTagEditorComponent,
     CdkConnectedOverlay,
     CdkOverlayOrigin,
@@ -174,10 +178,17 @@ export class WorkoutVisualizationComponent implements OnChanges {
     return !!user && !!this.training && this.training.createdBy === user.id;
   }
 
+  /** Rides and runs split by zone (shown under the chart); swims by stroke and bricks by leg. */
+  splitByZone(): boolean {
+    const sport = this.training?.sportType;
+    return sport !== 'SWIMMING' && sport !== 'BRICK';
+  }
+
   readonly duplicating = signal(false);
 
   /** Copy the workout into the user's library and open the copy in the builder. */
   duplicateAndEdit(): void {
+    this.closeMoreMenu();
     if (!this.training?.id || this.duplicating()) return;
     this.duplicating.set(true);
     this.trainingService

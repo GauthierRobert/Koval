@@ -218,12 +218,9 @@
   .ranking-row {
     grid-template-columns: 28px minmax(0, 1.4fr) 50px 90px;
   }
-  .ranking-head span:nth-child(n + 5),
-  .ranking-row span:nth-child(n + 5):not(.col-eff) {
+  /* Rank, family, sessions and what they returned: the rest needs a wider screen. */
+  .ranking-head > span:nth-child(n + 4):not(.col-eff),
+  .ranking-row > span:nth-child(n + 4):not(.col-eff) {
     display: none;
-  }
-  .ranking-row .col-eff,
-  .ranking-head .col-eff {
-    display: inline-block;
   }
 }

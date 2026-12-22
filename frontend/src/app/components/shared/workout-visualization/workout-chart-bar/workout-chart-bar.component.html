@@ -75,7 +75,13 @@
           </div>
 
           @if (getBlockWidth(block) > 2) {
-            <div class="block-label" [class.vertical]="isNarrowBlock(block)">
+            <div
+              class="block-label"
+              [class.vertical]="isNarrowBlock(block)"
+              [class.off-bar]="
+                block.type === 'PAUSE' || block.type === 'FREE' || getBlockHeight(block, i) < 24
+              "
+            >
               <span class="label-intensity">{{ getDisplayIntensity(block) }}</span>
               <span class="label-duration">{{ formatBlockDurationOrDistance(block) }}</span>
             </div>

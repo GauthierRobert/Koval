@@ -80,11 +80,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+.focus__next {
+  margin: var(--space-xs) 0 0;
+  font-size: var(--text-base);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
 .focus__actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-sm);
-  margin-top: var(--space-sm);
+  margin-top: var(--space-xs);
 }
 
 .focus__actions a {
@@ -151,8 +158,6 @@
   margin-top: var(--space-xs);
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--text-muted);
 }
 
@@ -224,7 +229,6 @@
 
   .ring__unit {
     margin-top: 0;
-    font-size: 0.6rem;
   }
 
   .ring__today {
@@ -245,7 +249,7 @@
   }
 
   .focus__actions > :not(:first-child) {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     justify-content: center;
   }
 

@@ -10,7 +10,11 @@
       <app-pmc-chart [data]="pmcData" [goals]="goals$ | async" />
     </section>
   } @else {
-    <div class="empty-state">{{ 'COACH_DASHBOARD.EMPTY_PMC' | translate }}</div>
+    <app-empty-state
+      glyph="trending-up"
+      [title]="'COACH_DASHBOARD.EMPTY_PMC' | translate"
+      [caption]="'COACH_DASHBOARD.EMPTY_PMC_CAPTION' | translate"
+    />
   }
 } @else {
   <app-chart-panel-skeleton height="320px" />

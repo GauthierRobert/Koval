@@ -3,6 +3,7 @@ import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { combineLatest, map } from 'rxjs';
 import { StrokeType, SwimEquipment, WorkoutBlock } from '../../../../models/training.model';
+import { IconComponent } from '../../../shared/icon/icon.component';
 import { BuilderStateService } from '../builder-state.service';
 import { BuilderUnitsService } from '../builder-units.service';
 import { BuilderAmountComponent } from '../builder-amount/builder-amount.component';
@@ -28,6 +29,7 @@ import { isSet } from '../../../../models/training.model';
   selector: 'app-builder-inspector',
   standalone: true,
   imports: [
+    IconComponent,
     AsyncPipe,
     TranslatePipe,
     BuilderAmountComponent,
@@ -75,6 +77,11 @@ export class BuilderInspectorComponent {
       };
     }),
   );
+
+  /** Changes apply as they are made: this only closes the editor. */
+  done(): void {
+    this.state.select(null);
+  }
 
   apply(edit: BlockEdit): void {
     this.state.updateSelected(() => edit.block, edit.field);

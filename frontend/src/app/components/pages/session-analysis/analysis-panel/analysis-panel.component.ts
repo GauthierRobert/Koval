@@ -11,7 +11,9 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   template: `
     <header class="ui-head panel-head">
       <div class="ui-head__text">
-        <h3 class="section-label panel-title" [id]="headingId()">{{ heading() }}</h3>
+        <h3 class="section-label panel-title" [class.sr-only]="alone()" [id]="headingId()">
+          {{ heading() }}
+        </h3>
         @if (subtitle()) {
           <p class="ui-head__sub">{{ subtitle() }}</p>
         }
@@ -46,5 +48,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 export class AnalysisPanelComponent {
   readonly heading = input.required<string>();
   readonly subtitle = input<string | null>(null);
+  /** The section's only panel: its heading would repeat the section's, so it is read, not shown. */
+  readonly alone = input(false);
   readonly headingId = input<string>(`panel-${Math.random().toString(36).slice(2, 8)}`);
 }

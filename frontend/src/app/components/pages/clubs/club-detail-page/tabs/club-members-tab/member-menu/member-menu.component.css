@@ -1,0 +1,10 @@
+.menu-title {
+  display: block;
+  padding: var(--space-sm) 10px var(--space-xs);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.unchecked {
+  visibility: hidden;
+}

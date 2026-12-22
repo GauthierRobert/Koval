@@ -33,6 +33,11 @@ describe('ErrorToastService', () => {
     expect((await toasts()).map((t) => t.message)).toEqual(['b', 'c', 'd']);
   });
 
+  it('replaces a message already on screen instead of stacking it', async () => {
+    ['same', 'other', 'same'].forEach((m) => service.show(m));
+    expect((await toasts()).map((t) => t.message)).toEqual(['other', 'same']);
+  });
+
   it('auto-dismisses after the requested duration', async () => {
     service.show('short', 'info', 1000);
     service.show('default');

@@ -20,13 +20,16 @@
               <span class="group-card__dot" aria-hidden="true"></span>
               <span class="group-card__name">{{ g.name }}</span>
               <span class="group-card__count">{{
-                'CLUB_MEMBERS.GROUP_MEMBER_COUNT' | translate: { count: g.memberIds.length }
+                (g.memberIds.length === 1
+                  ? 'CLUB_DETAIL.HEADER_MEMBER_COUNT_ONE'
+                  : 'CLUB_MEMBERS.GROUP_MEMBER_COUNT'
+                ) | translate: { count: g.memberIds.length }
               }}</span>
               @if (canEdit) {
                 <button
                   type="button"
                   class="btn-icon btn-icon--sm btn-icon--danger tag-delete"
-                  (click)="deleteGroup(g.id)"
+                  (click)="deleteGroup(g)"
                   [attr.aria-label]="
                     'CLUB_MEMBERS.DELETE_GROUP_ARIA' | translate: { group: g.name }
                   "

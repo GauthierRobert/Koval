@@ -26,6 +26,9 @@
         <span [style.width.%]="s.pct" [style.background]="sportColor(s.sport)"></span>
       }
     </div>
+    <a class="ui-panel__link ws-link" routerLink="/calendar"
+      >{{ 'DASHBOARD.NEXT_WORKOUT_EMPTY_CTA' | translate }} →</a
+    >
   </header>
 
   <ol class="ws-days">
@@ -34,7 +37,9 @@
         <div class="ws-day-head">
           <span class="ws-dow mono">{{ day.date | date: 'EEE d' }}</span>
           @if (day.isToday) {
-            <span class="ui-tag ui-tag--accent">{{ 'DASHBOARD.WEEK_TODAY' | translate }}</span>
+            <span class="ui-tag ui-tag--accent">{{
+              'DASHBOARD.WEEK_TODAY_SHORT' | translate
+            }}</span>
           }
         </div>
         @for (item of day.items; track item.id) {

@@ -1,5 +1,7 @@
+/* Fills the height its column leaves it beside the focus card. */
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
 }
 
 .rc {
@@ -7,14 +9,14 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
-  height: 100%;
+  flex: 1;
   box-sizing: border-box;
   padding: var(--space-lg);
   border-radius: var(--radius-xl);
 }
 
 .rc[data-state='fresh'] {
-  --rc-color: var(--success-color);
+  --rc-color: var(--success-text);
 }
 .rc[data-state='neutral'] {
   --rc-color: var(--text-color);
@@ -23,7 +25,7 @@
   --rc-color: var(--accent-text);
 }
 .rc[data-state='stressed'] {
-  --rc-color: var(--danger-color);
+  --rc-color: var(--danger-text);
 }
 
 .rc-head {
@@ -35,28 +37,16 @@
   margin: 0;
 }
 
-.rc-link {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  text-decoration: none;
-}
-
-.rc-link:hover {
-  color: var(--text-color);
-}
-
 .rc-body {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-lg);
 }
 
 .rc-gauge {
   position: relative;
-  width: 136px;
-  height: 136px;
+  width: 112px;
+  height: 112px;
   flex: none;
 }
 
@@ -93,7 +83,7 @@
 
 .rc-tsb {
   font-family: var(--font-mono);
-  font-size: var(--text-3xl);
+  font-size: var(--text-2xl);
   font-weight: var(--weight-medium);
   color: var(--rc-color);
   line-height: 1;
@@ -129,7 +119,7 @@
 
 .rc-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-sm);
   margin: auto 0 0;
 }
@@ -145,10 +135,8 @@
 }
 
 .rc-stat dt {
-  font-size: var(--text-xs);
-  color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 
 .rc-stat dd {
@@ -162,35 +150,40 @@
 }
 
 .rc-stat .rc-delta {
-  font-size: var(--text-xs);
-  color: var(--text-dim);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 
 .rc-delta.is-good {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
+.rc-explain {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+/* Phones: the verdict comes first and stays short, so it fits under today's workout. */
 @media (max-width: 480px) {
+  .rc {
+    gap: var(--space-md);
+  }
+  .rc-body {
+    gap: var(--space-md);
+  }
+  .rc-gauge {
+    width: 84px;
+    height: 84px;
+  }
+  .rc-tsb-label {
+    display: none;
+  }
   .rc {
     padding: var(--space-md);
   }
   .rc-stat {
     padding: var(--space-sm);
-  }
-}
-
-/* Touch screens: a one-line text link needs a taller hit area. */
-@media (pointer: coarse) {
-  .rc-link {
-    position: relative;
-  }
-
-  .rc-link::after {
-    content: '';
-    position: absolute;
-    inset: -12px -6px;
   }
 }

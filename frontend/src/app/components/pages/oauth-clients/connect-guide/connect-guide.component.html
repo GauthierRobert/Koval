@@ -6,27 +6,15 @@
       </h2>
       <p class="card-lead">{{ 'OAUTH_CLIENTS.CONNECT_LEAD' | translate }}</p>
     </div>
-    <div
-      class="ui-seg segmented"
-      role="tablist"
-      [attr.aria-label]="'OAUTH_CLIENTS.CLIENT_PICKER' | translate"
-    >
-      @for (g of guides; track g.id) {
-        <button
-          type="button"
-          role="tab"
-          class="ui-seg__btn segment"
-          [class.is-active]="g.id === selectedId()"
-          [attr.aria-selected]="g.id === selectedId()"
-          (click)="select(g.id)"
-        >
-          {{ g.labelKey | translate }}
-        </button>
-      }
-    </div>
+    <app-segmented
+      [options]="options"
+      [value]="selectedId()"
+      label="OAUTH_CLIENTS.CLIENT_PICKER"
+      (valueChange)="select($event)"
+    />
   </div>
 
-  <ol class="steps" role="tabpanel">
+  <ol class="steps">
     <li class="step">
       <span class="step-num" aria-hidden="true">1</span>
       <div class="step-body">

@@ -25,6 +25,19 @@ export function initialLang(): string {
   return 'en';
 }
 
+/**
+ * Changes the UI language. Angular's LOCALE_ID (date and number pipes) is fixed at start-up, so
+ * the page reloads: otherwise English dates would stay in French copy.
+ */
+export function switchLanguage(lang: string): void {
+  try {
+    localStorage.setItem('lang', lang);
+  } catch {
+    /* storage unavailable */
+  }
+  window.location.reload();
+}
+
 /** Angular LOCALE_ID for a UI language (drives the date/number/currency pipes). */
 export function angularLocaleFor(lang: string): string {
   return lang === 'fr' ? 'fr' : 'en-US';

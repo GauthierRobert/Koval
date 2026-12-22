@@ -12,7 +12,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { AsyncPipe, DatePipe } from '@angular/common';
+import { AsyncPipe, DatePipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject } from 'rxjs';
@@ -25,7 +25,10 @@ import { uiLocale } from '../../../../utils/locale.util';
 import { GOAL_PRIORITIES, GOAL_SPORTS, parseGoalDate, sportIcon } from '../goal-utils';
 import { GoalRaceSearchComponent } from './goal-race-search/goal-race-search.component';
 
-/** Two-step goal form: pick a race from the catalog, then set priority, target and notes. */
+/**
+ * Two-step goal form: pick a race from the catalog (or enter one by hand), then set priority, target
+ * and notes.
+ */
 @Component({
   selector: 'app-goal-form-modal',
   standalone: true,
@@ -33,6 +36,7 @@ import { GoalRaceSearchComponent } from './goal-race-search/goal-race-search.com
     AsyncPipe,
     DatePipe,
     FormsModule,
+    NgTemplateOutlet,
     TranslatePipe,
     ModalShellComponent,
     SportIconComponent,
@@ -99,12 +103,22 @@ export class GoalFormModalComponent implements OnInit {
       distance: race.distance ?? this.form.distance,
     };
     this.step.set('details');
-    // The pressed result is gone: keep focus inside the dialog, on the new step.
-    if (moveFocus) {
-      afterNextRender(() => this.detailsForm()?.nativeElement.focus({ preventScroll: true }), {
-        injector: this.injector,
-      });
-    }
+    if (moveFocus) this.focusDetails();
+  }
+
+  /** No catalog race: the goal keeps what was typed as its name, and its own date. */
+  enterManually(): void {
+    this.selectedRace.set(null);
+    this.form = { ...this.form, raceId: undefined, title: this.query.trim() || this.form.title };
+    this.step.set('details');
+    this.focusDetails();
+  }
+
+  /** The pressed button is gone: keep focus inside the dialog, on the new step. */
+  private focusDetails(): void {
+    afterNextRender(() => this.detailsForm()?.nativeElement.focus({ preventScroll: true }), {
+      injector: this.injector,
+    });
   }
 
   backToSearch(): void {

@@ -32,6 +32,9 @@ export class WorkoutSheetSummaryComponent implements OnChanges {
   /** Denser figures and a thinner split bar, for a header card. */
   @HostBinding('class.compact') @Input() compact = false;
 
+  /** False when the page already shows the same split elsewhere. */
+  @Input() showSplit = true;
+
   stats: SummaryStat[] = [];
   heroColor = '';
 

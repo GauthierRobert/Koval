@@ -6,8 +6,31 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-md);
   min-width: 0;
+}
+
+.list__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  min-height: 32px;
+}
+
+.list__count {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-sm);
+  margin: 0;
+  font-size: var(--text-base);
+  color: var(--text-muted);
+}
+
+.list__count strong {
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
 }
 
 .list__skeleton-item {
@@ -32,34 +55,21 @@
   width: 60%;
 }
 
-/* The list and its empty state sit on the page background: same glass card as the dashboard. */
-.list .ui-list,
-.list__empty {
-  background: var(--card-bg);
-  border-radius: var(--card-radius);
-  backdrop-filter: var(--card-backdrop-filter);
-  -webkit-backdrop-filter: var(--card-backdrop-filter);
-  box-shadow: var(--shadow-glass);
-}
-
-.list .ui-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.list__empty {
+.month {
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: var(--space-sm);
-  padding: var(--space-xl) var(--card-padding);
-  color: var(--text-muted);
-  text-align: center;
 }
 
-.list__empty p {
+.month__title {
   margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+}
+
+.month__title::first-letter {
+  text-transform: uppercase;
 }
 
 .load-more {

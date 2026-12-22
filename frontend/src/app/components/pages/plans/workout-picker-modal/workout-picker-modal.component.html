@@ -4,7 +4,13 @@
     [title]="
       (currentTrainingId ? 'PLANS.PICKER_TITLE_REPLACE' : 'PLANS.PICKER_TITLE_ADD') | translate
     "
-    [subtitle]="DAY_LABELS[dayOfWeek] + ' · ' + ('PLANS.WEEK' | translate) + ' ' + weekNumber"
+    [subtitle]="
+      ('NOTATION_IMPORT.DAYS.' + dayOfWeek | translate) +
+      ' · ' +
+      ('PLANS.WEEK' | translate) +
+      ' ' +
+      weekNumber
+    "
     size="md"
     mobile="fullscreen"
     (closed)="close()"
@@ -18,7 +24,7 @@
         (selectTraining)="onSelectTraining($event)"
         (chooseTraining)="onChooseTraining($event)"
       />
-      <p class="modal-hint">{{ 'PLANS.PICKER_TIP' | translate }}</p>
+      <p class="modal-hint tip">{{ 'PLANS.PICKER_TIP' | translate }}</p>
 
       @if (!showNotes) {
         <button type="button" class="link-btn" (click)="showNotes = true">

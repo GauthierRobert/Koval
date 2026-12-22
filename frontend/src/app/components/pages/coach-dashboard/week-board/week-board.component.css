@@ -97,14 +97,18 @@
   color: var(--text-muted);
 }
 
+.is-today .day-name,
+.is-today .day-num {
+  color: var(--accent-text);
+}
+
+/* The tint shows it; the word does not fit a day column in every language. */
 .today-tag {
-  margin-left: auto;
-  padding: 1px var(--space-xs);
-  border-radius: var(--radius-pill);
-  background: var(--accent-color);
-  color: var(--on-accent-color);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-bold);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .day-body {
@@ -323,10 +327,6 @@
     align-items: center;
     gap: 0;
     padding-top: 2px;
-  }
-
-  .today-tag {
-    margin: var(--space-xs) 0 0;
   }
 
   .rest {

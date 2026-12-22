@@ -28,11 +28,11 @@
             (keydown.enter)="openSessionAnalysis.emit(s)"
             (keydown.space)="$event.preventDefault(); openSessionAnalysis.emit(s)"
           >
-            <span class="mono">{{ s.completedAt | date: 'MMM d' }}</span>
+            <span class="mono">{{ s.completedAt | date: 'd MMM' }}</span>
             <span><app-sport-icon [sport]="$any(s.sportType)" [size]="12" /></span>
             <span class="hist-title">{{ s.title }}</span>
             <span>{{ formatSessionDur(s.totalDurationSeconds) }}</span>
-            <span>{{ s.avgPower | number: '1.0-0' }}W</span>
+            <span>{{ s.avgPower ? (s.avgPower | number: '1.0-0') + ' W' : '–' }}</span>
             <span>{{ s.tss | number: '1.0-0' }}</span>
             <span>{{ s.intensityFactor | number: '1.2-2' }}</span>
             <span><app-alignment-badge [score]="alignmentScore(s)" /></span>
@@ -48,7 +48,11 @@
       }
     }
     @if (sessions.length === 0 && (athleteSessionsError$ | async) !== true) {
-      <div class="empty-state">{{ 'COACH_DASHBOARD.NO_RECORDED_SESSIONS' | translate }}</div>
+      <app-empty-state
+        glyph="activity"
+        [title]="'COACH_DASHBOARD.NO_RECORDED_SESSIONS' | translate"
+        [caption]="'COACH_DASHBOARD.NO_RECORDED_SESSIONS_CAPTION' | translate"
+      />
     }
   } @else {
     <div class="history-skeleton" aria-busy="true" aria-hidden="true">

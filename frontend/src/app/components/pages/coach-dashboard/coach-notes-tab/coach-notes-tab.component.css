@@ -78,3 +78,11 @@
 .note-skeleton {
   min-height: 72px;
 }
+
+/* The form above is the next step: a line is enough. */
+.notes-empty {
+  margin: var(--space-md) 0;
+  text-align: center;
+  font-size: var(--text-base);
+  color: var(--text-muted);
+}

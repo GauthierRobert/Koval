@@ -11,14 +11,20 @@
     <section class="ui-panel ui-panel-row__wide">
       <header class="ui-panel__head">
         <h2 class="section-label">{{ 'COACH_DASHBOARD.WEEKLY_VOLUME' | translate }}</h2>
-        <app-volume-metric-toggle
-          [metric]="volumeMetric()"
-          (metricChange)="volumeMetric.set($event)"
-        />
+        @if (volume()?.length) {
+          <app-volume-metric-toggle
+            [metric]="volumeMetric()"
+            (metricChange)="volumeMetric.set($event)"
+          />
+        }
       </header>
-      <div class="volume-host">
-        <app-volume-chart [data]="volume() ?? []" [metric]="volumeMetric()" />
-      </div>
+      @if (volume() !== null && volume()?.length === 0) {
+        <p class="panel-empty">{{ 'COACH_DASHBOARD.VOLUME_EMPTY' | translate }}</p>
+      } @else {
+        <div class="volume-host">
+          <app-volume-chart [data]="volume() ?? []" [metric]="volumeMetric()" />
+        </div>
+      }
     </section>
 
     <section class="ui-panel ui-panel-row__narrow">

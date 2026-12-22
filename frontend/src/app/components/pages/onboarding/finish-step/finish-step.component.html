@@ -1,11 +1,14 @@
 <div class="finish">
   <section aria-labelledby="summary-title">
-    <h3 id="summary-title" class="f-label">{{ 'ONBOARDING.SUMMARY_TITLE' | translate }}</h3>
+    <h2 id="summary-title" class="f-label">{{ 'ONBOARDING.SUMMARY_TITLE' | translate }}</h2>
     <ul class="summary">
       @for (row of rows(); track row.spec.key) {
         <li class="summary-row">
           <app-sport-icon [sport]="row.spec.sport" [size]="18" />
           <span class="summary-name">{{ row.spec.i18n + '.LABEL' | translate }}</span>
+          @if (row.display && estimated().has(row.spec.key)) {
+            <span class="ui-tag">{{ 'ONBOARDING.ESTIMATED_TAG' | translate }}</span>
+          }
           <span class="summary-value" [class.unset]="!row.display">
             {{ row.display ?? ('ONBOARDING.NOT_SET' | translate) }}
           </span>

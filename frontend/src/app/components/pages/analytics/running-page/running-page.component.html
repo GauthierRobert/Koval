@@ -2,23 +2,16 @@
   @let vm = vm$ | async;
   <header class="page-header">
     <div class="page-header__text">
-      <span class="section-label">{{ 'RUNNING.SUBTITLE' | translate }}</span>
       <h1 class="page-title">{{ 'RUNNING.TITLE' | translate }}</h1>
+      <p class="page-subtitle">{{ 'RUNNING.SUBTITLE' | translate }}</p>
     </div>
     @if (vm && !vm.empty) {
       <div class="page-header__actions">
-        <div class="ui-seg" role="group" [attr.aria-label]="'RUNNING.PERIOD_LABEL' | translate">
-          @for (p of periods; track p.id) {
-            <button
-              type="button"
-              class="ui-seg__btn"
-              [attr.aria-pressed]="vm.periodId === p.id"
-              (click)="selectPeriod(p.id)"
-            >
-              {{ p.key | translate }}
-            </button>
-          }
-        </div>
+        <app-period-picker
+          [periods]="periods"
+          [value]="vm.periodId"
+          (valueChange)="selectPeriod($event)"
+        />
       </div>
     }
   </header>
@@ -26,34 +19,32 @@
   @if (!vm) {
     <app-chart-panel-skeleton height="420px" [showHeader]="false" />
   } @else if (vm.empty) {
-    <div class="empty-state ui-panel" data-testid="running-empty">
-      <svg
-        appIcon="shoe"
-        width="32"
-        height="32"
-        stroke-width="1.5"
-        class="empty-icon"
-        aria-hidden="true"
-      ></svg>
-      <h2>{{ 'RUNNING.EMPTY_TITLE' | translate }}</h2>
-      <p>{{ 'RUNNING.EMPTY_BODY' | translate }}</p>
-      <a class="btn-ghost-neutral" routerLink="/history">{{ 'RUNNING.EMPTY_CTA' | translate }}</a>
-    </div>
+    <app-empty-state
+      data-testid="running-empty"
+      glyph="shoe"
+      [title]="'RUNNING.EMPTY_TITLE' | translate"
+      [caption]="'RUNNING.EMPTY_BODY' | translate"
+    >
+      <a class="btn-primary" routerLink="/history">{{ 'RUNNING.EMPTY_CTA' | translate }}</a>
+    </app-empty-state>
   } @else {
     <!-- Section 1: pace curve, critical speed, race predictions -->
     <section class="run-section" aria-labelledby="running-pace-title" data-testid="running-pace">
-      <h2 id="running-pace-title" class="ui-head__title">
+      <h2 id="running-pace-title" class="ui-head__title section-title">
         {{ 'RUNNING.PACE_SECTION' | translate }}
       </h2>
       @if (vm.paceLoading) {
         <app-chart-panel-skeleton height="420px" [showHeader]="false" />
       } @else if (vm.pace; as pace) {
-        @if (vm.paceHeadline; as h) {
-          <p class="headline" data-testid="running-headline">{{ h.key | translate: h.params }}</p>
-        }
         <div class="main-grid">
-          <div class="curve-card ui-panel">
+          <div class="ui-panel">
+            @if (vm.paceHeadline; as h) {
+              <p class="headline" data-testid="running-headline">
+                {{ h.key | translate: h.params }}
+              </p>
+            }
             <app-pace-curve-plot
+              class="curve"
               [allTime]="pace.allTime"
               [period]="pace.period"
               [criticalSpeed]="pace.criticalSpeed?.speedMps ?? null"
@@ -80,21 +71,28 @@
       aria-labelledby="running-aerobic-title"
       data-testid="running-aerobic"
     >
-      <h2 id="running-aerobic-title" class="ui-head__title">
+      <h2 id="running-aerobic-title" class="ui-head__title section-title">
         {{ 'RUNNING.AEROBIC_SECTION' | translate }}
       </h2>
       @if (vm.aerobicLoading) {
         <app-chart-panel-skeleton height="320px" [showHeader]="false" />
       } @else if (vm.aerobic; as aerobic) {
-        @if (vm.aerobicHeadline; as h) {
-          <p class="headline" data-testid="aerobic-headline">{{ h.key | translate: h.params }}</p>
-        }
         <div class="main-grid">
-          <div class="curve-card ui-panel">
+          <div class="ui-panel">
+            @if (vm.aerobicHeadline; as h) {
+              <p class="headline" data-testid="aerobic-headline">
+                {{ h.key | translate: h.params }}
+              </p>
+            }
             @if (aerobic.weeks.length) {
               <app-aerobic-trend-chart [trend]="aerobic" />
             } @else {
-              <p class="chart-empty">{{ 'RUNNING.AEROBIC_CHART_EMPTY' | translate }}</p>
+              <app-empty-state
+                glyph="heart"
+                [bare]="true"
+                [title]="'RUNNING.AEROBIC_CHART_EMPTY' | translate"
+                [caption]="'RUNNING.AEROBIC_CHART_EMPTY_HINT' | translate"
+              />
             }
           </div>
           <app-aerobic-summary [trend]="aerobic" />

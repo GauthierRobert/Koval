@@ -129,40 +129,60 @@
       </span>
     </div>
 
-    <!-- Actions -->
-    <div class="sc-actions">
-      @if (canCreate) {
-        <div class="sc-tools">
+    <!-- Organiser actions: one menu, so the row keeps a single visible button (join / leave) -->
+    @if (canCreate) {
+      <div class="sc-tools" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+        <button
+          type="button"
+          class="btn-icon btn-icon--sm"
+          data-testid="session-more-btn"
+          [cdkMenuTriggerFor]="toolsMenu"
+          [cdkMenuPosition]="menuPositions"
+          [attr.aria-label]="
+            'CLUB_SESSIONS.MORE_ACTIONS_ARIA' | translate: { title: session.title }
+          "
+        >
+          <svg appIcon="more" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
+        </button>
+      </div>
+      <ng-template #toolsMenu>
+        <div class="ui-menu" cdkMenu>
           <button
             type="button"
-            class="btn-icon btn-icon--sm"
-            (click)="onEdit($event)"
-            [title]="'CLUB_SESSIONS.BTN_EDIT_SESSION_TITLE' | translate"
-            [attr.aria-label]="'CLUB_SESSIONS.BTN_EDIT_SESSION_TITLE' | translate"
+            class="ui-menu__item"
+            cdkMenuItem
+            data-testid="session-edit-btn"
+            (cdkMenuItemTriggered)="edit.emit(session)"
           >
-            <svg appIcon="edit" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>
+            <svg appIcon="edit" aria-hidden="true"></svg>
+            {{ 'CLUB_SESSIONS.BTN_EDIT_SESSION_TITLE' | translate }}
           </button>
           <button
             type="button"
-            class="btn-icon btn-icon--sm"
-            (click)="onDuplicateSession($event)"
-            [title]="'CLUB_SESSIONS.BTN_DUPLICATE_SESSION' | translate"
-            [attr.aria-label]="'CLUB_SESSIONS.BTN_DUPLICATE_SESSION' | translate"
+            class="ui-menu__item"
+            cdkMenuItem
+            (cdkMenuItemTriggered)="duplicateSession.emit(session)"
           >
-            <svg appIcon="copy" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>
+            <svg appIcon="copy" aria-hidden="true"></svg>
+            {{ 'CLUB_SESSIONS.BTN_DUPLICATE_SESSION' | translate }}
           </button>
+          <div class="ui-menu__sep" role="separator"></div>
           <button
             type="button"
-            class="btn-icon btn-icon--sm btn-icon--danger"
-            (click)="onCancelSession($event)"
-            [title]="'CLUB_SESSIONS.BTN_CANCEL_SESSION' | translate"
-            [attr.aria-label]="'CLUB_SESSIONS.BTN_CANCEL_SESSION' | translate"
+            class="ui-menu__item ui-menu__item--danger"
+            cdkMenuItem
+            data-testid="session-cancel-btn"
+            (cdkMenuItemTriggered)="cancelSession.emit(session)"
           >
-            <svg appIcon="trash" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>
+            <svg appIcon="trash" aria-hidden="true"></svg>
+            {{ 'CLUB_SESSIONS.' + (cancelled ? 'MENU_DELETE' : 'MENU_CANCEL') | translate }}
           </button>
         </div>
-      }
+      </ng-template>
+    }
 
+    <!-- Actions -->
+    <div class="sc-actions">
       @if (!cancelled && !isPast()) {
         @if (going) {
           <button type="button" class="btn-ghost btn-sm small" (click)="onLeave($event)">

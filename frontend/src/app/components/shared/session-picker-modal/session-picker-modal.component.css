@@ -292,10 +292,6 @@
   border-radius: var(--radius-md);
 }
 
-.picker-empty {
-  padding: var(--space-xl) 0;
-}
-
 @media (max-width: 480px) {
   .slot {
     flex: 1 1 calc(50% - var(--space-xs));

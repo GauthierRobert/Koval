@@ -15,6 +15,10 @@ const KNOWN_TYPES = new Set([
   'ZONE',
 ]);
 
+/** A longer list opens on its first rows; the profile above always shows every interval. */
+const LONG_LIST = 12;
+const FIRST_ROWS = 8;
+
 interface IntervalView {
   row: IntervalRow;
   /** Bar height in the profile, 0–100 (relative to the strongest interval). */
@@ -105,6 +109,21 @@ export class IntervalsPanelComponent {
           .join(' · '),
       };
     });
+  });
+
+  readonly expanded = signal(false);
+  readonly listed = computed(() => {
+    const views = this.views();
+    if (this.expanded() || views.length <= LONG_LIST) return views;
+    // An interval picked on the profile is never hidden.
+    const picked = views.findIndex((v) => v.row.key === this.activeKey());
+    return picked >= FIRST_ROWS ? views : views.slice(0, FIRST_ROWS);
+  });
+
+  /** Name of the main column: what was measured, not "output". */
+  readonly outputLabel = computed(() => {
+    if (this.usePower()) return 'ANALYSIS.METRIC_POWER';
+    return this.sport() === 'CYCLING' ? 'ANALYSIS.METRIC_SPEED' : 'ANALYSIS.METRIC_PACE';
   });
 
   /** Watts with a power meter; otherwise km/h on the bike, pace on foot or in the water. */

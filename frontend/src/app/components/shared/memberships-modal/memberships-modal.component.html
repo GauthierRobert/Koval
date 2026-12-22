@@ -11,6 +11,7 @@
     <form class="invite-row" (ngSubmit)="redeemCode()">
       <input
         name="inviteCode"
+        maxlength="32"
         type="text"
         autocomplete="off"
         autocapitalize="characters"
@@ -58,7 +59,8 @@
                   <button
                     type="button"
                     class="btn-ghost-danger membership-row__action"
-                    (click)="leaveClub(cwg.club.id)"
+                    [attr.aria-label]="('MEMBERSHIPS.BTN_LEAVE' | translate) + ' ' + cwg.club.name"
+                    (click)="leaveClub(cwg.club.id, cwg.club.name)"
                   >
                     {{ 'MEMBERSHIPS.BTN_LEAVE' | translate }}
                   </button>
@@ -113,7 +115,8 @@
             <button
               type="button"
               class="btn-ghost-danger membership-row__action"
-              (click)="leaveCoachGroup(group.id)"
+              [attr.aria-label]="('MEMBERSHIPS.BTN_LEAVE' | translate) + ' ' + group.name"
+              (click)="leaveCoachGroup(group.id, group.name)"
             >
               {{ 'MEMBERSHIPS.BTN_LEAVE' | translate }}
             </button>

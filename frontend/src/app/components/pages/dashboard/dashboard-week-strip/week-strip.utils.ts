@@ -67,6 +67,11 @@ export function buildWeekView(
     weekSessions.filter((s) => s.scheduledWorkoutId).map((s) => [s.scheduledWorkoutId!, s]),
   );
 
+  const doneBySport = new Map<string, number>();
+  const addDone = (sport: string, seconds: number): void => {
+    doneBySport.set(sport, (doneBySport.get(sport) ?? 0) + seconds);
+  };
+
   let plannedSeconds = 0;
   for (const w of schedule) {
     const day = byKey.get(w.scheduledDate);
@@ -74,6 +79,8 @@ export function buildWeekView(
     const session = sessionByWorkout.get(w.id);
     const seconds = w.totalDurationSeconds ?? 0;
     if (w.status !== 'SKIPPED') plannedSeconds += seconds;
+    // Marked as done without a recorded activity: its plan counts, as in the calendar.
+    if (w.status === 'COMPLETED' && !session && !w.sessionId) addDone(w.sportType, seconds);
     day.items.push({
       id: w.id,
       kind: itemKind(w, !!session, todayKey),
@@ -98,10 +105,7 @@ export function buildWeekView(
     });
   }
 
-  const doneBySport = new Map<string, number>();
-  for (const s of weekSessions) {
-    doneBySport.set(s.sportType, (doneBySport.get(s.sportType) ?? 0) + sessionMovingSeconds(s));
-  }
+  for (const s of weekSessions) addDone(s.sportType, sessionMovingSeconds(s));
   const doneSeconds = [...doneBySport.values()].reduce((a, b) => a + b, 0);
   const scale = Math.max(plannedSeconds, doneSeconds);
   const bySport = [...doneBySport.entries()]

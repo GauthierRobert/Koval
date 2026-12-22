@@ -1,81 +1,97 @@
+@let range = span();
 <section class="training-volume" id="volume" aria-labelledby="volume-title">
   <header class="ui-head">
     <div class="ui-head__text">
       <h2 class="ui-head__title" id="volume-title">{{ 'ANALYTICS.VOLUME_TITLE' | translate }}</h2>
       <p class="ui-head__sub">{{ 'FORM.VOLUME_SUBTITLE' | translate }}</p>
     </div>
-    <div class="ui-head__actions date-filters">
-      <input
-        type="date"
-        [(ngModel)]="dateFrom"
-        [attr.aria-label]="'ANALYTICS.DATE_FROM' | translate"
-        (change)="loadData()"
+    <div class="period-controls">
+      <app-period-picker
+        [periods]="periods"
+        [value]="period()"
+        (valueChange)="selectPeriod($event)"
       />
-      <span class="date-sep" aria-hidden="true">—</span>
-      <input
-        type="date"
-        [(ngModel)]="dateTo"
-        [attr.aria-label]="'ANALYTICS.DATE_TO' | translate"
-        (change)="loadData()"
-      />
+      @if (period() === null) {
+        <div class="date-range">
+          <input
+            #from
+            type="date"
+            [value]="range.from"
+            [max]="range.to"
+            [attr.aria-label]="'ANALYTICS.DATE_FROM' | translate"
+            (change)="updateSpan({ from: from.value })"
+          />
+          <span aria-hidden="true">–</span>
+          <input
+            #to
+            type="date"
+            [value]="range.to"
+            [min]="range.from"
+            [attr.aria-label]="'ANALYTICS.DATE_TO' | translate"
+            (change)="updateSpan({ to: to.value })"
+          />
+        </div>
+      } @else {
+        <button type="button" class="ui-panel__link" (click)="openCustomDates()">
+          {{ 'PERIOD.CUSTOM' | translate }}
+        </button>
+      }
     </div>
   </header>
 
+  @let vm = volume$ | async;
   <div class="volume-card ui-panel">
-    <div class="volume-controls">
-      <select
-        data-testid="volume-group-by"
-        [attr.aria-label]="'ANALYTICS.GROUP_BY' | translate"
-        [(ngModel)]="volumeGroupBy"
-        (ngModelChange)="loadData()"
-      >
-        <option value="week">{{ 'ANALYTICS.BY_WEEK' | translate }}</option>
-        <option value="month">{{ 'ANALYTICS.BY_MONTH' | translate }}</option>
-      </select>
-      <app-volume-metric-toggle [(metric)]="volumeMetric" />
+    <div class="ui-panel__head volume-head">
+      <p class="volume-summary">
+        @if (vm?.entries?.length && vm?.summary; as summary) {
+          {{ summary.key | translate: summary.params }}
+        }
+      </p>
+      <div class="volume-controls">
+        <app-volume-metric-toggle [metric]="metric()" (metricChange)="metric.set($event)" />
+        <app-segmented
+          data-testid="volume-group-by"
+          label="ANALYTICS.GROUP_BY"
+          [options]="groupings"
+          [value]="range.groupBy"
+          (valueChange)="updateSpan({ groupBy: $event })"
+        />
+      </div>
     </div>
 
     @if (loading$ | async) {
-      <div aria-busy="true">
-        <div class="skeleton skeleton-block--md volume-chart-skeleton" aria-hidden="true"></div>
-        <div class="skeleton-stack skeleton-stack--tight" aria-hidden="true">
-          @for (row of skeletonRows; track row) {
-            <div class="skeleton-row">
-              <div class="skeleton skeleton-cell--sm"></div>
-              <div class="skeleton skeleton-cell--sm"></div>
-              <div class="skeleton skeleton-cell--sm"></div>
-              <div class="skeleton skeleton-cell--sm"></div>
-            </div>
-          }
-        </div>
-      </div>
-    } @else if (volume$ | async; as entries) {
-      @if (entries.length === 0) {
-        <div class="empty-state">
-          <svg
-            appIcon="bar-chart"
-            width="28"
-            height="28"
-            stroke-width="1.5"
-            aria-hidden="true"
-          ></svg>
-          <p>{{ 'ANALYTICS.NO_VOLUME_DATA' | translate }}</p>
-        </div>
+      <div class="skeleton skeleton-block--md volume-chart" aria-busy="true"></div>
+    } @else if (vm) {
+      @if (vm.entries.length === 0) {
+        <app-empty-state
+          glyph="bar-chart"
+          [bare]="true"
+          [title]="'ANALYTICS.NO_VOLUME_DATA' | translate"
+          [caption]="'ANALYTICS.NO_VOLUME_HINT' | translate"
+        >
+          <a class="btn-ghost-neutral" routerLink="/history">{{ 'FORM.EMPTY_CTA' | translate }}</a>
+        </app-empty-state>
       } @else {
-        <app-volume-chart class="volume-chart" [data]="entries" [metric]="volumeMetric" />
+        <app-volume-chart
+          class="volume-chart"
+          [data]="vm.entries"
+          [metric]="metric()"
+          [span]="range"
+        />
 
-        <div class="volume-table">
+        <details class="ui-fold volume-table">
+          <summary>{{ 'ANALYTICS.VOLUME_NUMBERS' | translate }}</summary>
           <table>
             <thead>
               <tr>
-                <th>{{ 'ANALYTICS.PERIOD' | translate }}</th>
-                <th>TSS</th>
-                <th>{{ 'ANALYTICS.DURATION' | translate }}</th>
-                <th>{{ 'ANALYTICS.DISTANCE' | translate }}</th>
+                <th scope="col">{{ 'ANALYTICS.PERIOD' | translate }}</th>
+                <th scope="col">TSS</th>
+                <th scope="col">{{ 'ANALYTICS.DURATION' | translate }}</th>
+                <th scope="col">{{ 'ANALYTICS.DISTANCE' | translate }}</th>
               </tr>
             </thead>
             <tbody>
-              @for (entry of entries; track entry.period) {
+              @for (entry of vm.entries; track entry.period) {
                 <tr>
                   <td>{{ periodLabel(entry.period) }}</td>
                   <td>{{ entry.totalTss | number: '1.0-0' }}</td>
@@ -85,10 +101,10 @@
               }
             </tbody>
           </table>
-        </div>
+        </details>
       }
     }
   </div>
 
-  <app-intensity-distribution [from]="dateFrom" [to]="dateTo" />
+  <app-intensity-distribution [from]="range.from" [to]="range.to" />
 </section>

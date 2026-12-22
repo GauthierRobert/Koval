@@ -1,0 +1,205 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--panel-gap);
+  min-width: 0;
+}
+
+.editor {
+  gap: var(--space-lg);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-color);
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+small {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-normal);
+  color: var(--text-muted);
+}
+
+.delete {
+  align-self: flex-start;
+}
+
+.config {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-md);
+}
+
+.default {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: var(--text-base);
+  color: var(--text-color);
+  cursor: pointer;
+}
+
+.default input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--accent-color);
+}
+
+.default small {
+  display: block;
+}
+
+.zones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+}
+
+/* Dark label on the zone colours (data colours, light in both themes). */
+.bar span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  color: color-mix(in srgb, var(--color-black) 80%, transparent);
+}
+
+.zone-row {
+  display: grid;
+  grid-template-columns: 12px 76px 190px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.zone-row--head {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.zone-row input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-xs, 3px);
+}
+
+.range {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+
+.range input {
+  flex: 1 1 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+}
+
+.range input[aria-invalid='true'] {
+  border-color: var(--danger-color);
+}
+
+.remove:hover {
+  color: var(--danger-text);
+}
+
+.problem {
+  grid-column: 2 / -1;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--danger-text);
+}
+
+.zones-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+}
+
+.zones-foot p {
+  margin: 0;
+}
+
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 12px var(--space-md);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--card-radius);
+  background: color-mix(in oklch, var(--accent-color) 8%, var(--surface-color));
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-base);
+}
+
+.save-text {
+  flex: 1 1 220px;
+}
+
+.save-bar--done {
+  align-self: center;
+  border-color: var(--success-border);
+  background: color-mix(in oklch, var(--success-color) 10%, var(--surface-color));
+  color: var(--success-text);
+}
+
+/* Phones: colour, label, bounds and the cross on one line, the description under them. */
+@media (max-width: 768px) {
+  .zone-row {
+    grid-template-columns: 12px 60px minmax(0, 1fr) 36px;
+    padding-bottom: var(--space-sm);
+  }
+
+  .zone-row--head {
+    display: none;
+  }
+
+  .desc-input {
+    grid-row: 2;
+    grid-column: 2 / -1;
+  }
+
+  .remove {
+    grid-row: 1;
+    grid-column: 4;
+  }
+}

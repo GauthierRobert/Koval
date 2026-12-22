@@ -92,4 +92,9 @@ describe('buildWeekView', () => {
     expect(view.progress.doneSeconds).toBe(3600);
     expect(view.progress.bySport).toEqual([{ sport: 'RUNNING', seconds: 3600, pct: 100 }]);
   });
+
+  it('counts the plan of a workout marked as done without a recorded activity', () => {
+    const view = buildWeekView([workout('w1', '2026-12-04', 'COMPLETED', 2700)], [], TODAY);
+    expect(view.progress).toMatchObject({ doneSeconds: 2700, plannedSeconds: 2700 });
+  });
 });

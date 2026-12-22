@@ -7,6 +7,7 @@ import { AlignmentHistoryPoint } from '../../../../models/alignment.model';
 import { AlignmentEvolutionChartComponent } from '../../../shared/alignment-evolution-chart/alignment-evolution-chart.component';
 import { AlignmentBadgeComponent } from '../../../shared/alignment-badge/alignment-badge.component';
 import { toDateKey } from '../../../../utils/date.utils';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 
 /**
  * Coach-dashboard tab: a managed athlete's plan-alignment over time. Shows the evolution chart plus
@@ -16,7 +17,13 @@ import { toDateKey } from '../../../../utils/date.utils';
 @Component({
   selector: 'app-coach-alignment-tab',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, AlignmentEvolutionChartComponent, AlignmentBadgeComponent],
+  imports: [
+    EmptyStateComponent,
+    CommonModule,
+    TranslatePipe,
+    AlignmentEvolutionChartComponent,
+    AlignmentBadgeComponent,
+  ],
   templateUrl: './coach-alignment-tab.component.html',
   styleUrl: './coach-alignment-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

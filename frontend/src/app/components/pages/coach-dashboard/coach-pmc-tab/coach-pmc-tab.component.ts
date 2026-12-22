@@ -6,12 +6,19 @@ import { PmcDataPoint } from '../../../../services/metrics.service';
 import { RaceGoal } from '../../../../services/race-goal.service';
 import { PmcChartComponent } from '../../../shared/pmc-chart/pmc-chart.component';
 import { ChartPanelSkeletonComponent } from '../../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 
 /** PMC tab of the coach dashboard: the athlete's last 90 days plus the projection. */
 @Component({
   selector: 'app-coach-pmc-tab',
   standalone: true,
-  imports: [AsyncPipe, TranslatePipe, PmcChartComponent, ChartPanelSkeletonComponent],
+  imports: [
+    EmptyStateComponent,
+    AsyncPipe,
+    TranslatePipe,
+    PmcChartComponent,
+    ChartPanelSkeletonComponent,
+  ],
   templateUrl: './coach-pmc-tab.component.html',
   styleUrl: './coach-pmc-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

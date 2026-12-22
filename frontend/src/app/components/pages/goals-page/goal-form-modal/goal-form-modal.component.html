@@ -8,7 +8,12 @@
   (closed)="closed.emit()"
 >
   @if (step() === 'search') {
-    <app-goal-race-search [(query)]="query" (picked)="selectRace($event)" (leave)="closed.emit()" />
+    <app-goal-race-search
+      [(query)]="query"
+      (picked)="selectRace($event)"
+      (manual)="enterManually()"
+      (leave)="closed.emit()"
+    />
   } @else {
     <form
       id="goal-form"
@@ -43,6 +48,26 @@
         </div>
       }
 
+      @if (!selectedRace()) {
+        <ng-container [ngTemplateOutlet]="raceFields" />
+      }
+
+      @if (!selectedRace()?.scheduledDate) {
+        <div class="modal-field modal-field--full">
+          <label for="goal-target-date">{{ 'GOALS.FIELD_TARGET_DATE_LABEL' | translate }}</label>
+          <input
+            id="goal-target-date"
+            name="targetDate"
+            type="date"
+            aria-describedby="goal-target-date-hint"
+            [(ngModel)]="form.targetDate"
+          />
+          <small id="goal-target-date-hint" class="modal-hint">{{
+            'GOALS.FIELD_TARGET_DATE_HINT' | translate
+          }}</small>
+        </div>
+      }
+
       <fieldset class="modal-field modal-field--full">
         <legend>{{ 'GOALS.FIELD_PRIORITY_LABEL' | translate }}</legend>
         <div class="prio-options">
@@ -64,48 +89,6 @@
       </fieldset>
 
       <div class="modal-field modal-field--full">
-        <label for="goal-title">{{ 'GOALS.FIELD_RACE_NAME_LABEL' | translate }}</label>
-        <input
-          id="goal-title"
-          name="title"
-          type="text"
-          autocomplete="off"
-          required
-          [(ngModel)]="form.title"
-          [placeholder]="'GOALS.FIELD_RACE_NAME_PLACEHOLDER' | translate"
-        />
-      </div>
-
-      @if (!selectedRace()?.scheduledDate) {
-        <div class="modal-field modal-field--full">
-          <label for="goal-target-date">{{ 'GOALS.FIELD_TARGET_DATE_LABEL' | translate }}</label>
-          <input
-            id="goal-target-date"
-            name="targetDate"
-            type="date"
-            aria-describedby="goal-target-date-hint"
-            [(ngModel)]="form.targetDate"
-          />
-          <small id="goal-target-date-hint" class="ui-meta">{{
-            'GOALS.FIELD_TARGET_DATE_HINT' | translate
-          }}</small>
-        </div>
-      }
-
-      <fieldset class="modal-field modal-field--full">
-        <legend>{{ 'GOALS.FIELD_SPORT_LABEL' | translate }}</legend>
-        <div class="sport-options">
-          @for (s of sports; track s) {
-            <label class="sport-option">
-              <input type="radio" name="goal-sport" [value]="s" [(ngModel)]="form.sport" />
-              <app-sport-icon [sport]="sportIcon(s)" [size]="14" />
-              {{ 'SPORT.' + s | translate }}
-            </label>
-          }
-        </div>
-      </fieldset>
-
-      <div class="modal-field">
         <label for="goal-target">{{ 'GOALS.FIELD_TARGET_TIME_LABEL' | translate }}</label>
         <input
           id="goal-target"
@@ -115,29 +98,6 @@
           autocomplete="off"
           [(ngModel)]="form.targetTime"
           [placeholder]="'GOALS.FIELD_TARGET_TIME_PLACEHOLDER' | translate"
-        />
-      </div>
-      <div class="modal-field">
-        <label for="goal-distance">{{ 'GOALS.FIELD_DISTANCE_LABEL' | translate }}</label>
-        <input
-          id="goal-distance"
-          name="distance"
-          type="text"
-          autocomplete="off"
-          [(ngModel)]="form.distance"
-          [placeholder]="'GOALS.FIELD_DISTANCE_PLACEHOLDER' | translate"
-        />
-      </div>
-
-      <div class="modal-field modal-field--full">
-        <label for="goal-location">{{ 'GOALS.FIELD_LOCATION_LABEL' | translate }}</label>
-        <input
-          id="goal-location"
-          name="location"
-          type="text"
-          autocomplete="address-level2"
-          [(ngModel)]="form.location"
-          [placeholder]="'GOALS.FIELD_LOCATION_PLACEHOLDER' | translate"
         />
       </div>
 
@@ -151,11 +111,79 @@
           [placeholder]="'GOALS.FIELD_NOTES_PLACEHOLDER' | translate"
         ></textarea>
       </div>
+
+      @if (selectedRace()) {
+        <!-- Filled in from the catalog: only there to correct them. -->
+        <details class="ui-fold modal-field--full race-fields">
+          <summary>{{ 'GOALS.RACE_FIELDS' | translate }}</summary>
+          <div class="modal-form">
+            <ng-container [ngTemplateOutlet]="raceFields" />
+          </div>
+        </details>
+      }
+
+      <ng-template #raceFields>
+        <div class="modal-field modal-field--full">
+          <label for="goal-title">{{ 'GOALS.FIELD_RACE_NAME_LABEL' | translate }}</label>
+          <input
+            id="goal-title"
+            name="title"
+            type="text"
+            autocomplete="off"
+            required
+            [(ngModel)]="form.title"
+            [placeholder]="'GOALS.FIELD_RACE_NAME_PLACEHOLDER' | translate"
+          />
+        </div>
+
+        <fieldset class="modal-field modal-field--full">
+          <legend>{{ 'GOALS.FIELD_SPORT_LABEL' | translate }}</legend>
+          <div class="sport-options">
+            @for (s of sports; track s) {
+              <label class="sport-option">
+                <input type="radio" name="goal-sport" [value]="s" [(ngModel)]="form.sport" />
+                <app-sport-icon [sport]="sportIcon(s)" [size]="14" />
+                {{ 'SPORT.' + s | translate }}
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <div class="modal-field">
+          <label for="goal-distance">{{ 'GOALS.FIELD_DISTANCE_LABEL' | translate }}</label>
+          <input
+            id="goal-distance"
+            name="distance"
+            type="text"
+            autocomplete="off"
+            [(ngModel)]="form.distance"
+            [placeholder]="'GOALS.FIELD_DISTANCE_PLACEHOLDER' | translate"
+          />
+        </div>
+
+        <div class="modal-field">
+          <label for="goal-location">{{ 'GOALS.FIELD_LOCATION_LABEL' | translate }}</label>
+          <input
+            id="goal-location"
+            name="location"
+            type="text"
+            autocomplete="address-level2"
+            [(ngModel)]="form.location"
+            [placeholder]="'GOALS.FIELD_LOCATION_PLACEHOLDER' | translate"
+          />
+        </div>
+      </ng-template>
     </form>
   }
 
   @if (step() === 'details') {
     <div modal-footer>
+      @if (!isEditing() && !selectedRace()) {
+        <button type="button" class="btn-ghost-neutral" (click)="backToSearch()">
+          {{ 'GOALS.BTN_BACK_TO_SEARCH' | translate }}
+        </button>
+        <span class="modal-footer-spacer"></span>
+      }
       @if (isEditing()) {
         <button type="button" class="btn-ghost-danger" [disabled]="saving" (click)="remove()">
           {{ 'GOALS.BTN_DELETE_TITLE' | translate }}

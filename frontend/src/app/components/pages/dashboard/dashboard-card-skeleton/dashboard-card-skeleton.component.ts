@@ -39,8 +39,8 @@ export type DashboardCardSkeletonVariant =
               <span class="skeleton skeleton-cell--sm dsk-w-80"></span>
             </div>
           </div>
-          <div class="dsk-tiles" aria-hidden="true">
-            @for (i of three; track i) {
+          <div class="dsk-tiles dsk-tiles--two" aria-hidden="true">
+            @for (i of two; track i) {
               <span class="skeleton skeleton-block--md dsk-tile"></span>
             }
           </div>
@@ -96,6 +96,7 @@ export type DashboardCardSkeletonVariant =
 export class DashboardCardSkeletonComponent {
   @Input({ required: true }) variant!: DashboardCardSkeletonVariant;
 
+  readonly two = [0, 1];
   readonly three = [0, 1, 2];
   readonly four = [0, 1, 2, 3];
   readonly seven = [0, 1, 2, 3, 4, 5, 6];

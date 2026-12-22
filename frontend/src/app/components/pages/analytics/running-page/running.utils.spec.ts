@@ -6,6 +6,7 @@ import {
 } from '../../../../services/running-analytics.service';
 import {
   aerobicHeadline,
+  byWeek,
   decouplingLevel,
   exclusionCounts,
   formatPace,
@@ -129,5 +130,14 @@ describe('running utils', () => {
     expect(decouplingLevel(3)).toBe('good');
     expect(decouplingLevel(7)).toBe('moderate');
     expect(decouplingLevel(12)).toBe('high');
+  });
+});
+
+describe('byWeek', () => {
+  it('sorts the weeks and keeps one point for each', () => {
+    const week = (weekStart: string, efficiency: number) => ({ weekStart, efficiency });
+    expect(
+      byWeek([week('2026-03-09', 1.2), week('2026-03-02', 1.1), week('2026-03-09', 1.3)]),
+    ).toEqual([week('2026-03-02', 1.1), week('2026-03-09', 1.3)]);
   });
 });

@@ -2,19 +2,24 @@
 @let ftp = ftp$ | async;
 @let raceDates = raceDates$ | async;
 @let importing = (importing$ | async) === true;
-@let rail = sidebarCollapsed && (isMobile$ | async) === false;
+@let mobile = (isMobile$ | async) === true;
+@let listShown = mobile || !listHidden;
 <div class="history-layout">
   <!-- Activity list -->
   <aside
     class="list"
     [class.mobile-detail-active]="(isListView$ | async) === false"
-    [class.is-rail]="rail"
+    [class.is-hidden]="!listShown"
     [attr.aria-label]="'WORKOUT_HISTORY.SIDEBAR_TITLE' | translate"
   >
     <app-history-list-header
-      [compact]="rail"
       [importing]="importing"
+      [canHide]="!mobile"
+      [beside]="!!selected && !(mobile && (isListView$ | async))"
+      [empty]="(sessions$ | async)?.length === 0"
       (openFilters)="filtersOpen = true"
+      (exportCsv)="exportCsv()"
+      (hideList)="setListHidden(true)"
       (uploadFit)="triggerUpload()"
       (addManual)="manualModalOpen.set(true)"
     />
@@ -41,49 +46,32 @@
       <app-history-activity-list
         [state]="state"
         [selectedId]="selected?.id ?? null"
-        [rail]="rail"
         [ftp]="ftp"
         [raceDates]="raceDates ?? emptyDates"
         [importing]="importing"
         (open)="open($event)"
         (rowAction)="onRowAction($event)"
         (loadOlder)="loadOlder()"
-        (exportCsv)="exportCsv()"
+        (clearFilters)="clearFilters()"
+        (retry)="retryLoad()"
         (uploadFit)="triggerUpload()"
         (addManual)="manualModalOpen.set(true)"
       />
     }
   </aside>
 
-  <!-- Collapse / expand the list (desktop) -->
-  <button
-    type="button"
-    class="list-toggle desktop-only"
-    data-testid="history-list-toggle"
-    [class.is-rail]="sidebarCollapsed"
-    [attr.aria-expanded]="!sidebarCollapsed"
-    [title]="
-      (sidebarCollapsed ? 'WORKOUT_HISTORY.SIDEBAR_SHOW' : 'WORKOUT_HISTORY.SIDEBAR_HIDE')
-        | translate
-    "
-    [attr.aria-label]="
-      (sidebarCollapsed ? 'WORKOUT_HISTORY.SIDEBAR_SHOW' : 'WORKOUT_HISTORY.SIDEBAR_HIDE')
-        | translate
-    "
-    (click)="toggleSidebar()"
-  >
-    <svg
-      [appIcon]="sidebarCollapsed ? 'chevron-right' : 'chevron-left'"
-      width="14"
-      height="14"
-      stroke-width="2.5"
-      aria-hidden="true"
-    ></svg>
-  </button>
-
   <!-- Analysis of the selected activity -->
   <main class="history-main" [class.mobile-list-active]="isListView$ | async">
     @if (selected) {
+      @if (!listShown || mobile) {
+        <app-history-detail-bar
+          [sessions]="(sessions$ | async) ?? []"
+          [selectedId]="selected.id"
+          [mobile]="mobile"
+          (showList)="mobile ? backToList() : setListHidden(false)"
+          (open)="open($event)"
+        />
+      }
       <app-session-analysis
         [session]="selected"
         [linkedSessions]="(linkedSessions$ | async) ?? []"
@@ -96,23 +84,19 @@
       />
     } @else {
       <div class="main-empty">
-        <!-- The expanded list shows the ways to add activities; the rail has no room for them. -->
-        @if ((sessions$ | async)?.length || !rail) {
-          <p class="main-empty__title">{{ 'WORKOUT_HISTORY.EMPTY_MAIN_HEADING' | translate }}</p>
-          <p class="main-empty__text">
-            {{
-              ((sessions$ | async)?.length
-                ? 'WORKOUT_HISTORY.EMPTY_MAIN_DESC'
-                : 'WORKOUT_HISTORY.EMPTY_MAIN_NO_DATA'
-              ) | translate
-            }}
-          </p>
-        } @else {
-          <app-history-empty
-            [importing]="importing"
-            (uploadFit)="triggerUpload()"
-            (addManual)="manualModalOpen.set(true)"
-          />
+        <p class="main-empty__title">{{ 'WORKOUT_HISTORY.EMPTY_MAIN_HEADING' | translate }}</p>
+        <p class="main-empty__text">
+          {{
+            ((sessions$ | async)?.length
+              ? 'WORKOUT_HISTORY.EMPTY_MAIN_DESC'
+              : 'WORKOUT_HISTORY.EMPTY_MAIN_NO_DATA'
+            ) | translate
+          }}
+        </p>
+        @if (!listShown) {
+          <button type="button" class="btn-ghost-neutral" (click)="setListHidden(false)">
+            {{ 'WORKOUT_HISTORY.SIDEBAR_SHOW' | translate }}
+          </button>
         }
       </div>
     }

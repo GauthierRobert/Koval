@@ -10,11 +10,6 @@
         <div class="skeleton skeleton-block--md builder-skeleton__sports"></div>
       </div>
       <div class="skeleton skeleton-block--md builder-skeleton__desc" aria-hidden="true"></div>
-      <div class="stats" aria-hidden="true">
-        @for (i of [0, 1, 2, 3]; track i) {
-          <div class="skeleton skeleton-block builder-skeleton__stat"></div>
-        }
-      </div>
       <div class="skeleton skeleton-block builder-skeleton__profile" aria-hidden="true"></div>
       <div class="skeleton-stack skeleton-stack--tight" aria-hidden="true">
         @for (i of [0, 1, 2, 3]; track i) {
@@ -26,24 +21,11 @@
     <app-builder-header [isEditing]="isEditing" [saving]="saving()" (save)="save()" />
     @if (vm$ | async; as vm) {
       <div class="workspace">
-        <aside class="deck-panel">
+        <aside class="deck-panel" [class.is-editing]="vm.hasSelection && mode === 'BLOCKS'">
           <app-builder-shape-deck [tapAppends]="mode === 'TEXT'" />
         </aside>
 
         <div class="main">
-          <section
-            class="stats"
-            [attr.aria-label]="'WORKOUT_BUILDER.SUMMARY' | translate"
-            aria-live="polite"
-          >
-            @for (s of vm.stats; track s.key) {
-              <div class="stat glass">
-                <span class="section-label">{{ s.key | translate }}</span>
-                <span class="stat-number" data-testid="builder-stat">{{ s.value }}</span>
-              </div>
-            }
-          </section>
-
           <!-- Stays at the top while the blocks scroll, so shapes can always be dropped on it. -->
           <div class="graph-dock">
             <app-builder-profile
@@ -52,38 +34,80 @@
               [seconds]="vm.profile.seconds"
               [legend]="vm.legend"
               [anySelected]="vm.hasSelection"
+              [stats]="vm.stats"
+              [thresholdLabel]="vm.thresholdLabel"
               (pick)="select($event)"
             />
           </div>
 
           <section class="blocks" [attr.aria-label]="'WORKOUT_BUILDER.BLOCKS' | translate">
-            <div
-              class="ui-seg mode"
-              role="tablist"
-              [attr.aria-label]="'WORKOUT_BUILDER.EDITOR_MODE' | translate"
-            >
-              <button
-                type="button"
-                role="tab"
-                class="ui-seg__btn"
-                [attr.aria-selected]="mode === 'BLOCKS'"
-                (click)="setMode('BLOCKS')"
-              >
-                {{ 'WORKOUT_BUILDER.MODE_BLOCKS' | translate }}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                class="ui-seg__btn"
-                [attr.aria-selected]="mode === 'TEXT'"
-                (click)="setMode('TEXT')"
-              >
-                {{ 'WORKOUT_BUILDER.MODE_TEXT' | translate }}
-              </button>
-            </div>
+            <!-- An empty workout has nothing to undo, and its own link to the text editor. -->
+            @if (vm.stats.length || vm.history.canUndo || vm.history.canRedo || mode === 'TEXT') {
+              <div class="blocks-bar">
+                <div class="history">
+                  <button
+                    type="button"
+                    class="btn-icon"
+                    [disabled]="!vm.history.canUndo"
+                    [title]="'BUILDER.UNDO' | translate"
+                    [attr.aria-label]="'BUILDER.UNDO' | translate"
+                    (click)="undo()"
+                    data-testid="builder-undo"
+                  >
+                    <svg
+                      appIcon="undo"
+                      width="16"
+                      height="16"
+                      stroke-width="2"
+                      aria-hidden="true"
+                    ></svg>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-icon"
+                    [disabled]="!vm.history.canRedo"
+                    [title]="'BUILDER.REDO' | translate"
+                    [attr.aria-label]="'BUILDER.REDO' | translate"
+                    (click)="redo()"
+                  >
+                    <svg
+                      appIcon="redo"
+                      width="16"
+                      height="16"
+                      stroke-width="2"
+                      aria-hidden="true"
+                    ></svg>
+                  </button>
+                </div>
+                <div
+                  class="ui-seg mode"
+                  role="tablist"
+                  [attr.aria-label]="'WORKOUT_BUILDER.EDITOR_MODE' | translate"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    class="ui-seg__btn"
+                    [attr.aria-selected]="mode === 'BLOCKS'"
+                    (click)="setMode('BLOCKS')"
+                  >
+                    {{ 'WORKOUT_BUILDER.MODE_BLOCKS' | translate }}
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    class="ui-seg__btn"
+                    [attr.aria-selected]="mode === 'TEXT'"
+                    (click)="setMode('TEXT')"
+                  >
+                    {{ 'WORKOUT_BUILDER.MODE_TEXT' | translate }}
+                  </button>
+                </div>
+              </div>
+            }
 
             @if (mode === 'BLOCKS') {
-              <app-builder-block-list />
+              <app-builder-block-list (writeText)="setMode('TEXT')" />
             } @else {
               <app-builder-text-editor />
             }

@@ -5,6 +5,17 @@
   @if (kind() === 'quiet') {
     <p class="empty__title">{{ 'WORKOUT_HISTORY.EMPTY_RECENT' | translate }}</p>
     <p class="empty__text">{{ 'WORKOUT_HISTORY.EMPTY_HINT_OLDER' | translate }}</p>
+  } @else if (kind() === 'failed') {
+    <p class="empty__title">{{ 'WORKOUT_HISTORY.LOAD_FAILED' | translate }}</p>
+    <p class="empty__text">{{ 'WORKOUT_HISTORY.LOAD_FAILED_HINT' | translate }}</p>
+    <button type="button" class="btn-primary" (click)="retry.emit()">
+      {{ 'WORKOUT_HISTORY.LOAD_RETRY' | translate }}
+    </button>
+  } @else if (kind() === 'filtered') {
+    <p class="empty__title">{{ 'WORKOUT_HISTORY.EMPTY_FILTERED' | translate }}</p>
+    <button type="button" class="btn-ghost-neutral" (click)="clearFilters.emit()">
+      {{ 'WORKOUT_HISTORY.CLEAR_FILTERS' | translate }}
+    </button>
   } @else {
     <p class="empty__title">{{ 'WORKOUT_HISTORY.EMPTY_NO_ACTIVITIES' | translate }}</p>
     <p class="empty__text">{{ 'WORKOUT_HISTORY.EMPTY_HINT_ADD' | translate }}</p>

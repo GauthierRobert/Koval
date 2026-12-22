@@ -18,8 +18,17 @@ import { AuthService, LoginProvider } from '../../../services/auth.service';
 interface LoginState {
   /** Provider whose sign-in page is being opened. */
   pending: LoginProvider | null;
-  /** The last attempt could not reach the server. */
-  failed: boolean;
+  /** Why the last attempt failed: the server did not answer, or the provider step did not finish. */
+  error: 'unreachable' | 'signin' | null;
+}
+
+/** What the visitor was doing when sign-in interrupted them, as a translation key. */
+function pendingIntent(): string | null {
+  if (localStorage.getItem('oauth_return_to')) return 'LOGIN.INTENT_ASSISTANT';
+  const redirect = localStorage.getItem('post_login_redirect') ?? '';
+  if (redirect.startsWith('/join/')) return 'LOGIN.INTENT_JOIN';
+  if (redirect.startsWith('/clubs/join/')) return 'LOGIN.INTENT_CLUB';
+  return null;
 }
 
 /**
@@ -50,8 +59,11 @@ export class LoginComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
 
-  private readonly stateSubject = new BehaviorSubject<LoginState>({ pending: null, failed: false });
+  private readonly stateSubject = new BehaviorSubject<LoginState>({ pending: null, error: null });
   readonly state$ = this.stateSubject.asObservable();
+
+  /** Said under the title, so an invite link does not look like it was lost. */
+  intent: string | null = null;
 
   readonly termsUrl = cguUrl();
   readonly privacyUrl = privacyUrl();
@@ -63,6 +75,10 @@ export class LoginComponent implements OnInit {
     const returnTo = this.route.snapshot.queryParamMap.get('returnTo');
     if (returnTo) {
       localStorage.setItem('oauth_return_to', returnTo);
+    }
+    this.intent = pendingIntent();
+    if (this.route.snapshot.queryParamMap.has('error')) {
+      this.stateSubject.next({ pending: null, error: 'signin' });
     }
 
     for (const provider of PROVIDERS) {
@@ -82,7 +98,7 @@ export class LoginComponent implements OnInit {
   @HostListener('window:pageshow', ['$event'])
   onPageShow(event: PageTransitionEvent): void {
     if (event.persisted) {
-      this.stateSubject.next({ pending: null, failed: false });
+      this.stateSubject.next({ pending: null, error: null });
     }
   }
 
@@ -91,7 +107,7 @@ export class LoginComponent implements OnInit {
     const url$ = this.urls.get(provider);
     if (!url$) return;
 
-    this.stateSubject.next({ pending: provider, failed: false });
+    this.stateSubject.next({ pending: provider, error: null });
     url$.pipe(take(1), timeout(URL_TIMEOUT_MS), takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (url) => {
         // Keep the spinner on while the browser leaves the page.
@@ -101,7 +117,7 @@ export class LoginComponent implements OnInit {
             : rememberOAuthState(url),
         );
       },
-      error: () => this.stateSubject.next({ pending: null, failed: true }),
+      error: () => this.stateSubject.next({ pending: null, error: 'unreachable' }),
     });
   }
 }

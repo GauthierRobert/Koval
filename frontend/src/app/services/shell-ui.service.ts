@@ -45,6 +45,11 @@ export class ShellUiService {
   /** Pages ask the shell to open the "Connected apps" dialog (it lives in the app nav). */
   readonly connectedAppsRequests$ = this.connectedAppsRequestSubject.asObservable();
 
+  private readonly notificationPreferencesRequestSubject = new Subject<void>();
+  /** Same for the notification preferences dialog. */
+  readonly notificationPreferencesRequests$ =
+    this.notificationPreferencesRequestSubject.asObservable();
+
   private readonly covers = new Set<object>();
   private readonly coveredState = signal(false);
   /**
@@ -67,6 +72,10 @@ export class ShellUiService {
 
   requestConnectedApps(): void {
     this.connectedAppsRequestSubject.next();
+  }
+
+  requestNotificationPreferences(): void {
+    this.notificationPreferencesRequestSubject.next();
   }
 
   toggleSidebar(): void {

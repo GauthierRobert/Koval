@@ -12,7 +12,7 @@ import { formatElapsed } from '../analysis/series';
 import { formatKm, intensityBand, loadLevel, SessionOverview } from '../analysis/overview';
 import { heroMetrics, heroSpeed } from './hero-metrics';
 
-import { IconComponent } from '../../../shared/icon/icon.component';
+import { SessionActionsComponent } from './session-actions.component';
 
 const LOAD_STEPS = ['light', 'moderate', 'hard', 'extreme'] as const;
 
@@ -24,7 +24,7 @@ const LOAD_STEPS = ['light', 'moderate', 'hard', 'extreme'] as const;
   selector: 'app-session-hero',
   standalone: true,
   imports: [
-    IconComponent,
+    SessionActionsComponent,
     DecimalPipe,
     RouterLink,
     TranslatePipe,
@@ -91,5 +91,14 @@ export class SessionHeroComponent {
   });
   readonly band = computed(() => intensityBand(this.intensityFactor()));
   readonly details = computed(() => heroMetrics(this.session(), this.overview()));
+  /** The training terms this session shows, explained once in a fold under the figures. */
+  readonly terms = computed(() => {
+    const s = this.session();
+    return [
+      this.tss() != null ? 'TSS' : null,
+      this.intensityFactor() ? 'IF' : null,
+      s.sportType === 'CYCLING' && s.normalizedPower ? 'NP' : null,
+    ].filter((t): t is string => t != null);
+  });
   readonly isGroup = computed(() => this.linkedSessions().length > 1);
 }

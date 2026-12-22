@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, inject, Output } from '@angular/core';
 import { AsyncPipe, DatePipe } from '@angular/common';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { CoachAvatarComponent } from '../coach-avatar/coach-avatar.component';
 import { ComplianceRingComponent } from '../compliance-ring/compliance-ring.component';
@@ -58,6 +59,7 @@ function emptyView(weekStart: string, loading: boolean): ComplianceView {
     AsyncPipe,
     DatePipe,
     TranslatePipe,
+    EmptyStateComponent,
     IconComponent,
     CoachAvatarComponent,
     ComplianceRingComponent,
@@ -70,6 +72,7 @@ export class CoachComplianceOverviewComponent {
   private readonly planningService = inject(CoachPlanningService);
 
   @Output() selectAthlete = new EventEmitter<string>();
+  @Output() messageAthlete = new EventEmitter<string>();
 
   readonly thisWeek = weekStartKey(new Date());
   private readonly weekStart$ = new BehaviorSubject<string>(this.thisWeek);

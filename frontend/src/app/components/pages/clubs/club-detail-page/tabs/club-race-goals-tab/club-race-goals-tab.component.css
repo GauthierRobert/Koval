@@ -197,7 +197,7 @@
     width: 100%;
   }
 
-  .ui-head__actions .ui-seg {
+  .ui-head__actions app-segmented {
     margin-left: auto;
   }
 

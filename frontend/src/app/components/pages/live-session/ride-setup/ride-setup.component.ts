@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ActiveSessionState } from '../../../../services/workout-execution.service';
@@ -21,6 +22,7 @@ import { RovingRadiosDirective } from '../roving-radios.directive';
   selector: 'app-ride-setup',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     RouterLink,
     TranslatePipe,
     IconComponent,

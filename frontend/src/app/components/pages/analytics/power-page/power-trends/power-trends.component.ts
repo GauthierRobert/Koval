@@ -10,17 +10,26 @@ import {
 } from '../../../../../services/performance-analytics.service';
 import { toDateKey } from '../../../../../utils/date.utils';
 import { pollWhileRidesPending } from '../../poll-pending.util';
+import { PeriodPickerComponent } from '../../period-picker/period-picker.component';
+import { PeriodDays } from '../../period-picker/period';
 import { CpHistoryChartComponent } from './cp-history-chart/cp-history-chart.component';
 import { DurabilityPanelComponent } from './durability-panel/durability-panel.component';
-import { cpChange } from './power-trends.utils';
+import { cpChange, durabilityDrop } from './power-trends.utils';
 
-type Months = 6 | 12 | 24;
+/** Calendar months drawn for each window. */
+const MONTHS: Partial<Record<PeriodDays, number>> = { 182: 6, 365: 12, 730: 24 };
 
 /** Power over time: monthly critical power and W′, and durability, over 6 to 24 months. */
 @Component({
   selector: 'app-power-trends',
   standalone: true,
-  imports: [AsyncPipe, TranslatePipe, CpHistoryChartComponent, DurabilityPanelComponent],
+  imports: [
+    AsyncPipe,
+    TranslatePipe,
+    CpHistoryChartComponent,
+    DurabilityPanelComponent,
+    PeriodPickerComponent,
+  ],
   templateUrl: './power-trends.component.html',
   styleUrl: './power-trends.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,15 +40,12 @@ export class PowerTrendsComponent {
   /** The saved FTP, to say how CP compares with it. */
   readonly ftp = input<number | null>(null);
 
-  readonly spans: { months: Months; key: string }[] = [
-    { months: 6, key: 'POWER_TRENDS.SPAN_6' },
-    { months: 12, key: 'POWER_TRENDS.SPAN_12' },
-    { months: 24, key: 'POWER_TRENDS.SPAN_24' },
-  ];
-  readonly span$ = new BehaviorSubject<Months>(12);
+  readonly spans: readonly PeriodDays[] = [182, 365, 730];
+  readonly span$ = new BehaviorSubject<PeriodDays>(365);
 
   readonly vm$ = this.span$.pipe(
-    switchMap((months) => {
+    switchMap((span) => {
+      const months = MONTHS[span] ?? 12;
       const to = new Date();
       const from = new Date(to.getFullYear(), to.getMonth() - (months - 1), 1);
       const range = [toDateKey(from), toDateKey(to)] as const;
@@ -52,20 +58,20 @@ export class PowerTrendsComponent {
         ),
       }).pipe(
         map(({ cp, durability }) => ({
-          months,
           loading: false,
           cp,
           durability,
           change: cp ? cpChange(cp.months) : null,
+          drop: durability ? durabilityDrop(durability.levels) : null,
           latestCp: cp ? ([...cp.months].reverse().find((p) => p.cp !== null)?.cp ?? null) : null,
           pending: Math.max(cp?.pendingRides ?? 0, durability?.pendingRides ?? 0),
         })),
         startWith({
-          months,
           loading: true,
           cp: null,
           durability: null,
           change: null,
+          drop: null,
           latestCp: null,
           pending: 0,
         }),
@@ -73,7 +79,7 @@ export class PowerTrendsComponent {
     }),
   );
 
-  setSpan(months: Months): void {
-    this.span$.next(months);
+  setSpan(span: PeriodDays): void {
+    this.span$.next(span);
   }
 }

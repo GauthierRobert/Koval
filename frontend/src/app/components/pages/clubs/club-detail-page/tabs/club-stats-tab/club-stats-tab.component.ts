@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
+import { uiLocale } from '../../../../../../utils/locale.util';
 import { combineLatest, map } from 'rxjs';
 import {
   canManageClub,
@@ -12,8 +13,6 @@ import { ClubFeedService } from '../../../../../../services/club-feed.service';
 import { EmptyStateComponent } from '../../../../../shared/empty-state/empty-state.component';
 import { EngagementInsightsPanelComponent } from '../club-members-tab/engagement-insights-panel/engagement-insights-panel.component';
 import { RecurringAttendanceComponent } from './recurring-attendance/recurring-attendance.component';
-
-import { IconComponent } from '../../../../../shared/icon/icon.component';
 
 type TrendKey = 'totalTss' | 'totalHours' | 'sessionCount' | 'attendanceRate' | 'signUpRate';
 
@@ -45,7 +44,6 @@ const SPORT_COLORS: Record<string, string> = {
   selector: 'app-club-stats-tab',
   standalone: true,
   imports: [
-    IconComponent,
     CommonModule,
     TranslatePipe,
     EmptyStateComponent,
@@ -158,6 +156,6 @@ export class ClubStatsTabComponent {
   private formatTrend(key: TrendKey, v: number): string {
     if (RATE_KEYS.has(key)) return `${Math.round(v * 100)}%`;
     if (key === 'totalHours') return this.formatHours(v);
-    return Math.round(v).toLocaleString();
+    return Math.round(v).toLocaleString(uiLocale());
   }
 }

@@ -80,7 +80,7 @@ const ftpRule = {
   target: 'FTP',
   label: 'FTP',
   unit: 'W',
-  formulaExpression: 'seg1 * 0.95',
+  formulaExpression: '#seg_seg-1 * 0.95',
   autoApply: false,
 };
 const runSegments = [

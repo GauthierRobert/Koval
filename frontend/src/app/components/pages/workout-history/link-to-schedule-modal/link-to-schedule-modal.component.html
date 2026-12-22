@@ -14,12 +14,12 @@
       </div>
     } @else if (candidates$ | async; as candidates) {
       @if (candidates.length === 0) {
-        <div class="link-schedule-empty">
-          <span class="empty-icon" aria-hidden="true">🗓️</span>
-          <p class="empty-text">
-            {{ 'WORKOUT_HISTORY.LINK_SCHEDULE_NO_CANDIDATES' | translate }}
-          </p>
-        </div>
+        <app-empty-state
+          glyph="calendar"
+          [bare]="true"
+          [title]="'WORKOUT_HISTORY.LINK_SCHEDULE_EMPTY_TITLE' | translate"
+          [caption]="'WORKOUT_HISTORY.LINK_SCHEDULE_NO_CANDIDATES' | translate"
+        />
       } @else {
         <div class="modal-stack">
           <p class="modal-hint desc">{{ 'WORKOUT_HISTORY.LINK_SCHEDULE_DESC' | translate }}</p>

@@ -6,59 +6,73 @@
 @let complianceById = (roster.complianceById$ | async) ?? emptyCompliance;
 @let activeTab = (activeTab$ | async) ?? 'performance';
 
-<div class="coach" [class.has-selection]="!!selected" [attr.data-mobile-view]="mobileView()">
-  @if (!selected && athletes.length > 0) {
-    <div class="mobile-switch mobile-only">
-      <div class="ui-seg" role="tablist" [attr.aria-label]="'COACH_PAGE.VIEW_SWITCH' | translate">
-        <button
-          type="button"
-          class="ui-seg__btn"
-          role="tab"
-          data-testid="mobile-view-roster"
-          [attr.aria-selected]="mobileView() === 'roster'"
-          (click)="mobileView.set('roster')"
-        >
-          {{ 'COACH_ROSTER.TITLE' | translate }}
-        </button>
-        <button
-          type="button"
-          class="ui-seg__btn"
-          role="tab"
-          data-testid="mobile-view-week"
-          [attr.aria-selected]="mobileView() === 'week'"
-          (click)="mobileView.set('week')"
-        >
-          {{ 'COACH_COMPLIANCE.THIS_WEEK' | translate }}
-        </button>
+@let isEmpty = !loading && athletes.length === 0;
+
+<div
+  class="coach"
+  [class.has-selection]="!!selected"
+  [class.is-empty]="isEmpty"
+  [attr.data-mobile-view]="mobileView()"
+>
+  @if (!selected) {
+    <header class="page-header coach-head">
+      <div class="page-header__text">
+        <h1 class="page-title">{{ 'COACH_PAGE.HOME_TITLE' | translate }}</h1>
+        <p class="page-subtitle">{{ 'COACH_PAGE.HOME_SUBTITLE' | translate }}</p>
       </div>
-    </div>
+      @if (groups.length > 0 && !isEmpty) {
+        <div class="page-header__actions">
+          <button
+            type="button"
+            class="btn-ghost-neutral"
+            data-testid="assign-group-btn"
+            (click)="isAssignGroupOpen = true"
+          >
+            <svg appIcon="users" width="15" height="15" aria-hidden="true"></svg>
+            {{ 'COACH_BULK.ASSIGN_GROUP_BTN_OPEN' | translate }}
+          </button>
+        </div>
+      }
+      @if (athletes.length > 0) {
+        <app-segmented
+          class="mobile-only mobile-switch"
+          label="COACH_PAGE.VIEW_SWITCH"
+          [fill]="true"
+          [options]="mobileViews"
+          [value]="mobileView()"
+          (valueChange)="mobileView.set($event)"
+        />
+      }
+    </header>
   }
 
-  <aside class="coach-roster">
-    <app-roster-pane
-      [athletes]="(roster.filteredAthletes$ | async) || []"
-      [allAthletes]="athletes"
-      [allTags]="groups"
-      [clubRoles]="(roster.clubRoles$ | async) || []"
-      [activeTagFilter]="roster.activeTagFilter$ | async"
-      [activeClubFilter]="roster.activeClubFilter$ | async"
-      [search]="(roster.search$ | async) ?? ''"
-      [selectedAthleteId]="selected?.id ?? null"
-      [multiSelectMode]="(roster.multiSelectMode$ | async) ?? false"
-      [multiSelectedIds]="(roster.multiSelectedIds$ | async) ?? emptyIds"
-      [complianceById]="complianceById"
-      [loading]="loading"
-      (selectAthlete)="selectAthlete($event)"
-      (toggleTagFilter)="roster.toggleTagFilter($event)"
-      (toggleClubFilter)="roster.toggleClubFilter($event)"
-      (searchChange)="roster.setSearch($event)"
-      (addAthlete)="addAthlete()"
-      (clearFilters)="roster.clearFilters()"
-      (toggleMultiSelect)="roster.toggleMultiSelectMode()"
-      (toggleAthleteSelection)="roster.toggleAthleteSelection($event)"
-      (bulkAssign)="bulkAssign()"
-    />
-  </aside>
+  @if (!isEmpty) {
+    <aside class="coach-roster">
+      <app-roster-pane
+        [athletes]="(roster.filteredAthletes$ | async) || []"
+        [allAthletes]="athletes"
+        [allTags]="groups"
+        [clubRoles]="(roster.clubRoles$ | async) || []"
+        [activeTagFilter]="roster.activeTagFilter$ | async"
+        [activeClubFilter]="roster.activeClubFilter$ | async"
+        [search]="(roster.search$ | async) ?? ''"
+        [selectedAthleteId]="selected?.id ?? null"
+        [multiSelectMode]="(roster.multiSelectMode$ | async) ?? false"
+        [multiSelectedIds]="(roster.multiSelectedIds$ | async) ?? emptyIds"
+        [complianceById]="complianceById"
+        [loading]="loading"
+        (selectAthlete)="selectAthlete($event)"
+        (toggleTagFilter)="roster.toggleTagFilter($event)"
+        (toggleClubFilter)="roster.toggleClubFilter($event)"
+        (searchChange)="roster.setSearch($event)"
+        (addAthlete)="addAthlete()"
+        (clearFilters)="roster.clearFilters()"
+        (toggleMultiSelect)="roster.toggleMultiSelectMode()"
+        (toggleAthleteSelection)="roster.toggleAthleteSelection($event)"
+        (bulkAssign)="bulkAssign()"
+      />
+    </aside>
+  }
 
   <main class="coach-main">
     @if (selected) {
@@ -67,9 +81,10 @@
           [athlete]="selected"
           [metrics]="detail.metrics$ | async"
           [compliance]="complianceById.get(selected.id)"
+          [compact]="activeTab !== 'performance'"
           (back)="backToRoster()"
           (assign)="assignWorkout()"
-          (messageAthlete)="isMessageModalOpen = true"
+          (messageAthlete)="messageTarget.set(selected)"
           (share)="openShareModal()"
           (copyWeek)="isCopyWeekOpen = true"
           (removeGroup)="removeGroup(selected, $event)"
@@ -83,33 +98,30 @@
           (viewFullPmc)="viewAthletePmc(selected.id)"
         />
       </div>
-    } @else if (athletes.length > 0 || loading) {
+    } @else if (isEmpty) {
       <div class="home">
-        <header class="page-header home-head">
-          <div class="page-header__text">
-            <span class="section-label">{{ today | date: 'EEEE d MMMM' }}</span>
-            <h1 class="page-title">{{ 'COACH_PAGE.HOME_TITLE' | translate }}</h1>
-          </div>
-          <div class="page-header__actions">
-            <button
-              type="button"
-              class="btn-ghost-neutral"
-              data-testid="assign-group-btn"
-              (click)="isAssignGroupOpen = true"
-            >
-              <svg appIcon="users" width="15" height="15" aria-hidden="true"></svg>
-              {{ 'COACH_BULK.ASSIGN_GROUP_BTN_OPEN' | translate }}
-            </button>
-            <button type="button" class="btn-primary desktop-only" (click)="addAthlete()">
-              <svg appIcon="user-plus" width="15" height="15" aria-hidden="true"></svg>
-              {{ 'COACH_DASHBOARD.BTN_INVITE_ATHLETES' | translate }}
-            </button>
-          </div>
-        </header>
-        <app-coach-compliance-overview (selectAthlete)="selectAthleteById($event)" />
+        <app-empty-state
+          glyph="users"
+          [title]="'COACH_DASHBOARD.NO_ATHLETES_YET' | translate"
+          [caption]="'COACH_DASHBOARD.EMPTY_ROSTER_HINT' | translate"
+        >
+          <button
+            type="button"
+            class="btn-primary"
+            data-testid="invite-code-btn"
+            (click)="addAthlete()"
+          >
+            {{ 'COACH_DASHBOARD.BTN_INVITE_ATHLETES' | translate }}
+          </button>
+        </app-empty-state>
       </div>
     } @else {
-      <app-coach-empty-roster class="empty-roster" [loaded]="!loading" (invite)="addAthlete()" />
+      <div class="home">
+        <app-coach-compliance-overview
+          (selectAthlete)="selectAthleteById($event)"
+          (messageAthlete)="messageAthleteById($event)"
+        />
+      </div>
     }
   </main>
 </div>
@@ -149,11 +161,11 @@
   (codeGenerated)="onCodeGenerated()"
 />
 
-@if (isMessageModalOpen && selected) {
+@if (messageTarget(); as target) {
   <app-direct-message-modal
-    [userId]="selected.id"
-    [displayName]="selected.displayName || selected.alias || ''"
-    (closed)="isMessageModalOpen = false"
+    [userId]="target.id"
+    [displayName]="target.displayName || target.alias || ''"
+    (closed)="messageTarget.set(null)"
   />
 }
 

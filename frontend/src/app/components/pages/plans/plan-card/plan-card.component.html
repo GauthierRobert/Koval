@@ -1,0 +1,58 @@
+@let p = plan();
+@let v = vm();
+<a class="card" [routerLink]="['/plans', p.id]" [attr.data-sport]="p.sportType">
+  <span class="head">
+    <span class="sport" [title]="'SPORT.' + p.sportType | translate">
+      <app-sport-icon [sport]="p.sportType" [size]="18" />
+    </span>
+    <h2 class="title">{{ p.title }}</h2>
+    <span class="ui-tag" [class]="'status-' + p.status.toLowerCase()">
+      {{ 'PLANS.STATUS_' + p.status | translate }}
+    </span>
+  </span>
+
+  @if (p.description) {
+    <span class="description">{{ p.description }}</span>
+  }
+
+  @if (v.running) {
+    <span class="now">
+      <strong>{{
+        'PLANS.WEEK_OF' | translate: { week: v.week, total: p.weeks.length || p.durationWeeks }
+      }}</strong>
+      @if (v.weekLabel) {
+        <span>{{ v.weekLabel }}</span>
+      }
+      @if (v.left) {
+        <span>{{ 'PLANS.LEFT_THIS_WEEK' | translate: { count: v.left } }}</span>
+      }
+    </span>
+  }
+
+  <!-- Workouts per week: the shape of the plan, with the weeks behind and the current one. -->
+  @if (v.bars.length) {
+    <span class="bars" aria-hidden="true">
+      @for (b of v.bars; track $index) {
+        <span class="bar" [class.past]="b.past" [class.current]="b.current">
+          <span [style.height.%]="b.height"></span>
+        </span>
+      }
+    </span>
+  }
+
+  <span class="foot">
+    <span class="facts">
+      {{ p.weeks.length || p.durationWeeks }} {{ 'PLANS.WEEKS' | translate }} · {{ v.workouts }}
+      {{ 'PLANS.ANALYTICS_WORKOUTS' | translate }}
+      @if (p.startDate && p.status !== 'DRAFT') {
+        · {{ 'PLANS.FROM_DATE' | translate: { date: (p.startDate | date: 'mediumDate') } }}
+      }
+    </span>
+    @if (v.next) {
+      <span class="next">
+        {{ v.next | translate }}
+        <svg appIcon="arrow-right" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>
+      </span>
+    }
+  </span>
+</a>

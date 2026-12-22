@@ -2,6 +2,11 @@
   display: block;
 }
 
+/* The panel's gap already separates the folds. */
+.ui-fold {
+  padding-top: 0;
+}
+
 .hr-body {
   display: flex;
   flex-direction: column;
@@ -18,14 +23,14 @@
 
 .hr-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: var(--space-md);
 }
 
 .hr-warning {
   margin: 0;
   font-size: var(--text-sm);
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 @media (max-width: 480px) {

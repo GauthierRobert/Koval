@@ -1,18 +1,16 @@
-import { UiIconName } from '../../shared/icon/ui-icon.shapes';
-
 /** Tabs of an open athlete, in display order: everyday ones first, analysis last. */
 export const COACH_TABS = [
-  { id: 'performance', labelKey: 'COACH_PAGE.TAB_OVERVIEW', icon: 'calendar' },
-  { id: 'history', labelKey: 'COACH_PAGE.TAB_SESSIONS', icon: 'activity' },
-  { id: 'pmc', labelKey: 'COACH_PAGE.TAB_FITNESS', icon: 'trending-up' },
-  { id: 'goals', labelKey: 'COACH_DASHBOARD.TAB_GOALS', icon: 'flag' },
-  { id: 'plans', labelKey: 'COACH_DASHBOARD.TAB_PLANS', icon: 'list' },
-  { id: 'physiology', labelKey: 'COACH_PAGE.TAB_ZONES', icon: 'gauge' },
-  { id: 'notes', labelKey: 'COACH_DASHBOARD.TAB_NOTES', icon: 'edit' },
-  { id: 'context', labelKey: 'COACH_DASHBOARD.TAB_CONTEXT', icon: 'user' },
-  { id: 'alignment', labelKey: 'COACH_DASHBOARD.TAB_ALIGNMENT', icon: 'columns' },
-  { id: 'effectiveness', labelKey: 'COACH_DASHBOARD.TAB_EFFECTIVENESS', icon: 'bar-chart' },
-] as const satisfies ReadonlyArray<{ id: string; labelKey: string; icon: UiIconName }>;
+  { id: 'performance', labelKey: 'COACH_PAGE.TAB_OVERVIEW' },
+  { id: 'history', labelKey: 'COACH_PAGE.TAB_SESSIONS' },
+  { id: 'pmc', labelKey: 'COACH_PAGE.TAB_FITNESS' },
+  { id: 'goals', labelKey: 'COACH_DASHBOARD.TAB_GOALS' },
+  { id: 'plans', labelKey: 'COACH_DASHBOARD.TAB_PLANS' },
+  { id: 'physiology', labelKey: 'COACH_PAGE.TAB_ZONES' },
+  { id: 'notes', labelKey: 'COACH_DASHBOARD.TAB_NOTES' },
+  { id: 'context', labelKey: 'COACH_DASHBOARD.TAB_CONTEXT' },
+  { id: 'alignment', labelKey: 'COACH_DASHBOARD.TAB_ALIGNMENT' },
+  { id: 'effectiveness', labelKey: 'COACH_DASHBOARD.TAB_EFFECTIVENESS' },
+] as const satisfies ReadonlyArray<{ id: string; labelKey: string }>;
 
 export type CoachTab = (typeof COACH_TABS)[number]['id'];
 

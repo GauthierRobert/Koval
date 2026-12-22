@@ -1,0 +1,146 @@
+:host {
+  display: block;
+}
+
+.club-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'crumb crumb crumb'
+    'mark text actions';
+  column-gap: var(--space-md);
+  row-gap: var(--space-xs);
+  padding: var(--page-padding);
+  box-sizing: border-box;
+}
+
+.crumb {
+  grid-area: crumb;
+  justify-self: start;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 28px;
+  padding-right: var(--space-sm);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.crumb:hover {
+  color: var(--text-color);
+}
+
+.club-mark {
+  grid-area: mark;
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius-lg);
+  object-fit: cover;
+  background: var(--overlay-5);
+}
+
+.club-mark--initial {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  color: var(--accent-text);
+  background: var(--accent-subtle);
+}
+
+.club-header__text {
+  grid-area: text;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.club-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.role {
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
+}
+
+.club-desc {
+  margin: 0;
+  max-width: 72ch;
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.club-header__actions {
+  grid-area: actions;
+  align-self: start;
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.invite-code {
+  padding-left: var(--space-xs);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  letter-spacing: 0.02em;
+}
+
+/* ── Phones: back, name and actions on one line ────────── */
+@media (max-width: 768px) {
+  .club-header {
+    grid-template-areas: 'crumb text actions';
+    align-items: start;
+    column-gap: var(--space-sm);
+    padding-bottom: var(--space-xs);
+  }
+
+  .crumb {
+    justify-content: center;
+    width: 36px;
+    min-height: 36px;
+    margin-left: -8px;
+    padding: 0;
+  }
+
+  .crumb__label,
+  .club-mark,
+  .club-desc,
+  .visibility {
+    display: none;
+  }
+
+  .invite-btn {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+
+  .invite-btn__label,
+  .invite-code {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) and (pointer: coarse) {
+  .crumb::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+  }
+}

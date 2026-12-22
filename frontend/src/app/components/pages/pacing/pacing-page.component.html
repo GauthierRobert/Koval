@@ -38,9 +38,7 @@
         </div>
       } @else if (linkedRace) {
         <div class="race-card ui-panel">
-          <span class="section-label race-eyebrow">{{
-            'PACING.RACE_BANNER_LABEL' | translate
-          }}</span>
+          <span class="ui-meta race-eyebrow">{{ 'PACING.RACE_BANNER_LABEL' | translate }}</span>
           <strong class="race-title">{{ linkedRace.title }}</strong>
           @if (linkedRace.location) {
             <span class="race-meta">{{ linkedRace.location }}</span>
@@ -191,8 +189,8 @@
         />
       </section>
 
-      <!-- Generate: sticky so it stays reachable on phones -->
-      <div class="action-bar">
+      <!-- Follows the form until a plan can be made, then stays in reach on screen. -->
+      <div class="action-bar" [class.is-ready]="!blocked">
         <div class="action-status">
           @if (error) {
             <p class="action-error" role="alert">{{ error }}</p>

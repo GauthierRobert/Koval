@@ -32,6 +32,10 @@ export class NotificationCenterService {
   private notificationsSubject = new BehaviorSubject<PersistedNotification[]>([]);
   notifications$ = this.notificationsSubject.asObservable();
 
+  /** 'loading' until the first page has answered once, so the panel never shows "empty" early. */
+  private loadStateSubject = new BehaviorSubject<'loading' | 'ready' | 'failed'>('loading');
+  loadState$ = this.loadStateSubject.asObservable();
+
   private unreadCountSubject = new BehaviorSubject<number>(0);
   unreadCount$ = this.unreadCountSubject.asObservable();
 
@@ -48,12 +52,17 @@ export class NotificationCenterService {
   }
 
   loadPage(page = 0, size = 20): void {
+    if (this.loadStateSubject.value === 'failed') this.loadStateSubject.next('loading');
     this.http.get<NotificationListResponse>(`${this.apiUrl}?page=${page}&size=${size}`).subscribe({
       next: (resp) => {
         this.notificationsSubject.next(resp.notifications);
         this.totalSubject.next(resp.total);
+        this.loadStateSubject.next('ready');
       },
-      error: (err) => console.warn('Failed to load notifications:', err),
+      error: (err) => {
+        console.warn('Failed to load notifications:', err);
+        this.loadStateSubject.next('failed');
+      },
     });
   }
 

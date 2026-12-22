@@ -35,10 +35,13 @@
   color: var(--text-muted);
 }
 
-.palette-input {
+.palette-input[type='text'] {
   flex: 1;
   min-width: 0;
+  min-height: 32px;
+  padding: 0;
   border: 0;
+  border-radius: 0;
   outline: 0;
   background: transparent;
   color: var(--text-color);
@@ -107,6 +110,7 @@
 }
 
 .palette-empty {
+  margin: 0;
   padding: var(--space-xl) var(--space-md);
   text-align: center;
   color: var(--text-muted);
@@ -139,6 +143,10 @@ kbd,
   color: var(--text-muted);
 }
 
+.palette-cancel {
+  display: none;
+}
+
 @keyframes palette-fade {
   from {
     opacity: 0;
@@ -152,10 +160,44 @@ kbd,
   }
 }
 
+/* Phones: a full-screen search, so the results are not squeezed above the keyboard. */
 @media (max-width: 768px) {
   .palette {
-    top: var(--space-md);
+    inset: 0;
+    width: 100%;
+    max-height: none;
+    transform: none;
+    padding-top: env(safe-area-inset-top);
+    border: 0;
+    border-radius: 0;
+    animation-name: palette-fade;
   }
+
+  .palette-search {
+    padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-md);
+  }
+
+  /* iOS zooms the page when a focused field is under 16px. */
+  .palette-input[type='text'] {
+    font-size: max(16px, 1em);
+  }
+
+  .palette-cancel {
+    display: block;
+    min-height: 44px;
+    padding: 0 var(--space-sm);
+    border: 0;
+    background: none;
+    color: var(--accent-text);
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+  }
+
+  .palette-item {
+    min-height: 48px;
+  }
+
+  .palette-esc,
   .palette-foot {
     display: none;
   }

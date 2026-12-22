@@ -50,7 +50,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
-  padding: var(--space-xs) 0;
+  height: 40px;
+  padding: 0;
   background: none;
   border: none;
   font: inherit;
@@ -137,4 +138,21 @@
   backdrop-filter: var(--card-backdrop-filter);
   -webkit-backdrop-filter: var(--card-backdrop-filter);
   box-shadow: var(--shadow-glass);
+}
+
+@media (max-width: 768px) {
+  .insights-table th,
+  .insights-table td {
+    padding-inline: var(--space-sm);
+  }
+
+  .insights-table .avatar,
+  .insights-table .member__role {
+    display: none;
+  }
+
+  /* Keeps its room only next to the column in use. */
+  .sort-btn:not(.is-active) .sort-icon {
+    display: none;
+  }
 }

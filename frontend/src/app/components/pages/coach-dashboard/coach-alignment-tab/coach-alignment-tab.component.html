@@ -1,6 +1,10 @@
 @if (points$ | async; as points) {
   @if (points.length === 0) {
-    <div class="empty-state">{{ 'ALIGNMENT.NO_DATA' | translate }}</div>
+    <app-empty-state
+      glyph="columns"
+      [title]="'ALIGNMENT.NO_DATA' | translate"
+      [caption]="'ALIGNMENT.NO_DATA_DESC' | translate"
+    />
   } @else {
     <div class="align">
       <section class="ui-panel">
@@ -20,7 +24,7 @@
         </div>
         @for (p of reversed(points); track p.sessionId) {
           <div class="align-list-row">
-            <span class="mono">{{ p.date | date: 'MMM d' }}</span>
+            <span class="mono">{{ p.date | date: 'd MMM' }}</span>
             <span class="row-title">{{ p.title }}</span>
             <span><app-alignment-badge [score]="p.autoScore" /></span>
             <span><app-alignment-badge [score]="p.athleteScore" /></span>

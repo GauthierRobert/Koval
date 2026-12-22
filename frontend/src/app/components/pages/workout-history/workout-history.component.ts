@@ -27,11 +27,11 @@ import { SessionActionKind } from '../session-analysis/session-action-panel/sess
 import { SessionPickerModalComponent } from '../../shared/session-picker-modal/session-picker-modal.component';
 import { HistoryFitImportService } from './history-fit-import.service';
 import { linkPatches, pendingActionFor } from './history-list.utils';
-import { hasAnyFilter, HistoryFiltersStore } from './history-filters.store';
+import { hasAnyFilter, HistoryFiltersStore, toSessionFilters } from './history-filters.store';
 import { HistoryListHeaderComponent } from './history-list-header/history-list-header.component';
 import { SessionRowAction } from './history-session-row/history-session-row.component';
 import { HistoryActivityListComponent } from './history-activity-list/history-activity-list.component';
-import { HistoryEmptyComponent } from './history-empty/history-empty.component';
+import { HistoryDetailBarComponent } from './history-detail-bar/history-detail-bar.component';
 import { HistoryFiltersDialogComponent } from './history-filters-dialog/history-filters-dialog.component';
 import {
   ManualSessionInput,
@@ -43,16 +43,14 @@ import {
 } from './link-sessions-modal/link-sessions-modal.component';
 import { LinkToScheduleModalComponent } from './link-to-schedule-modal/link-to-schedule-modal.component';
 
-import { IconComponent } from '../../shared/icon/icon.component';
+const LIST_HIDDEN_KEY = 'koval.history.listHidden';
 
-const LIST_COLLAPSED_KEY = 'koval.history.listCollapsed';
-
-/** The activity list starts as an icon rail unless the user expanded it last time. */
-function readListCollapsed(): boolean {
+/** The activity list is shown unless the user hid it last time. */
+function readListHidden(): boolean {
   try {
-    return localStorage.getItem(LIST_COLLAPSED_KEY) !== '0';
+    return localStorage.getItem(LIST_HIDDEN_KEY) === '1';
   } catch {
-    return true;
+    return false;
   }
 }
 
@@ -70,14 +68,13 @@ function sameDayCandidates(anchor: SavedSession, all: SavedSession[]): SavedSess
   selector: 'app-workout-history',
   standalone: true,
   imports: [
-    IconComponent,
     AsyncPipe,
     TranslatePipe,
     SessionAnalysisComponent,
     SessionPickerModalComponent,
     HistoryListHeaderComponent,
     HistoryActivityListComponent,
-    HistoryEmptyComponent,
+    HistoryDetailBarComponent,
     HistoryFiltersDialogComponent,
     ManualSessionModalComponent,
     LinkSessionsModalComponent,
@@ -122,8 +119,8 @@ export class WorkoutHistoryComponent implements OnInit {
 
   readonly emptyDates: ReadonlySet<string> = new Set();
 
-  /** Activity list shown as a narrow icon rail (default) so the analysis gets the width. */
-  sidebarCollapsed = readListCollapsed();
+  /** Desktop: the list is hidden so the analysis gets the whole width. */
+  listHidden = readListHidden();
 
   /** Selection driven by the URL; mobile shows either the list or the analysis. */
   private readonly sessionIdParam$ = this.route.paramMap.pipe(map((p) => p.get('sessionId')));
@@ -188,10 +185,10 @@ export class WorkoutHistoryComponent implements OnInit {
   }
 
   // ── List ───────────────────────────────────────────────────────
-  toggleSidebar(): void {
-    this.sidebarCollapsed = !this.sidebarCollapsed;
+  setListHidden(hidden: boolean): void {
+    this.listHidden = hidden;
     try {
-      localStorage.setItem(LIST_COLLAPSED_KEY, this.sidebarCollapsed ? '1' : '0');
+      localStorage.setItem(LIST_HIDDEN_KEY, hidden ? '1' : '0');
     } catch {
       /* storage unavailable — keep in-memory state only */
     }
@@ -212,6 +209,21 @@ export class WorkoutHistoryComponent implements OnInit {
     combineLatest([this.sessions$, this.ftp$])
       .pipe(take(1))
       .subscribe(([sessions]) => this.csvExport.exportSessions(sessions));
+  }
+
+  backToList(): void {
+    this.router.navigate(['/history']);
+  }
+
+  clearFilters(): void {
+    this.filters.resetAll();
+  }
+
+  /** Loading failed: asks again, with the filters the athlete had set. */
+  retryLoad(): void {
+    const query = toSessionFilters(this.filters.snapshot);
+    if (hasAnyFilter(query)) this.historyService.setHistoryFilters(query);
+    else this.historyService.reload();
   }
 
   open(sessionId: string): void {

@@ -146,3 +146,9 @@ export type DecouplingLevel = 'good' | 'moderate' | 'high';
 export function decouplingLevel(pct: number): DecouplingLevel {
   return pct < 5 ? 'good' : pct < 10 ? 'moderate' : 'high';
 }
+
+/** Weeks in date order, one point each, so the weekly line never doubles back. */
+export function byWeek<T extends { weekStart: string; efficiency: number }>(weeks: T[]): T[] {
+  const byStart = new Map(weeks.map((w) => [w.weekStart, w]));
+  return [...byStart.values()].sort((a, b) => a.weekStart.localeCompare(b.weekStart));
+}

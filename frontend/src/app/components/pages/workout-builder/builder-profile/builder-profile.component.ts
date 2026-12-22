@@ -60,6 +60,10 @@ export class BuilderProfileComponent implements AfterViewInit {
   }
   @Input() anySelected = false;
   @Input() legend: ZoneOption[] = [];
+  /** Headline figures (duration, load…), already formatted. Empty while there is no block. */
+  @Input() stats: { key: string; value: string }[] = [];
+  /** Name of the 100% line: "FTP" for power, a plain percentage for paces. */
+  @Input() thresholdLabel = 'FTP';
   @Output() pick = new EventEmitter<BlockPath>();
 
   /** Where a dragged shape would land: the gap before the target block's first bar, in px. */
@@ -90,12 +94,13 @@ export class BuilderProfileComponent implements AfterViewInit {
       this.ticks = [];
       return;
     }
-    const step = TICK_STEPS.find((s) => total / s <= 8) ?? 3600;
+    // At most five labels, so they never run into each other on a phone.
+    const step = TICK_STEPS.find((s) => total / s <= 5) ?? 7200;
     const ticks: Tick[] = [];
     for (let t = 0; t <= total; t += step) {
       const left = (t / total) * 100;
       // Leave room for the end label so the last two never overlap.
-      if (t > 0 && left > 86) break;
+      if (t > 0 && left > 80) break;
       ticks.push({ left, label: formatClock(t), align: t === 0 ? 'start' : 'center' });
     }
     ticks.push({ left: 100, label: formatClock(total), align: 'end' });

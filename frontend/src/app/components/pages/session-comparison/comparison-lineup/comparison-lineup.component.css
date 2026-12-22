@@ -195,7 +195,24 @@
     flex: 1 1 calc(50% - var(--space-md));
   }
 
+  /* The third figure starts its own line: no separator hanging in front of it. */
+  .stats > :nth-child(n + 3) {
+    flex-basis: 100%;
+  }
+
+  .stats > :nth-child(n + 3)::before {
+    display: none;
+  }
+
+  /* Adding is one line under the cards, not a card-sized hole. */
+  .add-item {
+    flex-basis: 100%;
+  }
+
   .add-btn {
-    min-height: 96px;
+    flex-direction: row;
+    gap: var(--space-sm);
+    min-height: 48px;
+    padding: var(--space-sm) var(--space-md);
   }
 }

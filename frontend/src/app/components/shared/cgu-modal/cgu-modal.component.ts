@@ -22,6 +22,10 @@ export class CguModalComponent {
   private acceptingSubject = new BehaviorSubject(false);
   accepting$ = this.acceptingSubject.asObservable();
 
+  logout(): void {
+    void this.authService.logout();
+  }
+
   accept(): void {
     this.acceptingSubject.next(true);
     this.authService.acceptCgu().subscribe({

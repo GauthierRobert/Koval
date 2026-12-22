@@ -9,6 +9,9 @@ import { GoalView, preparationProgress, sportIcon } from '../goal-utils';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
 
+/** Closer to the race, a new plan no longer helps. */
+const MIN_PLAN_DAYS = 14;
+
 const RING_RADIUS = 52;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
@@ -23,6 +26,8 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 })
 export class GoalFocusCardComponent {
   readonly view = input<GoalView | null>(null);
+  /** The plan preparing this goal, when there is one. */
+  readonly planId = input<string | null>(null);
   readonly edit = output<RaceGoal>();
   readonly create = output<void>();
 
@@ -37,6 +42,13 @@ export class GoalFocusCardComponent {
   });
   /** Stroke offset of the ring: full when the preparation is over, empty when it starts. */
   readonly ringOffset = computed(() => RING_CIRCUMFERENCE * (1 - (this.progress() ?? 0) / 100));
+  /** What to do next: give the race a date, train for it, then get ready for the day. */
+  readonly step = computed<'date' | 'plan' | 'open-plan' | 'race'>(() => {
+    if (this.planId()) return 'open-plan';
+    const days = this.view()?.days ?? null;
+    if (days === null) return 'date';
+    return days >= MIN_PLAN_DAYS ? 'plan' : 'race';
+  });
   readonly weeks = computed(() => {
     const days = this.view()?.days;
     return days != null && days >= 14 ? Math.floor(days / 7) : null;

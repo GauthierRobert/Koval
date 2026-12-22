@@ -51,22 +51,22 @@
   color: var(--text-muted);
 }
 
+/* Nothing loaded yet: a normal page, two ways to ride. */
 .choices {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: var(--space-md);
 }
 
 .choice {
-  flex: 1 1 240px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-sm);
-  padding: var(--space-md);
-  border-radius: var(--radius-md);
+  padding: var(--space-lg);
+  border-radius: var(--card-radius);
   border: 1px solid transparent;
-  background: var(--overlay-5);
+  background: var(--card-bg);
   color: var(--text-color);
   font: inherit;
   text-align: left;
@@ -79,7 +79,7 @@
 
 .choice:hover {
   border-color: var(--accent-border);
-  background: var(--overlay-8);
+  background: var(--surface-hover);
 }
 
 .choice:focus-visible {
@@ -93,11 +93,12 @@
 
 .choice-title {
   font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
 }
 
 .choice-desc {
-  font-size: var(--text-sm);
+  max-width: 52ch;
+  font-size: var(--text-base);
   line-height: var(--leading-normal);
   color: var(--text-muted);
 }
@@ -135,7 +136,7 @@
 }
 
 .sensors.ready {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .sensors-text {

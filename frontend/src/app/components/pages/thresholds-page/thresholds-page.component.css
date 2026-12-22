@@ -1,27 +1,29 @@
 .save-bar {
   position: sticky;
-  top: 0;
+  bottom: 0;
   z-index: 5;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-md);
-  padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-md);
-  border-radius: var(--radius-lg);
-  background: color-mix(in oklch, var(--accent-color) 10%, var(--bg-color));
-  font-size: var(--text-sm);
-}
-
-.save-actions {
-  display: flex;
   gap: var(--space-sm);
+  margin: 0;
+  padding: 12px var(--space-md);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--card-radius);
+  background: color-mix(in oklch, var(--accent-color) 8%, var(--surface-color));
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-base);
 }
 
-.saved-note {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--success-color);
+.save-text {
+  flex: 1 1 220px;
+}
+
+.save-bar--done {
+  align-self: center;
+  border-color: var(--success-border);
+  background: color-mix(in oklch, var(--success-color) 10%, var(--surface-color));
+  color: var(--success-text);
 }
 
 .thresholds-grid {
@@ -31,8 +33,19 @@
   gap: var(--panel-gap);
 }
 
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--panel-gap);
+  min-width: 0;
+}
+
 .values {
-  gap: var(--space-lg);
+  gap: var(--space-md);
+}
+
+.race-paces {
+  padding-top: 0;
 }
 
 .field-group {
@@ -48,7 +61,7 @@
   justify-content: space-between;
   gap: var(--space-sm);
   padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-md);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--accent-subtle);
   font-size: var(--text-sm);
   line-height: 1.4;
@@ -63,7 +76,7 @@
 .readout {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: 6px;
 }
 
 .readout-label {
@@ -79,8 +92,9 @@
 }
 
 .readout-note {
-  font-size: var(--text-xs);
-  color: var(--text-dim);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--text-muted);
 }
 
 .fold-grid {
@@ -94,29 +108,10 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  padding-top: var(--space-md);
-}
-
-.custom-title {
-  margin: 0;
-}
-
-.used-for {
-  margin: 0;
-  padding-top: var(--space-md);
-  font-size: var(--text-xs);
-  line-height: 1.5;
-  color: var(--text-dim);
 }
 
 @media (max-width: 900px) {
   .thresholds-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 768px) {
-  .thresholds-grid {
-    gap: var(--panel-gap);
+    grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -54,29 +54,30 @@
         </div>
       }
       @case ('invalid') {
-        <div class="empty-state ui-panel state-card">
-          <span class="state-icon" aria-hidden="true">⚖️</span>
-          <h2 class="state-title">{{ 'SESSION_COMPARE.INVALID_TITLE' | translate }}</h2>
-          <p class="state-text">{{ 'SESSION_COMPARE.INVALID_DESC' | translate }}</p>
+        <app-empty-state
+          glyph="columns"
+          [title]="'SESSION_COMPARE.INVALID_TITLE' | translate"
+          [caption]="'SESSION_COMPARE.INVALID_DESC' | translate"
+        >
           <a routerLink="/history" class="btn-primary">{{
             'SESSION_COMPARE.GO_TO_HISTORY' | translate
           }}</a>
-        </div>
+        </app-empty-state>
       }
       @case ('error') {
-        <div class="empty-state ui-panel state-card" role="alert">
-          <span class="state-icon" aria-hidden="true">⚠️</span>
-          <h2 class="state-title">{{ 'SESSION_COMPARE.ERROR_TITLE' | translate }}</h2>
-          <p class="state-text">{{ 'SESSION_COMPARE.ERROR_DESC' | translate }}</p>
-          <div class="state-actions">
-            <a routerLink="/history" class="btn-ghost-neutral">{{
-              'SESSION_COMPARE.GO_TO_HISTORY' | translate
-            }}</a>
-            <button type="button" class="btn-primary" (click)="retry()">
-              {{ 'SESSION_COMPARE.RETRY' | translate }}
-            </button>
-          </div>
-        </div>
+        <app-empty-state
+          role="alert"
+          glyph="alert-triangle"
+          [title]="'SESSION_COMPARE.ERROR_TITLE' | translate"
+          [caption]="'SESSION_COMPARE.ERROR_DESC' | translate"
+        >
+          <a routerLink="/history" class="btn-ghost-neutral">{{
+            'SESSION_COMPARE.GO_TO_HISTORY' | translate
+          }}</a>
+          <button type="button" class="btn-primary" (click)="retry()">
+            {{ 'SESSION_COMPARE.RETRY' | translate }}
+          </button>
+        </app-empty-state>
       }
       @case ('ready') {
         @if (vm.state.status === 'ready') {

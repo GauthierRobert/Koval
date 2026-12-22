@@ -11,7 +11,7 @@
 .month-head,
 .month-row {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr)) 132px;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) 136px;
   gap: var(--space-xs);
 }
 
@@ -60,8 +60,8 @@
 }
 
 .cell-num {
-  min-width: 26px;
-  height: 26px;
+  min-width: 28px;
+  height: 28px;
   padding: 0 var(--space-xs);
   border: 0;
   border-radius: var(--radius-pill);
@@ -86,8 +86,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -240,7 +240,7 @@
 
   .month-cell,
   .month-cell.other-month {
-    min-height: 52px;
+    min-height: 48px;
     padding: var(--space-xs) 0;
     align-items: center;
     background: transparent;
@@ -327,7 +327,7 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-xs);
-    height: 32px;
+    height: 40px;
     padding: 0 var(--space-md);
     border: 0;
     border-radius: var(--radius-pill);
@@ -357,13 +357,12 @@
     min-height: 0;
   }
 
+  /* Never shorter than its own content: a week total with three sports is a tall cell. */
   .month-row {
-    flex: 1;
-    min-height: 0;
+    flex: 1 0 auto;
   }
 
   .month-cell {
-    min-height: 0;
     overflow: hidden;
   }
 }

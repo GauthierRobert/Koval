@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { AsyncPipe } from '@angular/common';
+import { AsyncPipe, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
@@ -17,25 +17,21 @@ import { TrainingVolumeComponent } from './training-volume/training-volume.compo
 import { ExplorerLinkComponent } from '../analytics/explorer-link/explorer-link.component';
 import {
   daysBetween,
+  fitnessStory,
   PMC_SPORTS,
   projectGoal,
   splitForecast,
   weeklyFitnessChange,
   weeklyLoad,
 } from './form.utils';
-
-import { IconComponent } from '../../shared/icon/icon.component';
+import { SegmentedComponent, SegmentedOption } from '../../shared/segmented/segmented.component';
+import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
+import { PeriodPickerComponent } from '../analytics/period-picker/period-picker.component';
+import { PeriodDays } from '../analytics/period-picker/period';
 
 const HISTORY_DAYS = 365;
 const PROJECTION_DAYS = 120;
 const DEFAULT_FUTURE_DAYS = 28;
-
-export const FORM_RANGES = [
-  { days: 42, key: 'FORM.RANGE_6W' },
-  { days: 90, key: 'FORM.RANGE_3M' },
-  { days: 182, key: 'FORM.RANGE_6M' },
-  { days: 365, key: 'FORM.RANGE_1Y' },
-] as const;
 
 const addDays = (days: number) => {
   const d = new Date();
@@ -53,7 +49,10 @@ const addDays = (days: number) => {
   selector: 'app-pmc-page',
   standalone: true,
   imports: [
-    IconComponent,
+    DecimalPipe,
+    SegmentedComponent,
+    EmptyStateComponent,
+    PeriodPickerComponent,
     AsyncPipe,
     RouterLink,
     TranslatePipe,
@@ -74,16 +73,18 @@ export class PmcPageComponent {
   private raceGoalService = inject(RaceGoalService);
 
   readonly athleteId = inject(ActivatedRoute).snapshot.queryParamMap.get('athleteId');
-  readonly ranges = FORM_RANGES;
   readonly todayLabel = new Date().toLocaleDateString(uiLocale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
   });
 
-  readonly sports = PMC_SPORTS;
+  readonly sports: SegmentedOption<PmcSport>[] = PMC_SPORTS.map(({ sport, key }) => ({
+    value: sport,
+    label: key,
+  }));
 
-  private readonly range$ = new BehaviorSubject<number>(90);
+  private readonly range$ = new BehaviorSubject<PeriodDays>(90);
   readonly selectedRange$ = this.range$.asObservable();
   private readonly sport$ = new BehaviorSubject<PmcSport>('ALL');
   readonly selectedSport$ = this.sport$.asObservable();
@@ -143,6 +144,7 @@ export class PmcPageComponent {
         weekAgo: real[real.length - 8] ?? null,
         visible,
         markers,
+        story: fitnessStory(visible),
         projection,
         peak:
           plannedDays && peakAt && peakAt.tsb > 0
@@ -155,7 +157,14 @@ export class PmcPageComponent {
     }),
   );
 
-  selectRange(days: number): void {
+  dayLabel(date: string): string {
+    return new Date(date + 'T12:00:00').toLocaleDateString(uiLocale(), {
+      day: 'numeric',
+      month: 'long',
+    });
+  }
+
+  selectRange(days: PeriodDays): void {
     this.range$.next(days);
   }
 

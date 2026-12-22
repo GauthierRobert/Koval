@@ -7,26 +7,22 @@
   color: var(--text-color);
 }
 
-.body {
-  transition: opacity var(--transition-fast);
-}
-
-/* Desktop: the calendar fits the screen. The grid takes the height left by the header,
-   summary and sport totals; a busy day scrolls inside its own column. */
+/* The month grid fills the screen when it can; a busy period makes the page scroll. */
 @media (min-width: 769px) {
-  .calendar-page {
-    overflow: hidden;
-  }
-
   .body {
-    flex: 1;
-    min-height: 0;
+    flex: 1 0 auto;
     display: flex;
     flex-direction: column;
   }
 
-  .body > * {
-    flex: 1;
-    min-height: 0;
+  app-calendar-month-view {
+    flex: 1 0 auto;
+  }
+}
+
+/* Phones: the days come first, the totals of the period after them. */
+@media (max-width: 768px) {
+  app-calendar-summary {
+    order: 1;
   }
 }

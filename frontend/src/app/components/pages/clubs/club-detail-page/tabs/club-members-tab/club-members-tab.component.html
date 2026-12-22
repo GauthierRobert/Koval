@@ -35,11 +35,9 @@
           }
         </div>
 
-        @if (vm.rows.length > 0) {
+        @if (vm.members.length > 0) {
           <ul class="ui-list" role="list">
-            @for (row of vm.rows; track row.member.userId) {
-              @let m = row.member;
-              @let manageable = canManageMember(m.role);
+            @for (m of vm.members; track m.userId) {
               <li class="row member" data-testid="member-row">
                 @if (m.profilePicture) {
                   <img class="avatar" [src]="m.profilePicture" alt="" />
@@ -50,91 +48,34 @@
                 }
 
                 <div class="row__who">
-                  <span class="row__name">{{ m.displayName || m.userId }}</span>
-                  <span class="row__sub">{{
-                    'CLUB_MEMBERS.MEMBER_JOINED' | translate: { date: formatDate(m.joinedAt) }
-                  }}</span>
+                  <span class="row__line">
+                    <span class="row__name">{{ m.displayName || m.userId }}</span>
+                    @if (m.role !== 'MEMBER') {
+                      <span class="ui-tag role-badge">{{
+                        'MEMBERSHIPS.ROLE_' + m.role | translate
+                      }}</span>
+                    }
+                  </span>
+                  <span class="row__sub">
+                    @for (g of m.tags ?? []; track g) {
+                      <span class="club-tag">{{ g }}</span> ·
+                    }
+                    {{ 'CLUB_MEMBERS.MEMBER_JOINED' | translate: { date: formatDate(m.joinedAt) } }}
+                  </span>
                 </div>
 
-                <div class="member__groups">
-                  @for (g of row.groups; track g.name) {
-                    <span class="club-tag">
-                      {{ g.name }}
-                      @if (isAdmin && g.id) {
-                        <button
-                          type="button"
-                          class="club-tag__remove"
-                          (click)="removeFromGroup(g.id, m.userId)"
-                          [attr.aria-label]="
-                            'CLUB_MEMBERS.REMOVE_FROM_GROUP_ARIA'
-                              | translate: { group: g.name, name: m.displayName }
-                          "
-                        >
-                          <svg
-                            appIcon="close"
-                            width="10"
-                            height="10"
-                            stroke-width="3"
-                            aria-hidden="true"
-                          ></svg>
-                        </button>
-                      }
-                    </span>
-                  }
-                  @if (isAdmin && row.availableGroups.length > 0) {
-                    <select
-                      #groupSelect
-                      class="tag-select"
-                      (change)="addToGroup(groupSelect, m.userId)"
-                      [attr.aria-label]="
-                        'CLUB_MEMBERS.ADD_TO_GROUP_ARIA' | translate: { name: m.displayName }
-                      "
-                    >
-                      <option value="">{{ 'CLUB_MEMBERS.TAG_ADD_PLACEHOLDER' | translate }}</option>
-                      @for (g of row.availableGroups; track g.id) {
-                        <option [value]="g.id">{{ g.name }}</option>
-                      }
-                    </select>
-                  }
-                </div>
-
-                <div class="member__role">
-                  @if (manageable) {
-                    <select
-                      class="role-select"
-                      [ngModel]="m.role"
-                      (ngModelChange)="changeRole(m.membershipId, $event)"
-                      [disabled]="roleChangeInProgress.has(m.membershipId ?? '')"
-                      [attr.aria-label]="
-                        'CLUB_MEMBERS.ROLE_ARIA' | translate: { name: m.displayName }
-                      "
-                    >
-                      @for (r of availableRoles; track r) {
-                        <option [value]="r">{{ 'MEMBERSHIPS.ROLE_' + r | translate }}</option>
-                      }
-                    </select>
-                  } @else {
-                    <span class="role-badge" [class.role-badge--lead]="m.role !== 'MEMBER'">{{
-                      'MEMBERSHIPS.ROLE_' + m.role | translate
-                    }}</span>
-                  }
-                </div>
-
-                <div class="member__remove">
-                  @if (manageable) {
-                    <button
-                      type="button"
-                      class="btn-ghost-danger small btn-remove-member"
-                      data-testid="btn-remove-member"
-                      (click)="requestRemove(m)"
-                      [attr.aria-label]="
-                        'CLUB_MEMBERS.REMOVE_MEMBER_ARIA' | translate: { name: m.displayName }
-                      "
-                    >
-                      {{ 'CLUB_MEMBERS.BTN_REMOVE_MEMBER' | translate }}
-                    </button>
-                  }
-                </div>
+                @if (isAdmin) {
+                  <app-member-menu
+                    [member]="m"
+                    [groups]="vm.groups"
+                    [roles]="canManageMember(m.role) ? availableRoles : []"
+                    [canRemove]="canManageMember(m.role)"
+                    (roleChange)="changeRole(m, $event)"
+                    (groupAdd)="addToGroup($event, m.userId)"
+                    (groupRemove)="removeFromGroup($event, m.userId)"
+                    (remove)="requestRemove(m)"
+                  />
+                }
               </li>
             }
           </ul>

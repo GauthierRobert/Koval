@@ -21,17 +21,6 @@
   margin: 0;
 }
 
-.cc-link {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  text-decoration: none;
-}
-
-.cc-link:hover {
-  color: var(--text-color);
-}
-
 .cc-list {
   margin: 0 calc(var(--space-sm) * -1);
   padding: 0;

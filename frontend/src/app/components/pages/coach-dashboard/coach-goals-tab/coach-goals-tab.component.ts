@@ -4,12 +4,13 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
 import { goalDate, RaceGoal } from '../../../../services/race-goal.service';
 import { daysUntil as sharedDaysUntil } from '../../../shared/format/format.utils';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 
 /** The athlete's race goals as cards, with a countdown to each race. */
 @Component({
   selector: 'app-coach-goals-tab',
   standalone: true,
-  imports: [AsyncPipe, DatePipe, TranslatePipe],
+  imports: [EmptyStateComponent, AsyncPipe, DatePipe, TranslatePipe],
   templateUrl: './coach-goals-tab.component.html',
   styleUrl: './coach-goals-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

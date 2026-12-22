@@ -12,10 +12,11 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
-import { DAY_LABELS, DayOfWeek, PlanDay, PlanWeek } from '../../../../models/plan.model';
+import { DayOfWeek, PlanDay, PlanWeek } from '../../../../models/plan.model';
 import { Training, TRAINING_TYPE_COLORS } from '../../../../models/training.model';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { uiLocale } from '../../../../utils/locale.util';
+import { dateOfKey } from '../plan-status';
 import { PLAN_DAYS, weekTotals, WeekTotals, WorkoutSlot } from '../plan-editing';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
@@ -69,7 +70,6 @@ export class PlanWeekRowComponent {
   @Output() metaChange = new EventEmitter<{ label?: string; targetTss?: number }>();
 
   readonly DAYS = PLAN_DAYS;
-  readonly DAY_LABELS = DAY_LABELS;
   menuOpen = false;
   editingMeta = false;
   editLabel = '';
@@ -93,7 +93,7 @@ export class PlanWeekRowComponent {
 
   dateOf(day: DayOfWeek): string {
     if (!this.startDate) return '';
-    const date = new Date(this.startDate);
+    const date = dateOfKey(this.startDate);
     date.setDate(date.getDate() + (this.week.weekNumber - 1) * 7 + PLAN_DAYS.indexOf(day));
     return date.toLocaleDateString(uiLocale(), { month: 'short', day: 'numeric' });
   }

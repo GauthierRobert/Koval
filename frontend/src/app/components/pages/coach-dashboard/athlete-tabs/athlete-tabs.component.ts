@@ -10,7 +10,6 @@ import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { User } from '../../../../services/auth.service';
 import { SessionData } from '../../../../models/session-types.model';
-import { IconComponent } from '../../../shared/icon/icon.component';
 import { CoachAthleteDetailStore } from '../coach-athlete-detail.store';
 import { COACH_TABS, CoachTab } from '../coach-dashboard-tabs';
 import { AthleteOverviewTabComponent } from '../athlete-overview-tab/athlete-overview-tab.component';
@@ -35,7 +34,6 @@ import { CoachNotesTabComponent } from '../coach-notes-tab/coach-notes-tab.compo
   imports: [
     AsyncPipe,
     TranslatePipe,
-    IconComponent,
     AthleteOverviewTabComponent,
     AthleteZonesComponent,
     CoachHistoryTabComponent,

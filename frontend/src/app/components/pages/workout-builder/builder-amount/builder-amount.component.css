@@ -88,7 +88,7 @@
 }
 
 .chip.small {
-  min-height: 26px;
+  min-height: 28px;
   padding: 0 var(--space-sm);
   font-size: var(--text-xs);
 }
@@ -97,4 +97,11 @@
   border-color: var(--accent-color);
   background: var(--accent-subtle);
   color: var(--accent-text);
+}
+
+@media (pointer: coarse) {
+  .chip.small {
+    min-height: 36px;
+    padding: 0 var(--space-md);
+  }
 }

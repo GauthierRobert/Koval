@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, of } from 'rxjs';
 import { catchError, finalize, tap } from 'rxjs/operators';
@@ -26,7 +27,7 @@ import { uiLocale } from '../../../../utils/locale.util';
 @Component({
   selector: 'app-link-to-schedule-modal',
   standalone: true,
-  imports: [AsyncPipe, TranslatePipe, ModalShellComponent, SportIconComponent],
+  imports: [EmptyStateComponent, AsyncPipe, TranslatePipe, ModalShellComponent, SportIconComponent],
   templateUrl: './link-to-schedule-modal.component.html',
   styleUrl: './link-to-schedule-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

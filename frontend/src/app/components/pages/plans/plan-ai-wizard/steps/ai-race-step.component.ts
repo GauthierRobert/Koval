@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { DatePipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { goalDate, RaceGoal } from '../../../../../services/race-goal.service';
-import { PlanAiAnswers } from '../plan-ai.model';
+import { goalAnswers, PlanAiAnswers } from '../plan-ai.model';
 
 /** The race: picked from the athlete's goals or typed in. */
 @Component({
@@ -104,12 +104,6 @@ export class AiRaceStepComponent {
       this.patch.emit({ goalId: null });
       return;
     }
-    this.patch.emit({
-      goalId: goal.id,
-      raceName: goal.title,
-      raceDate: goalDate(goal) ?? '',
-      raceDistance: goal.distance ?? goal.race?.distance ?? '',
-      targetTime: goal.targetTime ?? '',
-    });
+    this.patch.emit(goalAnswers(goal, this.minDate()));
   }
 }

@@ -54,7 +54,9 @@
           }
         </ul>
       } @else {
-        <p class="month__empty">{{ 'CLUB_RACE_GOALS.MONTH_EMPTY' | translate }}</p>
+        <p class="month__empty" [class.is-quiet]="!m.isCurrent">
+          {{ 'CLUB_RACE_GOALS.MONTH_EMPTY' | translate }}
+        </p>
       }
     </li>
   }

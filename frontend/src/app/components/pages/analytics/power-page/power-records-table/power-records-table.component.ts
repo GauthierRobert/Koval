@@ -19,6 +19,8 @@ export class PowerRecordsTableComponent {
   readonly weightKg = input<number | null>(null);
   readonly selected = input<number | null>(null);
   readonly periodLabel = input('');
+  /** The same period in a word or two, for the stacked rows of a phone. */
+  readonly periodShort = input('');
   readonly selectDuration = output<number>();
 
   readonly view = computed(() => {

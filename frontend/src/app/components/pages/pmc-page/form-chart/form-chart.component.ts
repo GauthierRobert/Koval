@@ -1,16 +1,25 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PmcDataPoint } from '../../../../services/metrics.service';
 import { uiLocale } from '../../../../utils/locale.util';
-
-export interface ChartMarker {
-  index: number;
-  label: string;
-}
+import { ChartMarker, placeMarkers } from './marker-lanes';
 
 const W = 1000;
 const LINE_H = 260;
+/** Height of one row of labels above the plot: "Today", then the races. */
+const LANE_H = 20;
 const FORM_ZERO = 48;
 const FORM_SCALE = 1.6;
 const FORM_MIN = -38;
@@ -21,7 +30,8 @@ const formY = (tsb: number) => FORM_ZERO - Math.min(FORM_MAX, Math.max(FORM_MIN,
 
 /**
  * Fitness and fatigue lines over the selected range, projected (dashed) past today, with the
- * daily form as bars on a second band marked with the form zones. Hover reads one day.
+ * daily form as bars on a second band marked with the form zones. Pointing, tapping or the arrow
+ * keys read one day; race names sit in their own rows above the plot so they never overlap.
  */
 @Component({
   selector: 'app-form-chart',
@@ -70,7 +80,7 @@ export class FormChartComponent {
       atlFuture: today >= 0 ? line('atl', today, n) : '',
       formPast: bars(0, split),
       formFuture: bars(split, n),
-      grid: gridValues.map((v) => ({ value: v, y: y(v), top: (y(v) / LINE_H) * 100 })),
+      grid: gridValues.map((v) => ({ value: v, y: y(v) })),
       futureX: today >= 0 && today < n - 1 ? x(today) : null,
       todayPct: today >= 0 && today < n - 1 ? pct(today, n) : null,
       bands: {
@@ -83,10 +93,31 @@ export class FormChartComponent {
     };
   });
 
+  private readonly plot = viewChild.required<ElementRef<HTMLElement>>('plot');
+  private readonly plotWidth = signal(0);
+
   readonly markerViews = computed(() => {
     const n = this.points().length;
-    return this.markers().map((m) => ({ ...m, pct: pct(m.index, n), flip: pct(m.index, n) > 75 }));
+    return placeMarkers(
+      this.markers().map((m) => ({ ...m, pct: pct(m.index, n) })),
+      this.plotWidth() || 800,
+    ).map((m) => ({ ...m, top: (m.lane + 1) * LANE_H }));
   });
+
+  /** Room above the lines for the "Today" row and the rows of race names. */
+  readonly headroom = computed(
+    () => LANE_H * (1 + Math.max(0, ...this.markerViews().map((m) => m.lane + 1))) + 4,
+  );
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const el = this.plot().nativeElement;
+      const observer = new ResizeObserver(() => this.plotWidth.set(el.clientWidth));
+      observer.observe(el);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
+  }
 
   readonly hovered = computed(() => {
     const k = this.hover();
@@ -113,8 +144,17 @@ export class FormChartComponent {
     if (clamped !== this.hover()) this.hover.set(clamped);
   }
 
-  clearHover(): void {
-    this.hover.set(null);
+  /** A finger lifting keeps the day it read; a mouse leaving clears it. */
+  onPointerLeave(event: PointerEvent): void {
+    if (event.pointerType === 'mouse') this.hover.set(null);
+  }
+
+  /** Arrow keys walk from day to day, starting from today. */
+  step(event: Event, days: number): void {
+    event.preventDefault();
+    const n = this.points().length;
+    const start = this.hover() ?? Math.max(0, this.points().findIndex((p) => p.predicted) - 1);
+    this.hover.set(Math.max(0, Math.min(n - 1, start + days)));
   }
 
   private ticks(pts: PmcDataPoint[]): { pct: number; label: string }[] {

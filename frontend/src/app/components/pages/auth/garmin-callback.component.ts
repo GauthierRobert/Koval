@@ -8,6 +8,7 @@ import { AuthService } from '../../../services/auth.service';
 import { consumeOAuthState } from '../../../utils/oauth-state';
 import { navigateAfterLogin } from '../../../utils/post-login-navigation';
 import { completeProviderLink } from './provider-link-callback';
+import { signInFailed } from './sign-in-failed';
 
 /**
  * Garmin OAuth 2.0 redirect target (GARMIN_REDIRECT_URI), shared by two flows told apart by `state`:
@@ -45,7 +46,7 @@ export class GarminCallbackComponent implements OnInit {
   private signIn(code: string | undefined, state: string, failed: boolean): void {
     // Only finish a sign-in this browser started (login CSRF).
     if (failed || !code || consumeOAuthState(state) !== 'login') {
-      this.router.navigate(['/login']);
+      signInFailed(this.router);
       return;
     }
     this.authService
@@ -53,7 +54,7 @@ export class GarminCallbackComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => navigateAfterLogin(this.router, res.user),
-        error: () => this.router.navigate(['/login']),
+        error: () => signInFailed(this.router),
       });
   }
 }

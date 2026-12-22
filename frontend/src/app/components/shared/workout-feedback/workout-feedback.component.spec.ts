@@ -53,7 +53,7 @@ describe('WorkoutFeedbackComponent', () => {
     const saved: ScheduledWorkout[] = [];
     component.saved.subscribe((w) => saved.push(w));
     component.setFeeling(2);
-    component.setRpe('8');
+    component.setRpe(8);
     component.setComment('  heavy legs ');
     component.save();
 
@@ -71,6 +71,20 @@ describe('WorkoutFeedbackComponent', () => {
     component.setFeeling(3);
     component.setFeeling(3);
     expect(component.feeling()).toBeNull();
+  });
+
+  it('toggles the effort off when clicked twice', () => {
+    component.setRpe(6);
+    expect(component.rpe()).toBe(6);
+    component.setRpe(6);
+    expect(component.rpe()).toBeNull();
+  });
+
+  it('asks what happened, without an effort scale, when the workout was not done', () => {
+    expect(component.done()).toBe(true);
+    component.workout = workout({ status: 'SKIPPED' });
+    expect(component.done()).toBe(false);
+    expect(component.titleKey()).toBe('WORKOUT_FEEDBACK.TITLE_NOT_DONE');
   });
 
   it('prefills the form from existing feedback when editing', () => {

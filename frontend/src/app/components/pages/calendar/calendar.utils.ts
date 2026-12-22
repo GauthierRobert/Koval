@@ -444,3 +444,21 @@ export function entryDone(e: CalendarEntry): boolean {
   if (e.kind === 'club-session') return !!e.linkedSession;
   return true;
 }
+
+/** "Dec 21 – 27" / "21 – 27 déc." for a week, "December" / "Décembre" for a month (no year). */
+export function periodTitle(
+  range: Pick<CalendarRange, 'mode' | 'periodStart' | 'periodEnd'>,
+  format: (date: Date, pattern: string) => string,
+  locale: string,
+): string {
+  const { mode, periodStart: start, periodEnd: end } = range;
+  if (mode !== 'week') {
+    const month = format(start, 'MMMM');
+    return month.charAt(0).toUpperCase() + month.slice(1);
+  }
+  const sameMonth = start.getMonth() === end.getMonth();
+  if (locale.startsWith('fr')) {
+    return `${format(start, sameMonth ? 'd' : 'd MMM')} – ${format(end, 'd MMM')}`;
+  }
+  return `${format(start, 'MMM d')} – ${format(end, sameMonth ? 'd' : 'MMM d')}`;
+}

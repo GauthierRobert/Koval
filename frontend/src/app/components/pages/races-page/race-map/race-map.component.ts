@@ -11,7 +11,6 @@ import {
   NgZone,
   OnDestroy,
   output,
-  signal,
   untracked,
   viewChild,
   ViewEncapsulation,
@@ -29,19 +28,13 @@ import {
   compactCount,
   DOT_RADIUS,
   escapeHtml,
-  MAP_SPORTS,
   MapSport,
   mapSport,
   PinCluster,
 } from './race-map.utils';
 
-/** How a marker is drawn: highlighted sport, neutral ("All" view) or grey context. */
-type MarkerLook = 'sport' | 'neutral' | 'context';
-
-/** Context dots are small and only group when they would overlap. */
-function contextRadius(count: number): number {
-  return count <= 1 ? 3 : 4;
-}
+/** How a marker is drawn: in the colour of the chosen sport, or neutral when sports are mixed. */
+type MarkerLook = 'sport' | 'neutral';
 
 /** Belgium: the view the map opens on. After that only the user moves or zooms the map. */
 const HOME_CENTER: L.LatLngTuple = [50.6, 4.6];
@@ -51,10 +44,9 @@ const MAX_ZOOM = 16;
 const CLOSE_UP_ZOOM = 12;
 
 /**
- * Pannable, zoomable map of the races the page filters show. Every sport stays on the map, but
- * only one is highlighted, in its own colour: the sport the list browses (a chip switches it).
- * The other sports are small grey context dots; the "All" chip shows every race in one neutral
- * look. Dots stay apart while they have room; overlapping ones merge into a counted bubble.
+ * Pannable, zoomable map of the races the page lists: same filters, one dot per race with a known
+ * location, in the colour of the chosen sport (neutral when every sport is shown). Dots stay apart
+ * while they have room; overlapping ones merge into a counted bubble.
  */
 @Component({
   selector: 'app-race-map',
@@ -84,43 +76,14 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
     year: 'numeric',
   });
 
-  /** Sport the list browses: highlighted in its own colour, the other sports drawn as context. */
+  /** Sport the page filters on, or null for every sport. */
   readonly sport = input<string | null>(null);
-  /** A sport chip was clicked: the list should browse that sport. */
-  readonly sportChange = output<MapSport>();
-
-  /** The "All" chip: every sport in one neutral look, none highlighted. */
-  readonly allSports = signal(false);
+  /** Country the page filters on: choosing one frames its races. */
+  readonly country = input<string | null>(null);
 
   readonly spotlight = computed<MapSport | null>(() => {
     const sport = this.sport();
-    return this.allSports() || !sport ? null : mapSport(sport);
-  });
-
-  /** Sports of the catalog: each gets a chip, even with no race placed on the map yet. */
-  readonly sports = input<string[]>([]);
-
-  /** One chip per sport of the catalog or on the map, with its race count on the map. */
-  readonly sportChips = computed(() => {
-    const counts = new Map<MapSport, number>();
-    for (const sport of this.sports()) counts.set(mapSport(sport), 0);
-    for (const pin of this.pins()) {
-      const sport = mapSport(pin.sport);
-      counts.set(sport, (counts.get(sport) ?? 0) + 1);
-    }
-    const spotlight = this.spotlight();
-    return MAP_SPORTS.filter((s) => counts.has(s)).map((sport) => ({
-      sport,
-      count: counts.get(sport)!,
-      active: sport === spotlight,
-    }));
-  });
-
-  /** Races of the highlighted sport, or every race in the "All" view. */
-  readonly highlighted = computed(() => {
-    const spotlight = this.spotlight();
-    const pins = this.pins();
-    return spotlight ? pins.filter((p) => mapSport(p.sport) === spotlight) : pins;
+    return sport ? mapSport(sport) : null;
   });
 
   private map: L.Map | null = null;
@@ -129,19 +92,34 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
   private resizeObserver: ResizeObserver | null = null;
 
   constructor() {
-    // Redraw on new pins or selection. The camera (centre and zoom) is the user's: filters and
-    // selection never move or zoom it.
+    // Redraw on new pins or selection. The camera (centre and zoom) is the user's: only choosing
+    // a country, or a race out of view, moves it.
     effect(() => {
       this.pins();
       this.spotlight();
       this.selectedId();
       untracked(() => this.render());
     });
+    let framed: string | null = null;
+    effect(() => {
+      const country = this.country();
+      if (country === framed) return;
+      framed = country;
+      untracked(() => this.showAll());
+    });
+    effect(() => {
+      const id = this.selectedId();
+      untracked(() => this.reveal(this.pins().find((p) => p.id === id)));
+    });
   }
 
   ngAfterViewInit(): void {
     this.zone.runOutsideAngular(() => {
-      this.map = L.map(this.container().nativeElement, {
+      const canvas = this.container().nativeElement;
+      // Leaflet focuses the map on mousedown. A map taller than the screen would then scroll the
+      // page under the pointer, and the click would miss its pin.
+      canvas.focus = () => HTMLElement.prototype.focus.call(canvas, { preventScroll: true });
+      this.map = L.map(canvas, {
         center: HOME_CENTER,
         zoom: HOME_ZOOM,
         minZoom: 3,
@@ -151,8 +129,12 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
       });
       this.markers.addTo(this.map);
       this.map.on('zoomend', () => this.render());
-      this.resizeObserver = new ResizeObserver(() => this.map?.invalidateSize());
-      this.resizeObserver.observe(this.container().nativeElement);
+      this.resizeObserver = new ResizeObserver(() => {
+        this.map?.invalidateSize({ pan: true, animate: false });
+        // The map shrinks when a race opens next to it: keep that race in sight.
+        this.reveal(this.pins().find((p) => p.id === this.selectedId()));
+      });
+      this.resizeObserver.observe(canvas);
     });
     this.theme.theme$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((theme) => {
       if (!this.map) return;
@@ -169,10 +151,10 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
     this.map = null;
   }
 
-  /** Back to every race shown: the only reframing, and only on the user's request. */
+  /** Frames every race shown. */
   showAll(): void {
     if (!this.map) return;
-    const pins = this.highlighted();
+    const pins = this.pins();
     if (pins.length === 0) {
       this.map.setView(HOME_CENTER, HOME_ZOOM);
       return;
@@ -181,45 +163,28 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
     this.map.fitBounds(bounds, { padding: [32, 32], maxZoom: 9 });
   }
 
-  showAllSports(): void {
-    this.allSports.set(true);
+  private reveal(pin?: RaceMapPin): void {
+    if (!pin || !this.map) return;
+    const at: L.LatLngTuple = [pin.latitude, pin.longitude];
+    if (!this.map.getBounds().pad(-0.1).contains(at)) this.map.panTo(at, { animate: false });
   }
 
-  highlightSport(sport: MapSport): void {
-    this.allSports.set(false);
-    if (sport !== this.spotlight()) this.sportChange.emit(sport);
-  }
-
-  /**
-   * Draws the highlighted sport in its colour over grey context dots of the other sports (or, in
-   * the "All" view, every race in one neutral look). Each layer groups only overlapping markers.
-   */
+  /** Draws the races, grouping only overlapping markers. */
   private render(): void {
     const map = this.map;
     if (!map) return;
     const zoom = map.getZoom();
-    const project = (pins: RaceMapPin[]) =>
-      pins.map((pin) => {
-        const p = map.project([pin.latitude, pin.longitude], zoom);
-        return { item: pin, x: p.x, y: p.y };
-      });
     const spotlight = this.spotlight();
     const look: MarkerLook = spotlight ? 'sport' : 'neutral';
     const selected = this.selectedId();
+    const points = this.pins().map((pin) => {
+      const p = map.project([pin.latitude, pin.longitude], zoom);
+      return { item: pin, x: p.x, y: p.y };
+    });
     // A race list belongs to a bubble that a new zoom or filter may have split or hidden.
     map.closePopup();
     this.markers.clearLayers();
-    if (spotlight) {
-      const context = this.pins().filter((p) => mapSport(p.sport) !== spotlight);
-      for (const cluster of clusterPoints(project(context), contextRadius, 1)) {
-        const marker =
-          cluster.items.length === 1
-            ? this.pinMarker(cluster.items[0], selected, 'context')
-            : this.contextGroupMarker(cluster, map.unproject([cluster.x, cluster.y], zoom));
-        marker.addTo(this.markers);
-      }
-    }
-    for (const cluster of clusterPoints(project(this.highlighted()))) {
+    for (const cluster of clusterPoints(points)) {
       const marker =
         cluster.items.length === 1
           ? this.pinMarker(cluster.items[0], selected, look)
@@ -242,16 +207,16 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
       `race-map--${mapSport(pin.sport).toLowerCase()}`,
       isSelected ? 'race-map__pin--selected' : '',
     ].join(' ');
-    const size = 2 * (look === 'context' ? contextRadius(1) : DOT_RADIUS);
+    const size = 2 * DOT_RADIUS;
     const marker = L.marker([pin.latitude, pin.longitude], {
       icon: L.divIcon({
         className: classes,
         iconSize: [size, size],
         iconAnchor: [size / 2, size / 2],
       }),
-      keyboard: look !== 'context',
+      keyboard: true,
       riseOnHover: true,
-      zIndexOffset: isSelected ? 1000 : look === 'context' ? -1000 : 0,
+      zIndexOffset: isSelected ? 1000 : 0,
     });
     // Named by aria-label, not `title` (the browser's tooltip would double the styled one) nor
     // `alt` (Leaflet only sets it on <img> icons, these are divs).
@@ -266,26 +231,9 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
     return marker;
   }
 
-  /** Several overlapping races of the other sports: a slightly larger grey dot, no count. */
-  private contextGroupMarker(cluster: PinCluster<RaceMapPin>, at: L.LatLng): L.Marker {
-    const size = 2 * contextRadius(cluster.items.length);
-    const marker = L.marker(at, {
-      icon: L.divIcon({
-        className: 'race-map__pin race-map__pin--context',
-        iconSize: [size, size],
-        iconAnchor: [size / 2, size / 2],
-      }),
-      keyboard: false,
-      title: this.translate.instant('RACES.MAP_CLUSTER_TITLE', { count: cluster.items.length }),
-      zIndexOffset: -1000,
-    });
-    marker.on('click', () => this.openCluster(cluster, at));
-    return marker;
-  }
-
   /**
-   * Bubble of overlapping races: filled with the highlighted sport's colour (neutral glass in the
-   * "All" view) with the count. A click zooms until they separate; when they cannot (same town, or
+   * Bubble of overlapping races: filled with the chosen sport's colour (neutral glass when sports
+   * are mixed) with the count. A click zooms until they separate; when they cannot (same town, or
    * zoomed in fully) it lists them.
    */
   private clusterMarker(

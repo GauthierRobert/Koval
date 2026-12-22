@@ -1,0 +1,80 @@
+@if (user$ | async; as u) {
+  <div class="user-wrap">
+    <button
+      #trigger
+      type="button"
+      class="user-btn"
+      (click)="toggle()"
+      aria-haspopup="menu"
+      [attr.aria-expanded]="open()"
+      [attr.aria-label]="'NAV.ACCOUNT_MENU' | translate: { name: u.displayName || u.alias }"
+    >
+      @if (u.profilePicture) {
+        <img class="avatar" [src]="u.profilePicture" alt="" />
+      } @else {
+        <span class="avatar">{{ initial(u.displayName || u.alias) }}</span>
+      }
+      <span class="user-meta">
+        <span class="user-name">{{ u.displayName || u.alias }}</span>
+        <span class="user-role">{{
+          (u.role === 'COACH' ? 'NAV.ROLE_COACH' : 'NAV.ROLE_ATHLETE') | translate
+        }}</span>
+      </span>
+      <app-nav-icon class="user-chevron" name="chevron-down" [size]="14" />
+    </button>
+
+    @if (open()) {
+      <div class="menu-overlay" (click)="close()"></div>
+      <div
+        #menu
+        class="user-menu"
+        role="menu"
+        tabindex="-1"
+        [attr.aria-label]="'NAV.ACCOUNT_MENU' | translate: { name: u.displayName || u.alias }"
+        (keydown)="onMenuKey($event)"
+      >
+        <button type="button" role="menuitem" class="menu-item" (click)="openSettings()">
+          <app-nav-icon name="settings" [size]="16" />{{ 'NAV.SETTINGS' | translate }}
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          class="menu-item"
+          (click)="close(); connectedApps.emit()"
+        >
+          <app-nav-icon name="link" [size]="16" />{{ 'NAV.CONNECTED_APPS' | translate }}
+        </button>
+        <button
+          type="button"
+          role="menuitem"
+          class="menu-item"
+          (click)="close(); memberships.emit()"
+        >
+          <app-nav-icon name="id-card" [size]="16" />{{ 'NAV.MEMBERSHIPS' | translate }}
+        </button>
+        @for (item of accountItems; track item.id) {
+          <button type="button" role="menuitem" class="menu-item" (click)="goTo(item.route)">
+            <app-nav-icon [name]="item.icon" [size]="16" />{{ item.labelKey | translate }}
+          </button>
+        }
+        <div class="menu-sep" role="separator"></div>
+        <button type="button" role="menuitem" class="menu-item" (click)="toggleTheme()">
+          <app-nav-icon [name]="(scheme$ | async) === 'dark' ? 'sun' : 'moon'" [size]="16" />
+          {{ ((scheme$ | async) === 'dark' ? 'NAV.LIGHT_MODE' : 'NAV.DARK_MODE') | translate }}
+        </button>
+        <button type="button" role="menuitem" class="menu-item" (click)="toggleLanguage()">
+          <app-nav-icon name="globe" [size]="16" />{{ 'NAV.SWITCH_LANGUAGE' | translate }}
+        </button>
+        <div class="menu-sep" role="separator"></div>
+        <button
+          type="button"
+          role="menuitem"
+          class="menu-item menu-item--danger"
+          (click)="logout()"
+        >
+          <app-nav-icon name="logout" [size]="16" />{{ 'NAV.LOGOUT' | translate }}
+        </button>
+      </div>
+    }
+  </div>
+}

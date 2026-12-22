@@ -2,23 +2,23 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  ElementRef,
-  HostListener,
   inject,
   input,
   output,
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
+import { OverlayModule } from '@angular/cdk/overlay';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { TRAINING_TYPE_COLORS, TrainingType } from '../../../../models/training.model';
 import { CalendarAction, CalendarDragState } from '../calendar-actions';
-import { CalendarEntry, formatDurationShort, toDateKey } from '../calendar.utils';
+import { CalendarEntry, toDateKey } from '../calendar.utils';
 import { buildCardView, CardMenuItem } from './calendar-entry-card.view';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { AuthService } from '../../../../services/auth.service';
+import { MENU_BELOW_END } from '../../../../utils/menu-positions.util';
 import { connectedSyncProviders } from '../../../../services/workout-sync.service';
 
 const SPORT_VARS: Record<string, string> = {
@@ -35,7 +35,7 @@ const SPORT_VARS: Record<string, string> = {
 @Component({
   selector: 'app-calendar-entry-card',
   standalone: true,
-  imports: [IconComponent, SportIconComponent, TranslatePipe],
+  imports: [IconComponent, OverlayModule, SportIconComponent, TranslatePipe],
   templateUrl: './calendar-entry-card.component.html',
   styleUrl: './calendar-entry-card.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,10 +48,10 @@ export class CalendarEntryCardComponent {
   readonly action = output<CalendarAction>();
 
   private readonly drag = inject(CalendarDragState, { optional: true });
-  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly user = toSignal(inject(AuthService).user$, { initialValue: null });
 
   readonly menuOpen = signal(false);
+  readonly menuPositions = MENU_BELOW_END;
   /** Apps the athlete can send their own planned workout to from the menu. */
   private readonly sendTo = computed(() => {
     const entry = this.entry();
@@ -70,12 +70,10 @@ export class CalendarEntryCardComponent {
     return !!dragged && dragged.id === this.view().workout?.id;
   });
   /** Completing a workout planned for a later day makes no sense yet. */
-  readonly completeDisabled = computed(() => {
+  readonly isAhead = computed(() => {
     const workout = this.view().workout;
     return !!workout && workout.scheduledDate > toDateKey(new Date());
   });
-
-  readonly formatDuration = formatDurationShort;
 
   open(): void {
     this.action.emit({ type: 'open', entry: this.entry() });
@@ -106,6 +104,7 @@ export class CalendarEntryCardComponent {
           this.action.emit({ type: 'send', workout, providerId: item.providerId });
         }
         break;
+      case 'complete':
       case 'delete':
       case 'copy':
         if (removable) this.action.emit({ type: item.id, workout: removable });
@@ -136,17 +135,5 @@ export class CalendarEntryCardComponent {
 
   onDragEnd(): void {
     this.drag?.end();
-  }
-
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: Event): void {
-    if (this.menuOpen() && !this.host.nativeElement.contains(event.target as Node)) {
-      this.menuOpen.set(false);
-    }
-  }
-
-  @HostListener('keydown.escape')
-  onEscape(): void {
-    this.menuOpen.set(false);
   }
 }

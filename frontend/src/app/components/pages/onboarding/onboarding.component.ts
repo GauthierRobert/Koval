@@ -12,6 +12,8 @@ import {
 import { Router } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../services/auth.service';
+import { User } from '../../../models/user.model';
+import { navigateAfterLogin } from '../../../utils/post-login-navigation';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { FinishStepComponent } from './finish-step/finish-step.component';
 import {
@@ -28,8 +30,9 @@ import { ThresholdStepComponent } from './threshold-step/threshold-step.componen
 /**
  * First-run wizard: role, then the three training thresholds (bike FTP, run threshold pace,
  * swim CSS), then a review with the optional body weight and the terms. Athletes cannot finish
- * without the three thresholds: each step offers an estimate when they do not know the value.
- * Coaches may skip them.
+ * without the three thresholds (the API requires them): each step offers an estimate when they do
+ * not know the value, and a starting value in one tap for a sport they do not do. Coaches may
+ * skip them.
  */
 @Component({
   selector: 'app-onboarding',
@@ -68,6 +71,8 @@ export class OnboardingComponent {
     functionalThresholdPace: this.user?.functionalThresholdPace || null,
     criticalSwimSpeed: this.user?.criticalSwimSpeed || null,
   });
+  /** Values that come from an estimate, said again in the summary. */
+  readonly estimated = signal<ReadonlySet<ThresholdKey>>(new Set());
   readonly weightKg = signal<number | null>(this.user?.weightKg || null);
   readonly cguAccepted = signal(false);
 
@@ -108,10 +113,24 @@ export class OnboardingComponent {
     this.role.set(role);
   }
 
-  setValue(value: number | null): void {
+  setValue(value: number | null, estimated = false): void {
     const spec = this.spec();
     if (!spec) return;
     this.values.update((v) => ({ ...v, [spec.key]: value }));
+    this.estimated.update((keys) => {
+      const next = new Set(keys);
+      if (estimated) next.add(spec.key);
+      else next.delete(spec.key);
+      return next;
+    });
+  }
+
+  /** A sport the athlete does not do: a beginner's value, changed the day they start. */
+  useStartingValue(): void {
+    const spec = this.spec();
+    if (!spec) return;
+    this.setValue(spec.presets.BEGINNER, true);
+    this.next();
   }
 
   next(): void {
@@ -184,11 +203,20 @@ export class OnboardingComponent {
         cguAccepted: this.cguAccepted(),
       })
       .subscribe({
-        next: () => this.router.navigate([this.isCoach() ? '/coach' : '/']),
+        next: ({ user }) => this.leave(user),
         error: () => {
           this.saving.set(false);
           this.error.set(this.translate.instant('ONBOARDING.ERROR_SAVE_FAILED'));
         },
       });
+  }
+
+  /** To what the person came for (an invite, connecting an assistant), else to their home. */
+  private leave(user: User): void {
+    const pending =
+      localStorage.getItem('oauth_return_to') || localStorage.getItem('post_login_redirect');
+    if (pending && !['/', '/dashboard', '/onboarding'].includes(pending))
+      navigateAfterLogin(this.router, user);
+    else this.router.navigate([this.isCoach() ? '/coach' : '/']);
   }
 }

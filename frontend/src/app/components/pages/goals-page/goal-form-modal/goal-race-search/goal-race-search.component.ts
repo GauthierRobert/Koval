@@ -62,6 +62,8 @@ export class GoalRaceSearchComponent implements OnInit {
   /** Kept by the parent so going back to this step shows the same search. */
   readonly query = model('');
   readonly picked = output<Race>();
+  /** The race is not in the catalog: fill in the goal by hand. */
+  readonly manual = output<void>();
   /** The user followed the "add it to the catalog" link: the dialog should close. */
   readonly leave = output<void>();
 

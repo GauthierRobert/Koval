@@ -12,55 +12,82 @@
     </div>
   </header>
 
-  @if (catalog.facetsLoaded() && catalog.sportFacets().length === 0) {
+  @if (catalog.loaded() && catalog.races().length === 0) {
     <app-empty-state
+      glyph="flag"
       [title]="'RACES.EMPTY_CATALOG_TITLE' | translate"
       [caption]="'RACES.BROWSE_EMPTY_CATALOG' | translate"
     >
-      <svg appIcon="flag" width="28" height="28" stroke-width="1.5" icon aria-hidden="true"></svg>
       <button type="button" class="btn-primary" (click)="createPrefill.set('')">
-        {{ 'RACES.BTN_CREATE_FIRST' | translate }}
+        {{ 'RACES.BTN_CREATE' | translate }}
       </button>
     </app-empty-state>
   } @else {
     <app-race-catalog-toolbar
-      [countries]="catalog.countryFacets()"
-      [country]="catalog.selectedCountry()"
+      [sports]="catalog.sports()"
+      [sport]="sport()"
+      [countries]="countries()"
+      [country]="country()"
       [query]="searchQuery()"
       [filterCount]="filterCount()"
-      (countryChange)="catalog.selectCountry($event)"
+      (sportChange)="selectSport($event)"
+      (countryChange)="selectCountry($event)"
       (queryChange)="searchQuery.set($event)"
       (openFilters)="filtersOpen.set(true)"
     />
 
-    <app-race-map
-      [pins]="mapPins()"
-      [selectedId]="selectedRaceId()"
-      [sport]="catalog.selectedSport()"
-      [sports]="mapSports()"
-      (sportChange)="selectMapSport($event)"
-      (pick)="selectPin($event)"
-    />
+    @if (compact()) {
+      <app-segmented
+        class="view"
+        [options]="views"
+        [value]="view()"
+        label="RACES.VIEW_LABEL"
+        [fill]="true"
+        (valueChange)="view.set($event)"
+      />
+    }
 
     <div class="layout">
-      <app-race-results
-        [races]="filteredRaces()"
-        [loading]="(catalog.loading() || !catalog.facetsLoaded()) && !filteredRaces().length"
-        [selectedId]="compact() ? null : selectedRaceId()"
-        [goalRaceIds]="goalRaceIds()"
-        [canReset]="filterCount() > 0 || !!searchQuery()"
-        [hasMore]="catalog.hasMore()"
-        (pick)="selectRace($event)"
-        (resetFilters)="resetFilters(); searchQuery.set('')"
-        (loadMore)="catalog.loadMore()"
-      />
+      @if (!compact() || view() === 'list') {
+        <app-race-results
+          [races]="filteredRaces()"
+          [loading]="!catalog.loaded()"
+          [period]="period()"
+          [selectedId]="compact() ? null : selectedRaceId()"
+          [goalRaceIds]="goalRaceIds()"
+          [canReset]="isFiltered()"
+          (pick)="selectRace($event)"
+          (resetFilters)="resetAll()"
+          (addRace)="createPrefill.set(searchQuery().trim())"
+        />
+      }
 
-      @if (!compact()) {
-        <aside class="panel" [attr.aria-label]="'RACES.DETAIL_LABEL' | translate">
-          @if (selectedRace(); as race) {
-            <ng-container *ngTemplateOutlet="detail; context: { $implicit: race }" />
-          } @else {
-            <p class="panel__empty">{{ 'RACES.DETAIL_EMPTY' | translate }}</p>
+      @if (!compact() || view() === 'map') {
+        <aside class="side" [class.has-race]="!compact() && selectedRace()">
+          <app-race-map
+            [pins]="mapPins()"
+            [selectedId]="selectedRaceId()"
+            [sport]="sport()"
+            [country]="country()"
+            (pick)="selectRace($event)"
+          />
+          @if (!compact()) {
+            @if (selectedRace(); as race) {
+              <section class="panel" [attr.aria-label]="'RACES.DETAIL_LABEL' | translate">
+                <button
+                  type="button"
+                  class="btn-icon panel__close"
+                  [attr.aria-label]="'RACES.DETAIL_CLOSE' | translate"
+                  [title]="'RACES.DETAIL_CLOSE' | translate"
+                  (click)="selectedRaceId.set(null)"
+                >
+                  <svg appIcon="close" width="16" height="16" aria-hidden="true"></svg>
+                </button>
+                <ng-container *ngTemplateOutlet="detail; context: { $implicit: race }" />
+              </section>
+            } @else {
+              <p class="side__hint">{{ 'RACES.DETAIL_EMPTY' | translate }}</p>
+            }
           }
         </aside>
       }
@@ -72,7 +99,7 @@
   <app-modal-shell
     size="lg"
     [ariaLabel]="race.title || ('RACES.DETAIL_LABEL' | translate)"
-    (closed)="sheetOpen.set(false)"
+    (closed)="closeSheet()"
   >
     <ng-container *ngTemplateOutlet="detail; context: { $implicit: race }" />
   </app-modal-shell>
@@ -88,7 +115,7 @@
     (toggleDistance)="toggleDistance($event)"
     (datePresetChange)="datePreset.set($event)"
     (verifiedChange)="verifiedFilter.set($event)"
-    (resetAll)="resetFilters()"
+    (resetAll)="resetSheetFilters()"
     (closed)="filtersOpen.set(false)"
   />
 }
@@ -114,7 +141,8 @@
 <ng-template #detail let-race>
   <app-race-detail
     [race]="race"
-    [inGoals]="goalRaceIds().has(race.id)"
+    [goalId]="goalByRace().get(race.id) ?? null"
+    [complete]="catalog.isComplete(race.id)"
     [canEdit]="isOwnRace(race)"
     [uploading]="catalog.gpxUploading()"
     (addToGoals)="addToGoals($event)"

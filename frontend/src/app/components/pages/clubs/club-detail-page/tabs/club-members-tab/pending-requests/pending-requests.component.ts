@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, Input, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ClubService } from '../../../../../../../services/club.service';
@@ -13,15 +13,11 @@ import { uiLocale } from '../../../../../../../utils/locale.util';
   styleUrl: './pending-requests.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PendingRequestsComponent implements OnInit {
+export class PendingRequestsComponent {
   @Input({ required: true }) clubId!: string;
 
   private clubService = inject(ClubService);
   readonly pending$ = this.clubService.pending$;
-
-  ngOnInit(): void {
-    this.clubService.loadPendingRequests(this.clubId);
-  }
 
   approve(membershipId: string | undefined): void {
     if (!membershipId) return;

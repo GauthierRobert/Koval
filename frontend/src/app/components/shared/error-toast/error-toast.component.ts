@@ -2,17 +2,20 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { ErrorToastService } from '../../../services/error-toast.service';
+import { IconComponent } from '../icon/icon.component';
 
 @Component({
   selector: 'app-error-toast',
   standalone: true,
-  imports: [TranslatePipe, AsyncPipe],
+  imports: [TranslatePipe, AsyncPipe, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="error-toast-container" aria-live="assertive" role="alert">
+    <div class="error-toast-container">
       @for (toast of toasts$ | async; track toast.id) {
+        <!-- Errors interrupt screen readers, the rest waits its turn. -->
         <div
           class="error-toast"
+          [attr.role]="toast.severity === 'error' ? 'alert' : 'status'"
           [class.error]="toast.severity === 'error'"
           [class.warning]="toast.severity === 'warning'"
           [class.info]="toast.severity === 'info'"
@@ -25,11 +28,12 @@ import { ErrorToastService } from '../../../services/error-toast.service';
             </button>
           }
           <button
-            class="error-toast-close"
+            type="button"
+            class="btn-icon btn-icon--sm error-toast-close"
             (click)="dismiss(toast.id)"
             [attr.aria-label]="'NOTIFICATIONS.CLOSE_ARIA' | translate"
           >
-            &times;
+            <svg appIcon="close" width="16" height="16" aria-hidden="true"></svg>
           </button>
         </div>
       }
@@ -92,17 +96,7 @@ import { ErrorToastService } from '../../../services/error-toast.service';
       }
 
       .error-toast-close {
-        background: none;
-        border: none;
-        color: var(--text-muted);
-        font-size: var(--text-xl);
-        cursor: pointer;
-        min-width: 32px;
-        min-height: 32px;
-        margin: calc(-1 * var(--space-xs)) calc(-1 * var(--space-sm)) calc(-1 * var(--space-xs)) 0;
-        border-radius: var(--radius-sm);
-        line-height: 1;
-        flex-shrink: 0;
+        margin-right: calc(-1 * var(--space-sm));
       }
 
       /* Phones: full width, above the bottom tab bar instead of on top of it. */
@@ -110,6 +104,7 @@ import { ErrorToastService } from '../../../services/error-toast.service';
         .error-toast-container {
           left: var(--space-sm);
           right: var(--space-sm);
+          pointer-events: none;
           bottom: calc(
             var(--mobile-tabbar-height) + env(safe-area-inset-bottom, 0px) + var(--space-sm)
           );
@@ -118,12 +113,12 @@ import { ErrorToastService } from '../../../services/error-toast.service';
 
         .error-toast {
           min-width: 0;
+          pointer-events: auto;
         }
-      }
 
-      .error-toast-close:hover {
-        color: var(--text-color);
-        background: var(--overlay-8);
+        .error-toast-action {
+          min-height: 40px;
+        }
       }
 
       .error-toast-action {
@@ -134,7 +129,8 @@ import { ErrorToastService } from '../../../services/error-toast.service';
         font-size: var(--text-sm);
         font-weight: var(--weight-semibold);
         cursor: pointer;
-        padding: var(--space-xs) var(--space-sm);
+        min-height: 32px;
+        padding: var(--space-xs) 12px;
         flex-shrink: 0;
       }
 

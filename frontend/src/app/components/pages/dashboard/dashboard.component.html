@@ -3,9 +3,8 @@
     <app-dashboard-header
       [userName]="vm.user?.displayName ?? ''"
       [today]="today"
-      [formLabelKey]="vm.form?.state ? formLabelKeys[vm.form!.state!] : null"
       [goal]="vm.nextGoal ?? null"
-      [statusLoading]="vm.form === null || vm.nextGoal === undefined"
+      [goalLoading]="vm.nextGoal === undefined"
     />
 
     @if (vm.user?.role === 'COACH' && vm.reminders.length > 0) {
@@ -42,22 +41,24 @@
     <app-dashboard-getting-started />
 
     <div class="dash-row">
-      @if (vm.upcoming; as upcoming) {
+      @if (vm.focus; as focus) {
         <app-dashboard-focus-card
           class="dash-wide"
-          [upcomingWorkouts]="upcoming"
-          [todayKey]="todayKey"
+          [focus]="focus"
           [ftp]="vm.user?.ftp ?? null"
           (openDetail)="openDetail($event)"
         />
       } @else {
         <app-dashboard-card-skeleton class="dash-wide" variant="focus" />
       }
-      @if (vm.form; as form) {
-        <app-dashboard-readiness-card class="dash-narrow" [form]="form" />
-      } @else {
-        <app-dashboard-card-skeleton class="dash-narrow" variant="readiness" />
-      }
+      <div class="dash-narrow dash-column">
+        @if (vm.form; as form) {
+          <app-dashboard-readiness-card [form]="form" />
+        } @else {
+          <app-dashboard-card-skeleton variant="readiness" />
+        }
+        <app-dashboard-checkin [todayKey]="todayKey" />
+      </div>
     </div>
 
     @if (vm.week; as week) {
@@ -101,6 +102,5 @@
     [workout]="selectedScheduledWorkout"
     (closed)="closeDetail()"
     (started)="closeDetail()"
-    (statusChanged)="onDetailStatusChanged()"
   />
 }

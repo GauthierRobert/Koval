@@ -1,0 +1,92 @@
+@let p = plan();
+@let t = totals();
+@let now = timing();
+<section class="overview ui-panel" [attr.aria-label]="'PLANS.OVERVIEW' | translate">
+  @if (now?.state === 'running') {
+    <header class="now">
+      <h2>
+        {{ 'PLANS.WEEK_OF' | translate: { week: now!.week, total: p.weeks.length } }}
+        @if (p.weeks[now!.week - 1].label; as label) {
+          <span class="now-label">{{ label }}</span>
+        }
+      </h2>
+      <button type="button" class="btn-ghost-neutral" (click)="weekSelected.emit(now!.week)">
+        {{ 'PLANS.GO_TO_WEEK' | translate }}
+      </button>
+    </header>
+  }
+
+  @if (progress(); as pr) {
+    <div class="progress">
+      <div
+        class="progress-bar"
+        role="progressbar"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        [attr.aria-valuenow]="pr.completionPercent"
+        [attr.aria-label]="'PLANS.PROGRESS' | translate"
+      >
+        <span [style.width.%]="pr.completionPercent"></span>
+      </div>
+      <p class="progress-text">
+        <strong>{{
+          'PLANS.DONE_OF' | translate: { done: pr.completedWorkouts, total: pr.totalWorkouts }
+        }}</strong>
+        @if (pr.missedWorkouts) {
+          · {{ pr.missedWorkouts }} {{ 'PLANS.MISSED' | translate }}
+        }
+        @if (pr.skippedWorkouts) {
+          · {{ pr.skippedWorkouts }} {{ 'PLANS.SKIPPED' | translate }}
+        }
+      </p>
+    </div>
+  }
+
+  <div class="glance">
+    <dl class="ui-stats ui-stats--flat figures">
+      <div class="ui-stat">
+        <dt>{{ 'PLANS.DURATION' | translate }}</dt>
+        <dd>
+          {{ p.weeks.length }} <small>{{ 'PLANS.WEEKS' | translate }}</small>
+        </dd>
+      </div>
+      <div class="ui-stat">
+        <dt>{{ 'PLANS.WORKOUTS' | translate }}</dt>
+        <dd>{{ t.workouts }}</dd>
+      </div>
+      <div class="ui-stat">
+        <dt>{{ 'PLANS.PLANNED_TIME' | translate }}</dt>
+        <dd>{{ t.hours }} <small>h</small></dd>
+      </div>
+      <div class="ui-stat">
+        <dt>{{ 'PLANS.PLANNED_LOAD' | translate }}</dt>
+        <dd>{{ t.tss }} <small>TSS</small></dd>
+      </div>
+    </dl>
+
+    @if (t.tss) {
+      <div class="load">
+        <span class="load-title" id="plan-load-title">{{ 'PLANS.LOAD_PER_WEEK' | translate }}</span>
+        <div class="load-chart" role="group" aria-labelledby="plan-load-title">
+          @for (w of p.weeks; track w.weekNumber; let i = $index) {
+            @let text =
+              ('PLANS.WEEK' | translate) + ' ' + w.weekNumber + ' · ' + t.perWeek[i].tss + ' TSS';
+            <button
+              type="button"
+              class="load-col"
+              [class.current]="now?.state === 'running' && now?.week === w.weekNumber"
+              [attr.aria-label]="text"
+              [title]="text"
+              (click)="weekSelected.emit(w.weekNumber)"
+            >
+              <span class="load-bar">
+                <span [style.height.%]="(t.perWeek[i].tss / t.maxTss) * 100"></span>
+              </span>
+              <span class="load-label">{{ w.weekNumber }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</section>

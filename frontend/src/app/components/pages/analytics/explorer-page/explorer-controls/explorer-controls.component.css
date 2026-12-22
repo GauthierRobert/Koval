@@ -6,7 +6,12 @@
   flex-direction: row;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--space-md) var(--space-lg);
+  gap: 12px var(--space-md);
+}
+
+.types {
+  width: auto;
+  padding-block: 3px;
 }
 
 .field {
@@ -14,28 +19,23 @@
   flex-direction: column;
   gap: var(--space-xs);
   min-width: 0;
-}
-
-.section-label {
-  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 
 .metrics {
-  flex-direction: row;
+  display: flex;
+  flex: 1 1 220px;
   align-items: flex-end;
   gap: var(--space-sm);
-  flex: 1 1 320px;
-}
-
-.metric {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-  flex: 1 1 180px;
   min-width: 0;
 }
 
-.metric select {
+.metric {
+  flex: 1 1 0;
+}
+
+.field select {
   width: 100%;
 }
 
@@ -46,27 +46,46 @@
 .chips {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  min-height: var(--touch-target-min);
   gap: var(--space-xs);
 }
 
 .chip {
-  cursor: pointer;
+  min-height: 34px;
+  padding: 0 12px;
   border: 1px solid transparent;
+  border-radius: var(--radius-pill);
   background: var(--overlay-5);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+  cursor: pointer;
 }
 
-.chip.on {
+.chip:hover {
+  color: var(--text-color);
+}
+
+.chip[aria-pressed='true'] {
   border-color: var(--accent-border);
   background: var(--accent-subtle);
   color: var(--accent-text);
 }
 
 @media (max-width: 768px) {
-  .controls {
-    gap: var(--space-md);
+  .types,
+  .metrics {
+    flex: 1 1 100%;
   }
 
-  .metrics {
-    flex-basis: 100%;
+  .races {
+    flex: 1 1 140px;
+  }
+}
+
+@media (pointer: coarse) {
+  .chip {
+    min-height: 40px;
   }
 }

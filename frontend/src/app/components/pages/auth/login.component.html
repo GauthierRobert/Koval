@@ -41,7 +41,13 @@
     <section class="panel" aria-labelledby="login-title">
       <img src="/assets/logo-no-border.svg" alt="" class="hero-mark" width="56" height="56" />
       <h1 id="login-title" class="title">{{ 'LOGIN.TITLE' | translate }}</h1>
-      <p class="subtitle">{{ 'LOGIN.TAGLINE' | translate }}</p>
+      <p class="subtitle">{{ intent ?? 'LOGIN.TAGLINE' | translate }}</p>
+
+      @if (state.error; as error) {
+        <p class="error" role="alert">
+          {{ (error === 'signin' ? 'LOGIN.ERROR_SIGN_IN' : 'LOGIN.ERROR_UNREACHABLE') | translate }}
+        </p>
+      }
 
       <div class="providers" [attr.aria-busy]="state.pending !== null">
         <button
@@ -129,10 +135,6 @@
           }
         </button>
       </div>
-
-      @if (state.failed) {
-        <p class="error" role="alert">{{ 'LOGIN.ERROR_UNREACHABLE' | translate }}</p>
-      }
 
       <p class="soon">
         <span class="soon-badge">{{ 'LOGIN.COMING_SOON' | translate }}</span>

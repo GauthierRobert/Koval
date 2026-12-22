@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   inject,
   Input,
   NgZone,
@@ -13,13 +12,13 @@ import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject } from 'rxjs';
 import { AthletePlanSummary, CoachService } from '../../../../services/coach.service';
-import { PLAN_STATUS_COLORS, PlanStatus } from '../../../../models/plan.model';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-coach-plans-tab',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, SportIconComponent],
+  imports: [EmptyStateComponent, CommonModule, TranslatePipe, SportIconComponent],
   templateUrl: './coach-plans-tab.component.html',
   styleUrl: './coach-plans-tab.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,7 +30,7 @@ export class CoachPlansTabComponent implements OnChanges {
   private readonly router = inject(Router);
   private readonly ngZone = inject(NgZone);
 
-  private plansSubject = new BehaviorSubject<AthletePlanSummary[]>([]);
+  private plansSubject = new BehaviorSubject<AthletePlanSummary[] | null>(null);
   plans$ = this.plansSubject.asObservable();
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -41,14 +40,11 @@ export class CoachPlansTabComponent implements OnChanges {
   }
 
   private loadPlans(): void {
+    this.plansSubject.next(null);
     this.coachService.getAthletePlans(this.athleteId).subscribe({
       next: (plans) => this.ngZone.run(() => this.plansSubject.next(plans)),
       error: () => this.ngZone.run(() => this.plansSubject.next([])),
     });
-  }
-
-  statusColor(status: string): string {
-    return PLAN_STATUS_COLORS[status as PlanStatus] ?? '#6b7280';
   }
 
   adherencePercent(plan: AthletePlanSummary): number | null {

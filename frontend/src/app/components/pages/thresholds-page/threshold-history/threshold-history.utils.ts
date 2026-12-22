@@ -47,14 +47,20 @@ export function formatThreshold(type: ThresholdType, value: number | null): stri
 
 /**
  * Step-line path through the values (x by date, y by value). Paces are inverted so that up
- * always means a better (higher power / faster) threshold.
+ * always means a better (higher power / faster) threshold. With `until`, the last value runs on
+ * to that day, as it is still the current one.
  */
-export function stepPath(type: ThresholdType, items: ThresholdHistoryItem[]): string | null {
+export function stepPath(
+  type: ThresholdType,
+  items: ThresholdHistoryItem[],
+  until?: string,
+): string | null {
   const points = items.filter((i) => i.value != null);
   if (points.length < 2) return null;
   const times = points.map((p) => Date.parse(p.effectiveFrom));
   const values = points.map((p) => (PACE_TYPES.has(type) ? -p.value! : p.value!));
-  const [t0, t1] = [Math.min(...times), Math.max(...times)];
+  const end = until ? Date.parse(until) : 0;
+  const [t0, t1] = [Math.min(...times), Math.max(...times, end)];
   const [v0, v1] = [Math.min(...values), Math.max(...values)];
   const x = (t: number) => (t1 === t0 ? 0 : ((t - t0) / (t1 - t0)) * 100);
   const y = (v: number) => (v1 === v0 ? 15 : 28 - ((v - v0) / (v1 - v0)) * 26);
@@ -63,11 +69,15 @@ export function stepPath(type: ThresholdType, items: ThresholdHistoryItem[]): st
   for (let i = 1; i < points.length; i++) {
     d += ` H${r(x(times[i]))} V${r(y(values[i]))}`;
   }
-  return d;
+  return end ? `${d} H${r(x(end))}` : d;
 }
 
 /** One track per threshold of the sport that has history, in display order. */
-export function buildTracks(items: ThresholdHistoryItem[], sport: SportType): ThresholdTrack[] {
+export function buildTracks(
+  items: ThresholdHistoryItem[],
+  sport: SportType,
+  today?: string,
+): ThresholdTrack[] {
   return TYPES_BY_SPORT[sport]
     .map((type) => {
       const entries = items
@@ -77,7 +87,7 @@ export function buildTracks(items: ThresholdHistoryItem[], sport: SportType): Th
       return {
         type,
         current: formatThreshold(type, entries[entries.length - 1].value),
-        path: stepPath(type, entries),
+        path: stepPath(type, entries, today),
         changes: entries
           .slice(-4)
           .reverse()

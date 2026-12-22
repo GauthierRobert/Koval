@@ -5,18 +5,24 @@ import {
   ElementRef,
   inject,
   OnInit,
+  signal,
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { AsyncPipe, DecimalPipe } from '@angular/common';
+import { toObservable } from '@angular/core/rxjs-interop';
+import { combineLatest, map } from 'rxjs';
+import { TranslatePipe } from '@ngx-translate/core';
 import { AnalyticsService } from '../../../../services/analytics.service';
 import { VolumeChartComponent } from '../../../shared/volume-chart/volume-chart.component';
 import { VolumeMetricToggleComponent } from '../../../shared/volume-chart/volume-metric-toggle.component';
-import { VolumeMetric } from '../../../shared/volume-chart/volume-chart.utils';
-import { toDateKey } from '../../../../utils/date.utils';
+import { VolumeMetric, VolumeSpan } from '../../../shared/volume-chart/volume-chart.utils';
+import { SegmentedComponent, SegmentedOption } from '../../../shared/segmented/segmented.component';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { PeriodPickerComponent } from '../../analytics/period-picker/period-picker.component';
+import { PeriodDays, periodRange } from '../../analytics/period-picker/period';
+import { uiLocale } from '../../../../utils/locale.util';
+import { volumeSummary } from './volume-summary';
 import { formatPeriodLabel } from '../../analytics/volume-page/period-label';
-import { IconComponent } from '../../../shared/icon/icon.component';
 import { IntensityDistributionComponent } from '../../analytics/volume-page/intensity-distribution/intensity-distribution.component';
 
 /**
@@ -27,13 +33,16 @@ import { IntensityDistributionComponent } from '../../analytics/volume-page/inte
   selector: 'app-training-volume',
   standalone: true,
   imports: [
-    CommonModule,
-    FormsModule,
+    AsyncPipe,
+    DecimalPipe,
     TranslatePipe,
     VolumeChartComponent,
     VolumeMetricToggleComponent,
     IntensityDistributionComponent,
-    IconComponent,
+    EmptyStateComponent,
+    PeriodPickerComponent,
+    SegmentedComponent,
+    RouterLink,
   ],
   templateUrl: './training-volume.component.html',
   styleUrl: './training-volume.component.css',
@@ -41,16 +50,31 @@ import { IntensityDistributionComponent } from '../../analytics/volume-page/inte
 })
 export class TrainingVolumeComponent implements OnInit {
   private analyticsService = inject(AnalyticsService);
-  private translate = inject(TranslateService);
 
-  volume$ = this.analyticsService.volume$;
-  loading$ = this.analyticsService.loading$;
+  readonly loading$ = this.analyticsService.loading$;
 
-  dateFrom = '';
-  dateTo = '';
-  volumeGroupBy: 'week' | 'month' = 'week';
-  volumeMetric: VolumeMetric = 'time';
-  readonly skeletonRows = [0, 1, 2, 3, 4, 5];
+  readonly periods: readonly PeriodDays[] = [42, 90, 182, 365];
+  readonly groupings: SegmentedOption<VolumeSpan['groupBy']>[] = [
+    { value: 'week', label: 'ANALYTICS.WEEKS' },
+    { value: 'month', label: 'ANALYTICS.MONTHS' },
+  ];
+
+  /** Rolling window shown, `null` once the athlete types their own dates. */
+  readonly period = signal<PeriodDays | null>(90);
+  readonly metric = signal<VolumeMetric>('time');
+  /** Range and grouping the figures on screen belong to. */
+  readonly span = signal<VolumeSpan>({ ...periodRange(90), groupBy: 'week' });
+
+  readonly volume$ = combineLatest([
+    this.analyticsService.volume$,
+    toObservable(this.span),
+    toObservable(this.metric),
+  ]).pipe(
+    map(([entries, span, metric]) => ({
+      entries,
+      summary: volumeSummary(entries, span, metric),
+    })),
+  );
 
   constructor() {
     // Links to the old volume page land on /pmc#volume: bring the section into view.
@@ -61,20 +85,31 @@ export class TrainingVolumeComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    const to = new Date();
-    const from = new Date();
-    from.setDate(from.getDate() - 90);
-    this.dateTo = toDateKey(to);
-    this.dateFrom = toDateKey(from);
     this.loadData();
   }
 
-  loadData(): void {
-    this.analyticsService.loadVolume(this.dateFrom, this.dateTo, this.volumeGroupBy);
+  selectPeriod(days: PeriodDays): void {
+    this.period.set(days);
+    this.updateSpan(periodRange(days));
+  }
+
+  /** Shows the date fields, filled with the range on screen. */
+  openCustomDates(): void {
+    this.period.set(null);
+  }
+
+  updateSpan(change: Partial<VolumeSpan>): void {
+    this.span.update((span) => ({ ...span, ...change }));
+    this.loadData();
+  }
+
+  private loadData(): void {
+    const { from, to, groupBy } = this.span();
+    if (from && to && from <= to) this.analyticsService.loadVolume(from, to, groupBy);
   }
 
   periodLabel(period: string): string {
-    return formatPeriodLabel(period, this.translate.getCurrentLang() || 'en');
+    return formatPeriodLabel(period, uiLocale());
   }
 
   formatDuration(seconds: number): string {

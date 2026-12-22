@@ -7,7 +7,7 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 import { SessionActionKind } from '../../session-analysis/session-action-panel/session-action-panel.component';
 import {
   formatDistanceKm,
-  formatShortDate,
+  formatRowDate,
   formatShortDuration,
   sessionTss,
   sportColor,
@@ -25,7 +25,7 @@ const MENU_POSITIONS: ConnectedPosition[] = [
 /**
  * One activity in the history list: sport, title, date / duration / distance and load.
  * Secondary actions (compare, link, download) sit behind a single "more" menu so they never
- * cover the row. `compact` renders only the sport tile for the collapsed icon rail.
+ * cover the row.
  */
 @Component({
   selector: 'app-history-session-row',
@@ -44,7 +44,6 @@ const MENU_POSITIONS: ConnectedPosition[] = [
 export class HistorySessionRowComponent {
   readonly session = input.required<SavedSession>();
   readonly selected = input(false);
-  readonly compact = input(false);
   readonly ftp = input<number | null>(null);
   readonly pendingAction = input<SessionActionKind | null>(null);
 
@@ -54,7 +53,7 @@ export class HistorySessionRowComponent {
   readonly positions = MENU_POSITIONS;
   menuOpen = false;
 
-  readonly date = computed(() => formatShortDate(this.session().date));
+  readonly date = computed(() => formatRowDate(this.session().date));
   readonly duration = computed(() => formatShortDuration(this.session().totalDuration));
   readonly distance = computed(() => formatDistanceKm(this.session().totalDistance));
   readonly tss = computed(() => sessionTss(this.session()));
@@ -63,7 +62,6 @@ export class HistorySessionRowComponent {
     return score == null ? null : { score, zone: alignmentZone(score) };
   });
   readonly color = computed(() => sportColor(this.session().sportType));
-  readonly railTitle = computed(() => `${this.session().title} · ${this.date()}`);
 
   toggleMenu(event: Event): void {
     event.stopPropagation();

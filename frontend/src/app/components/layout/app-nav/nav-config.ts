@@ -16,6 +16,7 @@ export type NavIconName =
   | 'sliders'
   | 'trending'
   | 'zap'
+  | 'bike'
   | 'shoe'
   | 'bar-chart'
   | 'scatter'
@@ -66,18 +67,20 @@ export interface NavGroup {
   coachOnly?: boolean;
 }
 
+/** In reading order. Coaching comes first for coaches: their athletes are their daily work. */
 export const NAV_GROUPS: readonly NavGroup[] = [
   { id: 'main', labelKey: null },
+  { id: 'coaching', labelKey: 'NAV.GROUP_COACHING', coachOnly: true },
   { id: 'training', labelKey: 'NAV.GROUP_TRAINING' },
   { id: 'analytics', labelKey: 'NAV.GROUP_ANALYTICS' },
   { id: 'community', labelKey: 'NAV.GROUP_COMMUNITY' },
-  { id: 'coaching', labelKey: 'NAV.GROUP_COACHING', coachOnly: true },
 ];
 
 export const NAV_ITEMS: readonly NavItem[] = [
   {
     id: 'dashboard',
     labelKey: 'NAV.DASHBOARD',
+    shortLabelKey: 'NAV.TAB_DASHBOARD',
     route: '/dashboard',
     icon: 'home',
     group: 'main',
@@ -104,7 +107,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     id: 'ride',
     labelKey: 'NAV.RIDE',
     route: '/active-session',
-    icon: 'zap',
+    icon: 'bike',
     group: 'training',
     keywords: 'home trainer free ride grandma smart trainer erg indoor',
   },
@@ -155,7 +158,6 @@ export const NAV_ITEMS: readonly NavItem[] = [
     route: '/pmc',
     icon: 'trending',
     group: 'analytics',
-    shortLabelKey: 'NAV.TAB_FITNESS',
     keywords:
       'fitness fatigue form ctl atl tsb pmc race day ramp volume hours distance load intensity distribution polarized',
   },
@@ -280,21 +282,21 @@ export const PALETTE_ITEMS: readonly NavItem[] = [
 ];
 
 /**
- * Destinations pinned to the mobile bottom tab bar (the rest live behind "More"): what an
- * athlete does from a phone — today (with its week strip, so no separate calendar tab), what
- * they did, their form, and riding. The calendar stays one tap away in "More".
+ * Destinations pinned to the mobile bottom tab bar (the rest live behind "More"): what is done
+ * from a phone every day. Athletes: today, the plan of the week, the workout library, what they
+ * did. Coaches review their athletes instead of their own history.
  */
-export const MOBILE_TAB_IDS: readonly string[] = ['dashboard', 'history', 'pmc', 'ride'];
+const ATHLETE_TAB_IDS: readonly string[] = ['dashboard', 'calendar', 'trainings', 'history'];
+const COACH_TAB_IDS: readonly string[] = ['dashboard', 'calendar', 'coach', 'trainings'];
 
-/**
- * Riding needs Web Bluetooth (absent on iOS and Firefox); there the tab shows the workout
- * library instead of a page that cannot pair a trainer.
- */
-const NO_BLUETOOTH_TAB_FALLBACK: Record<string, string> = { ride: 'trainings' };
+export function mobileTabs(isCoach: boolean): NavItem[] {
+  const ids = isCoach ? COACH_TAB_IDS : ATHLETE_TAB_IDS;
+  return ids.map((id) => NAV_ITEMS.find((i) => i.id === id)).filter((i): i is NavItem => !!i);
+}
 
-/** The tab bar's ids for a browser with or without Web Bluetooth. */
-export function mobileTabIds(hasBluetooth: boolean): string[] {
-  return MOBILE_TAB_IDS.map((id) => (hasBluetooth ? id : (NO_BLUETOOTH_TAB_FALLBACK[id] ?? id)));
+/** True when the page (or one below it) is the item's destination. */
+export function isOnRoute(path: string, route: string): boolean {
+  return path === route || path.startsWith(route + '/');
 }
 
 /** Sidebar destinations visible to the user. */

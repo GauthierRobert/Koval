@@ -6,35 +6,9 @@
   gap: var(--space-sm);
 }
 
-/* Same shape as the global `.ui-tag`. */
-.wd-status {
-  padding: 2px var(--space-sm);
-  border-radius: var(--radius-sm);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  line-height: 1.6;
-  color: var(--accent-text);
-  background: var(--accent-subtle);
-}
-
-.wd-status[data-status='COMPLETED'] {
-  color: var(--success-color);
-  background: var(--success-subtle);
-}
-
-.wd-status[data-status='SKIPPED'] {
-  color: var(--danger-color);
-  background: var(--danger-subtle);
-}
-
 .wd-assigned {
   font-size: var(--text-sm);
   color: var(--text-muted);
-}
-
-.wd-library-btn {
-  flex-shrink: 0;
-  margin-top: -2px;
 }
 
 /* Loading */
@@ -81,10 +55,6 @@
   font-size: var(--text-base);
   line-height: 1.5;
   color: var(--text-muted);
-}
-
-.wd-notes {
-  font-size: var(--text-sm);
 }
 
 .wd-notes-label {

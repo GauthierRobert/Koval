@@ -20,7 +20,7 @@ import { toDateKey } from '../calendar.utils';
 
 export type LinkTarget = 'plan' | 'club';
 
-interface Candidate {
+export interface Candidate {
   id: string;
   title: string;
   sport: string;
@@ -30,6 +30,26 @@ interface Candidate {
 
 /** Days searched on each side of the activity for something to link it to. */
 const WINDOW_DAYS = 3;
+
+function daysApart(candidate: Candidate, session: SavedSession): number {
+  const day = new Date(session.date).setHours(0, 0, 0, 0);
+  const when = candidate.when.slice(0, 10) + 'T00:00:00';
+  return Math.abs(new Date(when).getTime() - day) / 86_400_000;
+}
+
+/** Same sport first, then the nearest day: what the activity most likely was. */
+export function sortByMatch(list: Candidate[], session: SavedSession): Candidate[] {
+  const score = (c: Candidate): number =>
+    (c.sport === session.sportType ? 0 : 100) + daysApart(c, session);
+  return [...list].sort((a, b) => score(a) - score(b));
+}
+
+/** The only candidate of the activity's sport on its day, or the only candidate at all. */
+export function obviousMatch(list: Candidate[], session: SavedSession): Candidate | null {
+  if (list.length === 1) return list[0];
+  const same = list.filter((c) => c.sport === session.sportType && daysApart(c, session) < 1);
+  return same.length === 1 ? same[0] : null;
+}
 
 /** Links a recorded activity to a pending planned workout or to a joined club session nearby. */
 @Component({
@@ -61,9 +81,11 @@ export class CalendarLinkModalComponent {
   readonly candidates$: Observable<Candidate[]> = toObservable(
     computed(() => ({ session: this.session(), target: this.target() })),
   ).pipe(
-    switchMap(({ session, target }) => this.load(session, target)),
-    // Preselect the closest match when there is only one; otherwise let the user choose.
-    tap((list) => this.selectedId.set(list.length === 1 ? list[0].id : null)),
+    switchMap(({ session, target }) =>
+      this.load(session, target).pipe(map((list) => sortByMatch(list, session))),
+    ),
+    // Preselect the obvious match; otherwise let the user choose.
+    tap((list) => this.selectedId.set(obviousMatch(list, this.session())?.id ?? null)),
     // The list and the footer both read it: load once.
     shareReplay({ bufferSize: 1, refCount: true }),
   );

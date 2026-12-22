@@ -22,7 +22,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  min-height: 132px;
+  position: relative;
+  min-height: 96px;
   /* Hairline grid: the negative margin pushes the outer edge lines outside the clipped board. */
   margin: 0 -1px -1px 0;
   padding: var(--space-md);
@@ -65,6 +66,19 @@
 .month__empty {
   margin: 0;
   font-size: var(--text-sm);
+  color: var(--text-dim);
+}
+
+/* An empty month reads as such; the words are for screen readers. */
+.month__empty.is-quiet {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.month.is-empty .month__name {
   color: var(--text-dim);
 }
 

@@ -109,8 +109,7 @@ test.describe('Club - Management', () => {
     await expect(clubCard).toBeVisible();
 
     // Leave
-    const leaveBtn = clubsListPage.getLeaveBtn('E2E Leave Club');
-    await leaveBtn.click();
+    await clubsListPage.leaveClub('E2E Leave Club');
     await page.waitForTimeout(1000);
 
     // Reload and verify club is no longer in "Your Clubs"

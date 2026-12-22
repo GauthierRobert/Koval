@@ -74,10 +74,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.week__rail {
-  display: none;
-}
-
 .gap {
   margin: var(--space-xs) var(--space-sm);
   padding: var(--space-sm) 0;
@@ -88,69 +84,9 @@
   text-align: center;
 }
 
-.foot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-xs);
-  padding: var(--space-md) 0 var(--space-sm);
-}
-
-.foot__more {
-  width: 100%;
+.more {
   justify-content: center;
-}
-
-.foot__csv {
-  min-height: 32px;
-  padding: 0 var(--space-sm);
-  background: none;
-  border: none;
-  font: inherit;
-  font-size: var(--text-xs);
-  color: var(--text-dim);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.foot__csv:hover {
-  color: var(--text-color);
-}
-
-/* ── Icon rail (desktop, collapsed list) ── */
-@media (min-width: 769px) {
-  :host(.is-rail) .scroll {
-    padding: var(--space-sm) var(--space-xs);
-    scrollbar-width: none;
-  }
-
-  :host(.is-rail) .week {
-    flex-direction: column;
-    gap: 2px;
-    margin-top: var(--space-xs);
-    padding: var(--space-xs) 0;
-    border-radius: 0;
-    font-size: var(--text-xs);
-    text-align: center;
-  }
-
-  :host(.is-rail) .week:first-child {
-    border-top: none;
-  }
-
-  :host(.is-rail) .week__rail {
-    display: block;
-    white-space: nowrap;
-  }
-
-  :host(.is-rail) .week__range,
-  :host(.is-rail) .week__totals,
-  :host(.is-rail) .gap,
-  :host(.is-rail) .empty,
-  :host(.is-rail) .foot {
-    display: none;
-  }
+  margin-top: var(--space-md);
 }
 
 @media (max-width: 768px) {
@@ -159,7 +95,7 @@
   }
 
   .week {
-    min-height: 40px;
+    min-height: 44px;
     font-size: var(--text-sm);
   }
 }

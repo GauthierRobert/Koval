@@ -5,20 +5,11 @@
       <h2 class="ui-head__title">{{ 'POWER_TRENDS.TITLE' | translate }}</h2>
       <p class="ui-head__sub">{{ 'POWER_TRENDS.SUBTITLE' | translate }}</p>
     </div>
-    <div class="ui-head__actions">
-      <div class="ui-seg" role="group" [attr.aria-label]="'POWER_TRENDS.SPAN_LABEL' | translate">
-        @for (s of spans; track s.months) {
-          <button
-            type="button"
-            class="ui-seg__btn"
-            [attr.aria-pressed]="vm?.months === s.months"
-            (click)="setSpan(s.months)"
-          >
-            {{ s.key | translate }}
-          </button>
-        }
-      </div>
-    </div>
+    <app-period-picker
+      [periods]="spans"
+      [value]="(span$ | async) ?? 365"
+      (valueChange)="setSpan($event)"
+    />
   </header>
 
   @if (!vm || vm.loading) {
@@ -31,7 +22,7 @@
     }
     <div class="cards">
       <article class="card-cp ui-panel">
-        <h3 class="section-label">{{ 'POWER_TRENDS.CP_TITLE' | translate }}</h3>
+        <h3 class="ui-head__title">{{ 'POWER_TRENDS.CP_TITLE' | translate }}</h3>
         @if (vm.change; as c) {
           <p class="lead">
             {{
@@ -49,7 +40,10 @@
         }
       </article>
       <article class="card-durability ui-panel">
-        <h3 class="section-label">{{ 'POWER_TRENDS.DURABILITY_TITLE' | translate }}</h3>
+        <h3 class="ui-head__title">{{ 'POWER_TRENDS.DURABILITY_TITLE' | translate }}</h3>
+        @if (vm.drop; as drop) {
+          <p class="lead">{{ 'POWER_TRENDS.DURABILITY_LEAD' | translate: drop }}</p>
+        }
         <p class="ui-meta explain">{{ 'POWER_TRENDS.DURABILITY_EXPLAIN' | translate }}</p>
         @if (vm.durability) {
           <app-durability-panel [durability]="vm.durability" />

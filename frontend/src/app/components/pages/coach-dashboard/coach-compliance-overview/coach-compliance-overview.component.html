@@ -2,7 +2,7 @@
   <section class="ui-panel week" data-testid="compliance-overview">
     <header class="ui-panel__head week-head">
       <div class="week-title">
-        <h2 class="section-label">{{ 'COACH_COMPLIANCE.TITLE' | translate }}</h2>
+        <h2 class="ui-head__title">{{ 'COACH_COMPLIANCE.TITLE' | translate }}</h2>
         <p>{{ 'COACH_COMPLIANCE.SUBTITLE' | translate }}</p>
       </div>
       <div class="week-controls">
@@ -22,7 +22,7 @@
             <svg appIcon="chevron-left" width="16" height="16" aria-hidden="true"></svg>
           </button>
           <span class="week-label" data-testid="compliance-week-label" aria-live="polite">
-            {{ view.weekStart | date: 'MMM d' }} – {{ view.weekEnd | date: 'MMM d' }}
+            {{ view.weekStart | date: 'd MMM' }} – {{ view.weekEnd | date: 'd MMM' }}
           </span>
           <button
             type="button"
@@ -81,26 +81,47 @@
     } @else {
       @for (section of view.sections; track section.key) {
         <div class="section">
-          <h3 class="section-label section-title" [attr.data-group]="section.key">
+          <h3 class="section-title" [attr.data-group]="section.key">
             {{ sectionTitleKey[section.key] | translate }}
             <span class="section-count">{{ section.rows.length }}</span>
           </h3>
           <ul class="list">
             @for (row of section.rows; track row.athleteId) {
-              <li>
+              @let name = row.displayName || row.athleteId;
+              <li class="row">
                 <button
                   type="button"
-                  class="row"
+                  class="row-open"
                   data-testid="compliance-row"
                   (click)="selectAthlete.emit(row.athleteId)"
                 >
-                  <app-coach-avatar
-                    [name]="row.displayName || row.athleteId"
-                    [picture]="row.profilePicture"
-                  />
+                  <app-coach-avatar [name]="name" [picture]="row.profilePicture" />
                   <span class="row-main">
-                    <span class="row-name">{{ row.displayName || row.athleteId }}</span>
+                    <span class="row-name">{{ name }}</span>
                     @if (row.planned > 0) {
+                      <!-- Why first (missed), then how the week is going. -->
+                      <span class="row-meta">
+                        @if (row.missed > 0) {
+                          <span class="row-missed">{{
+                            (row.missed === 1
+                              ? 'COACH_PAGE.MISSED_COUNT_ONE'
+                              : 'COACH_PAGE.MISSED_COUNT'
+                            ) | translate: { count: row.missed }
+                          }}</span>
+                          ·
+                        }
+                        {{
+                          'COACH_PAGE.DONE_OF'
+                            | translate: { done: row.completed, planned: row.planned }
+                        }}
+                        @if (row.skipped > 0) {
+                          ·
+                          {{ 'COACH_PAGE.SKIPPED_COUNT' | translate: { count: row.skipped } }}
+                        }
+                        <span class="row-load">
+                          · {{ hours(row.plannedDurationSeconds) }} · {{ row.plannedTss }} TSS</span
+                        >
+                      </span>
                       <span
                         class="progress"
                         role="img"
@@ -128,51 +149,39 @@
                           [style.width.%]="share(row.missed, row.planned)"
                         ></span>
                       </span>
-                      <span class="row-meta">
-                        {{
-                          'COACH_PAGE.DONE_OF'
-                            | translate: { done: row.completed, planned: row.planned }
-                        }}
-                        · {{ hours(row.plannedDurationSeconds) }} · {{ row.plannedTss }} TSS
-                        @if (row.missed > 0) {
-                          ·
-                          <span class="row-missed">{{
-                            'COACH_PAGE.MISSED_COUNT' | translate: { count: row.missed }
-                          }}</span>
-                        }
-                      </span>
                     } @else {
                       <span class="row-meta">{{ 'COACH_ROSTER.NOTHING_PLANNED' | translate }}</span>
                     }
                   </span>
-                  <span
-                    class="pill"
-                    data-testid="compliance-percent"
-                    [attr.data-tone]="tone(row.compliancePercent)"
-                  >
-                    {{
-                      row.compliancePercent !== null && row.compliancePercent !== undefined
-                        ? row.compliancePercent + '%'
-                        : ('COACH_COMPLIANCE.NOTHING_DUE' | translate)
-                    }}
-                  </span>
-                  <svg
-                    class="row-chevron"
-                    appIcon="chevron-right"
-                    width="16"
-                    height="16"
-                    aria-hidden="true"
-                  ></svg>
+                  @if (row.compliancePercent !== null && row.compliancePercent !== undefined) {
+                    <span
+                      class="pill"
+                      data-testid="compliance-percent"
+                      [attr.data-tone]="tone(row.compliancePercent)"
+                    >
+                      {{ row.compliancePercent }}%
+                    </span>
+                  }
+                </button>
+                <button
+                  type="button"
+                  class="btn-icon row-message"
+                  data-testid="compliance-message"
+                  [attr.aria-label]="'COACH_PAGE.MESSAGE_ARIA' | translate: { name }"
+                  (click)="messageAthlete.emit(row.athleteId)"
+                >
+                  <svg appIcon="message" width="17" height="17" aria-hidden="true"></svg>
                 </button>
               </li>
             }
           </ul>
         </div>
       } @empty {
-        <div class="empty-state">
-          <span aria-hidden="true">📅</span>
-          <span>{{ 'COACH_COMPLIANCE.EMPTY' | translate }}</span>
-        </div>
+        <app-empty-state
+          glyph="users"
+          [bare]="true"
+          [title]="'COACH_COMPLIANCE.EMPTY' | translate"
+        />
       }
     }
   </section>

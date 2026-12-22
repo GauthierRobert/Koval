@@ -1,11 +1,14 @@
+@let plans = plans$ | async;
+@let loading = loading$ | async;
+@let empty = !plans?.length && !loading;
 <div class="page plans-page">
   <header class="page-header">
     <div class="page-header__text">
-      <span class="section-label">{{ 'PLANS.EYEBROW' | translate }}</span>
       <h1 class="page-title">{{ 'PLANS.PAGE_TITLE' | translate }}</h1>
       <p class="page-subtitle">{{ 'PLANS.PAGE_SUBTITLE' | translate }}</p>
     </div>
-    @if (!showCreateForm) {
+    <!-- Without a plan, the empty state below holds the button. -->
+    @if (!showCreateForm && !empty) {
       <div class="page-header__actions">
         <button
           type="button"
@@ -21,197 +24,37 @@
   </header>
 
   @if (showCreateForm) {
-    <form
-      class="create-form ui-panel"
-      aria-labelledby="plan-create-heading"
-      (ngSubmit)="createPlan()"
-      (appCloseOnEscape)="showCreateForm = false"
-    >
-      <h2 id="plan-create-heading" class="section-label">{{ 'PLANS.CREATE_TITLE' | translate }}</h2>
-      <div class="form-row">
-        <label for="plan-title">{{ 'PLANS.FIELD_TITLE' | translate }}</label>
-        <input
-          id="plan-title"
-          name="title"
-          type="text"
-          #planTitle
-          [(ngModel)]="newTitle"
-          [placeholder]="'PLANS.PLACEHOLDER_TITLE' | translate"
-        />
-      </div>
-      <div class="form-row">
-        <label for="plan-description">{{ 'PLANS.FIELD_DESCRIPTION' | translate }}</label>
-        <textarea
-          id="plan-description"
-          name="description"
-          [(ngModel)]="newDescription"
-          rows="2"
-          [placeholder]="'PLANS.PLACEHOLDER_DESCRIPTION' | translate"
-        ></textarea>
-      </div>
-      <div class="form-grid">
-        <div class="form-row">
-          <label for="plan-sport">{{ 'PLANS.FIELD_SPORT' | translate }}</label>
-          <select id="plan-sport" name="sport" [(ngModel)]="newSport">
-            <option value="CYCLING">{{ 'COMMON.CYCLING' | translate }}</option>
-            <option value="RUNNING">{{ 'COMMON.RUNNING' | translate }}</option>
-            <option value="SWIMMING">{{ 'COMMON.SWIMMING' | translate }}</option>
-            <option value="BRICK">{{ 'COMMON.BRICK' | translate }}</option>
-          </select>
-        </div>
-        <div class="form-row">
-          <label for="plan-duration">{{ 'PLANS.FIELD_DURATION' | translate }}</label>
-          <input
-            id="plan-duration"
-            name="durationWeeks"
-            type="number"
-            [(ngModel)]="newDurationWeeks"
-            min="1"
-            max="52"
-          />
-          <div class="duration-presets" [attr.aria-label]="'PLANS.DURATION_PRESETS' | translate">
-            @for (w of [4, 8, 12, 16]; track w) {
-              <button
-                type="button"
-                class="duration-chip"
-                [class.active]="newDurationWeeks === w"
-                (click)="newDurationWeeks = w"
-              >
-                {{ w }} {{ 'PLANS.WEEKS' | translate }}
-              </button>
-            }
-          </div>
-        </div>
-      </div>
-      <div class="form-actions">
-        @if (!newTitle.trim()) {
-          <span id="plan-create-hint" class="create-hint">
-            {{ 'PLANS.CREATE_HINT_TITLE' | translate }}
-          </span>
-        }
-        <button type="button" class="btn-ghost-neutral" (click)="showCreateForm = false">
-          {{ 'COMMON.CANCEL' | translate }}
-        </button>
-        <button
-          type="submit"
-          class="btn-primary"
-          [disabled]="!newTitle.trim()"
-          [attr.aria-describedby]="newTitle.trim() ? null : 'plan-create-hint'"
-        >
-          {{ 'COMMON.CREATE' | translate }}
-        </button>
-      </div>
-    </form>
+    <app-plan-create-form (created)="openPlan($event.id)" (cancelled)="showCreateForm = false" />
   }
 
-  <div class="plans-grid">
-    @if (plans$ | async; as plans) {
-      @if (plans.length === 0 && !showCreateForm) {
-        @if (loading$ | async) {
-          @for (r of [0, 1, 2, 3, 4, 5]; track r) {
-            <div
-              class="skeleton skeleton-block skeleton-plan-card"
-              aria-busy="true"
-              aria-hidden="true"
-            ></div>
-          }
-        } @else {
-          <div class="empty-state plans-empty glass">
-            <div class="empty-icon">
-              <svg
-                appIcon="clipboard"
-                width="32"
-                height="32"
-                stroke-width="1.6"
-                aria-hidden="true"
-              ></svg>
-            </div>
-            <h3>{{ 'PLANS.EMPTY_TITLE' | translate }}</h3>
-            <p>{{ 'PLANS.EMPTY_MESSAGE' | translate }}</p>
-            <button type="button" class="btn-ghost-neutral empty-cta" (click)="showChooser = true">
-              <svg
-                appIcon="plus"
-                width="16"
-                height="16"
-                stroke-width="2.4"
-                aria-hidden="true"
-              ></svg>
-              {{ 'PLANS.BTN_NEW_PLAN' | translate }}
-            </button>
-          </div>
-        }
+  @if (plans?.length) {
+    <ul class="plans-grid">
+      @for (plan of plans; track plan.id) {
+        <li><app-plan-card [plan]="plan" [active]="activePlan$ | async" /></li>
       }
-      @for (plan of plans; track plan.id; let i = $index) {
-        <div
-          class="plan-card glass"
-          [attr.data-sport]="plan.sportType"
-          [class.no-description]="!plan.description"
-          [style.--stagger-delay.ms]="i * 50"
-          role="link"
-          tabindex="0"
-          (click)="openPlan(plan)"
-          (keydown.enter)="$event.target === $event.currentTarget && openPlan(plan)"
-        >
-          <div class="plan-card-header">
-            <div class="plan-title-row">
-              <div class="sport-bubble">
-                <app-sport-icon [sport]="plan.sportType" [size]="18" />
-              </div>
-              <h3 class="plan-title">{{ plan.title }}</h3>
-            </div>
-            <span [class]="'ui-tag status-badge ' + statusClass(plan.status)">
-              {{ 'PLANS.STATUS_' + plan.status | translate }}
-            </span>
-          </div>
-          @if (plan.description) {
-            <p class="plan-description">{{ plan.description }}</p>
-          }
-          <ul class="ui-meta plan-meta">
-            <li class="mono">
-              <svg appIcon="calendar" stroke-width="2" aria-hidden="true"></svg>
-              {{ plan.durationWeeks }}w
-            </li>
-            <li>
-              <svg appIcon="check" stroke-width="2" aria-hidden="true"></svg>
-              <span class="mono">{{ workoutCount(plan) }}</span>
-              {{ 'PLANS.ANALYTICS_WORKOUTS' | translate }}
-            </li>
-          </ul>
-          <button
-            type="button"
-            class="btn-icon btn-icon--sm btn-icon--danger btn-delete"
-            (click)="confirmDelete($event, plan)"
-            [title]="'COMMON.DELETE' | translate"
-          >
-            <svg appIcon="trash" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>
-          </button>
-        </div>
+    </ul>
+  } @else if (loading) {
+    <div class="plans-grid" aria-busy="true">
+      @for (r of [0, 1, 2]; track r) {
+        <div class="skeleton skeleton-block skeleton-plan-card" aria-hidden="true"></div>
       }
-    }
-  </div>
-</div>
-
-<!-- Delete confirmation -->
-@if (planToDelete) {
-  <app-modal-shell
-    #deleteModal
-    size="sm"
-    role="alertdialog"
-    [title]="'PLANS.CONFIRM_DELETE_TITLE' | translate"
-    [subtitle]="planToDelete.title"
-    (closed)="cancelDelete()"
-  >
-    <p class="confirm-text">{{ 'PLANS.CONFIRM_DELETE_BODY' | translate }}</p>
-    <div modal-footer>
-      <button type="button" class="btn-ghost-neutral" (click)="deleteModal.dismiss()">
-        {{ 'COMMON.CANCEL' | translate }}
-      </button>
-      <button type="button" class="btn-danger" cdkFocusInitial (click)="deletePlan()">
-        {{ 'PLANS.CONFIRM_DELETE_BTN' | translate }}
-      </button>
     </div>
-  </app-modal-shell>
-}
+  } @else if (!showCreateForm) {
+    <app-empty-state
+      glyph="clipboard"
+      [title]="'PLANS.EMPTY_TITLE' | translate"
+      [caption]="'PLANS.EMPTY_MESSAGE' | translate"
+    >
+      <button type="button" class="btn-primary" (click)="onModeChosen('ai')">
+        <svg appIcon="sparkles" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
+        {{ 'PLANS.CHOOSE_AI_TITLE' | translate }}
+      </button>
+      <button type="button" class="btn-ghost-neutral" (click)="showChooser = true">
+        {{ 'PLANS.EMPTY_OTHER_WAYS' | translate }}
+      </button>
+    </app-empty-state>
+  }
+</div>
 
 <!-- First question: with AI, manually or from text -->
 @if (showChooser) {
@@ -220,7 +63,11 @@
 
 <!-- Questionnaire, then one AI call -->
 @if (showAiWizard) {
-  <app-plan-ai-wizard (generated)="onPlanGenerated($event)" (closed)="showAiWizard = false" />
+  <app-plan-ai-wizard
+    [goal]="wizardGoal"
+    (generated)="onPlanGenerated($event)"
+    (closed)="closeWizard()"
+  />
 }
 
 <!-- Plan written as text, or generated by the AI and reviewed here -->

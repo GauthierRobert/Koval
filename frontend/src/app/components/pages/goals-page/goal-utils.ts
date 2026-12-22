@@ -1,3 +1,4 @@
+import { TrainingPlan } from '../../../models/plan.model';
 import { goalDate, RaceGoal, RaceGoalSport } from '../../../services/race-goal.service';
 
 export type GoalPriority = RaceGoal['priority'];
@@ -84,6 +85,17 @@ export function buildGoalViews(goals: RaceGoal[], today = new Date()): GoalView[
   const primary = upcoming.find((v) => v.goal.priority === 'A') ?? upcoming[0];
   if (primary) primary.isPrimary = true;
   return [...upcoming, ...past];
+}
+
+/** The plan that prepares a goal: a running one first, never a cancelled or finished one. */
+export function planForGoal(
+  goal: RaceGoal,
+  plans: Pick<TrainingPlan, 'id' | 'status' | 'goalRaceId'>[],
+): string | null {
+  const linked = plans.filter(
+    (p) => p.goalRaceId === goal.id && p.status !== 'CANCELLED' && p.status !== 'COMPLETED',
+  );
+  return (linked.find((p) => p.status === 'ACTIVE') ?? linked[0])?.id ?? null;
 }
 
 /** Groups upcoming goals by calendar month; undated goals go to a trailing `tbd` group. */

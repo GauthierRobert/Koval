@@ -44,14 +44,19 @@
 }
 
 .ws-bar {
-  flex: 0 1 360px;
-  min-width: 160px;
+  flex: 1 1 200px;
+  max-width: 360px;
   height: 8px;
   display: flex;
   gap: 2px;
   overflow: hidden;
   border-radius: 99px;
   background: var(--overlay-8);
+}
+
+/* On phones the link sits beside the title and the bar goes full width under them. */
+.ws-link {
+  margin-left: auto;
 }
 
 .ws-days {
@@ -89,6 +94,7 @@
 }
 
 .ws-dow {
+  white-space: nowrap;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   letter-spacing: 0.08em;
@@ -164,11 +170,11 @@
 
 .ws-item[data-kind='done'] .ws-status,
 .ws-item[data-kind='unplanned'] .ws-status {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .ws-item[data-kind='missed'] .ws-status {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .ws-item[data-kind='missed'] .ws-name,
@@ -211,5 +217,20 @@
 @media (max-width: 480px) {
   .ws {
     padding: var(--space-md);
+  }
+
+  .ws-head {
+    align-items: flex-start;
+  }
+
+  .ws-summary {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .ws-bar {
+    order: 1;
+    flex-basis: 100%;
+    max-width: none;
   }
 }

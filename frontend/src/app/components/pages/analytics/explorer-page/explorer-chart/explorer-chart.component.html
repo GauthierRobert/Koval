@@ -1,4 +1,5 @@
 @let g = geometry();
+@let c = current();
 <ul class="legend">
   @switch (type()) {
     @case ('TREND') {
@@ -18,10 +19,8 @@
       <li><span class="key key-bar"></span>{{ 'EXPLORER.LEGEND_SESSIONS_PER_BIN' | translate }}</li>
     }
   }
-  @if (yUnit()) {
-    <li class="unit mono">{{ yUnit() }}</li>
-  }
 </ul>
+<p class="axis-label">{{ yLabel() }}</p>
 
 <div class="plot-wrap">
   <div class="y-axis mono" aria-hidden="true">
@@ -29,7 +28,17 @@
       <span [style.top.%]="line.top">{{ line.label }}</span>
     }
   </div>
-  <div class="plot">
+  <div
+    class="plot"
+    tabindex="0"
+    role="group"
+    [attr.aria-label]="'EXPLORER.READ_HINT' | translate"
+    (pointermove)="onMove($event)"
+    (pointerleave)="hovered.set(null)"
+    (click)="onClick($event)"
+    (keydown.arrowright)="step($event, 1)"
+    (keydown.arrowleft)="step($event, -1)"
+  >
     <svg
       [attr.viewBox]="viewBox"
       preserveAspectRatio="none"
@@ -42,13 +51,12 @@
       @for (b of g.bars; track b.x) {
         <rect
           class="bar"
+          [class.on]="c?.index === $index"
           [attr.x]="b.x"
           [attr.y]="b.y"
           [attr.width]="b.width"
           [attr.height]="b.height"
-        >
-          <title>{{ b.title }}</title>
-        </rect>
+        />
       }
       @if (g.fitPath) {
         <path class="ftp" [attr.d]="g.fitPath" vector-effect="non-scaling-stroke" />
@@ -58,15 +66,12 @@
       }
     </svg>
     @for (d of g.dots; track d.id) {
-      <button
-        type="button"
+      <span
         class="pt"
+        [class.on]="c?.index === $index"
         [style.left.%]="d.left"
         [style.top.%]="d.top"
-        [title]="d.title"
-        [attr.aria-label]="d.title"
-        (click)="openSession.emit(d.id)"
-      ></button>
+      ></span>
     }
   </div>
 </div>
@@ -75,6 +80,18 @@
     <span [style.left.%]="t.pct">{{ t.label }}</span>
   }
 </div>
-@if (xUnit()) {
-  <p class="x-unit mono">{{ xUnit() }}</p>
+@if (xLabel()) {
+  <p class="axis-label axis-label--x">{{ xLabel() }}</p>
 }
+<p class="readout" aria-live="polite" data-testid="explorer-readout">
+  @if (c) {
+    <span>{{ c.title }}</span>
+    @if (c.sessionId; as id) {
+      <a class="ui-panel__link" [routerLink]="['/history', id]"
+        >{{ 'EXPLORER.OPEN_SESSION' | translate }} →</a
+      >
+    }
+  } @else {
+    <span class="readout-hint">{{ 'EXPLORER.READ_HINT' | translate }}</span>
+  }
+</p>

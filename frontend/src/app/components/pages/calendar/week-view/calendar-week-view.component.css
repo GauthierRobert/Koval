@@ -13,7 +13,8 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  min-height: max(420px, calc(var(--app-content-height) - 300px));
+  /* As tall as the busiest day, with room left to drop a workout on a quiet one. */
+  min-height: 320px;
   border-radius: var(--card-radius);
   background: var(--card-bg);
   backdrop-filter: var(--card-backdrop-filter);
@@ -40,7 +41,7 @@
 }
 
 .day-name {
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
   color: var(--text-muted);
 }
@@ -74,7 +75,7 @@
 }
 
 .today .day-name {
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .day-load {
@@ -93,7 +94,8 @@
   color: var(--text-dim);
 }
 
-.day-add-inline {
+.day-add-inline,
+.day-rest-inline {
   display: none;
 }
 
@@ -111,12 +113,12 @@
 
 .day-rest {
   margin: 0;
-  padding: var(--space-xs);
-  font-size: var(--text-xs);
+  padding: var(--space-xs) var(--space-sm);
+  font-size: var(--text-sm);
   color: var(--text-dim);
 }
 
-/* "Add" sits under the day's entries: faint until the column is hovered. */
+/* "Add" sits under the day's entries. */
 .add-btn {
   display: flex;
   align-items: center;
@@ -127,20 +129,13 @@
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
-  color: var(--text-dim);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
   cursor: pointer;
-  opacity: 0.55;
   transition:
-    opacity var(--transition-fast),
     background var(--transition-fast),
     color var(--transition-fast);
-}
-
-.day-column:hover .add-btn,
-.add-btn:focus-visible {
-  opacity: 1;
 }
 
 .add-btn:hover {
@@ -163,12 +158,15 @@
 /* ── Phones: agenda, one day per row ───────────────────────────── */
 @media (max-width: 768px) {
   .week {
-    grid-template-columns: 1fr;
-    gap: var(--space-sm);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
 
-  .day-column {
+  .day-column,
+  .day-column.today {
     min-height: 0;
+    /* A jump to a day stops just under the sticky strip. */
+    scroll-margin-top: 66px;
     border-radius: 0;
     background: transparent;
     backdrop-filter: none;
@@ -176,51 +174,52 @@
     box-shadow: none;
   }
 
-  .day-column.today {
-    background: transparent;
+  .day-column + .day-column {
+    border-top: 1px solid var(--overlay-5);
   }
 
   .day-head {
     align-items: center;
-    padding: var(--space-md) 0 var(--space-sm);
+    min-height: 44px;
+    padding: var(--space-xs) 0;
   }
 
   .day-name {
-    order: 2;
-    font-size: var(--text-sm);
+    font-size: var(--text-lg);
+    color: var(--text-color);
   }
 
   .day-num {
-    order: 1;
-    min-width: 28px;
-    font-size: var(--text-base);
+    font-size: var(--text-lg);
   }
 
   .today .day-num {
     margin: 0;
-    height: 28px;
   }
 
   .day-load {
-    order: 3;
+    font-size: var(--text-sm);
+  }
+
+  .day-rest-inline {
+    display: inline;
+    margin-left: auto;
+    font-size: var(--text-sm);
+    color: var(--text-dim);
   }
 
   .day-add-inline {
-    order: 4;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 32px;
-    margin-left: var(--space-xs);
+    width: 44px;
+    height: 44px;
+    margin-right: calc(-1 * var(--space-sm));
     border: 0;
     border-radius: var(--radius-md);
-    background: var(--overlay-5);
+    background: transparent;
     color: var(--text-muted);
-  }
-
-  .day-load + .day-add-inline {
-    margin-left: var(--space-sm);
+    cursor: pointer;
   }
 
   .day-num + .day-add-inline {
@@ -232,38 +231,8 @@
   }
 
   /* An empty day folds into its header line. */
-  .is-empty .day-body {
-    display: none;
-  }
-
+  .is-empty .day-body,
   .add-btn {
     display: none;
-  }
-}
-
-/* Desktop: fill the height the page gives (see calendar.component.css). */
-@media (min-width: 769px) {
-  :host {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .week {
-    flex: 1;
-    min-height: 0;
-  }
-
-  .day-column {
-    min-height: 0;
-  }
-
-  .day-body {
-    min-height: 0;
-    overflow-y: auto;
-  }
-
-  /* Entries keep their height; the column scrolls instead. */
-  .day-body > * {
-    flex-shrink: 0;
   }
 }

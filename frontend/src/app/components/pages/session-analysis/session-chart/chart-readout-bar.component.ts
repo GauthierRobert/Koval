@@ -15,7 +15,7 @@ interface ReadoutChip {
   icon: UiIconName;
   /** Icon drawn solid: the lane is on and the glyph still reads once filled. */
   filled: boolean;
-  /** Unit shown next to the icon, also when the lane is off (the value is then hidden). */
+  /** Unit of the value; a lane that is off shows its metric's name instead. */
   unit: string;
   on: boolean;
   item: ReadoutItem | null;
@@ -86,8 +86,10 @@ interface ReadoutChip {
             ></svg>
             @if (c.item; as it) {
               <span class="chip-value num">{{ it.value }}</span>
+              <span class="unit">{{ c.unit }}</span>
+            } @else {
+              <span class="unit">{{ c.label | translate }}</span>
             }
-            <span class="unit">{{ c.unit }}</span>
             @if (c.sub) {
               <span class="sub num" [class.is-ghost]="c.ghostSub" [attr.aria-hidden]="c.ghostSub">{{
                 c.sub

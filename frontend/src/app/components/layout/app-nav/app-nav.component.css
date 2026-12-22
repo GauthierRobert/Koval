@@ -7,7 +7,8 @@
 :host {
   --nav-w: var(--sidebar-width);
   --nav-w-collapsed: 68px;
-  --nav-item-h: 34px;
+  --nav-item-h: 32px;
+  --nav-edge: color-mix(in srgb, var(--text-color) 14%, transparent);
   display: block;
   flex-shrink: 0;
   position: relative;
@@ -29,6 +30,7 @@
   border-right: var(--border-width) solid var(--border-color);
   transition: width var(--transition-base);
   overflow: hidden;
+  outline: none;
 }
 
 .sidenav.is-collapsed {
@@ -51,6 +53,7 @@
   text-decoration: none;
   color: var(--text-color);
   min-width: 0;
+  min-height: 32px;
 }
 
 .brand-logo {
@@ -100,9 +103,9 @@
   display: flex;
   align-items: center;
   gap: var(--space-sm);
+  flex: none;
   height: 36px;
   padding: 0 var(--space-sm);
-  margin: var(--space-xs) 0;
   border: var(--border-width) solid var(--border-color);
   border-radius: var(--radius-md);
   background: var(--overlay-3);
@@ -142,9 +145,17 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  margin: 0 -6px;
-  padding: 0 6px;
+  margin: 0 -12px;
+  padding: 0 12px;
   scrollbar-width: none;
+  overscroll-behavior: contain;
+  /* A shadow at the edge that hides more entries: covers scroll with the list, shadows stay. */
+  --nav-bg: var(--sidebar-color);
+  background:
+    linear-gradient(var(--nav-bg) 40%, transparent) top / 100% 36px no-repeat local,
+    linear-gradient(transparent, var(--nav-bg) 60%) bottom / 100% 36px no-repeat local,
+    linear-gradient(var(--nav-edge), transparent) top / 100% 14px no-repeat scroll,
+    linear-gradient(transparent, var(--nav-edge)) bottom / 100% 22px no-repeat scroll;
 }
 
 .sidenav-scroll::-webkit-scrollbar {
@@ -154,8 +165,7 @@
 .nav-group {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  padding-bottom: var(--space-md);
+  padding-bottom: 2px;
 }
 
 .nav-group-label {
@@ -169,6 +179,7 @@
   background: transparent;
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
+  min-height: 28px;
   color: var(--text-dim);
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -237,9 +248,9 @@
 .nav-item.is-active::before {
   content: '';
   position: absolute;
-  left: -6px;
-  top: 9px;
-  bottom: 9px;
+  left: -12px;
+  top: 8px;
+  bottom: 8px;
   width: 3px;
   border-radius: 0 3px 3px 0;
   background: var(--accent-color);
@@ -256,7 +267,7 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  margin: 2px 0 4px 20px;
+  margin: 0 0 2px 16px;
   padding-left: 9px;
   border-left: var(--border-width) solid var(--border-color);
 }
@@ -308,15 +319,20 @@
   border-top: var(--border-width) solid var(--border-color);
 }
 
-.bell {
-  position: relative;
-  display: inline-flex;
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.drawer-close {
+  display: none;
 }
 
 .badge {
   position: absolute;
-  top: -6px;
-  right: -8px;
+  top: 0;
+  left: 17px;
   min-width: 16px;
   height: 16px;
   padding: 0 var(--space-xs);
@@ -331,8 +347,8 @@
 }
 
 .badge--dot {
-  top: 6px;
-  right: 6px;
+  top: 8px;
+  left: 25px;
   min-width: 8px;
   width: 8px;
   height: 8px;
@@ -340,157 +356,19 @@
   box-shadow: 0 0 0 2px var(--bg-color);
 }
 
-.user-wrap {
-  position: relative;
-}
-
-.user-btn {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  width: 100%;
-  padding: var(--space-xs);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-color);
-  cursor: pointer;
-  text-align: left;
-  transition: background var(--transition-fast);
-}
-
-.user-btn:hover,
-.user-btn[aria-expanded='true'] {
-  background: var(--overlay-5);
-}
-
-.avatar {
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-circle);
-  background: var(--accent-gradient);
-  color: var(--on-accent-color);
-  font-size: var(--text-base);
-  font-weight: var(--weight-bold);
-  object-fit: cover;
-}
-
-.user-meta {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-}
-
-.user-name {
-  font-size: var(--text-base);
-  font-weight: var(--weight-semibold);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.user-role {
-  font-size: var(--text-sm);
-  color: var(--text-dim);
-}
-
-.user-chevron {
-  color: var(--text-dim);
-  transform: rotate(180deg);
-}
-
-.menu-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-}
-
-.user-menu {
-  position: absolute;
-  z-index: 61;
-  bottom: calc(100% + 6px);
-  left: 0;
-  width: 236px;
-  padding: var(--space-xs);
-  background: var(--surface-color);
-  border: var(--border-width) solid var(--border-color-strong);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-elevated);
-  animation: menu-in 140ms var(--ease-out-expo);
-}
-
-.menu-item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  width: 100%;
-  height: 34px;
-  padding: 0 var(--space-sm);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-color);
-  font-size: var(--text-base);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-  text-align: left;
-}
-
-.menu-item app-nav-icon {
-  color: var(--text-muted);
-}
-
-.menu-item:hover {
-  background: var(--overlay-8);
-}
-
-.menu-item--danger,
-.menu-item--danger app-nav-icon {
-  color: var(--danger-color);
-}
-
-.menu-item--danger:hover {
-  background: var(--danger-subtle);
-}
-
-.menu-trailing {
-  margin-left: auto;
-  font-size: var(--text-sm);
-  color: var(--text-dim);
-  font-weight: var(--weight-semibold);
-}
-
-.menu-sep {
-  height: 1px;
-  margin: var(--space-xs);
-  background: var(--border-color);
-}
-
-@keyframes menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-}
-
 /* ── Collapsed rail ───────────────────────────────────────── */
 .is-collapsed .brand-name,
 .is-collapsed .nav-label,
 .is-collapsed .search-label,
 .is-collapsed .search-kbd,
-.is-collapsed .user-meta,
-.is-collapsed .user-chevron,
 .is-collapsed .club-list {
   display: none;
 }
 
-.is-collapsed .sidenav-head {
+.is-collapsed .sidenav-head,
+.is-collapsed .head-actions {
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: var(--space-xs);
 }
 
 .is-collapsed .search-btn,
@@ -503,24 +381,11 @@
   pointer-events: none;
   height: 1px;
   padding: 0;
-  margin: var(--space-xs) var(--space-sm) var(--space-sm);
+  min-height: 0;
+  margin: 2px var(--space-sm) var(--space-sm);
   overflow: hidden;
   color: transparent;
   background: var(--border-color);
-}
-
-.is-collapsed .user-btn {
-  justify-content: center;
-}
-
-/* The collapsed rail is narrower than the menu and clips its overflow: open the
-   menu beside the rail, positioned against the viewport so the rail cannot cut it. */
-@media (min-width: 769px) {
-  .is-collapsed .user-menu {
-    position: fixed;
-    bottom: 12px;
-    left: calc(var(--nav-w-collapsed) + var(--space-sm));
-  }
 }
 
 /* ── Mobile chrome (hidden on desktop) ───────────────────── */
@@ -550,16 +415,44 @@
     background: var(--surface-color);
     box-shadow: var(--shadow-lg);
     transform: translateX(-105%);
-    transition: transform var(--transition-base);
+    /* Hidden, not only moved away: its links must not take the focus while it is closed. */
+    visibility: hidden;
+    transition:
+      transform var(--transition-base),
+      visibility 0s 0.25s;
   }
 
   .sidenav.is-open {
     transform: translateX(0);
+    visibility: visible;
+    transition: transform var(--transition-base);
+  }
+
+  .sidenav-scroll {
+    --nav-bg: var(--surface-color);
+  }
+
+  /* The drawer is the rest of the app: what the tab bar and the header already offer is left out. */
+  .nav-item.in-tabs,
+  .nav-group:not(:has(.nav-item:not(.in-tabs), [aria-expanded='false'])),
+  .search-btn,
+  .head-bell {
+    display: none;
+  }
+
+  .drawer-close {
+    display: inline-grid;
+    width: 44px;
+    height: 44px;
   }
 
   /* Touch targets in the drawer: group toggles and club links are tapped, not clicked. */
+  .nav-group {
+    padding-bottom: var(--space-sm);
+  }
+
   .nav-group-label {
-    min-height: 36px;
+    min-height: 40px;
   }
 
   .club-item {
@@ -567,18 +460,17 @@
   }
 
   /* The drawer always renders expanded. */
-  .sidenav.is-collapsed :is(.brand-name, .nav-label, .search-label, .user-meta, .user-chevron) {
+  .sidenav.is-collapsed :is(.brand-name, .nav-label) {
     display: revert;
   }
   .sidenav.is-collapsed .club-list {
     display: flex;
   }
-  .sidenav.is-collapsed .nav-item,
-  .sidenav.is-collapsed .search-btn {
+  .sidenav.is-collapsed .nav-item {
     justify-content: flex-start;
     padding: 0 var(--space-sm);
   }
-  .sidenav.is-collapsed .sidenav-head {
+  .sidenav.is-collapsed :is(.sidenav-head, .head-actions) {
     flex-direction: row;
   }
   .sidenav.is-collapsed .nav-group-label {
@@ -590,13 +482,12 @@
     background: none;
   }
 
-  .collapse-btn,
-  .search-kbd {
+  .collapse-btn {
     display: none;
   }
 
   .nav-item {
-    --nav-item-h: 42px;
+    --nav-item-h: 44px;
     font-size: var(--text-lg);
   }
 
@@ -680,10 +571,6 @@
   .tab.is-active {
     color: var(--accent-text);
   }
-
-  .user-menu {
-    width: calc(100% + 0px);
-  }
 }
 
 @keyframes fade-in {
@@ -694,7 +581,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .sidenav,
-  .user-menu,
   .drawer-backdrop {
     transition: none;
     animation: none;

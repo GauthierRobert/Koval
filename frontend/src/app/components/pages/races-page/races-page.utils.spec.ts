@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { Race, RaceMapPin } from '../../../services/race.service';
+import { Race } from '../../../services/race.service';
 import {
   activeFilterCount,
   applyRaceFilters,
   byDateThenTitle,
-  keepsSelection,
-  pinsForMap,
+  countdownKey,
   datePresets,
+  groupByMonth,
+  mergeRaces,
   RaceFilterCriteria,
   raceSportIcon,
 } from './races-page.utils';
@@ -88,42 +89,48 @@ describe('races-page utils', () => {
 });
 
 describe('map and list helpers', () => {
-  const all = criteria({ datePreset: 'all' });
-  const now = new Date('2027-01-10T12:00:00');
-  const pin = (id: string, sport: string, scheduledDate: string): RaceMapPin => ({
-    id,
-    title: id,
-    sport,
-    scheduledDate,
-    verified: true,
-    latitude: 50,
-    longitude: 4,
-  });
-
-  it('pinsForMap keeps upcoming pins of every sport', () => {
-    const pins = [
-      pin('run', 'RUNNING', '2027-04-04'),
-      pin('bike', 'CYCLING', '2027-04-04'),
-      pin('past', 'RUNNING', '2026-12-01'),
+  it('filters on sport and country, or neither', () => {
+    const races = [
+      race('run-be', '2026-07-01', { sport: 'RUNNING', country: 'Belgium' }),
+      race('run-fr', '2026-07-02', { sport: 'RUNNING', country: 'France' }),
+      race('ride-be', '2026-07-03', { sport: 'CYCLING', country: 'Belgium' }),
     ];
-    expect(pinsForMap(pins, 'running', all, now).map((p) => p.id)).toEqual(['run', 'bike']);
-    expect(pinsForMap(pins, null, all, now).map((p) => p.id)).toEqual(['run', 'bike']);
+    const shown = (c: Partial<RaceFilterCriteria>) =>
+      ids(applyRaceFilters(races, criteria(c), NOW));
+    expect(shown({ sport: null, country: null })).toEqual(['run-be', 'run-fr', 'ride-be']);
+    expect(shown({ sport: 'RUNNING' })).toEqual(['run-be', 'run-fr']);
+    expect(shown({ country: 'Belgium' })).toEqual(['run-be', 'ride-be']);
+    expect(shown({ sport: 'RUNNING', country: 'Belgium' })).toEqual(['run-be']);
   });
 
-  it('pinsForMap applies distance chips to the browsed sport only', () => {
-    const pins = [
-      { ...pin('marathon', 'RUNNING', '2027-04-04'), distanceCategory: 'RUN_MARATHON' },
-      { ...pin('10k', 'RUNNING', '2027-04-04'), distanceCategory: 'RUN_10K' },
-      pin('bike', 'CYCLING', '2027-04-04'),
-    ] as RaceMapPin[];
-    const marathons = criteria({
-      datePreset: 'all',
-      distances: new Set(['RUN_MARATHON'] as const),
-    });
-    expect(pinsForMap(pins, 'RUNNING', marathons, now).map((p) => p.id)).toEqual([
-      'marathon',
-      'bike',
+  it('searches without accents or case', () => {
+    const races = [race('lbl', '2026-07-01', { title: 'Liège–Bastogne–Liège' })];
+    expect(ids(applyRaceFilters(races, criteria({ query: ' LIEGE ' }), NOW))).toEqual(['lbl']);
+  });
+
+  it('mergeRaces keeps one entry per race, the later list winning', () => {
+    const pin = race('a', '2026-07-01');
+    const full = race('a', '2026-07-01', { elevationGainM: 900 });
+    expect(mergeRaces([pin, race('b', '2026-08-01')], [full])).toEqual([
+      full,
+      race('b', '2026-08-01'),
     ]);
+  });
+
+  it('groupByMonth splits a chronological list, years apart', () => {
+    const months = groupByMonth([
+      race('a', '2026-07-01'),
+      race('b', '2026-07-20'),
+      race('c', '2027-07-01'),
+    ]);
+    expect(months.map((m) => [m.key, ids(m.races)])).toEqual([
+      ['2026-07', ['a', 'b']],
+      ['2027-07', ['c']],
+    ]);
+  });
+
+  it('countdownKey says today and tomorrow', () => {
+    expect([0, 1, 2].map(countdownKey)).toEqual(['RACES.TODAY', 'RACES.TOMORROW', 'RACES.IN_DAYS']);
   });
 
   it('byDateThenTitle sorts chronologically, then by name', () => {
@@ -133,16 +140,5 @@ describe('map and list helpers', () => {
       { id: '3', title: 'C', sport: 'RUNNING', scheduledDate: '2027-03-01' },
     ] as Race[];
     expect([...races].sort(byDateThenTitle).map((r) => r.id)).toEqual(['3', '2', '1']);
-  });
-
-  it('keepsSelection keeps a race picked on the map while it matches the sport', () => {
-    const listed = { id: 'a', title: 'A', sport: 'RUNNING' } as Race;
-    const fromMap = { id: 'm', title: 'M', sport: 'RUNNING' } as Race;
-    const otherSport = { id: 'o', title: 'O', sport: 'CYCLING' } as Race;
-    expect(keepsSelection([listed], listed, 'RUNNING')).toBe(true);
-    expect(keepsSelection([listed], fromMap, 'RUNNING')).toBe(true);
-    expect(keepsSelection([listed], otherSport, 'RUNNING')).toBe(false);
-    expect(keepsSelection([listed], null, 'RUNNING')).toBe(false);
-    expect(keepsSelection([], null, 'RUNNING')).toBe(true);
   });
 });

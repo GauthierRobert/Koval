@@ -6,6 +6,10 @@
   border: none;
 }
 
+.filter-group + .filter-group {
+  margin-top: var(--space-lg);
+}
+
 .filter-group > legend {
   margin-bottom: var(--space-sm);
   padding: 0;

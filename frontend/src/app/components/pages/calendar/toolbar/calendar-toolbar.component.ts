@@ -1,12 +1,25 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  LOCALE_ID,
+  output,
+  signal,
+} from '@angular/core';
+import { DatePipe, formatDate } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import {
   CalendarFilterPanelComponent,
   FilterOptions,
 } from '../filter-panel/calendar-filter-panel.component';
-import { CalendarMode, CalendarRange, ClubCalendarPreferences } from '../calendar.utils';
-
+import {
+  CalendarMode,
+  CalendarRange,
+  ClubCalendarPreferences,
+  periodTitle,
+} from '../calendar.utils';
 import { IconComponent } from '../../../shared/icon/icon.component';
 
 /** The period as the page title, then prev / today / next, week / month and the club filter. */
@@ -31,5 +44,10 @@ export class CalendarToolbarComponent {
   readonly prefsChange = output<ClubCalendarPreferences>();
   readonly exportIcs = output<void>();
 
+  private readonly locale = inject(LOCALE_ID);
+
+  readonly title = computed(() =>
+    periodTitle(this.range(), (date, format) => formatDate(date, format, this.locale), this.locale),
+  );
   readonly filterOpen = signal(false);
 }

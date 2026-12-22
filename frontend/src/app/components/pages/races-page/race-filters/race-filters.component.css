@@ -18,7 +18,7 @@
 }
 
 .chip {
-  min-height: var(--touch-target-min);
+  min-height: 40px;
   padding: var(--space-xs) var(--space-md);
   background: var(--overlay-5);
   border: 1px solid transparent;
@@ -45,10 +45,6 @@
   background: var(--accent-subtle);
 }
 
-.ui-seg {
-  align-self: flex-start;
-}
-
-.ui-seg__btn {
-  min-height: 38px;
+.filter-group + .filter-group {
+  margin-top: var(--space-md);
 }

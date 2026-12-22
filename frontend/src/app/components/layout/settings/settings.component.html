@@ -10,24 +10,13 @@
       {{ 'SETTINGS.SECTION_APPEARANCE' | translate }}
     </h3>
     @if (themeService.mode$ | async; as mode) {
-      <div
-        class="ui-seg settings-seg"
-        role="radiogroup"
-        [attr.aria-label]="'SETTINGS.SECTION_APPEARANCE' | translate"
-      >
-        @for (option of modes; track option.value) {
-          <button
-            type="button"
-            class="ui-seg__btn"
-            role="radio"
-            [attr.aria-checked]="mode === option.value"
-            [class.is-active]="mode === option.value"
-            (click)="themeService.setMode(option.value)"
-          >
-            {{ option.labelKey | translate }}
-          </button>
-        }
-      </div>
+      <app-segmented
+        [options]="modes"
+        [value]="mode"
+        [fill]="true"
+        label="SETTINGS.SECTION_APPEARANCE"
+        (valueChange)="themeService.setMode($event)"
+      />
       @if (mode !== 'dark' && (themeService.packSupportsLight$ | async) === false) {
         <p class="modal-notice modal-notice--info" role="status">
           {{ 'SETTINGS.THEME_PACK_DARK_ONLY' | translate }}
@@ -74,20 +63,55 @@
     <h3 class="modal-section-title" id="settings-language-title">
       {{ 'SETTINGS.SECTION_LANGUAGE' | translate }}
     </h3>
-    <div class="ui-seg settings-seg" role="radiogroup" aria-labelledby="settings-language-title">
-      @for (lang of languages; track lang.code) {
-        <button
-          type="button"
-          class="ui-seg__btn"
-          role="radio"
-          [attr.lang]="lang.code"
-          [attr.aria-checked]="currentLang === lang.code"
-          [class.is-active]="currentLang === lang.code"
-          (click)="setLang(lang.code)"
-        >
-          {{ lang.label }}
-        </button>
+    <app-segmented
+      [options]="languages"
+      [value]="currentLang"
+      [fill]="true"
+      label="SETTINGS.SECTION_LANGUAGE"
+      (valueChange)="setLang($event)"
+    />
+  </section>
+
+  <!-- Athlete / coach -->
+  @if (user$ | async; as user) {
+    <section class="modal-section" aria-labelledby="settings-role-title">
+      <h3 class="modal-section-title" id="settings-role-title">
+        {{ 'SETTINGS.SECTION_ROLE' | translate }}
+      </h3>
+      <app-segmented
+        [options]="roles"
+        [value]="user.role"
+        [fill]="true"
+        label="SETTINGS.SECTION_ROLE"
+        (valueChange)="setRole($event)"
+      />
+      <p class="modal-hint" [attr.aria-busy]="savingRole()">
+        {{
+          (user.role === 'COACH' ? 'SETTINGS.ROLE_COACH_HINT' : 'SETTINGS.ROLE_ATHLETE_HINT')
+            | translate
+        }}
+      </p>
+    </section>
+  }
+
+  <!-- The rest of the settings, each in its own page or dialog -->
+  <section class="modal-section" aria-labelledby="settings-more-title">
+    <h3 class="modal-section-title" id="settings-more-title">
+      {{ 'SETTINGS.SECTION_MORE' | translate }}
+    </h3>
+    <ul class="ui-list">
+      @for (link of links; track link.labelKey) {
+        <li>
+          <button type="button" class="ui-row" (click)="link.open()">
+            <svg [appIcon]="link.icon" width="18" height="18" aria-hidden="true"></svg>
+            <span class="ui-row__body">
+              <span class="ui-row__title">{{ link.labelKey | translate }}</span>
+              <span class="ui-row__meta">{{ link.hintKey | translate }}</span>
+            </span>
+            <svg appIcon="chevron-right" width="16" height="16" aria-hidden="true"></svg>
+          </button>
+        </li>
       }
-    </div>
+    </ul>
   </section>
 </app-modal-shell>

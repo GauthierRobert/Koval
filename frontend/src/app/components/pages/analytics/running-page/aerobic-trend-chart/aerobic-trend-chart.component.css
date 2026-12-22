@@ -1,5 +1,6 @@
 .plot {
-  cursor: default;
+  cursor: crosshair;
+  touch-action: pan-y;
 }
 
 svg {
@@ -13,7 +14,7 @@ svg {
   background: var(--info-color);
 }
 
-/* Per-run dots sit under the weekly line; hover shows the run. */
+/* Per-run dots sit under the weekly line; the nearest one to the pointer is read out below. */
 .run-dot {
   position: absolute;
   width: 8px;
@@ -23,8 +24,15 @@ svg {
   background: color-mix(in oklch, var(--info-color) 70%, transparent);
 }
 
-.run-dot:hover {
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--info-color) 30%, transparent);
+.run-dot.picked {
+  background: var(--info-color);
+  box-shadow: 0 0 0 4px color-mix(in oklch, var(--info-color) 30%, transparent);
+}
+
+.run-readout {
+  margin: var(--space-sm) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-color);
 }
 
 @media (max-width: 480px) {

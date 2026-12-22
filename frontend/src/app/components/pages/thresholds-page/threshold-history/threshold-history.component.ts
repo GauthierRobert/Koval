@@ -7,6 +7,7 @@ import { catchError, map, switchMap } from 'rxjs/operators';
 import { AuthService } from '../../../../services/auth.service';
 import { ThresholdHistoryService } from '../../../../services/threshold-history.service';
 import { SportType } from '../../../../services/zone';
+import { toDateKey } from '../../../../utils/date.utils';
 import { uiLocale } from '../../../../utils/locale.util';
 import { buildTracks } from './threshold-history.utils';
 
@@ -34,7 +35,7 @@ export class ThresholdHistoryComponent {
   );
 
   readonly tracks$ = combineLatest([this.items$, toObservable(this.sport)]).pipe(
-    map(([items, sport]) => buildTracks(items, sport)),
+    map(([items, sport]) => buildTracks(items, sport, toDateKey(new Date()))),
   );
 
   formatDate(date: string): string {

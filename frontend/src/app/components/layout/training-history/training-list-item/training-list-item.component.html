@@ -15,6 +15,9 @@
           {{ duration }}
         </span>
       }
+      @if (detailed && training.estimatedTss) {
+        <span class="item-tss">{{ training.estimatedTss }} TSS</span>
+      }
       @if (training.trainingType) {
         <span class="type-tag" [style.--type-color]="typeColor()">
           {{ 'TRAINING_TYPE.' + training.trainingType | translate }}
@@ -27,6 +30,9 @@
         <span class="extra-tags">+{{ extra }}</span>
       }
     </span>
+    @if (detailed && training.description) {
+      <span class="item-desc">{{ training.description }}</span>
+    }
     @if (training._receivedMeta) {
       <span class="received-meta">
         {{ 'TRAINING_HISTORY.META_RECEIVED_FROM' | translate }}

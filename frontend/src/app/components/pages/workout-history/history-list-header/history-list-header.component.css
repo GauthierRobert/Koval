@@ -20,10 +20,11 @@
   text-overflow: ellipsis;
 }
 
-.head__filters {
+.head__icon {
   position: relative;
   display: grid;
   place-items: center;
+  flex-shrink: 0;
   width: 34px;
   height: 34px;
   padding: 0;
@@ -38,12 +39,12 @@
     border-color var(--transition-fast);
 }
 
-.head__filters:hover {
+.head__icon:hover {
   background: var(--surface-hover);
   color: var(--text-color);
 }
 
-.head__filters.is-active {
+.head__icon.is-active {
   color: var(--accent-text);
   border-color: var(--accent-border);
 }
@@ -64,8 +65,16 @@
   font-weight: var(--weight-bold);
 }
 
-/* ── Sport pills ── */
+/* ── Filters: sport pills, then the other filters pinned on the right ── */
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
 .sports {
+  flex: 1;
+  min-width: 0;
   display: flex;
   gap: var(--space-xs);
   overflow-x: auto;
@@ -97,6 +106,13 @@
     border-color var(--transition-fast);
 }
 
+/* Beside a session the list is narrow: the names alone, so every sport is in view. */
+@media (min-width: 769px) {
+  .sport app-sport-icon {
+    display: none;
+  }
+}
+
 .sport:hover {
   color: var(--text-color);
   background: var(--surface-hover);
@@ -106,16 +122,6 @@
   color: var(--accent-text);
   background: var(--accent-subtle);
   border-color: var(--accent-border);
-}
-
-/* ── Icon rail ── */
-.rail-head {
-  display: flex;
-  justify-content: center;
-}
-
-:host:has(.rail-head) {
-  padding: var(--space-md) 0;
 }
 
 @media (max-width: 768px) {
@@ -132,13 +138,13 @@
     line-height: 1.1;
   }
 
-  .head__filters {
-    width: 38px;
-    height: 38px;
+  .head__icon {
+    width: 44px;
+    height: 44px;
   }
 
   .sport {
-    min-height: 34px;
+    min-height: 40px;
     padding: 0 var(--space-md);
   }
 }

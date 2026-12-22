@@ -10,6 +10,7 @@ import {
   filterClubSessions,
   formatDurationShort,
   isoWeek,
+  periodTitle,
   planWeekAt,
   shiftAnchor,
   summarize,
@@ -166,7 +167,7 @@ describe('buildCardView', () => {
     const view = buildCardView({ kind: 'scheduled', scheduled: workout() }, true);
     expect(view.state).toBe('missed');
     expect(view.draggable).toBe(true);
-    expect(view.menu.map((m) => m.id)).toEqual(['skip', 'reschedule', 'copy', 'delete']);
+    expect(view.menu.map((m) => m.id)).toEqual(['reschedule', 'skip', 'copy', 'delete']);
   });
 
   it('lets a completed workout be copied but not moved', () => {
@@ -206,5 +207,28 @@ describe('formatDurationShort', () => {
     expect(formatDurationShort(3599)).toBe('59m');
     expect(formatDurationShort(3900)).toBe('1h 05m');
     expect(formatDurationShort(0)).toBe('');
+  });
+});
+
+describe('periodTitle', () => {
+  const format = (date: Date, pattern: string): string =>
+    ({
+      d: `${date.getDate()}`,
+      'MMM d': `Dec ${date.getDate()}`,
+      'd MMM': `${date.getDate()} déc.`,
+    })[pattern] ?? 'décembre';
+  const range = (mode: 'week' | 'month') => ({
+    mode,
+    periodStart: new Date(2026, 11, 21),
+    periodEnd: new Date(2026, 11, 27),
+  });
+
+  it('writes the week in the order of the language', () => {
+    expect(periodTitle(range('week'), format, 'en-US')).toBe('Dec 21 – 27');
+    expect(periodTitle(range('week'), format, 'fr-FR')).toBe('21 – 27 déc.');
+  });
+
+  it('starts the month with a capital', () => {
+    expect(periodTitle(range('month'), format, 'fr-FR')).toBe('Décembre');
   });
 });

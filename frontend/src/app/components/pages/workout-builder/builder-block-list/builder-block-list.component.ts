@@ -4,6 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   inject,
+  output,
   ViewChild,
 } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
@@ -16,10 +17,32 @@ import { BuilderDeckService } from '../builder-deck.service';
 import { BuilderBlockRowComponent } from '../builder-block-row/builder-block-row.component';
 import { BuilderInspectorComponent } from '../builder-inspector/builder-inspector.component';
 import { BlockPath } from '../model/builder-blocks';
-import { BuilderTemplate, TEMPLATES } from '../model/builder-presets';
+import { TEMPLATES } from '../model/builder-presets';
+import { computeMetrics } from '../model/builder-metrics';
+import { shapeIcon } from '../model/builder-shapes';
+import { BuilderUnits } from '../builder-units.service';
+import { TrainingType, WorkoutBlock } from '../../../../models/training.model';
 import { buildRows } from '../model/builder-view';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
+
+/** A ready-made workout as offered in the empty state, for the current sport. */
+interface TemplateView {
+  key: string;
+  nameKey: string;
+  type: TrainingType;
+  blocks: WorkoutBlock[];
+  d: string;
+  color: string;
+  duration: string;
+  tss: number;
+}
+
+const TEMPLATE_TYPE: Record<string, TrainingType> = {
+  SWEET_SPOT: 'SWEET_SPOT',
+  VO2: 'VO2MAX',
+  ENDURANCE: 'ENDURANCE',
+};
 
 /**
  * The block list. Tapping a row opens its editor in place; shapes from the deck are dropped (or
@@ -62,7 +85,8 @@ export class BuilderBlockListComponent {
     this.destroyRef.onDestroy(() => this.unregister?.());
   }
 
-  readonly templates = TEMPLATES.filter((t) => t.key !== 'BLANK');
+  /** Asks the page to switch to the text editor. */
+  readonly writeText = output<void>();
 
   readonly vm$ = combineLatest([
     this.state.blocks$,
@@ -76,6 +100,7 @@ export class BuilderBlockListComponent {
   ]).pipe(
     map(([blocks, selection, units, held, dropAt]) => ({
       rows: buildRows(blocks, selection, units),
+      templates: blocks.length ? [] : templateViews(units),
       placing: !!held,
       dropAt,
     })),
@@ -120,18 +145,46 @@ export class BuilderBlockListComponent {
     this.state.move(event.previousIndex, event.currentIndex);
   }
 
-  useTemplate(template: BuilderTemplate): void {
-    this.state.replace(template.make(this.state.meta.sportType));
-    if (!this.state.meta.title.trim()) {
-      this.state.updateMeta({
-        title: this.translate.instant(`WORKOUT_BUILDER.TEMPLATE.${template.key}`),
-      });
-    }
+  /** Fills the builder with a ready-made workout, naming and typing it unless the user did. */
+  useTemplate(template: TemplateView): void {
+    this.state.replace(template.blocks);
+    const { title, trainingType } = this.state.meta;
+    this.state.updateMeta({
+      title: title.trim() ? title : this.translate.instant(template.nameKey),
+      trainingType: trainingType === 'MIXED' ? template.type : trainingType,
+    });
   }
 
   top(index: number): BlockPath {
     return { index, child: -1 };
   }
+}
+
+/** "1h10" or "55 min": a template only needs the order of magnitude. */
+function shortDuration(seconds: number): string {
+  const minutes = Math.round(seconds / 60);
+  const h = Math.floor(minutes / 60);
+  return h ? `${h}h${String(minutes % 60).padStart(2, '0')}` : `${minutes} min`;
+}
+
+function templateViews(units: BuilderUnits): TemplateView[] {
+  const swim = units.sport === 'SWIMMING';
+  return TEMPLATES.filter((t) => t.key !== 'BLANK').map((t) => {
+    const blocks = t.make(units.sport);
+    const metrics = computeMetrics(blocks, units.secondsOf);
+    const icon = shapeIcon(blocks, units.secondsOf);
+    return {
+      key: t.key,
+      // Swims are set by distance: the same template reads 4×300, not 3×10.
+      nameKey: `WORKOUT_BUILDER.${swim ? 'TEMPLATE_SWIM' : 'TEMPLATE'}.${t.key}`,
+      type: TEMPLATE_TYPE[t.key],
+      blocks,
+      d: icon.d,
+      color: units.colorOf(icon.pct ?? 60, units.legAt(-1)),
+      duration: shortDuration(metrics.seconds),
+      tss: metrics.tss,
+    };
+  });
 }
 
 /** Top-level index for a drop at viewport y: before the first row whose middle is below it. */

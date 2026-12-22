@@ -103,22 +103,21 @@
   color: var(--text-color);
 }
 
-/* ── Sticky generate bar ──────────────────────────────────────── */
+/* ── Generate bar ─────────────────────────────────────────────── */
 .action-bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-md);
-  margin-inline: calc(var(--space-sm) * -1);
-  padding: var(--space-sm);
-  padding-bottom: max(var(--space-sm), env(safe-area-inset-bottom));
+  padding: 12px var(--space-md);
   border-radius: var(--card-radius);
-  background: var(--card-bg);
-  backdrop-filter: var(--glass-filter);
-  -webkit-backdrop-filter: var(--glass-filter);
+  background: var(--surface-color);
+}
+
+.action-bar.is-ready {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
   box-shadow: var(--shadow-md);
 }
 
@@ -139,7 +138,7 @@
 }
 
 .action-error {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .generate-btn {
@@ -147,18 +146,11 @@
   min-height: var(--touch-target-min);
 }
 
-@media (max-width: 768px) {
-  .pacing-form {
-    gap: var(--panel-gap);
-  }
-}
-
 @media (max-width: 480px) {
   .action-bar {
     flex-direction: column;
     align-items: stretch;
     gap: var(--space-sm);
-    margin-inline: 0;
   }
 
   .action-status:empty {

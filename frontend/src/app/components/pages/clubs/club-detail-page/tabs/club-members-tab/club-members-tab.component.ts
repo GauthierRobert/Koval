@@ -6,7 +6,6 @@ import { BehaviorSubject, combineLatest, map } from 'rxjs';
 import {
   canManageClub,
   ClubDetail,
-  ClubGroup,
   ClubMember,
   ClubMemberRole,
   ClubService,
@@ -15,16 +14,10 @@ import {
 import { ModalShellComponent } from '../../../../../shared/modal-shell/modal-shell.component';
 import { uiLocale } from '../../../../../../utils/locale.util';
 import { PendingRequestsComponent } from './pending-requests/pending-requests.component';
+import { MemberMenuComponent } from './member-menu/member-menu.component';
 import { ClubGroupsPanelComponent } from './club-groups-panel/club-groups-panel.component';
 
 import { IconComponent } from '../../../../../shared/icon/icon.component';
-
-/** One member row, with the group data it needs precomputed. */
-interface MemberRow {
-  member: ClubMember;
-  groups: Array<{ name: string; id?: string }>;
-  availableGroups: ClubGroup[];
-}
 
 /** Show the search field once the list stops fitting on one screen. */
 const SEARCH_THRESHOLD = 8;
@@ -40,6 +33,7 @@ const SEARCH_THRESHOLD = 8;
     ModalShellComponent,
     PendingRequestsComponent,
     ClubGroupsPanelComponent,
+    MemberMenuComponent,
   ],
   templateUrl: './club-members-tab.component.html',
   styleUrl: './club-members-tab.component.css',
@@ -69,17 +63,10 @@ export class ClubMembersTabComponent {
               (m.tags ?? []).some((t) => t.toLowerCase().includes(q)),
           )
         : members;
-      const rows: MemberRow[] = visible.map((member) => ({
-        member,
-        groups: (member.tags ?? []).map((name) => ({
-          name,
-          id: groups.find((g) => g.name === name)?.id,
-        })),
-        availableGroups: groups.filter((g) => !g.memberIds.includes(member.userId)),
-      }));
       return {
         total: members.length,
-        rows,
+        members: visible,
+        groups,
         showSearch: members.length > SEARCH_THRESHOLD || !!q,
         // Search filters the loaded members only; the next page stays reachable.
         hasMore,
@@ -92,7 +79,7 @@ export class ClubMembersTabComponent {
     this.clubService.loadMoreMembers(this.club.id);
   }
 
-  roleChangeInProgress = new Set<string>();
+  private readonly roleChangeInProgress = new Set<string>();
   removeInProgress = false;
   memberToRemove: ClubMember | null = null;
 
@@ -112,29 +99,24 @@ export class ClubMembersTabComponent {
     return this.isOwner ? ['ADMIN', 'COACH', 'MEMBER'] : ['COACH', 'MEMBER'];
   }
 
-  addToGroup(select: HTMLSelectElement, userId: string): void {
-    const groupId = select.value;
-    select.value = '';
-    if (!groupId) return;
+  addToGroup(groupId: string, userId: string): void {
     this.clubService.addMemberToGroup(this.club.id, groupId, userId).subscribe({ error: () => {} });
   }
 
-  removeFromGroup(groupId: string | undefined, userId: string): void {
-    if (!groupId) return;
+  removeFromGroup(groupId: string, userId: string): void {
     this.clubService
       .removeMemberFromGroup(this.club.id, groupId, userId)
       .subscribe({ error: () => {} });
   }
 
-  changeRole(membershipId: string | undefined, role: string): void {
-    if (!membershipId || this.roleChangeInProgress.has(membershipId)) return;
-    this.roleChangeInProgress.add(membershipId);
+  changeRole(member: ClubMember, role: ClubMemberRole): void {
+    const id = member.membershipId;
+    if (!id || role === member.role || this.roleChangeInProgress.has(id)) return;
+    this.roleChangeInProgress.add(id);
+    const done = () => this.roleChangeInProgress.delete(id);
     this.clubService
-      .updateMemberRole(this.club.id, membershipId, role as ClubMemberRole)
-      .subscribe({
-        next: () => this.roleChangeInProgress.delete(membershipId),
-        error: () => this.roleChangeInProgress.delete(membershipId),
-      });
+      .updateMemberRole(this.club.id, id, role)
+      .subscribe({ next: done, error: done });
   }
 
   /** Owners manage everyone but themselves; admins manage coaches and members. */

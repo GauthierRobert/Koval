@@ -24,6 +24,7 @@ import { BuilderProfileComponent } from './builder-profile/builder-profile.compo
 import { BuilderBlockListComponent } from './builder-block-list/builder-block-list.component';
 import { BuilderShapeDeckComponent } from './builder-shape-deck/builder-shape-deck.component';
 import { BuilderDeckService } from './builder-deck.service';
+import { IconComponent } from '../../shared/icon/icon.component';
 import { BuilderTextEditorComponent } from './builder-text-editor/builder-text-editor.component';
 import {
   buildTrainingSavePayload,
@@ -49,6 +50,7 @@ type Mode = 'BLOCKS' | 'TEXT';
   imports: [
     AsyncPipe,
     TranslatePipe,
+    IconComponent,
     BuilderHeaderComponent,
     BuilderProfileComponent,
     BuilderBlockListComponent,
@@ -86,8 +88,9 @@ export class WorkoutBuilderComponent implements OnInit {
     this.state.blocks$,
     this.state.selectionPath$,
     this.units.units$,
+    this.state.history$,
   ]).pipe(
-    map(([blocks, selection, units]) => {
+    map(([blocks, selection, units, history]) => {
       const metrics = computeMetrics(blocks, units.secondsOf);
       const leg = units.legAt(-1);
       const byPower = units.sport === 'CYCLING' || units.sport === 'BRICK';
@@ -97,15 +100,20 @@ export class WorkoutBuilderComponent implements OnInit {
           ? '—'
           : units.targetText(avg, byPower ? 'CYCLING' : leg) || `${Math.round(avg)}%`;
       return {
-        stats: [
-          { key: 'WORKOUT_BUILDER.STAT_DURATION', value: formatClock(metrics.seconds) },
-          { key: 'WORKOUT_BUILDER.STAT_LOAD', value: `${metrics.tss} TSS` },
-          { key: 'WORKOUT_BUILDER.STAT_IF', value: metrics.intensityFactor.toFixed(2) },
-          {
-            key: byPower ? 'WORKOUT_BUILDER.STAT_AVG_POWER' : 'WORKOUT_BUILDER.STAT_AVG_PACE',
-            value: avgText,
-          },
-        ],
+        history,
+        // Figures only once there is something to measure: four zeros say nothing.
+        stats: blocks.length
+          ? [
+              { key: 'WORKOUT_BUILDER.STAT_DURATION', value: formatClock(metrics.seconds) },
+              { key: 'WORKOUT_BUILDER.STAT_LOAD', value: `${metrics.tss} TSS` },
+              { key: 'WORKOUT_BUILDER.STAT_IF', value: metrics.intensityFactor.toFixed(2) },
+              {
+                key: byPower ? 'WORKOUT_BUILDER.STAT_AVG_POWER' : 'WORKOUT_BUILDER.STAT_AVG_PACE',
+                value: avgText,
+              },
+            ]
+          : [],
+        thresholdLabel: byPower ? 'FTP' : '100%',
         profile: buildSegments(blocks, selection, units),
         legend: units.zones(leg),
         hasSelection: !!selection,
@@ -149,6 +157,14 @@ export class WorkoutBuilderComponent implements OnInit {
 
   select(path: { index: number; child: number } | null): void {
     this.state.select(path);
+  }
+
+  undo(): void {
+    this.state.undo();
+  }
+
+  redo(): void {
+    this.state.redo();
   }
 
   save(): void {

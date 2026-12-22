@@ -322,6 +322,13 @@ export class AuthService {
       .pipe(tap((user) => this.userSubject.next(user)));
   }
 
+  /** Switches between the athlete and the coach version of the app; no data is removed. */
+  changeRole(role: 'ATHLETE' | 'COACH'): Observable<User> {
+    return this.http
+      .post<User>(`${this.apiUrl}/role`, { role })
+      .pipe(tap((user) => this.userSubject.next(user)));
+  }
+
   refreshUser(): void {
     const token = localStorage.getItem('token');
     if (token) {

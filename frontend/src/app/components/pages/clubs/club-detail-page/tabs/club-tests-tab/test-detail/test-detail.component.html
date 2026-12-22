@@ -198,7 +198,9 @@
               @for (r of activeIter.referenceUpdates; track r.id) {
                 <li>
                   <span>{{ r.label || (targetLabelKey(r.target) | translate) }}</span>
-                  <code>{{ r.formulaExpression }}</code>
+                  <span class="refs__formula">{{
+                    readableFormula(r.formulaExpression, activeIter.segments)
+                  }}</span>
                 </li>
               }
             </ul>

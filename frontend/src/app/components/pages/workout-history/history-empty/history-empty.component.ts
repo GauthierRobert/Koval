@@ -9,7 +9,9 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 
 /**
  * Empty activity list. `new`: nothing recorded yet, offers every way to add activities;
- * `quiet`: older activities exist, the recent weeks are just empty.
+ * `quiet`: older activities exist, the recent weeks are just empty;
+ * `filtered`: the filters hide everything, offers to clear them;
+ * `failed`: the list could not be loaded, which says nothing about the account.
  */
 @Component({
   selector: 'app-history-empty',
@@ -22,11 +24,13 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 export class HistoryEmptyComponent {
   private readonly shell = inject(ShellUiService);
 
-  readonly kind = input<'new' | 'quiet'>('new');
+  readonly kind = input<'new' | 'quiet' | 'filtered' | 'failed'>('new');
   readonly importing = input(false);
 
   readonly uploadFit = output<void>();
   readonly addManual = output<void>();
+  readonly clearFilters = output<void>();
+  readonly retry = output<void>();
 
   readonly stravaStatus$ = inject(StravaSyncService).status$;
 

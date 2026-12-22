@@ -3,121 +3,114 @@
   class="row"
   data-testid="session-item"
   [class.is-selected]="selected()"
-  [class.is-compact]="compact()"
   [style.--sport-color]="color()"
 >
   <button
     type="button"
     class="row__main"
     [attr.aria-current]="selected() ? 'true' : null"
-    [attr.title]="compact() ? railTitle() : null"
-    [attr.aria-label]="compact() ? railTitle() : null"
     (click)="open.emit(s)"
   >
     <span class="row__icon" aria-hidden="true">
-      <app-sport-icon [sport]="s.sportType" [size]="compact() ? 18 : 17" />
+      <app-sport-icon [sport]="s.sportType" [size]="17" />
       @if (pendingAction(); as a) {
         <span class="row__dot" [class.row__dot--race]="a === 'race'"></span>
       }
     </span>
 
-    @if (!compact()) {
-      <span class="row__body">
-        <span class="row__title">
-          <span class="row__name">{{ s.title }}</span>
-          @if (s.raceRole === 'RACE') {
-            <span class="ui-tag ui-tag--accent">{{
-              'WORKOUT_HISTORY.GROUP_TAG_RACE' | translate
-            }}</span>
-          }
-        </span>
-        <span class="ui-meta row__meta">
-          <span>{{ date() }}</span>
-          <span>{{ duration() }}</span>
-          @if (distance(); as d) {
-            <span>{{ d }}</span>
-          }
-        </span>
-      </span>
-
-      <span class="row__side">
-        @if (tss(); as t) {
-          <span class="row__load">{{ t }}<span class="row__unit">TSS</span></span>
-        }
-        @if (alignment(); as al) {
-          <span
-            class="ui-tag"
-            [class.ui-tag--success]="al.zone === 'green'"
-            [class.ui-tag--danger]="al.zone === 'red'"
-            [title]="'WORKOUT_HISTORY.ALIGNMENT_BADGE_LABEL' | translate: { score: al.score }"
-            >{{ al.score }}%</span
-          >
-        } @else if (pendingAction(); as a) {
-          <span class="row__pending">{{
-            (a === 'race' ? 'WORKOUT_HISTORY.PENDING_RACE' : 'WORKOUT_HISTORY.PENDING_LINK')
-              | translate
+    <span class="row__body">
+      <span class="row__title">
+        <span class="row__name">{{ s.title }}</span>
+        @if (s.raceRole === 'RACE') {
+          <span class="ui-tag ui-tag--accent">{{
+            'WORKOUT_HISTORY.GROUP_TAG_RACE' | translate
           }}</span>
         }
       </span>
-    }
+      <span class="ui-meta row__meta">
+        <span>{{ date() }}</span>
+        <span>{{ duration() }}</span>
+        @if (distance(); as d) {
+          <span>{{ d }}</span>
+        }
+      </span>
+    </span>
+
+    <span class="row__side">
+      @if (tss(); as t) {
+        <span class="row__load">{{ t }}<span class="row__unit">TSS</span></span>
+      }
+      @if (alignment(); as al) {
+        <span
+          class="ui-tag"
+          [class.ui-tag--success]="al.zone === 'green'"
+          [class.ui-tag--danger]="al.zone === 'red'"
+          [title]="'WORKOUT_HISTORY.ALIGNMENT_BADGE_LABEL' | translate: { score: al.score }"
+          >{{ al.score }}%</span
+        >
+      } @else if (pendingAction(); as a) {
+        <span class="row__pending">{{
+          (a === 'race' ? 'WORKOUT_HISTORY.PENDING_RACE' : 'WORKOUT_HISTORY.PENDING_LINK')
+            | translate
+        }}</span>
+      }
+    </span>
   </button>
 
-  @if (!compact()) {
-    <button
-      type="button"
-      class="row__more"
-      data-testid="row-more-btn"
-      cdkOverlayOrigin
-      #origin="cdkOverlayOrigin"
-      [class.is-open]="menuOpen"
-      aria-haspopup="menu"
-      [attr.aria-expanded]="menuOpen"
-      [attr.aria-label]="'WORKOUT_HISTORY.ROW_ACTIONS' | translate: { title: s.title }"
-      (click)="toggleMenu($event)"
-    >
-      <svg appIcon="more" width="16" height="16" aria-hidden="true"></svg>
-    </button>
+  <button
+    type="button"
+    class="row__more"
+    data-testid="row-more-btn"
+    cdkOverlayOrigin
+    #origin="cdkOverlayOrigin"
+    [class.is-open]="menuOpen"
+    aria-haspopup="menu"
+    [attr.aria-expanded]="menuOpen"
+    [attr.aria-label]="'WORKOUT_HISTORY.ROW_ACTIONS' | translate: { title: s.title }"
+    (click)="toggleMenu($event)"
+  >
+    <svg appIcon="more" width="16" height="16" aria-hidden="true"></svg>
+  </button>
 
-    <ng-template
-      cdkConnectedOverlay
-      [cdkConnectedOverlayOrigin]="origin"
-      [cdkConnectedOverlayOpen]="menuOpen"
-      [cdkConnectedOverlayPositions]="positions"
-      [cdkConnectedOverlayHasBackdrop]="true"
-      cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
-      (backdropClick)="menuOpen = false"
-      (overlayKeydown)="$event.key === 'Escape' && (menuOpen = false)"
-      (detach)="menuOpen = false"
-    >
-      <div class="ui-menu" role="menu">
-        <button type="button" role="menuitem" class="ui-menu__item" (click)="run('compare')">
-          <svg appIcon="chart" aria-hidden="true"></svg>
-          {{ 'WORKOUT_HISTORY.BTN_COMPARE' | translate }}
-        </button>
-        <button type="button" role="menuitem" class="ui-menu__item" (click)="run('linkPlan')">
-          <svg appIcon="calendar-check" aria-hidden="true"></svg>
-          {{ 'WORKOUT_HISTORY.BTN_LINK_TO_PLAN' | translate }}
-        </button>
-        <button type="button" role="menuitem" class="ui-menu__item" (click)="run('linkSessions')">
-          <svg appIcon="link" aria-hidden="true"></svg>
-          {{ 'WORKOUT_HISTORY.BTN_LINK_SESSIONS' | translate }}
-        </button>
-        <button type="button" role="menuitem" class="ui-menu__item" (click)="run('download')">
-          <svg appIcon="download" aria-hidden="true"></svg>
-          {{ 'WORKOUT_HISTORY.BTN_DOWNLOAD_FIT' | translate }}
-        </button>
-        <div class="ui-menu__sep" role="separator"></div>
-        <button
-          type="button"
-          role="menuitem"
-          class="ui-menu__item ui-menu__item--danger"
-          data-testid="row-delete-btn"
-          (click)="run('delete')"
-        >
-          <svg appIcon="trash" aria-hidden="true"></svg>
-          {{ 'WORKOUT_HISTORY.BTN_DELETE' | translate }}
-        </button>
-      </div>
-    </ng-template>
-  }
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="origin"
+    [cdkConnectedOverlayOpen]="menuOpen"
+    [cdkConnectedOverlayPositions]="positions"
+    [cdkConnectedOverlayHasBackdrop]="true"
+    cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+    (backdropClick)="menuOpen = false"
+    (overlayKeydown)="$event.key === 'Escape' && (menuOpen = false)"
+    (detach)="menuOpen = false"
+  >
+    <div class="ui-menu" role="menu">
+      <button type="button" role="menuitem" class="ui-menu__item" (click)="run('compare')">
+        <svg appIcon="columns" aria-hidden="true"></svg>
+        {{ 'WORKOUT_HISTORY.BTN_COMPARE' | translate }}
+      </button>
+      <button type="button" role="menuitem" class="ui-menu__item" (click)="run('linkPlan')">
+        <svg appIcon="calendar-check" aria-hidden="true"></svg>
+        {{ 'WORKOUT_HISTORY.BTN_LINK_TO_PLAN' | translate }}
+      </button>
+      <button type="button" role="menuitem" class="ui-menu__item" (click)="run('linkSessions')">
+        <svg appIcon="link" aria-hidden="true"></svg>
+        {{ 'WORKOUT_HISTORY.BTN_LINK_SESSIONS' | translate }}
+      </button>
+      <button type="button" role="menuitem" class="ui-menu__item" (click)="run('download')">
+        <svg appIcon="download" aria-hidden="true"></svg>
+        {{ 'WORKOUT_HISTORY.BTN_DOWNLOAD_FIT' | translate }}
+      </button>
+      <div class="ui-menu__sep" role="separator"></div>
+      <button
+        type="button"
+        role="menuitem"
+        class="ui-menu__item ui-menu__item--danger"
+        data-testid="row-delete-btn"
+        (click)="run('delete')"
+      >
+        <svg appIcon="trash" aria-hidden="true"></svg>
+        {{ 'WORKOUT_HISTORY.BTN_DELETE' | translate }}
+      </button>
+    </div>
+  </ng-template>
 </div>

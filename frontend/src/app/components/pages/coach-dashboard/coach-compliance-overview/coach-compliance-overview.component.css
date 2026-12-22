@@ -95,7 +95,7 @@
 }
 
 .tile-value[data-tone='good'] {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .tile-value[data-tone='warn'] {
@@ -104,7 +104,7 @@
 
 .tile-value[data-tone='bad'],
 .tile-value.is-bad {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .tile-of {
@@ -132,10 +132,13 @@
   align-items: center;
   gap: var(--space-sm);
   margin: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  color: var(--text-muted);
 }
 
 .section-title[data-group='attention'] {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .section-count {
@@ -162,11 +165,19 @@
 }
 
 .row {
-  width: 100%;
   display: flex;
   align-items: center;
+  padding-right: var(--space-sm);
+}
+
+.row-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
   gap: var(--space-md);
-  padding: var(--space-sm) var(--space-md);
+  min-width: 0;
+  min-height: 60px;
+  padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-md);
   border: none;
   background: none;
   font: inherit;
@@ -176,11 +187,11 @@
   transition: background var(--transition-fast);
 }
 
-.row:hover {
+.row-open:hover {
   background: var(--overlay-3);
 }
 
-.row:focus-visible {
+.row-open:focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: -2px;
 }
@@ -237,7 +248,7 @@
 }
 
 .row-missed {
-  color: var(--danger-color);
+  color: var(--danger-text);
   font-weight: var(--weight-semibold);
 }
 
@@ -254,7 +265,7 @@
 
 .pill[data-tone='good'] {
   background: var(--success-subtle);
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .pill[data-tone='warn'] {
@@ -264,12 +275,7 @@
 
 .pill[data-tone='bad'] {
   background: var(--danger-subtle);
-  color: var(--danger-color);
-}
-
-.row-chevron {
-  flex-shrink: 0;
-  color: var(--text-dim);
+  color: var(--danger-text);
 }
 
 .row-skeleton {
@@ -315,10 +321,14 @@
     font-size: var(--text-2xl);
   }
 
-  .row {
+  .row-open {
     gap: var(--space-sm);
-    padding: var(--space-sm);
     min-height: 64px;
+    padding-left: var(--space-sm);
+  }
+
+  .row-load {
+    display: none;
   }
 
   .progress {

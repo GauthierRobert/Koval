@@ -1,8 +1,17 @@
 @if (linked) {
   <div class="align-panel glass">
     <div class="align-main">
-      <span class="section-label">{{ 'ALIGNMENT.PANEL_TITLE' | translate }}</span>
-      <app-alignment-badge [score]="effectiveScore" />
+      <div class="align-text">
+        <h2 class="align-verdict">{{ verdictKey | translate }}</h2>
+        <p class="align-note">
+          {{
+            (effectiveScore === null ? 'ALIGNMENT.NOT_RATED' : 'ALIGNMENT.PANEL_NOTE') | translate
+          }}
+        </p>
+      </div>
+      @if (effectiveScore !== null) {
+        <app-alignment-badge [score]="effectiveScore" />
+      }
     </div>
 
     <div class="align-scores">
@@ -23,9 +32,6 @@
           {{ (coachIsAi ? 'ALIGNMENT.AI_SHORT' : 'ALIGNMENT.COACH_SHORT') | translate }}
           <app-alignment-badge [score]="coachScore" />
         </span>
-      }
-      @if (effectiveScore === null) {
-        <span class="not-rated">{{ 'ALIGNMENT.NOT_RATED' | translate }}</span>
       }
     </div>
 

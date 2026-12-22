@@ -87,7 +87,7 @@
 
 .item__verified {
   flex-shrink: 0;
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .item__meta {
@@ -97,7 +97,18 @@
 }
 
 .item__meta > * {
+  flex: none;
   white-space: nowrap;
+}
+
+.item__meta > .item__place {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.item__place > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .item__side {
@@ -119,11 +130,6 @@
   font-weight: var(--weight-semibold);
 }
 
-.item__tags {
-  display: flex;
-  gap: var(--space-xs);
-}
-
 @media (max-width: 768px) {
   .item {
     grid-template-columns: 44px minmax(0, 1fr) auto;
@@ -133,18 +139,5 @@
 
   .item__date {
     min-height: 44px;
-  }
-
-  .item__name {
-    font-size: var(--text-sm);
-  }
-
-  .item__meta {
-    font-size: var(--text-xs);
-  }
-
-  /* Phones keep just one tag: "in my goals" if set, else the GPX status. */
-  .item__tags .ui-tag + .ui-tag {
-    display: none;
   }
 }

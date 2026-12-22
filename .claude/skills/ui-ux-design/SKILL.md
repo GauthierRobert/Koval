@@ -30,7 +30,7 @@ Every screen must have a clear reading order. Users scan in an F-pattern: top-le
 
 | Level | Purpose | Styling |
 |-------|---------|---------|
-| **1. Page title** | What page am I on? | `--font-display`, `--text-2xl`, weight 700, `--tracking-tight`, `--text-color` |
+| **1. Page title** | What page am I on? | `h1.page-title` (one per page, never restyled) |
 | **2. Section label** | What group is this? | `--text-xs`, weight 700, uppercase, `--text-dim`, letter-spacing 0.1em |
 | **3. Card title** | What is this item? | 13-15px, weight 700, `--text-color` |
 | **4. Body text** | Details and descriptions | `--text-sm`, weight 400-500, `--text-color` |
@@ -64,6 +64,30 @@ Use the spacing scale consistently. Never use arbitrary pixel values.
 - **Sections: `--space-lg` to `--space-xl`** (between distinct groups)
 - **Consistent internal padding:** cards use `--card-padding` (16px desktop, 12px mobile)
 - **Never mix spacing scales** — if one gap is 8px, neighbors should be 8 or 16, not 10 or 14
+
+## Page Frame & Shared Patterns
+
+Every page is `.page > .page-header (.page-header__text: .section-label? h1.page-title .page-subtitle?) + .page-header__actions`.
+The frame puts the actions on the title line on every page and keeps the title and one short button on the same row on phones.
+Do not override its gaps, alignment or title size in component CSS.
+
+- **Eyebrow** (`.section-label` above the title): only for a fact the title lacks (today's date). Never repeat the menu group.
+- **Subtitle**: one line, about 70 characters, only when it says something the title does not.
+- **Actions**: one `.btn-primary`; other actions `.btn-ghost-neutral` or a menu. Period pickers may go here (they wrap under the title on phones).
+
+Shared blocks live in `styles/_patterns.scss` (prefix `ui-`). Use them before writing component CSS:
+
+| Need | Use |
+|------|-----|
+| Section on the page background | `.ui-panel` + `.ui-panel__head`, `.ui-panel__link` |
+| 2–5 exclusive choices applied at once (period, view, unit) | `<app-segmented [options] [value] label="KEY" (valueChange)>` (`components/shared/segmented/`): radio semantics, arrow keys, scrolls sideways on phones. `[fill]="true"` for full width. Raw `.ui-seg` / `.ui-seg__btn` only when the segments are links or need custom content |
+| Sections of a page, more than 5 choices | `.ui-tabs` / `.ui-tab` |
+| Several figures | `<dl class="ui-stats">` + `.ui-stat` (`dt` label, `dd` value, `small` unit, `dd.ui-stat__note`); `.ui-stats--flat` inside a dense panel |
+| A suggestion or notice with its action | `.ui-callout` (`--accent`, `--danger`, `--success`) + `__title`, `__body`, `__actions` |
+| Rows of items | `.ui-list` > `.ui-row` (`__body`, `__title`, `__meta`, `__aside`); make the row an `a`/`button` when it opens something |
+| Status / category | `.ui-tag` (`--accent`, `--success`, `--danger`, `--info`) |
+| Optional details | `<details class="ui-fold">` |
+| More than 2 actions | `.ui-menu` in a CDK overlay |
 
 ## Card Design
 
@@ -110,6 +134,7 @@ Cards are the primary content container. Follow the glassmorphism system.
 ### Rules
 
 - **Never use raw hex values** — always reference CSS variables
+- **Coloured text uses the `-text` token** (`--accent-text`, `--success-text`, `--danger-text`, `--info-text`): the plain `-color` tokens are too light on white. `-color` is for fills, borders and icons
 - **Tints for backgrounds:** `color-mix(in srgb, var(--color) 8-15%, transparent)` for subtle backgrounds
 - **Borders from tints:** `color-mix(in srgb, var(--color) 25%, transparent)` for borders
 - **Max 2 colors per card** — the accent color + neutral text. No rainbow cards.
@@ -119,7 +144,8 @@ Cards are the primary content container. Follow the glassmorphism system.
 
 ### Rules
 
-- **Font: Inter** — the only typeface. Never add other fonts.
+- **Fonts:** Inter for text, Space Grotesk (`--font-display`) for titles and big figures. Never add others.
+- **11px is the floor:** `--text-xs` (11px) for labels and tags, `--text-sm` (12px) secondary text, `--text-base` (13px) body. Never set a smaller size.
 - **Weight scale:** 400 (body), 500 (emphasis), 600 (subheadings), 700 (headings), 800 (display/metrics)
 - **Uppercase is for:** section labels, badges, pill tags, status indicators — **never for body text or titles longer than 3 words**
 - **Letter-spacing:** 0.5-1px only on uppercase text. Never on regular text.
@@ -176,9 +202,10 @@ Cards are the primary content container. Follow the glassmorphism system.
 ### Buttons
 
 - **Primary action:** `.btn-primary` (filled orange) — one per section/card
-- **View switchers** (week/month, time/TSS/distance): segmented control — neutral track (`--overlay-5`), active segment `--surface-color` + `--shadow-sm`; not an accent-filled pill
+- **View switchers** (week/month, time/TSS/distance): `<app-segmented>`, never an accent-filled pill or a per-page copy
 - **Secondary action:** `.btn-ghost-neutral` (transparent, neutral hover)
-- **Destructive action:** `.btn-ghost` (transparent, red hover) or `.btn-danger`
+- **Destructive action:** `.btn-ghost` (transparent, red hover) or `.btn-danger`; `.btn-danger--solid` only for the confirm button of a confirmation dialog
+- **On/off setting saved at once:** `<input type="checkbox" role="switch" class="ui-switch" />` in a `<label class="ui-row">`; put it back if the save fails
 - **Loading state:** add `.btn-spinner` element inside, disable button
 - **Never stack more than 2 buttons side by side** — use a dropdown for 3+
 
@@ -237,16 +264,15 @@ Every list or data section must handle the empty case.
 
 ```html
 @if (items.length === 0) {
-  <div class="empty-state">
-    <span class="empty-icon"><!-- relevant emoji or SVG --></span>
-    <span>{{ 'SECTION.EMPTY_MESSAGE' | translate }}</span>
-  </div>
+  <app-empty-state glyph="calendar" [title]="'X.EMPTY_TITLE' | translate" [caption]="'X.EMPTY_CAPTION' | translate">
+    <button type="button" class="btn-primary" (click)="create()">{{ 'X.CREATE' | translate }}</button>
+  </app-empty-state>
 }
 ```
 
-- **Always include an icon or emoji** — bare text feels broken
-- **Use encouraging copy** — "No workouts yet" not "Error: no data"
-- **Offer a CTA when possible** — "Add your first workout" button
+- `glyph` is an icon of the Koval set (never an emoji); `[bare]="true"` drops the surface inside a panel, dialog or menu
+- **Encouraging copy** — "No workouts yet" not "Error: no data"; the caption says what will appear here or how to fill it
+- **Offer the next step** — a button that does it, not a sentence that describes it
 
 ## Loading States
 

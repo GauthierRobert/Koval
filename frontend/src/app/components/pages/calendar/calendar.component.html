@@ -13,7 +13,12 @@
       (exportIcs)="exportIcs(vm)"
     />
 
-    <app-calendar-summary [summary]="vm.summary" [plan]="vm.plan" [loading]="vm.loading" />
+    <app-calendar-summary
+      [summary]="vm.summary"
+      [sports]="vm.sports"
+      [plan]="vm.plan"
+      [loading]="vm.loading"
+    />
 
     @if (vm.emptyAhead) {
       <app-calendar-empty-hint />
@@ -24,6 +29,7 @@
         <app-calendar-week-view
           [days]="vm.days"
           [loading]="vm.loading"
+          (step)="step($event)"
           (action)="onAction($event)"
         />
       } @else {
@@ -36,10 +42,6 @@
         />
       }
     </div>
-
-    @if (vm.range.mode === 'week' && !vm.loading) {
-      <app-calendar-sport-totals [sports]="vm.sports" />
-    }
   </div>
 }
 
@@ -55,7 +57,6 @@
   [workout]="detailWorkout()"
   (closed)="detailWorkout.set(null)"
   (started)="detailWorkout.set(null)"
-  (statusChanged)="onDetailChanged()"
 />
 
 @if (rescheduleTarget(); as workout) {

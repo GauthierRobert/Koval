@@ -6,7 +6,7 @@ import { durationLabel, formatPace, paceOf } from '../running.utils';
 const T_MIN = 30;
 const T_MAX = 10800;
 const H = 340;
-const X_TICKS = [30, 60, 300, 1200, 3600, 10800];
+const X_TICKS = [30, 120, 300, 1200, 3600, 10800];
 
 const xOf = (t: number) =>
   ((Math.log(t) - Math.log(T_MIN)) / (Math.log(T_MAX) - Math.log(T_MIN))) * 1000;

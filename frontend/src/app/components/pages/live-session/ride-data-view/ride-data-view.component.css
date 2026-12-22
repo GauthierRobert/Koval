@@ -47,6 +47,8 @@
 
 .live-dot {
   flex: none;
+  /* Room for its halo at the edge of the screen. */
+  margin-left: 6px;
   width: 10px;
   height: 10px;
   border-radius: var(--radius-circle);

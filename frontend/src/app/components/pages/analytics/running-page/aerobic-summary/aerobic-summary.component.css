@@ -1,7 +1,7 @@
 :host {
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
+  gap: var(--panel-gap);
   min-width: 0;
 }
 
@@ -24,7 +24,8 @@ dl {
 
 dt {
   font-size: var(--text-sm);
-  color: var(--text-muted);
+  font-weight: var(--weight-medium);
+  color: var(--text-color);
 }
 
 dd {
@@ -42,7 +43,7 @@ dd {
 }
 
 .fact[data-sign='up'] {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .level {
@@ -52,18 +53,18 @@ dd {
 }
 
 .level[data-level='good'] {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .level[data-level='high'] {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .hint {
   margin: 0;
-  font-size: var(--text-xs);
-  line-height: 1.5;
-  color: var(--text-dim);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--text-muted);
 }
 
 .excluded {

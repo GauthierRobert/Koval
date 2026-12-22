@@ -20,7 +20,7 @@
 
 .status-pill--on {
   background: var(--success-subtle);
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .status-pill--on .status-dot {

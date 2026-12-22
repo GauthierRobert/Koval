@@ -35,7 +35,7 @@
 }
 
 <section class="facts ui-panel">
-  <h3 class="section-label">{{ 'RUNNING.CURVE_SAYS' | translate }}</h3>
+  <h3 class="ui-head__title">{{ 'RUNNING.CURVE_SAYS' | translate }}</h3>
   <dl class="cs">
     <div>
       <dt>{{ 'RUNNING.CS' | translate }}</dt>
@@ -55,20 +55,19 @@
 </section>
 
 <section class="facts ui-panel" data-testid="race-predictions">
-  <h3 class="section-label">{{ 'RUNNING.PREDICTIONS' | translate }}</h3>
+  <h3 class="ui-head__title">{{ 'RUNNING.PREDICTIONS' | translate }}</h3>
   @if (predictions().length) {
     <ul class="predictions">
       @for (p of predictions(); track p.race) {
-        <li
-          [title]="
+        <li>
+          <span class="race">{{ 'RUNNING.RACE_' + p.race | translate }}</span>
+          <span class="time">{{ raceTime(p.timeSeconds) }}</span>
+          <span class="basis">{{
             'RUNNING.PREDICTION_BASIS'
               | translate: { duration: duration(p.basisDurationSeconds), date: day(p.basisDate) }
-          "
-        >
-          <span class="race">{{ 'RUNNING.RACE_' + p.race | translate }}</span>
-          <span class="time mono">{{ raceTime(p.timeSeconds) }}</span>
-          <span class="race-pace mono">{{ pace(p.paceSecondsPerKm) }}/km</span>
-          <span class="confidence" [attr.data-confidence]="p.confidence">{{
+          }}</span>
+          <span class="race-pace">{{ pace(p.paceSecondsPerKm) }}/km</span>
+          <span class="ui-tag confidence" [class.ui-tag--success]="p.confidence === 'HIGH'">{{
             'RUNNING.CONFIDENCE_' + p.confidence | translate
           }}</span>
         </li>

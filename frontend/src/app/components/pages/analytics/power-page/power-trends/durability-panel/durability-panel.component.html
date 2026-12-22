@@ -13,22 +13,22 @@
           }}</span>
         </span>
         <span class="pair">
-          <span class="track" [title]="'5 min'">
+          <span class="track">
             <span class="fill five" [style.width.%]="b.width5"></span>
           </span>
           <span class="val mono">
-            5′ {{ b.best5min !== null ? (b.best5min | number: '1.0-0') + ' W' : '—' }}
+            5 min {{ b.best5min !== null ? (b.best5min | number: '1.0-0') + ' W' : '—' }}
             @if (b.drop5Pct !== null) {
               <span class="drop">−{{ b.drop5Pct }} %</span>
             }
           </span>
         </span>
         <span class="pair">
-          <span class="track" [title]="'20 min'">
+          <span class="track">
             <span class="fill twenty" [style.width.%]="b.width20"></span>
           </span>
           <span class="val mono">
-            20′ {{ b.best20min !== null ? (b.best20min | number: '1.0-0') + ' W' : '—' }}
+            20 min {{ b.best20min !== null ? (b.best20min | number: '1.0-0') + ' W' : '—' }}
             @if (b.drop20Pct !== null) {
               <span class="drop">−{{ b.drop20Pct }} %</span>
             }
@@ -42,36 +42,38 @@
 }
 
 @if (months().length) {
-  <p id="durability-months-title" class="months-title ui-meta">
-    {{ 'POWER_TRENDS.DURABILITY_MONTHS' | translate }}
-  </p>
-  <div class="table-scroll-wrapper">
-    <table class="months" aria-labelledby="durability-months-title">
-      <thead>
-        <tr>
-          <th scope="col">{{ 'POWER_TRENDS.MONTH' | translate }}</th>
-          @for (kj of levels; track kj) {
-            <th scope="col">
-              {{ kj === 0 ? ('POWER_TRENDS.FRESH' | translate) : kj + ' kJ' }}
-            </th>
-          }
-        </tr>
-      </thead>
-      <tbody>
-        @for (m of months(); track m.month) {
+  <details class="ui-fold numbers">
+    <summary id="durability-months-title">
+      {{ 'POWER_TRENDS.DURABILITY_MONTHS' | translate }}
+    </summary>
+    <div class="table-scroll-wrapper">
+      <table class="months" aria-labelledby="durability-months-title">
+        <thead>
           <tr>
-            <th scope="row">{{ m.label }}</th>
-            @for (c of m.cells; track c.afterKj) {
-              <td class="mono">
-                {{ c.watts !== null ? (c.watts | number: '1.0-0') : '—' }}
-                @if (c.drop !== null) {
-                  <span class="drop">−{{ c.drop }} %</span>
-                }
-              </td>
+            <th scope="col">{{ 'POWER_TRENDS.MONTH' | translate }}</th>
+            @for (kj of levels; track kj) {
+              <th scope="col">
+                {{ kj === 0 ? ('POWER_TRENDS.FRESH' | translate) : kj + ' kJ' }}
+              </th>
             }
           </tr>
-        }
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody>
+          @for (m of months(); track m.month) {
+            <tr>
+              <th scope="row">{{ m.label }}</th>
+              @for (c of m.cells; track c.afterKj) {
+                <td class="mono">
+                  {{ c.watts !== null ? (c.watts | number: '1.0-0') : '—' }}
+                  @if (c.drop !== null) {
+                    <span class="drop">−{{ c.drop }} %</span>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </details>
 }

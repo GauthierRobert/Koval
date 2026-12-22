@@ -9,7 +9,7 @@
   }
 </div>
 
-@if (sheet.split.length > 1) {
+@if (showSplit && sheet.split.length > 1) {
   <div class="split">
     <div class="split-bar" aria-hidden="true">
       @for (seg of sheet.split; track seg.key + seg.label) {

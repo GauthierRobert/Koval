@@ -19,6 +19,7 @@
   width: 100%;
   min-height: 0;
   cursor: crosshair;
+  touch-action: pan-y;
 }
 
 .vc-legend {
@@ -28,8 +29,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   color: var(--text-muted);
 }
 

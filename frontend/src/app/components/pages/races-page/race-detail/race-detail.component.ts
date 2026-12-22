@@ -7,13 +7,12 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 import { uiLocale } from '../../../../utils/locale.util';
 import {
   canSimulate,
+  countdownKey,
   daysUntil,
   disciplineIcon,
   getDisciplineDistanceKm,
   getGpxDisciplines,
   getLoopCount,
-  gpxCount,
-  gpxTotal,
   hasGpx,
   missingGpxDisciplines,
   raceDate,
@@ -42,7 +41,10 @@ export class RaceDetailComponent {
   private readonly translate = inject(TranslateService);
 
   readonly race = input.required<Race>();
-  readonly inGoals = input(false);
+  /** The athlete's goal for this race, when there is one. */
+  readonly goalId = input<string | null>(null);
+  /** False while only the light catalog entry is known: distances and files are loading. */
+  readonly complete = input(true);
   readonly canEdit = input(false);
   /** Uploads in progress, keyed `<raceId>_<discipline>`. */
   readonly uploading = input<Record<string, boolean>>({});
@@ -54,6 +56,7 @@ export class RaceDetailComponent {
 
   readonly locale = uiLocale();
   readonly disciplineIcon = disciplineIcon;
+  readonly countdownKey = countdownKey;
   readonly hasGpx = hasGpx;
   readonly getLoopCount = getLoopCount;
   readonly getDisciplineDistanceKm = getDisciplineDistanceKm;
@@ -63,13 +66,15 @@ export class RaceDetailComponent {
   readonly icon = computed(() => raceSportIcon(this.race().sport));
   readonly disciplines = computed(() => getGpxDisciplines(this.race()));
   readonly totalKm = computed(() => totalDistanceKm(this.race()));
-  readonly gpx = computed(() => ({ count: gpxCount(this.race()), total: gpxTotal(this.race()) }));
   readonly simulable = computed(() => canSimulate(this.race()));
+  /** What the course files are for, or which one is missing. */
   readonly simulateHint = computed(() => {
-    const missing = missingGpxDisciplines(this.race());
+    const missing = missingGpxDisciplines(this.race()).map((d) =>
+      this.translate.instant('RACES.DISCIPLINE_' + d.toUpperCase()).toLowerCase(),
+    );
     return missing.length === 0
-      ? ''
-      : this.translate.instant('RACES.SIMULATE_MISSING_GPX', { missing: missing.join(' / ') });
+      ? this.translate.instant('RACES.COURSE_HINT')
+      : this.translate.instant('RACES.SIMULATE_MISSING_GPX', { missing: missing.join(' + ') });
   });
 
   isUploading(discipline: string): boolean {

@@ -9,20 +9,22 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslatePipe } from '@ngx-translate/core';
-import { Router, RouterModule } from '@angular/router';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { RouterModule } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BehaviorSubject, Observable, of } from 'rxjs';
-import { catchError, map, startWith, switchMap } from 'rxjs/operators';
+import { catchError, distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
 import { TrainingService } from '../../../services/training.service';
 import { hasDurationEstimate, Training } from '../../../models/training.model';
-import { isOpenStatus, ScheduledWorkout } from '../../../services/coach.service';
+import { isOpenStatus, ScheduledWorkout, ScheduleStatus } from '../../../services/coach.service';
 import { WorkoutFeedbackComponent } from '../workout-feedback/workout-feedback.component';
-import { CalendarService } from '../../../services/calendar.service';
+import { ErrorToastService } from '../../../services/error-toast.service';
+import { ScheduledWorkoutActionsService } from '../../../services/scheduled-workout-actions.service';
 import { WorkoutExecutionService } from '../../../services/workout-execution.service';
 import { ZoneService } from '../../../services/zone.service';
 import { ZoneSystem } from '../../../services/zone';
 import { AuthService } from '../../../services/auth.service';
+import { toDateKey } from '../../../utils/date.utils';
 import { uiLocale } from '../../../utils/locale.util';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 import { WorkoutSheet } from '../workout-sheet/workout-sheet.model';
@@ -32,6 +34,8 @@ import { WorkoutSheetChartComponent } from '../workout-sheet/workout-sheet-chart
 import { WorkoutSheetSetsComponent } from '../workout-sheet/workout-sheet-sets/workout-sheet-sets.component';
 
 import { IconComponent } from '../icon/icon.component';
+import { WorkoutDetailToolsComponent } from './workout-detail-tools/workout-detail-tools.component';
+import { displayStatus, scheduledDayLabel } from './workout-detail.utils';
 import { WorkoutSyncActionsComponent } from './workout-sync-actions/workout-sync-actions.component';
 
 interface TrainingState {
@@ -59,6 +63,7 @@ const LOADING_STATE: TrainingState = { training: null, sheet: null, loading: tru
     WorkoutSheetSetsComponent,
     WorkoutFeedbackComponent,
     WorkoutSyncActionsComponent,
+    WorkoutDetailToolsComponent,
   ],
   templateUrl: './workout-detail-modal.component.html',
   styleUrl: './workout-detail-modal.component.css',
@@ -70,15 +75,15 @@ export class WorkoutDetailModalComponent {
   }
   @Output() closed = new EventEmitter<void>();
   @Output() started = new EventEmitter<void>();
-  @Output() statusChanged = new EventEmitter<void>();
 
   private trainingService = inject(TrainingService);
-  private calendarService = inject(CalendarService);
+  private actions = inject(ScheduledWorkoutActionsService);
   private executionService = inject(WorkoutExecutionService);
   private authService = inject(AuthService);
   private zoneService = inject(ZoneService);
   private sheetService = inject(WorkoutSheetService);
-  private router = inject(Router);
+  private toast = inject(ErrorToastService);
+  private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);
 
   workout$ = new BehaviorSubject<ScheduledWorkout | null>(null);
@@ -86,6 +91,8 @@ export class WorkoutDetailModalComponent {
   readonly busy = signal<'complete' | 'skip' | null>(null);
 
   trainingState$ = this.workout$.pipe(
+    // A status change keeps the training on screen: only another workout loads again.
+    distinctUntilChanged((a, b) => a?.id === b?.id && a?.trainingId === b?.trainingId),
     switchMap((w) => {
       if (!w) return of(IDLE_STATE);
       return this.trainingService.getTrainingById(w.trainingId).pipe(
@@ -131,21 +138,31 @@ export class WorkoutDetailModalComponent {
     return isOpenStatus(workout.status) && training.sportType === 'CYCLING';
   }
 
-  /** PENDING or MISSED: can still be completed (late), skipped or ridden. */
+  /** PENDING or MISSED: nothing decided yet. */
   isOpen(workout: ScheduledWorkout): boolean {
     return isOpenStatus(workout.status);
   }
 
-  /** Only the athlete writes feedback, once the workout is done, skipped, missed or due. */
-  canGiveFeedback(workout: ScheduledWorkout): boolean {
-    const me = this.authService.currentUser?.id;
-    if (!me || workout.athleteId !== me) return false;
-    return workout.status !== 'PENDING' || !this.isFutureDate(workout.scheduledDate);
+  /** Done late, or skipped by mistake: everything but a done or a later workout. */
+  canComplete(workout: ScheduledWorkout): boolean {
+    return workout.status !== 'COMPLETED' && workout.scheduledDate <= toDateKey(new Date());
   }
 
-  onFeedbackSaved(): void {
-    // The parent reloads its schedule so the new feedback shows everywhere.
-    this.statusChanged.emit();
+  /** Only the athlete writes feedback, once the workout is done, skipped or missed. */
+  canGiveFeedback(workout: ScheduledWorkout): boolean {
+    const me = this.authService.currentUser?.id;
+    return !!me && workout.athleteId === me && this.statusOf(workout) !== 'PENDING';
+  }
+
+  showsFeedback(workout: ScheduledWorkout): boolean {
+    return !!workout.feedback || this.canGiveFeedback(workout);
+  }
+
+  onFeedbackSaved(updated: ScheduledWorkout): void {
+    const workout = this.workout$.value;
+    if (workout) this.workout$.next({ ...workout, feedback: updated.feedback });
+    this.actions.notifyChanged();
+    this.toast.show(this.translate.instant('WORKOUT_FEEDBACK.SAVED'), 'success', 3000);
     this.close();
   }
 
@@ -155,55 +172,21 @@ export class WorkoutDetailModalComponent {
     this.started.emit();
   }
 
+  /** Marks the workout done and stays open on "How did it go?" when the athlete can answer. */
   markComplete(): void {
-    const workout = this.workout$.value;
-    if (!workout || this.busy()) return;
-    this.busy.set('complete');
-    this.calendarService
-      .markCompleted(workout.id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.busy.set(null);
-          this.statusChanged.emit();
-          this.close();
-        },
-        error: () => this.busy.set(null), // errors surfaced by the error interceptor
-      });
+    this.changeStatus('complete', (w) => this.actions.complete(w));
   }
 
   markSkipped(): void {
-    const workout = this.workout$.value;
-    if (!workout || this.busy()) return;
-    this.busy.set('skip');
-    this.calendarService
-      .markSkipped(workout.id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.busy.set(null);
-          this.statusChanged.emit();
-          this.close();
-        },
-        error: () => this.busy.set(null), // errors surfaced by the error interceptor
-      });
+    this.changeStatus('skip', (w) => this.actions.skip(w));
   }
 
-  viewInLibrary(training: Training): void {
-    this.close();
-    this.router.navigate(['/trainings', training.id]);
+  statusOf(workout: ScheduledWorkout): ScheduleStatus {
+    return displayStatus(workout);
   }
 
-  isFutureDate(dateKey: string): boolean {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const d = new Date(dateKey + 'T00:00:00');
-    return d > today;
-  }
-
-  getFormattedDate(workout: ScheduledWorkout): string {
-    const d = new Date(workout.scheduledDate + 'T00:00:00');
-    return d.toLocaleDateString(uiLocale(), { weekday: 'long', month: 'short', day: 'numeric' });
+  dayLabel(workout: ScheduledWorkout): string {
+    return scheduledDayLabel(workout.scheduledDate, uiLocale());
   }
 
   isDurationEstimated(training: Training): boolean {
@@ -214,5 +197,24 @@ export class WorkoutDetailModalComponent {
   isAssignedByOther(workout: ScheduledWorkout): boolean {
     const me = this.authService.currentUser?.id;
     return !!workout.assignedBy && !!me && workout.assignedBy !== me;
+  }
+
+  private changeStatus(
+    kind: 'complete' | 'skip',
+    request: (workout: ScheduledWorkout) => Observable<ScheduledWorkout>,
+  ): void {
+    const workout = this.workout$.value;
+    if (!workout || this.busy()) return;
+    this.busy.set(kind);
+    request(workout)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.busy.set(null);
+          this.workout$.next(updated);
+          if (kind === 'skip' || !this.canGiveFeedback(updated)) this.close();
+        },
+        error: () => this.busy.set(null), // surfaced by the error interceptor
+      });
   }
 }

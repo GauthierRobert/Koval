@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  linkedSignal,
+  output,
+} from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { formatPace } from '../../../shared/format/format.utils';
 import { IconComponent } from '../../../shared/icon/icon.component';
@@ -29,12 +36,15 @@ export class ThresholdStepComponent {
   readonly optional = input(false);
   /** Set once the athlete tried to continue, so an empty required field is flagged. */
   readonly showErrors = input(false);
+  /** The value is an estimate, so the step says it can be refined later. */
+  readonly estimated = input(false);
   readonly valueChange = output<number | null>();
+  readonly estimate = output<number>();
+  /** The athlete does not do this sport. */
+  readonly notMySport = output<void>();
 
-  /** The "I don't know" estimator, opened on demand. */
-  readonly helpOpen = signal(false);
-  /** The value came from the estimator, so the step says it can be refined later. */
-  readonly estimated = signal(false);
+  /** The "I don't know" estimator, opened on demand and closed again on the next sport. */
+  readonly helpOpen = linkedSignal({ source: () => this.spec().key, computation: () => false });
 
   readonly outOfRange = computed(
     () => this.value() != null && !isInRange(this.spec(), this.value()),
@@ -46,14 +56,8 @@ export class ThresholdStepComponent {
     return `${f(s.min)}–${f(s.max)} ${s.unit}`;
   });
 
-  onValue(value: number | null): void {
-    this.estimated.set(false);
-    this.valueChange.emit(value);
-  }
-
   onEstimate(value: number): void {
-    this.valueChange.emit(value);
-    this.estimated.set(true);
+    this.estimate.emit(value);
     this.helpOpen.set(false);
   }
 }

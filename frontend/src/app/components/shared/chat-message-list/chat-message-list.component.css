@@ -156,7 +156,7 @@
 }
 
 .chat-header__menu-item--danger {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .chat-header__menu-item--danger:hover {
@@ -322,7 +322,12 @@
 }
 
 .chat-message-action {
-  padding: 2px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -8px 0;
+  padding: 0;
   border: none;
   background: none;
   line-height: 0;

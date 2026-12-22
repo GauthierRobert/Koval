@@ -1,0 +1,86 @@
+@let c = club();
+@let r = role();
+<article class="club-card">
+  <a class="club-card__link" [routerLink]="['/clubs', c.id]">
+    <span class="sr-only">{{ c.name }}</span>
+  </a>
+
+  <div class="club-card__top">
+    @if (c.logoUrl) {
+      <img class="club-mark" [src]="c.logoUrl" alt="" />
+    } @else {
+      <span class="club-mark club-mark--initial" aria-hidden="true">{{ initial() }}</span>
+    }
+    <div class="club-card__identity">
+      <h3 class="club-card__name">{{ c.name }}</h3>
+      <ul class="ui-meta">
+        @if (r) {
+          <li [class.is-pending]="r === 'PENDING'">
+            {{ 'CLUBS_LIST.MEMBERSHIP_' + r | translate }}
+          </li>
+        }
+        @if (c.memberCount !== undefined) {
+          <li>
+            {{
+              (c.memberCount === 1
+                ? 'CLUB_DETAIL.HEADER_MEMBER_COUNT_ONE'
+                : 'CLUBS_LIST.MEMBER_COUNT'
+              ) | translate: { count: c.memberCount }
+            }}
+          </li>
+        }
+        @if (c.location) {
+          <li>{{ c.location }}</li>
+        }
+      </ul>
+    </div>
+    @if (r !== 'OWNER') {
+      <button
+        type="button"
+        class="btn-icon club-card__more"
+        data-testid="club-more-btn"
+        [disabled]="leaving()"
+        [cdkMenuTriggerFor]="moreMenu"
+        [cdkMenuPosition]="menuPositions"
+        [attr.aria-label]="'CLUBS_LIST.MORE_ARIA' | translate: { name: c.name }"
+      >
+        <svg appIcon="more" width="18" height="18" stroke-width="2" aria-hidden="true"></svg>
+      </button>
+    }
+  </div>
+
+  @if (r === 'PENDING') {
+    <p class="next next--none">{{ 'CLUBS_LIST.PENDING_HINT' | translate }}</p>
+  } @else if (nextSession(); as s) {
+    <p class="next">
+      <svg appIcon="calendar" width="15" height="15" stroke-width="2" aria-hidden="true"></svg>
+      <span class="next__text">
+        <span class="next__title">{{ s.title }}</span>
+        <span class="next__when">{{ s.scheduledAt | date: 'EEE d MMM, HH:mm' }}</span>
+      </span>
+      @if (s.joined) {
+        <span class="ui-tag ui-tag--success">{{ 'CLUBS_LIST.GOING' | translate }}</span>
+      }
+    </p>
+  } @else if (nextSession() === null) {
+    <p class="next next--none">{{ 'CLUBS_LIST.NO_NEXT_SESSION' | translate }}</p>
+  } @else {
+    <span class="skeleton next-skeleton" aria-hidden="true"></span>
+  }
+</article>
+
+<ng-template #moreMenu>
+  <div class="ui-menu" cdkMenu>
+    <button
+      type="button"
+      class="ui-menu__item ui-menu__item--danger"
+      cdkMenuItem
+      data-testid="leave-btn"
+      (cdkMenuItemTriggered)="leave.emit()"
+    >
+      {{
+        (r === 'PENDING' ? 'CLUB_DETAIL.BTN_CANCEL_REQUEST' : 'CLUB_DETAIL.BTN_LEAVE') | translate
+      }}
+    </button>
+  </div>
+</ng-template>

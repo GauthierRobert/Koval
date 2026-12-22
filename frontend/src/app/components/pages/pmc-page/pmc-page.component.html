@@ -12,35 +12,13 @@
       <span class="section-label">{{ todayLabel }}</span>
       <h1 class="page-title">{{ 'FORM.TITLE' | translate }}</h1>
     </div>
-    <div class="page-header__actions form-filters">
-      <div class="ui-seg" role="group" [attr.aria-label]="'FORM.SPORT_LABEL' | translate">
-        @let sport = selectedSport$ | async;
-        @for (s of sports; track s.sport) {
-          <button
-            type="button"
-            class="ui-seg__btn"
-            [attr.aria-pressed]="sport === s.sport"
-            (click)="selectSport(s.sport)"
-          >
-            {{ s.key | translate }}
-          </button>
-        }
-      </div>
-      @if (!vm?.empty) {
-        <div class="ui-seg" role="group" [attr.aria-label]="'FORM.RANGE_LABEL' | translate">
-          @let selected = selectedRange$ | async;
-          @for (r of ranges; track r.days) {
-            <button
-              type="button"
-              class="ui-seg__btn"
-              [attr.aria-pressed]="selected === r.days"
-              (click)="selectRange(r.days)"
-            >
-              {{ r.key | translate }}
-            </button>
-          }
-        </div>
-      }
+    <div class="page-header__actions">
+      <app-segmented
+        label="FORM.SPORT_LABEL"
+        [options]="sports"
+        [value]="(selectedSport$ | async) ?? 'ALL'"
+        (valueChange)="selectSport($event)"
+      />
     </div>
   </header>
 
@@ -51,26 +29,41 @@
         <app-chart-panel-skeleton height="440px" [showHeader]="false" />
       </div>
     } @else if (vm.empty) {
-      <div class="empty-state ui-panel">
-        <svg
-          appIcon="trending-up"
-          width="32"
-          height="32"
-          stroke-width="1.5"
-          class="empty-icon"
-          aria-hidden="true"
-        ></svg>
-        <h2>{{ 'FORM.EMPTY_TITLE' | translate }}</h2>
-        <p>{{ 'FORM.EMPTY_BODY' | translate }}</p>
+      <app-empty-state
+        glyph="trending-up"
+        [title]="'FORM.EMPTY_TITLE' | translate"
+        [caption]="'FORM.EMPTY_BODY' | translate"
+      >
         @if (!athleteId) {
-          <a class="btn-ghost-neutral" routerLink="/history">{{ 'FORM.EMPTY_CTA' | translate }}</a>
+          <a class="btn-primary" routerLink="/history">{{ 'FORM.EMPTY_CTA' | translate }}</a>
         }
-      </div>
+      </app-empty-state>
     } @else {
       <div class="stack">
         <app-form-status [today]="vm.today" [weekAgo]="vm.weekAgo" />
 
-        <section class="chart-card ui-panel" data-testid="pmc-chart">
+        <section class="ui-panel" data-testid="pmc-chart">
+          <div class="ui-panel__head">
+            <h2 class="chart-story">
+              @if (vm.story; as story) {
+                {{ 'FORM.STORY_' + story.trend | translate: { points: story.points } }}
+                @if (story.planned; as planned) {
+                  {{
+                    'FORM.STORY_PLANNED'
+                      | translate
+                        : {
+                            ctl: (planned.ctl | number: '1.0-0'),
+                            date: dayLabel(planned.date),
+                          }
+                  }}
+                }
+              }
+            </h2>
+            <app-period-picker
+              [value]="(selectedRange$ | async) ?? 90"
+              (valueChange)="selectRange($event)"
+            />
+          </div>
           <app-form-chart [points]="vm.visible" [markers]="vm.markers" />
         </section>
 

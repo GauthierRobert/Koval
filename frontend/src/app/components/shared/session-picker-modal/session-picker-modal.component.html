@@ -117,17 +117,17 @@
           </section>
         }
         @if (!view.best.length && !view.others.length) {
-          <div class="empty-state picker-empty">
-            <span aria-hidden="true">🔍</span>
-            <span>
-              {{
-                (view.searching
-                  ? 'SESSION_COMPARE.PICKER_NO_RESULTS'
-                  : 'SESSION_COMPARE.PICKER_EMPTY'
-                ) | translate
-              }}
-            </span>
-          </div>
+          <app-empty-state
+            glyph="search"
+            [bare]="true"
+            [title]="'SESSION_COMPARE.PICKER_EMPTY_TITLE' | translate"
+            [caption]="
+              (view.searching
+                ? 'SESSION_COMPARE.PICKER_NO_RESULTS'
+                : 'SESSION_COMPARE.PICKER_EMPTY'
+              ) | translate
+            "
+          />
         }
       }
     }
@@ -183,7 +183,10 @@
         (click)="onSubmit()"
       >
         {{
-          'SESSION_COMPARE.PICKER_CONFIRM' | translate: { count: baseIds.length + selected.length }
+          (selected.length === 0
+            ? 'SESSION_COMPARE.PICKER_CONFIRM_NONE'
+            : 'SESSION_COMPARE.PICKER_CONFIRM'
+          ) | translate: { count: baseIds.length + selected.length }
         }}
       </button>
     </div>

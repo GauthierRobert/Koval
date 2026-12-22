@@ -7,7 +7,7 @@ import {
   Output,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ScheduledWorkout } from '../../../../services/coach.service';
 import { sportMeta } from '../../../../models/sport.registry';
@@ -20,7 +20,7 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 @Component({
   selector: 'app-dashboard-week-strip',
   standalone: true,
-  imports: [IconComponent, DatePipe, TranslatePipe],
+  imports: [IconComponent, DatePipe, RouterLink, TranslatePipe],
   templateUrl: './dashboard-week-strip.component.html',
   styleUrl: './dashboard-week-strip.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

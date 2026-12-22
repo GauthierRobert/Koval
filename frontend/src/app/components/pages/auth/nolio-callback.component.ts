@@ -7,6 +7,7 @@ import { NolioSyncService } from '../../../services/nolio-sync.service';
 import { AuthService } from '../../../services/auth.service';
 import { consumeOAuthState } from '../../../utils/oauth-state';
 import { navigateAfterLogin } from '../../../utils/post-login-navigation';
+import { signInFailed } from './sign-in-failed';
 
 /**
  * Landing page of Nolio OAuth (NOLIO_REDIRECT_URI = <frontend>/auth/nolio/callback), shared by
@@ -57,7 +58,7 @@ export class NolioCallbackComponent implements OnInit {
 
   private signIn(code: string | undefined, state: string, failed: boolean): void {
     if (failed || !code || consumeOAuthState(state) !== 'login') {
-      this.router.navigate(['/login']);
+      signInFailed(this.router);
       return;
     }
     this.authService
@@ -65,7 +66,7 @@ export class NolioCallbackComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => navigateAfterLogin(this.router, res.user),
-        error: () => this.router.navigate(['/login']),
+        error: () => signInFailed(this.router),
       });
   }
 

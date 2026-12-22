@@ -7,6 +7,8 @@ import {
   Output,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   BlockSummary,
@@ -15,6 +17,7 @@ import {
 } from '../../../../services/workout-execution.service';
 import { FitExportService } from '../../../../services/fit-export.service';
 import { StravaUploadService } from '../../../../services/strava-upload.service';
+import { IconComponent } from '../../../shared/icon/icon.component';
 import { formatTimeHMS } from '../../../shared/format/format.utils';
 import type { RideOutcome } from '../grandma-game/ride-progress';
 import { GameRecapComponent } from '../grandma-game/ui/game-recap/game-recap.component';
@@ -22,7 +25,14 @@ import { GameRecapComponent } from '../grandma-game/ui/game-recap/game-recap.com
 @Component({
   selector: 'app-session-summary',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, GameRecapComponent],
+  imports: [
+    CommonModule,
+    CdkTrapFocus,
+    RouterLink,
+    TranslatePipe,
+    IconComponent,
+    GameRecapComponent,
+  ],
   templateUrl: './session-summary.component.html',
   styleUrl: './session-summary.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +63,24 @@ export class SessionSummaryComponent {
     if (!block.targetPower) return 0;
     const diff = block.actualPower - block.targetPower;
     return Math.round((diff / block.targetPower) * 100);
+  }
+
+  /** Within 5 % of the target is on it; under counts as a miss, over is only worth noting. */
+  deltaLevel(block: BlockSummary): 'on' | 'over' | 'under' {
+    const delta = this.getDelta(block);
+    if (Math.abs(delta) <= 5) return 'on';
+    return delta > 0 ? 'over' : 'under';
+  }
+
+  /** One sentence on how the ride matched its targets, weighted by block duration. */
+  get verdictKey(): string {
+    const targeted = this.summary.blockSummaries.filter((b) => b.targetPower > 0);
+    const planned = targeted.reduce((t, b) => t + b.targetPower * b.durationSeconds, 0);
+    if (planned === 0) return 'SESSION_SUMMARY.VERDICT_FREE';
+    const done = targeted.reduce((t, b) => t + b.actualPower * b.durationSeconds, 0);
+    const ratio = done / planned;
+    if (ratio < 0.95) return 'SESSION_SUMMARY.VERDICT_UNDER';
+    return ratio > 1.05 ? 'SESSION_SUMMARY.VERDICT_OVER' : 'SESSION_SUMMARY.VERDICT_ON';
   }
 
   getSportLabel(): string {

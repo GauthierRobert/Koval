@@ -1,9 +1,9 @@
 @if (view$ | async; as view) {
-  <div class="consent-container">
+  <main class="consent-container">
     <div class="consent-card">
       <div class="logo">
-        <img src="/assets/logo.svg" alt="Koval Logo" class="logo-img" />
-        <h1>Koval <span class="accent">TRAINING</span></h1>
+        <img src="/assets/logo-no-border.svg" alt="" class="logo-img" />
+        <span class="logo-name">Koval</span>
       </div>
 
       @switch (view.state) {
@@ -12,7 +12,7 @@
         }
 
         @case ('consent') {
-          <h2 class="title">{{ 'OAUTH_CONSENT.TITLE' | translate }}</h2>
+          <h1 class="title">{{ 'OAUTH_CONSENT.TITLE' | translate }}</h1>
           <p class="subtitle">
             @if (view.clientName) {
               {{ 'OAUTH_CONSENT.PROMPT_NAMED' | translate: { client: view.clientName } }}
@@ -20,32 +20,54 @@
               {{ 'OAUTH_CONSENT.PROMPT_GENERIC' | translate }}
             }
           </p>
-          @if (view.redirectHost) {
-            <p class="status">
+          <ul class="access">
+            @for (item of access; track item) {
+              <li>
+                <svg
+                  appIcon="check"
+                  width="16"
+                  height="16"
+                  stroke-width="2.2"
+                  aria-hidden="true"
+                ></svg>
+                {{ item | translate }}
+              </li>
+            }
+          </ul>
+          <p class="note">
+            {{ 'OAUTH_CONSENT.REVOKE_NOTE' | translate }}
+            @if (view.redirectHost) {
               {{ 'OAUTH_CONSENT.REDIRECT_TO' | translate: { host: view.redirectHost } }}
-            </p>
-          }
+            }
+          </p>
           <div class="actions">
-            <button class="btn-primary large" (click)="connect()">
+            <button type="button" class="btn-primary large" (click)="connect()">
               {{ 'OAUTH_CONSENT.CONNECT' | translate }}
             </button>
-            <button class="btn-ghost-neutral large" (click)="cancel()">
+            <button type="button" class="btn-ghost-neutral large" (click)="cancel()">
               {{ 'OAUTH_CONSENT.CANCEL' | translate }}
             </button>
           </div>
         }
 
         @case ('redirecting') {
-          <div class="success-mark" aria-hidden="true">✓</div>
-          <h2 class="title">{{ 'OAUTH_CONSENT.CONNECTED_TITLE' | translate }}</h2>
-          <p class="subtitle">{{ 'OAUTH_CONSENT.CONNECTED_HINT' | translate }}</p>
+          <h1 class="title">{{ 'OAUTH_CONSENT.CONNECTING_TITLE' | translate }}</h1>
+          <p class="subtitle" role="status">
+            <span class="btn-spinner" aria-hidden="true"></span>
+            {{ 'OAUTH_CONSENT.CONNECTING_HINT' | translate }}
+          </p>
         }
 
         @case ('error') {
-          <h2 class="title">{{ 'OAUTH_CONSENT.ERROR_TITLE' | translate }}</h2>
+          <h1 class="title">{{ 'OAUTH_CONSENT.ERROR_TITLE' | translate }}</h1>
           <p class="subtitle">{{ 'OAUTH_CONSENT.ERROR_HINT' | translate }}</p>
+          <div class="actions">
+            <a class="btn-ghost-neutral large" routerLink="/">
+              {{ 'OAUTH_CONSENT.BACK_TO_KOVAL' | translate }}
+            </a>
+          </div>
         }
       }
     </div>
-  </div>
+  </main>
 }

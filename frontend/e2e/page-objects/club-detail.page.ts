@@ -67,6 +67,7 @@ export class ClubDetailPage {
 
   async deleteGroup(name: string) {
     await this.getGroupCard(name).locator('.tag-delete').click();
+    await this.page.locator('[data-testid="confirm-dialog-confirm"]').click();
     await this.page.waitForTimeout(300);
   }
 
@@ -96,17 +97,23 @@ export class ClubDetailPage {
     await this.page.waitForTimeout(300);
   }
 
+  async openMemberMenu(name: string) {
+    await this.getMemberRow(name).locator('[data-testid="member-more-btn"]').click();
+  }
+
   async changeMemberRole(name: string, role: string) {
-    await this.getMemberRow(name).locator('.role-select').selectOption(role);
+    await this.openMemberMenu(name);
+    await this.page.locator(`[data-testid="member-role-${role}"]`).click();
     await this.page.waitForTimeout(300);
   }
 
   getMemberRoleBadge(name: string) {
-    return this.getMemberRow(name).locator('.role-badge, .role-select');
+    return this.getMemberRow(name).locator('.role-badge');
   }
 
   async addMemberToTag(memberName: string, tagId: string) {
-    await this.getMemberRow(memberName).locator('.tag-select').selectOption(tagId);
+    await this.openMemberMenu(memberName);
+    await this.page.locator(`[data-testid="member-group-${tagId}"]`).click();
     await this.page.waitForTimeout(300);
   }
 
@@ -182,6 +189,7 @@ export class ClubDetailPage {
     description?: string;
   }) {
     await this.getAddSessionBtn().click();
+    await this.page.locator('[data-testid="btn-create-recurring"]').click();
     await this.getSessionFormTitle().fill(data.title);
     if (data.sport) {
       await this.getSessionFormSport().getByTestId(`form-session-sport-${data.sport}`).click();

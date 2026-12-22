@@ -1,15 +1,31 @@
-import { Component, ChangeDetectionStrategy, Input, Output, EventEmitter } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  Input,
+  Output,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { Training, TRAINING_TYPE_COLORS, TrainingType } from '../../../../models/training.model';
-import { SPORT_BANNER_COLORS } from '../../../../models/plan.model';
+import { Training } from '../../../../models/training.model';
 import { ClubGroup } from '../../../../services/club.service';
+import { EmptyStateComponent } from '../../empty-state/empty-state.component';
+import { SportIconComponent } from '../../sport-icon/sport-icon.component';
 
 @Component({
   selector: 'app-training-search-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe],
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterLink,
+    TranslatePipe,
+    EmptyStateComponent,
+    SportIconComponent,
+  ],
   templateUrl: './training-search-list.component.html',
   styleUrl: './training-search-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -17,6 +33,8 @@ import { ClubGroup } from '../../../../services/club.service';
 export class TrainingSearchListComponent {
   @Input() trainings: Training[] = [];
   @Input() selectedTrainingId: string | null = null;
+  /** Workout the dialog was opened for: shown alone until the user asks for another one. */
+  @Input() pinnedTrainingId?: string;
   @Input() searchQuery = '';
   @Input() mode = '';
   @Input() availableGroups: ClubGroup[] = [];
@@ -31,8 +49,15 @@ export class TrainingSearchListComponent {
   /** Double-click / Enter on an item: pick it and confirm in one go. */
   @Output() chooseTraining = new EventEmitter<Training>();
 
+  readonly changing = signal(false);
+
   /** Local sport filter; only offered when the library mixes sports. */
   sportFilter: string | null = null;
+
+  get pinned(): Training | undefined {
+    if (this.changing() || !this.pinnedTrainingId) return undefined;
+    return this.trainings.find((t) => t.id === this.pinnedTrainingId);
+  }
 
   get sports(): string[] {
     return [...new Set(this.trainings.map((t) => t.sportType).filter(Boolean))];
@@ -69,19 +94,5 @@ export class TrainingSearchListComponent {
 
   onGroupChange(value: string): void {
     this.groupChange.emit(value);
-  }
-
-  sportColor(sport: string): { bg: string; border: string; text: string } {
-    return (
-      SPORT_BANNER_COLORS[sport] ?? {
-        bg: 'rgba(255,157,0,0.15)',
-        border: '#ff9d00',
-        text: '#ff9d00',
-      }
-    );
-  }
-
-  getTypeColor(type: string): string {
-    return TRAINING_TYPE_COLORS[type as TrainingType] || '#888';
   }
 }

@@ -248,9 +248,8 @@
   gap: var(--space-sm);
 }
 
-.refs code {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+.refs__formula {
+  text-align: right;
   color: var(--text-dim);
 }
 
@@ -314,7 +313,11 @@
     width: 100%;
   }
 
+  .section-actions {
+    flex-wrap: wrap;
+  }
+
   .section-actions > * {
-    flex: 1;
+    flex: 1 1 auto;
   }
 }

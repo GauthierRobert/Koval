@@ -38,7 +38,7 @@ export function buildInsights(i: InsightInputs): Insight[] {
     out.push({
       id: 'intensity',
       icon: 'intensity',
-      titleKey: `ANALYSIS.INSIGHT.MODEL_${model.toUpperCase()}`,
+      titleKey: `ANALYSIS.INSIGHT.SPLIT_${model.toUpperCase()}`,
       detailKey: 'ANALYSIS.INSIGHT.MODEL_DETAIL',
       detailParams: { low: lowPct, moderate: moderatePct, high: highPct },
       section: 'overview',
@@ -49,7 +49,8 @@ export function buildInsights(i: InsightInputs): Insight[] {
     (best, z) => (!best || z.seconds > best.seconds ? z : best),
     null,
   );
-  if (dominant && dominant.seconds > 0) {
+  // Says the same as the split above, less well: only without it.
+  if (!i.intensity && dominant && dominant.seconds > 0) {
     out.push({
       id: 'zone',
       icon: 'zone',
@@ -67,8 +68,8 @@ export function buildInsights(i: InsightInputs): Insight[] {
       id: 'decoupling',
       icon: 'heart',
       titleKey: `ANALYSIS.INSIGHT.DECOUPLING_${d.level.toUpperCase()}`,
-      detailKey: 'ANALYSIS.INSIGHT.DECOUPLING_DETAIL',
-      detailParams: { pct: (d.pct >= 0 ? '+' : '') + d.pct.toFixed(1) },
+      detailKey: d.pct >= 0 ? 'ANALYSIS.INSIGHT.DRIFT_DOWN' : 'ANALYSIS.INSIGHT.DRIFT_UP',
+      detailParams: { pct: Math.abs(d.pct).toFixed(1) },
       section: 'endurance',
       tone: d.level === 'good' ? 'good' : d.level === 'moderate' ? 'watch' : 'poor',
     });

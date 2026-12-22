@@ -38,6 +38,7 @@ import { sportLabelKey, targetLabelKey, unitLabelKey } from '../test-display.uti
 import { toDateKey } from '../../../../../../../utils/date.utils';
 import { map, Observable } from 'rxjs';
 
+import { readableFormula } from '../test-form-modal/test-form.utils';
 import { IconComponent } from '../../../../../../shared/icon/icon.component';
 
 @Component({
@@ -82,6 +83,7 @@ export class TestDetailComponent implements OnChanges {
   );
 
   readonly locale = uiLocale();
+  readonly readableFormula = readableFormula;
   readonly showEditModal = signal(false);
   readonly showResultModal = signal(false);
   readonly showApplyModal = signal(false);

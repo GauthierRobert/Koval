@@ -3,14 +3,14 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-sm) var(--space-md);
-  padding: var(--space-sm) var(--space-md);
-  border-radius: var(--radius-lg);
+  padding: var(--space-md) var(--card-padding);
+  border-radius: var(--card-radius);
 }
 
 .align-main {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-sm);
+  gap: var(--space-md);
 }
 
 .align-scores {
@@ -30,9 +30,17 @@
   color: var(--text-muted);
 }
 
-.not-rated {
+.align-verdict {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.align-note {
+  margin: 0;
   font-size: var(--text-sm);
-  color: var(--text-dim);
+  color: var(--text-muted);
 }
 
 .align-btn {

@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, inject, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  HostBinding,
+  inject,
+  Input,
+  Output,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import { CommonModule } from '@angular/common';
@@ -37,6 +45,8 @@ import { TrainingListItemComponent } from './training-list-item/training-list-it
 
 import { IconComponent } from '../../shared/icon/icon.component';
 import { InfiniteScrollDirective } from '../../shared/infinite-scroll/infinite-scroll.directive';
+import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
+import { NewWorkoutButtonComponent } from './new-workout-button/new-workout-button.component';
 
 @Component({
   selector: 'app-training-history',
@@ -50,6 +60,8 @@ import { InfiniteScrollDirective } from '../../shared/infinite-scroll/infinite-s
     TrainingFilterSheetComponent,
     TrainingListItemComponent,
     InfiniteScrollDirective,
+    EmptyStateComponent,
+    NewWorkoutButtonComponent,
   ],
   templateUrl: './training-history.component.html',
   styleUrl: './training-history.component.css',
@@ -60,6 +72,9 @@ export class TrainingHistoryComponent {
   private trainingService = inject(TrainingService);
   private historyService = inject(HistoryService);
   private route = inject(ActivatedRoute);
+
+  /** The library is the whole page (no workout open): labelled controls and a grid of cards. */
+  @Input() @HostBinding('class.wide') wide = false;
 
   /** "Create with AI" lives in the page (it owns the modal). */
   @Output() createWithAi = new EventEmitter<void>();

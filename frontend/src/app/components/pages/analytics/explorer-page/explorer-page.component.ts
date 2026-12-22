@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
@@ -25,11 +25,12 @@ import { pollWhileRidesPending } from '../poll-pending.util';
 import { ExplorerChartComponent } from './explorer-chart/explorer-chart.component';
 import { ExplorerControlsComponent } from './explorer-controls/explorer-controls.component';
 import { ExplorerSavedChartsComponent } from './explorer-saved-charts/explorer-saved-charts.component';
-import { metricDef } from './explorer-metrics';
-import { IconComponent } from '../../../shared/icon/icon.component';
+import { MetricDef, metricDef } from './explorer-metrics';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { PeriodPickerComponent } from '../period-picker/period-picker.component';
+import { nearestPeriod, PeriodDays } from '../period-picker/period';
+import { ExplorerSaveChartComponent } from './explorer-save-chart/explorer-save-chart.component';
 import { buildExplorerView, DEFAULT_CONFIG, ExplorerConfig } from './explorer-view';
-
-const RANGES = [90, 180, 365, 730, 1095];
 
 /**
  * Metric explorer: any per-session metric over time, against another metric, or as a
@@ -42,7 +43,9 @@ const RANGES = [90, 180, 365, 730, 1095];
     AsyncPipe,
     RouterLink,
     TranslatePipe,
-    IconComponent,
+    EmptyStateComponent,
+    PeriodPickerComponent,
+    ExplorerSaveChartComponent,
     ChartPanelSkeletonComponent,
     ExplorerChartComponent,
     ExplorerControlsComponent,
@@ -54,12 +57,17 @@ const RANGES = [90, 180, 365, 730, 1095];
 })
 export class ExplorerPageComponent {
   private readonly analytics = inject(PerformanceAnalyticsService);
-  private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
   private readonly confirmDialog = inject(ConfirmDialogService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly ranges = RANGES.map((days) => ({ days, key: `EXPLORER.RANGE_${days}` }));
+  readonly periods: readonly PeriodDays[] = [90, 182, 365, 730, 1095];
+  readonly stats = [
+    { id: 'median', label: 'EXPLORER.STAT_MEDIAN' },
+    { id: 'mean', label: 'EXPLORER.STAT_MEAN' },
+    { id: 'min', label: 'EXPLORER.STAT_MIN' },
+    { id: 'max', label: 'EXPLORER.STAT_MAX' },
+  ] as const;
 
   private readonly config$ = new BehaviorSubject<ExplorerConfig>(DEFAULT_CONFIG);
   private readonly refreshCharts$ = new BehaviorSubject<void>(undefined);
@@ -105,6 +113,7 @@ export class ExplorerPageComponent {
       total: data?.sessions.length ?? 0,
       view: data ? buildExplorerView(data, config, Date.now()) : null,
       suggestedName: this.suggestedName(config),
+      period: nearestPeriod(config.rangeDays, this.periods),
     })),
   );
 
@@ -112,12 +121,8 @@ export class ExplorerPageComponent {
     this.config$.next(config);
   }
 
-  setRange(days: number): void {
+  setRange(days: PeriodDays): void {
     this.config$.next({ ...this.config$.value, rangeDays: days });
-  }
-
-  openSession(sessionId: string): void {
-    this.router.navigate(['/history', sessionId]);
   }
 
   /** A default name for the current chart, e.g. "Efficiency factor vs Duration". */
@@ -125,6 +130,12 @@ export class ExplorerPageComponent {
     const y = this.translate.instant(metricDef(config.metric).labelKey);
     if (config.chartType !== 'SCATTER') return y;
     return `${y} vs ${this.translate.instant(metricDef(config.xMetric).labelKey)}`;
+  }
+
+  /** "Duration (h)": a metric's name with its unit, for an axis. */
+  axisLabel(def: MetricDef): string {
+    const name = this.translate.instant(def.labelKey);
+    return def.unit && !name.includes(def.unit) ? `${name} (${def.unit})` : name;
   }
 
   applySaved(chart: SavedChart): void {

@@ -3,6 +3,8 @@ import {
   Component,
   computed,
   inject,
+  input,
+  OnInit,
   output,
   signal,
 } from '@angular/core';
@@ -12,14 +14,16 @@ import { map } from 'rxjs/operators';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { PlanGenerationService } from '../../../../services/plan-generation.service';
-import { goalDate, RaceGoalService } from '../../../../services/race-goal.service';
+import { goalDate, RaceGoal, RaceGoalService } from '../../../../services/race-goal.service';
 import { PlanGenerationResponse } from '../../../../models/plan-generation.model';
 import { toDateKey } from '../../../../utils/date.utils';
 import {
   defaultAnswers,
+  goalAnswers,
   PlanAiAnswers,
   PlanAiStep,
   stepErrors,
+  SPORTS,
   stepsFor,
   toRequest,
   weeksUntilRace,
@@ -53,10 +57,12 @@ import { AiReviewStepComponent } from './steps/ai-review-step.component';
   styleUrl: './plan-ai-wizard.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PlanAiWizardComponent {
+export class PlanAiWizardComponent implements OnInit {
   private generation = inject(PlanGenerationService);
   private translate = inject(TranslateService);
 
+  /** Goal to prepare: answers the first questions and links the plan to it. */
+  readonly goal = input<RaceGoal | null>(null);
   readonly closed = output<void>();
   readonly generated = output<PlanGenerationResponse>();
 
@@ -77,6 +83,15 @@ export class PlanAiWizardComponent {
   readonly goals$ = inject(RaceGoalService).goals$.pipe(
     map((goals) => goals.filter((g) => (goalDate(g) ?? '') >= this.today)),
   );
+
+  ngOnInit(): void {
+    const goal = this.goal();
+    if (!goal) return;
+    const sport = SPORTS.find((s) => s === goal.sport) ?? null;
+    this.patch({ sport, goalType: 'RACE', ...goalAnswers(goal, this.today) });
+    // The first step is answered, unless the goal has no sport the plan can use.
+    if (sport) this.goTo('race');
+  }
 
   /** Keeps a race plan ending on race week whenever the race or the start moves. */
   patch(change: Partial<PlanAiAnswers>): void {

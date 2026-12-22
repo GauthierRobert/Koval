@@ -59,24 +59,12 @@
           {{ 'CLUB_RACE_GOALS.SEASON_CURRENT' | translate }}
         </button>
       }
-      <div class="ui-seg" role="group" [attr.aria-label]="'CLUB_RACE_GOALS.VIEW_ARIA' | translate">
-        <button
-          type="button"
-          class="ui-seg__btn"
-          [attr.aria-pressed]="view === 'timeline'"
-          (click)="view$.next('timeline')"
-        >
-          {{ 'CLUB_RACE_GOALS.VIEW_TIMELINE' | translate }}
-        </button>
-        <button
-          type="button"
-          class="ui-seg__btn"
-          [attr.aria-pressed]="view === 'list'"
-          (click)="view$.next('list')"
-        >
-          {{ 'CLUB_RACE_GOALS.VIEW_LIST' | translate }}
-        </button>
-      </div>
+      <app-segmented
+        label="CLUB_RACE_GOALS.VIEW_ARIA"
+        [options]="viewOptions"
+        [value]="view ?? 'timeline'"
+        (valueChange)="view$.next($event)"
+      />
     </div>
   </div>
 

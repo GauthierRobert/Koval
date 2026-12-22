@@ -3,6 +3,14 @@ fieldset.modal-field > legend {
   margin-bottom: var(--space-xs);
 }
 
+.race-fields {
+  padding-top: 0;
+}
+
+.race-fields > summary {
+  color: var(--text-muted);
+}
+
 /* Focus lands here after picking a race; no ring on a container. */
 .goal-form:focus {
   outline: none;
@@ -80,7 +88,7 @@ fieldset.modal-field > legend {
 }
 
 .prio-option[data-priority='B'] {
-  --opt-color: var(--info-color);
+  --opt-color: var(--info-text);
 }
 
 .prio-option:hover {

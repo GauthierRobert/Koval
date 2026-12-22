@@ -82,6 +82,11 @@ export class HistoryFiltersStore {
     this.state.next({ ...EMPTY_HISTORY_FILTERS, sport: this.state.value.sport });
   }
 
+  /** Sport included. */
+  resetAll(): void {
+    this.state.next(EMPTY_HISTORY_FILTERS);
+  }
+
   private patch(partial: Partial<HistoryFilterState>): void {
     this.state.next({ ...this.state.value, ...partial });
   }

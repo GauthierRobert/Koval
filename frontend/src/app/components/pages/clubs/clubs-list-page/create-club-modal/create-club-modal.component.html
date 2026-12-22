@@ -1,0 +1,94 @@
+<app-modal-shell
+  #createModal
+  data-testid="create-club-modal"
+  size="md"
+  [title]="'CLUBS_LIST.MODAL_CREATE_TITLE' | translate"
+  [dismissible]="!saving()"
+  (closed)="closed.emit()"
+>
+  <form class="modal-stack" id="create-club-form" (ngSubmit)="save()">
+    <label class="modal-field">
+      <span class="modal-label">{{ 'CLUBS_LIST.FORM_LABEL_CLUB_NAME' | translate }}</span>
+      <input
+        type="text"
+        name="name"
+        cdkFocusInitial
+        autocomplete="organization"
+        enterkeyhint="next"
+        [(ngModel)]="form.name"
+        [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_CLUB_NAME' | translate"
+        data-testid="form-club-name"
+        maxlength="80"
+        required
+      />
+    </label>
+    <label class="modal-field">
+      <span class="modal-label">
+        {{ 'CLUBS_LIST.FORM_LABEL_DESCRIPTION' | translate }}
+        <span class="field__optional">{{ 'CLUBS_LIST.FORM_OPTIONAL' | translate }}</span>
+      </span>
+      <textarea
+        name="description"
+        [(ngModel)]="form.description"
+        [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_DESCRIPTION' | translate"
+        data-testid="form-club-description"
+        rows="3"
+      ></textarea>
+    </label>
+    <label class="modal-field">
+      <span class="modal-label">
+        {{ 'CLUBS_LIST.FORM_LABEL_LOCATION' | translate }}
+        <span class="field__optional">{{ 'CLUBS_LIST.FORM_OPTIONAL' | translate }}</span>
+      </span>
+      <input
+        type="text"
+        name="location"
+        autocomplete="address-level2"
+        [(ngModel)]="form.location"
+        [placeholder]="'CLUBS_LIST.FORM_PLACEHOLDER_LOCATION' | translate"
+        data-testid="form-club-location"
+      />
+    </label>
+    <fieldset class="modal-field" data-testid="form-club-visibility">
+      <legend>{{ 'CLUBS_LIST.FORM_LABEL_VISIBILITY' | translate }}</legend>
+      <div class="vis-options">
+        @for (v of visibilityOptions; track v.value) {
+          <label class="vis-option" [class.is-selected]="form.visibility === v.value">
+            <input
+              type="radio"
+              name="visibility"
+              [value]="v.value"
+              [(ngModel)]="form.visibility"
+              [attr.data-testid]="'form-club-visibility-' + v.value"
+            />
+            <span class="vis-option__text">
+              <span class="vis-option__title">{{ v.label | translate }}</span>
+              <span class="vis-option__hint">{{ v.hint | translate }}</span>
+            </span>
+          </label>
+        }
+      </div>
+    </fieldset>
+  </form>
+  <div modal-footer>
+    <button
+      type="button"
+      class="btn-ghost-neutral"
+      [disabled]="saving()"
+      (click)="createModal.dismiss()"
+    >
+      {{ 'CLUBS_LIST.BTN_CANCEL' | translate }}
+    </button>
+    <button
+      type="submit"
+      form="create-club-form"
+      class="btn-primary"
+      [disabled]="!form.name?.trim() || saving()"
+    >
+      @if (saving()) {
+        <span class="btn-spinner"></span>
+      }
+      {{ 'CLUBS_LIST.BTN_CREATE' | translate }}
+    </button>
+  </div>
+</app-modal-shell>

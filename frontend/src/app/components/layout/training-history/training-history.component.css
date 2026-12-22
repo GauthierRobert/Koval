@@ -36,47 +36,49 @@
   min-width: 0;
 }
 
-/* Typography comes from .ui-head__title (the pane is too narrow for the page title). */
 .panel-title {
   display: flex;
   align-items: baseline;
   gap: var(--space-sm);
   min-width: 0;
+  margin: 0;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.panel-count {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
+/* Next to an open workout the panel is narrow: a section title. */
+h2.panel-title {
+  font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
 }
 
-.panel-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  flex-shrink: 0;
-}
-
-.ai-btn {
-  color: var(--accent-text);
-  font-size: var(--text-base);
-  background: var(--overlay-5);
-}
-
-.new-btn {
-  height: 34px;
-  padding: 0 var(--space-md);
-  font-size: var(--text-sm);
-  text-decoration: none;
+/* Back to the whole library. */
+.all-link {
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
-  white-space: nowrap;
+  min-height: 32px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.all-link:hover {
+  color: var(--accent-text);
+}
+
+.panel-count {
+  font-family: var(--font-body, inherit);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: normal;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Search, filters and sports: stacked in the panel, one row when the library is the page. */
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
 }
 
 /* ── Search + filters button ───────────────────────────── */
@@ -179,12 +181,11 @@
 }
 
 .seg-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-xs);
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
-  padding: 0 var(--space-xs);
+  min-height: 44px;
+  padding: var(--space-xs) 2px;
 }
 
 .seg-btn app-sport-icon {
@@ -193,7 +194,9 @@
 }
 
 .seg-label {
+  max-width: 100%;
   min-width: 0;
+  font-size: var(--text-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -344,36 +347,63 @@
   list-style: none;
 }
 
-/* ── Empty states ───────────────────────────────────────── */
-.empty-list {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-xs);
-  padding: var(--space-xl) var(--space-md);
-  text-align: center;
-  color: var(--text-dim);
-}
-
-.empty-icon {
-  opacity: 0.5;
-  margin-bottom: var(--space-sm);
-}
-
-.empty-title {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  color: var(--text-muted);
-  margin: 0;
-}
-
-.empty-hint {
-  font-size: var(--text-xs);
-  margin: 0 0 var(--space-sm);
-}
-
 .empty-cta {
   text-decoration: none;
+}
+
+/* ── The library is the page (desktop, no workout open) ── */
+@media (min-width: 769px) {
+  :host(.wide) {
+    width: auto;
+    flex: 1;
+    min-width: 0;
+    background: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  :host(.wide) .panel {
+    padding: 0;
+  }
+
+  :host(.wide) .controls {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+  }
+
+  :host(.wide) .toolbar {
+    flex: 0 1 420px;
+  }
+
+  :host(.wide) .seg-btn {
+    flex-direction: row;
+    gap: var(--space-xs);
+    min-height: 32px;
+    padding: var(--space-xs) var(--space-md);
+  }
+
+  :host(.wide) .seg-label {
+    font-size: var(--text-sm);
+  }
+
+  :host(.wide) .history-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+    gap: var(--space-sm);
+  }
+
+  :host(.wide) .list-section {
+    gap: var(--space-sm);
+  }
+
+  :host(.wide) .section-label {
+    padding: 0;
+  }
 }
 
 /* ── Paging: next library page ─────────────────────────── */
@@ -408,27 +438,9 @@
     padding: var(--page-padding) var(--page-padding) 0;
   }
 
-  .panel-title {
-    font-family: var(--font-display);
-    font-size: var(--text-3xl);
-    font-weight: var(--weight-display);
-    letter-spacing: var(--tracking-display, -0.02em);
-    line-height: 1.1;
-  }
-
-  .new-btn,
   .filter-btn,
   .search-field {
     height: 40px;
-  }
-
-  .ai-btn {
-    width: 40px;
-    height: 40px;
-  }
-
-  .seg-btn {
-    min-height: 36px;
   }
 }
 

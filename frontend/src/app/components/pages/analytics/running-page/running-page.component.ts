@@ -11,7 +11,6 @@ import {
   RunningAnalyticsService,
 } from '../../../../services/running-analytics.service';
 import { AuthService } from '../../../../services/auth.service';
-import { toDateKey } from '../../../../utils/date.utils';
 import { ChartPanelSkeletonComponent } from '../../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
 import { PaceCurvePlotComponent } from './pace-curve-plot/pace-curve-plot.component';
 import { ApplyState, PaceInsightsComponent } from './pace-insights/pace-insights.component';
@@ -19,18 +18,13 @@ import { AerobicTrendChartComponent } from './aerobic-trend-chart/aerobic-trend-
 import { AerobicSummaryComponent } from './aerobic-summary/aerobic-summary.component';
 import { aerobicHeadline, paceHeadline, paceRows } from './running.utils';
 
-import { IconComponent } from '../../../shared/icon/icon.component';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { PeriodPickerComponent } from '../period-picker/period-picker.component';
+import { PERIOD_LAST_KEYS, PeriodDays, periodRange } from '../period-picker/period';
 import { ExplorerLinkComponent } from '../explorer-link/explorer-link.component';
 
-type Period = 'W6' | 'W12' | 'W24';
-
-const WEEKS: Record<Period, number> = { W6: 6, W12: 12, W24: 24 };
-
-const rangeOf = (p: Period) => {
-  const from = new Date();
-  from.setDate(from.getDate() - WEEKS[p] * 7 + 1);
-  return { from: toDateKey(from), to: toDateKey(new Date()) };
-};
+/** The window ending today, today included. */
+const rangeOf = (days: PeriodDays) => periodRange(days - 1);
 
 /** `null` while loading, `'error'` when the request failed (the interceptor shows a toast). */
 type Load<T> = T | null | 'error';
@@ -51,7 +45,8 @@ function load<T>(source: Observable<T>): Observable<Load<T>> {
   selector: 'app-running-page',
   standalone: true,
   imports: [
-    IconComponent,
+    EmptyStateComponent,
+    PeriodPickerComponent,
     AsyncPipe,
     RouterLink,
     TranslatePipe,
@@ -71,13 +66,9 @@ export class RunningPageComponent {
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly periods: { id: Period; key: string }[] = [
-    { id: 'W6', key: 'RUNNING.PERIOD_W6' },
-    { id: 'W12', key: 'RUNNING.PERIOD_W12' },
-    { id: 'W24', key: 'RUNNING.PERIOD_W24' },
-  ];
+  readonly periods: readonly PeriodDays[] = [42, 90, 182];
 
-  private readonly period$ = new BehaviorSubject<Period>('W12');
+  private readonly period$ = new BehaviorSubject<PeriodDays>(90);
   private readonly reload$ = new BehaviorSubject<void>(undefined);
   private readonly selected$ = new BehaviorSubject<number>(1200);
   private readonly applyState$ = new BehaviorSubject<ApplyState>('idle');
@@ -109,7 +100,7 @@ export class RunningPageComponent {
       const rows = paceData ? paceRows(paceData.allTime, paceData.period) : [];
       return {
         periodId,
-        periodKey: this.periods.find((p) => p.id === periodId)!.key,
+        periodKey: PERIOD_LAST_KEYS[periodId],
         paceLoading: pace === null,
         aerobicLoading: aerobic === null,
         // No run with a usable file at all: one empty state for the whole page.
@@ -126,7 +117,7 @@ export class RunningPageComponent {
     }),
   );
 
-  selectPeriod(p: Period): void {
+  selectPeriod(p: PeriodDays): void {
     this.period$.next(p);
   }
 

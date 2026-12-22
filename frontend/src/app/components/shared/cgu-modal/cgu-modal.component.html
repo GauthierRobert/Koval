@@ -30,6 +30,10 @@
       </div>
       <div modal-footer>
         @let accepting = (accepting$ | async) === true;
+        <!-- The way out for someone who does not accept. -->
+        <button type="button" class="btn-ghost-neutral" [disabled]="accepting" (click)="logout()">
+          {{ 'NAV.LOGOUT' | translate }}
+        </button>
         <button
           type="button"
           class="btn-primary cgu-accept-btn"

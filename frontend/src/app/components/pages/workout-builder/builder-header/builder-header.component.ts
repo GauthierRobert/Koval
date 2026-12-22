@@ -19,7 +19,7 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 
 const SPORTS: BuilderSport[] = ['CYCLING', 'RUNNING', 'SWIMMING', 'BRICK'];
 
-/** What the workout is (title, sport, type, description) plus undo/redo and save. */
+/** What the workout is (title, sport, type, description) and save. */
 @Component({
   selector: 'app-builder-header',
   standalone: true,
@@ -39,13 +39,12 @@ export class BuilderHeaderComponent {
   readonly trainingTypes = TRAINING_TYPES;
   showDescription = false;
 
-  readonly vm$ = combineLatest([this.state.meta$, this.state.blocks$, this.state.history$]).pipe(
-    map(([meta, blocks, history]) => {
+  readonly vm$ = combineLatest([this.state.meta$, this.state.blocks$]).pipe(
+    map(([meta, blocks]) => {
       const noTitle = !meta.title.trim();
       const noBlocks = blocks.length === 0;
       return {
         meta,
-        history,
         canSave: !noTitle && !noBlocks,
         hint:
           noTitle && noBlocks
@@ -77,13 +76,5 @@ export class BuilderHeaderComponent {
 
   openDescription(): void {
     this.showDescription = true;
-  }
-
-  undo(): void {
-    this.state.undo();
-  }
-
-  redo(): void {
-    this.state.redo();
   }
 }

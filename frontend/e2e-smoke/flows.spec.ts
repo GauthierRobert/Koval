@@ -44,7 +44,7 @@ test.describe('workout library', () => {
     await page.getByRole('button', { name: 'Remove filter Threshold' }).click();
     await expect(items).toHaveCount(6);
 
-    await page.getByRole('button', { name: 'Running', exact: true }).click();
+    await page.getByRole('button', { name: 'Run', exact: true }).click();
     await expect(items).toHaveCount(1);
     await page.getByRole('button', { name: 'All', exact: true }).click();
     await expect(items).toHaveCount(6);
@@ -216,8 +216,33 @@ test.describe('calendar', () => {
     const card = page.locator('.workout-card', { hasText: 'Tempo run' });
     await card.hover();
     await card.locator('[data-testid="btn-card-menu"]').click();
-    await card.locator('[data-testid="btn-skip"]').click();
+    await page.locator('[data-testid="btn-skip"]').click(); // the menu opens in an overlay
     await expect(card).toHaveAttribute('data-state', 'skipped');
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('removing a workout asks first', async ({ page, problems }) => {
+    await page.goto('/calendar');
+    const card = page.locator('.workout-card', { hasText: 'Tempo run' });
+    await card.hover();
+    await card.locator('[data-testid="btn-card-menu"]').click();
+    await page.locator('[data-testid="btn-delete"]').click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click();
+    await expect(card).toHaveCount(0);
+    expect(problems.errors).toEqual([]);
+  });
+
+  test('today’s workout can be marked as done and rated from the dashboard', async ({
+    page,
+    problems,
+  }) => {
+    await page.goto('/dashboard');
+    await page.getByTestId('focus-complete').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByTestId('feedback-feeling-4').click();
+    await dialog.getByTestId('feedback-save').click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByTestId('focus-complete')).toHaveCount(0);
     expect(problems.errors).toEqual([]);
   });
 
@@ -363,7 +388,7 @@ test.describe('activity list', () => {
   test.beforeEach(() => resetMockApi());
 
   test('the Add menu imports past Strava activities', async ({ page, problems }) => {
-    await page.addInitScript(() => localStorage.setItem('koval.history.listCollapsed', '0'));
+    await page.addInitScript(() => localStorage.setItem('koval.history.listHidden', '0'));
     await page.goto('/history');
     await page.getByTestId('history-add-btn').click();
     const menu = page.getByRole('menu', { name: 'Add an activity' });
@@ -378,7 +403,7 @@ test.describe('activity list', () => {
   });
 
   test('row actions sit behind a menu and filters show their count', async ({ page, problems }) => {
-    await page.addInitScript(() => localStorage.setItem('koval.history.listCollapsed', '0'));
+    await page.addInitScript(() => localStorage.setItem('koval.history.listHidden', '0'));
     await page.goto('/history');
     const row = page.getByTestId('session-item').first();
     await expect(row).toBeVisible();
@@ -448,40 +473,33 @@ test.describe('race catalog', () => {
     expect(problems.errors).toEqual([]);
   });
 
-  test('the map shows every sport and country, and a pin opens its race in the list', async ({
+  test('the list and the map share one set of filters, and a pin opens its race', async ({
     page,
     problems,
   }) => {
     await page.goto('/races');
-    // Triathlon is browsed first: its races are highlighted, the other sports are grey context.
-    await expect(page.locator('.race-map__count')).toHaveText('2 races on the map');
-    await expect(page.locator('.race-map__pin--sport')).toHaveCount(2);
-    await expect(page.locator('.race-map__pin--context')).toHaveCount(2);
-    // Every sport chip is shown whole, phones included: none hides behind a sideways scroll.
-    for (const chip of await page.locator('.race-map__sport').all()) {
-      await expect(chip).toBeInViewport({ ratio: 1 });
+    // Every sport and country first: nothing is filtered without saying so.
+    await expect(page.locator('app-race-list-item')).toHaveCount(4);
+    // Every sport is shown whole, phones included: none hides behind a sideways scroll.
+    for (const sport of await page.locator('.sport').all()) {
+      await expect(sport).toBeInViewport({ ratio: 1 });
     }
-    // "All" shows every sport in one neutral look.
-    await page.locator('.race-map__sport', { hasText: 'All' }).click();
-    await expect(page.locator('.race-map__count')).toHaveText('4 races on the map');
-    await expect(page.locator('.race-map__pin--neutral')).toHaveCount(4);
-    await page.locator('.race-map__sport', { hasText: 'Triathlon' }).click();
+    await page.getByRole('radio', { name: 'Triathlon' }).click();
+    await expect(page.locator('app-race-list-item')).toHaveCount(2);
+
+    // Phones show the list or the map; desktops show both.
+    const mapView = page.getByRole('radio', { name: 'Map' });
+    const phone = await mapView.isVisible();
+    if (phone) await mapView.click();
     await expect(page.locator('.race-map__pin--sport')).toHaveCount(2);
+    await page.getByRole('radio', { name: 'All sports' }).click();
+    await expect(page.locator('.race-map__pin--neutral')).toHaveCount(4);
 
     await page.locator('.race-map__pin[aria-label="Triathlon de Namur"]').click();
     await expect(page.getByRole('heading', { name: 'Triathlon de Namur' })).toBeVisible();
-    await expect(
-      page.locator('app-race-list-item').getByText('Triathlon de Namur').first(),
-    ).toBeAttached();
-
-    // A race of another sport switches the list to that sport.
-    await page.keyboard.press('Escape');
-    // The phone's sticky sport bar can cover the pin: dispatch the click on the marker itself.
+    if (phone) await page.keyboard.press('Escape');
     await page.locator('.race-map__pin[aria-label="20 km de Bruxelles"]').dispatchEvent('click');
     await expect(page.getByRole('heading', { name: '20 km de Bruxelles' })).toBeVisible();
-    await expect(
-      page.locator('app-race-list-item').getByText('20 km de Bruxelles').first(),
-    ).toBeAttached();
     expect(problems.errors).toEqual([]);
   });
 
@@ -678,11 +696,9 @@ test.describe('form, power and thresholds', () => {
     for (const id of ['form-outlook', 'form-ramp', 'form-load']) {
       await expect(page.getByTestId(id)).toBeVisible();
     }
-    await page.getByRole('button', { name: '1 yr' }).click();
-    await expect(page.getByRole('button', { name: '1 yr' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    const oneYear = page.getByTestId('pmc-chart').getByRole('radio', { name: '1 year' });
+    await oneYear.click();
+    await expect(oneYear).toHaveAttribute('aria-checked', 'true');
     expect(problems.errors).toEqual([]);
   });
 
@@ -718,7 +734,7 @@ test.describe('form, power and thresholds', () => {
     await expect(bar).toBeHidden();
     await expect(page.getByText('Saved')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Run' }).click();
+    await page.getByRole('radio', { name: 'Run' }).click();
     await expect(page.getByTestId('zone-row')).toHaveCount(5);
     const pace = page.locator('#ref-threshold-pace');
     await pace.fill('4:75');
@@ -746,11 +762,9 @@ test.describe('form, power and thresholds', () => {
   test('form filters the chart by sport', async ({ page, problems }) => {
     await page.goto('/pmc');
     await expect(page.getByTestId('pmc-chart')).toBeVisible();
-    await page.getByRole('button', { name: 'Swimming' }).click();
-    await expect(page.getByRole('button', { name: 'Swimming' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    const swimming = page.getByRole('radio', { name: 'Swimming' });
+    await swimming.click();
+    await expect(swimming).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByTestId('pmc-chart')).toBeVisible();
     expect(problems.errors).toEqual([]);
   });
@@ -792,7 +806,7 @@ test.describe('custom zone references', () => {
 
   test('a custom pace reference is typed as min:ss', async ({ page, problems }) => {
     await page.goto('/thresholds');
-    await page.getByRole('button', { name: 'Run' }).click();
+    await page.getByRole('radio', { name: 'Run' }).click();
     const field = page.locator('#ref-custom-z-trail');
     await field.fill('5:00');
     await field.blur();
@@ -831,6 +845,7 @@ test.describe('import from text', () => {
 
   test('imports a batch of workouts into the library', async ({ page, problems }) => {
     await page.goto('/trainings');
+    await page.getByTestId('new-workout-more').click();
     await page.getByTestId('import-workouts-btn').click();
     await page
       .getByTestId('notation-text')
@@ -851,6 +866,7 @@ test.describe('import from text', () => {
 
   test('shows line errors and keeps the import disabled', async ({ page, problems }) => {
     await page.goto('/trainings');
+    await page.getByTestId('new-workout-more').click();
     await page.getByTestId('import-workouts-btn').click();
     await page.getByTestId('notation-text').fill('RUN | Broken | ???');
     await expect(page.getByTestId('notation-errors')).toContainText('L1');

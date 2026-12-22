@@ -26,7 +26,7 @@
   <section class="ui-panel panel profile-panel">
     <header class="ui-panel__head panel-head">
       <div class="panel-title">
-        <h2 class="section-label">{{ 'PACING.RESULTS.PROFILE_TITLE' | translate }}</h2>
+        <h2 class="ui-head__title">{{ 'PACING.RESULTS.PROFILE_TITLE' | translate }}</h2>
         <ul class="legend" [attr.aria-label]="'PACING.RESULTS.LEGEND_LABEL' | translate">
           <li>
             <span class="swatch terrain-climb"></span>{{ 'PACING.RESULTS.CLIMB' | translate }}
@@ -117,7 +117,7 @@
   </div>
 } @else {
   <section class="ui-panel panel swim-panel">
-    <h2 class="section-label">{{ 'PACING.SWIM_PANEL_TITLE' | translate }}</h2>
+    <h2 class="ui-head__title">{{ 'PACING.SWIM_PANEL_TITLE' | translate }}</h2>
     <p class="hint">{{ 'PACING.RESULTS.SWIM_HINT' | translate }}</p>
   </section>
 }

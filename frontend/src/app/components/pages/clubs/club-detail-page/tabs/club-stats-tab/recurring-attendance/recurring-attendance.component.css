@@ -95,7 +95,8 @@
   align-items: center;
   gap: var(--space-xs);
   align-self: flex-start;
-  padding: var(--space-xs) var(--space-sm) var(--space-xs) 2px;
+  min-height: 36px;
+  padding: 0 var(--space-sm) 0 2px;
   background: none;
   border: none;
   border-radius: var(--radius-sm);

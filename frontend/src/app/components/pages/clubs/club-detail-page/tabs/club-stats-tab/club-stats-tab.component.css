@@ -30,49 +30,7 @@
 
 /* ── KPIs ───────────────────────────────────────────────── */
 .kpis {
-  display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0;
-  background: var(--card-bg);
-  border: var(--card-border);
-  border-radius: var(--card-radius);
-  backdrop-filter: var(--card-backdrop-filter);
-  -webkit-backdrop-filter: var(--card-backdrop-filter);
-  box-shadow: var(--shadow-glass);
-}
-
-.kpi {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  padding: var(--card-padding);
-  min-width: 0;
-}
-
-.kpi dt {
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
-.kpi dd {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--space-xs) var(--space-sm);
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-medium);
-  color: var(--text-color);
-  font-variant-numeric: tabular-nums;
-  line-height: var(--leading-tight);
-}
-
-.kpi__aside {
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-regular);
-  color: var(--text-dim);
 }
 
 .kpi-skeleton {
@@ -140,7 +98,7 @@
 /* ── Trends (small multiples, one series each) ──────────── */
 .trends {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--space-md);
 }
 
@@ -151,15 +109,18 @@
   margin-bottom: var(--space-md);
 }
 
-.trend__delta {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
+.trend__value {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
   font-variant-numeric: tabular-nums;
 }
 
-.trend__delta.is-up {
-  color: var(--text-color);
+.trend__delta {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .trend__plot {
@@ -209,8 +170,11 @@
   color: var(--text-dim);
   text-align: center;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+/* First and last week are enough to read the axis. */
+.trend__col:not(:first-child):not(:last-child) .trend__label {
+  visibility: hidden;
 }
 
 /* ── Most active ────────────────────────────────────────── */
@@ -271,17 +235,13 @@
 /* ── Responsive ─────────────────────────────────────────── */
 @media (max-width: 1024px) {
   .trends {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 768px) {
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .kpi dd {
-    font-size: var(--text-xl);
   }
 
   .active__row {
@@ -292,15 +252,46 @@
   .active__metric:not(.active__metric--tss) {
     display: none;
   }
-}
 
-@media (max-width: 480px) {
+  /* One panel, a line per figure: what it is and where it goes, with its four weeks beside. */
   .trends {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-sm);
+    gap: 0;
+    background: var(--card-bg);
+    border: var(--card-border);
+    border-radius: var(--card-radius);
+    box-shadow: var(--shadow-glass);
+  }
+
+  .trend {
+    display: flex;
+    margin: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    padding: 12px var(--card-padding);
+    background: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .trend + .trend {
+    border-top: 1px solid var(--overlay-5);
+  }
+
+  .trend__head {
+    margin-bottom: 0;
   }
 
   .trend__plot {
-    height: 72px;
+    flex-shrink: 0;
+    width: 112px;
+    height: 36px;
+    gap: var(--space-xs);
+  }
+
+  .trend__label {
+    display: none;
   }
 }

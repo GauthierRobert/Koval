@@ -17,6 +17,7 @@ import { THRESHOLD_SPECS, ThresholdKey, ThresholdValues } from '../onboarding.mo
 })
 export class FinishStepComponent {
   readonly values = input.required<ThresholdValues>();
+  readonly estimated = input<ReadonlySet<ThresholdKey>>(new Set());
   readonly weightKg = input<number | null>(null);
   readonly cguAccepted = input(false);
   readonly showErrors = input(false);

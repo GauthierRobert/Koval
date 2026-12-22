@@ -10,11 +10,13 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 import { SessionAnalysisComponent } from '../../session-analysis/session-analysis.component';
 import { AlignmentBadgeComponent } from '../../../shared/alignment-badge/alignment-badge.component';
 import { formatTimeHMS } from '../../../shared/format/format.utils';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-coach-history-tab',
   standalone: true,
   imports: [
+    EmptyStateComponent,
     CommonModule,
     TranslatePipe,
     SportIconComponent,

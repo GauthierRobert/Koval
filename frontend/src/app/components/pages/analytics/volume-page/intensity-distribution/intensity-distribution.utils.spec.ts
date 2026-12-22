@@ -39,7 +39,7 @@ describe('weekColumns', () => {
     const cols = weekColumns(
       [zones(5400, 1800, 0), zones(0, 0, 0, { weekStart: '2026-03-09' })],
       (d) => d,
-      (m) => m ?? '-',
+      (week) => week.label,
     );
     expect(cols).toHaveLength(1);
     expect(cols[0].hours).toBe(2);

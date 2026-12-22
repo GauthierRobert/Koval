@@ -25,8 +25,12 @@
         (keydown)="onKeydown($event)"
         autocomplete="off"
         spellcheck="false"
+        enterkeyhint="go"
       />
-      <kbd class="palette-kbd">Esc</kbd>
+      <kbd class="palette-kbd palette-esc">Esc</kbd>
+      <button type="button" class="palette-cancel" (click)="shell.closePalette()">
+        {{ 'COMMON.CANCEL' | translate }}
+      </button>
     </div>
 
     <ul class="palette-results" id="palette-results" role="listbox">
@@ -44,10 +48,13 @@
           <span class="palette-item-label">{{ entry.label }}</span>
           <span class="palette-item-hint">{{ entry.hint }}</span>
         </li>
-      } @empty {
-        <li class="palette-empty">{{ 'NAV.PALETTE_EMPTY' | translate }}</li>
       }
     </ul>
+    @if (results().length === 0) {
+      <p class="palette-empty" role="status">
+        {{ 'NAV.PALETTE_NO_MATCH' | translate: { query: query().trim() } }}
+      </p>
+    }
 
     <div class="palette-foot">
       <span><kbd>↑</kbd><kbd>↓</kbd> {{ 'NAV.PALETTE_NAVIGATE' | translate }}</span>

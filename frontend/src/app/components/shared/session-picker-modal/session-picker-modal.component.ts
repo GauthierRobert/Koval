@@ -9,6 +9,7 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { AsyncPipe, LowerCasePipe, NgTemplateOutlet } from '@angular/common';
+import { EmptyStateComponent } from '../empty-state/empty-state.component';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
 import { catchError, distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
@@ -65,6 +66,7 @@ const BEST_MATCH_COUNT = 5;
   selector: 'app-session-picker-modal',
   standalone: true,
   imports: [
+    EmptyStateComponent,
     IconComponent,
     AsyncPipe,
     LowerCasePipe,

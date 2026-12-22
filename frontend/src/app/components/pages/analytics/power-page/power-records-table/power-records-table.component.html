@@ -1,9 +1,9 @@
 <section class="records ui-panel" [attr.aria-label]="'POWER.RECORDS_TITLE' | translate">
   <div class="ui-panel__head">
-    <h2 class="section-label">{{ 'POWER.RECORDS_TITLE' | translate }}</h2>
-    <span class="records-hint">{{ 'POWER.RECORDS_HINT' | translate }}</span>
+    <h2 class="ui-head__title">{{ 'POWER.RECORDS_TITLE' | translate }}</h2>
+    <span class="ui-meta">{{ 'POWER.RECORDS_HINT' | translate }}</span>
   </div>
-  <div class="table-scroll-wrapper">
+  <div class="table-wrap">
     <table class="records-table">
       <thead>
         <tr>
@@ -27,13 +27,13 @@
                 {{ r.label }}
               </button>
             </th>
-            <td class="mono">
+            <td class="best">
               {{ r.best }}
               @if (r.bestAlt) {
                 <span class="alt">{{ r.bestAlt }}</span>
               }
             </td>
-            <td>
+            <td class="set-on">
               <a
                 class="session-link"
                 [routerLink]="['/history', r.sessionId]"
@@ -41,20 +41,21 @@
                 >{{ r.date }}</a
               >
             </td>
-            <td class="mono">
+            <td class="in-period">
               <span class="period">
+                <span class="cell-label">{{ periodShort() }}</span>
                 {{ r.period }}
                 @if (r.isNew) {
                   <span class="pr-tag">{{ 'POWER.PR_TAG' | translate }}</span>
                 }
               </span>
             </td>
-            <td>
+            <td class="vs-best">
               <span class="ratio">
                 <span class="ratio-track"
                   ><span class="ratio-fill" [attr.data-tone]="r.tone" [style.width.%]="r.pct"></span
                 ></span>
-                <span class="ratio-label mono">{{ r.pctLabel }}</span>
+                <span class="ratio-label">{{ r.pctLabel }}</span>
               </span>
             </td>
           </tr>

@@ -91,6 +91,12 @@ const pathOf = (pts: { x: number; y: number }[]) =>
 const dayLabel = (t: number) =>
   new Date(t).toLocaleDateString(uiLocale(), { day: 'numeric', month: 'short' });
 
+/** Axis date: with the year once the axis covers most of one, so "Dec" is never ambiguous. */
+const tickLabel = (t: number, span: number) =>
+  span > 300 * 86_400_000
+    ? new Date(t).toLocaleDateString(uiLocale(), { month: 'short', year: 'numeric' })
+    : dayLabel(t);
+
 const fitPathOf = (
   fit: LinearFit | null,
   x0: number,
@@ -107,7 +113,8 @@ const fitPathOf = (
 
 /**
  * Metric over time: one dot per session, the rolling average as a line and the fitted trend.
- * {@code from}/{@code to} are the range bounds in epoch ms.
+ * {@code from}/{@code to} are the range bounds in epoch ms; the axis starts at the first session
+ * when it is later than {@code from}, so a short history is not squeezed to the right.
  */
 export function trendGeometry(
   points: ChartPoint[],
@@ -115,14 +122,19 @@ export function trendGeometry(
   to: number,
   format: (v: number) => string,
 ): PlotGeometry {
-  const span = Math.max(to - from, 86_400_000);
-  const sx = (t: number) => ((t - from) / span) * 1000;
+  const first = points[0]?.x ?? from;
+  const start = Math.max(from, first - (to - first) * 0.03);
+  const span = Math.max(to - start, 86_400_000);
+  const sx = (t: number) => ((t - start) / span) * 1000;
   const axis = valueAxis(points.map((p) => p.y));
   const sy = yScale(axis.lo, axis.hi);
   const rolling = rollingAverage(points);
   return {
     grid: gridLines(axis.lo, axis.hi, axis.step, axis.decimals),
-    ticks: [0, 0.25, 0.5, 0.75, 1].map((f) => ({ pct: f * 100, label: dayLabel(from + f * span) })),
+    ticks: [0, 1 / 3, 2 / 3, 1].map((f) => ({
+      pct: f * 100,
+      label: tickLabel(start + f * span, span),
+    })),
     dots: points.map((p) => ({
       id: p.sessionId,
       left: sx(p.x) / 10,

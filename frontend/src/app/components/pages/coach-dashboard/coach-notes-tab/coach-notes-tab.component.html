@@ -36,10 +36,7 @@
         </div>
       }
     } @else if (state.notes.length === 0) {
-      <div class="empty-state">
-        <span aria-hidden="true">📝</span>
-        <span>{{ 'COACH_NOTES.EMPTY' | translate }}</span>
-      </div>
+      <p class="notes-empty">{{ 'COACH_NOTES.EMPTY' | translate }}</p>
     } @else {
       <ul class="note-list">
         @for (note of state.notes; track note.id) {

@@ -1,12 +1,12 @@
-<section class="setup-card" [attr.aria-labelledby]="'ride-setup-title'">
-  @if (!state.training) {
-    <header class="setup-head">
-      <span class="kicker">{{ 'LIVE_SESSION.SETUP_KICKER' | translate }}</span>
-      <h1 id="ride-setup-title" class="setup-title">
-        {{ 'LIVE_SESSION.SETUP_CHOOSE_TITLE' | translate }}
-      </h1>
+@if (!state.training) {
+  <div class="page">
+    <header class="page-header">
+      <div class="page-header__text">
+        <h1 class="page-title">{{ 'LIVE_SESSION.SETUP_KICKER' | translate }}</h1>
+        <p class="page-subtitle">{{ 'LIVE_SESSION.SETUP_CHOOSE_SUB' | translate }}</p>
+      </div>
     </header>
-    <div class="choices">
+    <section class="choices" [attr.aria-label]="'LIVE_SESSION.SETUP_CHOOSE_TITLE' | translate">
       <button type="button" class="choice" (click)="freeRide.emit()">
         <svg class="choice-icon" appIcon="bike" width="28" height="28" aria-hidden="true"></svg>
         <span class="choice-title">{{ 'LIVE_SESSION.FREE_RIDE_TITLE' | translate }}</span>
@@ -17,8 +17,11 @@
         <span class="choice-title">{{ 'LIVE_SESSION.WORKOUT_RIDE_TITLE' | translate }}</span>
         <span class="choice-desc">{{ 'LIVE_SESSION.WORKOUT_RIDE_DESC' | translate }}</span>
       </a>
-    </div>
-  } @else {
+    </section>
+    <ng-container [ngTemplateOutlet]="sensors" />
+  </div>
+} @else {
+  <section class="setup-card" aria-labelledby="ride-setup-title">
     <header class="setup-head">
       <span class="kicker">{{
         (free ? 'LIVE_SESSION.FREE_RIDE_TITLE' : 'LIVE_SESSION.SETUP_WORKOUT_KICKER') | translate
@@ -99,20 +102,7 @@
       }
     }
 
-    <div class="sensors" [class.ready]="connectedSensors > 0">
-      <svg appIcon="bluetooth" width="18" height="18" aria-hidden="true"></svg>
-      <span class="sensors-text">{{
-        connectedSensors > 0
-          ? ((connectedSensors === 1
-              ? 'LIVE_SESSION.SENSORS_CONNECTED_ONE'
-              : 'LIVE_SESSION.SENSORS_CONNECTED'
-            ) | translate: { count: connectedSensors })
-          : ('LIVE_SESSION.SENSORS_NONE' | translate)
-      }}</span>
-      <button type="button" class="btn-ghost-neutral sensors-btn" (click)="openDevices.emit()">
-        {{ 'LIVE_SESSION.BTN_DEVICES' | translate }}
-      </button>
-    </div>
+    <ng-container [ngTemplateOutlet]="sensors" />
 
     <footer class="setup-actions">
       <button type="button" class="btn-ghost-neutral" (click)="cancelled.emit()">
@@ -136,5 +126,22 @@
         }
       </button>
     </footer>
-  }
-</section>
+  </section>
+}
+
+<ng-template #sensors>
+  <div class="sensors" [class.ready]="connectedSensors > 0">
+    <svg appIcon="bluetooth" width="18" height="18" aria-hidden="true"></svg>
+    <span class="sensors-text">{{
+      connectedSensors > 0
+        ? ((connectedSensors === 1
+            ? 'LIVE_SESSION.SENSORS_CONNECTED_ONE'
+            : 'LIVE_SESSION.SENSORS_CONNECTED'
+          ) | translate: { count: connectedSensors })
+        : ('LIVE_SESSION.SENSORS_NONE' | translate)
+    }}</span>
+    <button type="button" class="btn-ghost-neutral sensors-btn" (click)="openDevices.emit()">
+      {{ 'LIVE_SESSION.BTN_DEVICES' | translate }}
+    </button>
+  </div>
+</ng-template>

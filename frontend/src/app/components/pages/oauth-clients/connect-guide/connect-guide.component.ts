@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { SegmentedComponent, SegmentedOption } from '../../../shared/segmented/segmented.component';
 
 type ClientId = 'claude' | 'code' | 'other';
 
@@ -56,7 +57,7 @@ const PROMPT_KEYS = [
 @Component({
   selector: 'app-connect-guide',
   standalone: true,
-  imports: [TranslatePipe, IconComponent],
+  imports: [TranslatePipe, IconComponent, SegmentedComponent],
   templateUrl: './connect-guide.component.html',
   styleUrl: './connect-guide.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -68,6 +69,10 @@ export class ConnectGuideComponent {
   readonly mcpUrl = input.required<string>();
 
   readonly guides = CLIENT_GUIDES;
+  readonly options: SegmentedOption<ClientId>[] = CLIENT_GUIDES.map((g) => ({
+    value: g.id,
+    label: g.labelKey,
+  }));
   readonly promptKeys = PROMPT_KEYS;
   readonly selectedId = signal<ClientId>('claude');
   /** Key of the last copied item ('snippet' or a prompt key), cleared after a moment. */

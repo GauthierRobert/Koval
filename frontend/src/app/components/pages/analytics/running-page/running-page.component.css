@@ -2,21 +2,20 @@
 .run-section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-md);
+  gap: var(--space-sm);
 }
 
-.run-section + .run-section {
-  margin-top: var(--space-lg);
+.section-title {
+  margin-top: var(--space-sm);
 }
 
 .headline {
   margin: 0;
   max-width: 44em;
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   font-weight: var(--weight-medium);
-  line-height: var(--leading-snug);
-  letter-spacing: var(--tracking-snug);
+  line-height: var(--leading-normal);
+  color: var(--text-color);
 }
 
 .main-grid {
@@ -27,51 +26,20 @@
   gap: var(--panel-gap);
 }
 
-.curve-card > :only-child {
+.curve {
   flex: 1;
   min-height: 0;
 }
 
-.chart-empty {
-  margin: 0;
-  padding: var(--space-xl) 0;
-  text-align: center;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
-.empty-state {
-  align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-2xl) var(--space-lg);
-}
-
-.empty-state h2 {
-  margin: 0;
-  font-size: var(--text-lg);
-  color: var(--text-color);
-}
-
-.empty-state p {
-  margin: 0 0 var(--space-sm);
-}
-
-.empty-icon {
-  color: var(--text-dim);
-}
-
 @media (max-width: 960px) {
   .main-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
-@media (max-width: 768px) {
-  .main-grid {
-    gap: var(--panel-gap);
-  }
-
-  .headline {
-    font-size: var(--text-lg);
+/* The period row goes under the title instead of squeezing it. */
+@media (max-width: 640px) {
+  .page-header__actions {
+    flex: 1 1 100%;
   }
 }

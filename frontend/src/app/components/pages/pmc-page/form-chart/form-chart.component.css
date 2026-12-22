@@ -66,9 +66,23 @@
   font-weight: var(--weight-semibold);
 }
 
+/* Two lines on a phone: the plot must not jump when a day is read. */
+@media (max-width: 640px) {
+  .readout {
+    min-height: 40px;
+    align-content: flex-start;
+  }
+}
+
 .readout-hint,
 .readout-planned {
-  color: var(--text-dim);
+  color: var(--text-muted);
+}
+
+/* The left margin holds the axis figures, so they never sit on the lines. */
+.plot,
+.ticks {
+  margin-left: 30px;
 }
 
 .plot {
@@ -76,10 +90,15 @@
   touch-action: pan-y;
 }
 
+.plot:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+
 .lines,
 .form-band {
   position: relative;
-  overflow: hidden;
 }
 
 svg {
@@ -154,8 +173,8 @@ svg {
 
 .grid-label {
   position: absolute;
-  left: 0;
-  transform: translateY(-120%);
+  right: calc(100% + 8px);
+  transform: translateY(-50%);
   font-size: var(--text-xs);
   color: var(--text-dim);
   pointer-events: none;
@@ -163,7 +182,10 @@ svg {
 
 .band-label {
   position: absolute;
-  right: 0;
+  right: 4px;
+  text-shadow:
+    0 0 3px var(--surface-color),
+    0 0 3px var(--surface-color);
   font-size: var(--text-xs);
   color: var(--text-dim);
   pointer-events: none;
@@ -192,6 +214,9 @@ svg {
   white-space: nowrap;
   font-size: var(--text-xs);
   color: var(--text-color);
+  /* Stays readable where another date's line runs through it. */
+  padding-inline: 2px;
+  background: var(--surface-color);
 }
 
 .flip .vline-label {
@@ -200,19 +225,14 @@ svg {
 }
 
 .goal .vline-label {
-  top: 18px;
-  max-width: 220px;
-  padding: 0 4px;
+  max-width: 156px;
   overflow: hidden;
   text-overflow: ellipsis;
-  border-radius: var(--radius-sm);
-  background: var(--surface-color);
-  color: var(--accent-color);
+  color: var(--accent-text);
 }
 
 .ticks {
   position: relative;
-  overflow: hidden;
   height: 18px;
   margin-top: var(--space-sm);
   font-size: var(--text-xs);

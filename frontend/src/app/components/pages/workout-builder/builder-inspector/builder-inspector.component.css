@@ -12,6 +12,10 @@
   gap: var(--space-sm);
 }
 
+.done {
+  align-self: flex-end;
+}
+
 .extras {
   margin-top: var(--space-xs);
   display: grid;
@@ -157,4 +161,16 @@
 .summary {
   font-size: var(--text-sm);
   color: var(--text-muted);
+}
+
+@media (pointer: coarse) {
+  .chip {
+    min-height: 40px;
+    padding: 0 var(--space-md);
+  }
+
+  .chip.big {
+    width: 40px;
+    min-height: 40px;
+  }
 }

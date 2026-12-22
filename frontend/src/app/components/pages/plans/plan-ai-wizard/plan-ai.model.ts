@@ -5,6 +5,7 @@ import {
   PlanAiSport,
   PlanGenerationRequest,
 } from '../../../../models/plan-generation.model';
+import { goalDate, RaceGoal } from '../../../../services/race-goal.service';
 import { toDateKey } from '../../../../utils/date.utils';
 
 export type PlanAiStep = 'goal' | 'race' | 'schedule' | 'athlete' | 'review';
@@ -87,6 +88,18 @@ export function defaultAnswers(today: Date): PlanAiAnswers {
     focusAreas: [],
     constraints: '',
     preferences: '',
+  };
+}
+
+/** What picking a goal fills in: the plan is linked to it. A date in the past is left to ask. */
+export function goalAnswers(goal: RaceGoal, today: string): Partial<PlanAiAnswers> {
+  const date = goalDate(goal) ?? '';
+  return {
+    goalId: goal.id,
+    raceName: goal.title,
+    raceDate: date >= today ? date : '',
+    raceDistance: goal.distance ?? goal.race?.distance ?? '',
+    targetTime: goal.targetTime ?? '',
   };
 }
 

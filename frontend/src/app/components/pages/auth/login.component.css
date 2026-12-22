@@ -153,6 +153,7 @@
   font-size: var(--text-base);
   line-height: 1.5;
   color: var(--text-muted);
+  text-wrap: balance;
 }
 
 /* ---------- Provider buttons ---------- */
@@ -174,9 +175,9 @@
   width: 100%;
   height: 48px;
   padding: 0 48px;
-  border: 1px solid transparent;
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
-  background: var(--surface-color);
+  background: var(--overlay-5);
   color: var(--text-color);
   font-family: var(--font-body);
   font-size: var(--text-base);
@@ -259,12 +260,13 @@
 /* ---------- Secondary info ---------- */
 
 .error {
+  box-sizing: border-box;
   width: 100%;
   margin: var(--space-md) 0 0;
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-md);
   background: var(--danger-subtle);
-  color: var(--danger-color);
+  color: var(--danger-text);
   font-size: var(--text-sm);
   line-height: 1.4;
 }
@@ -276,7 +278,7 @@
   gap: var(--space-sm);
   margin: var(--space-lg) 0 0;
   font-size: var(--text-sm);
-  color: var(--text-dim);
+  color: var(--text-muted);
 }
 
 .soon-badge {
@@ -290,6 +292,7 @@
 }
 
 .hint {
+  text-wrap: balance;
   margin: var(--space-md) 0 0;
   padding-top: var(--space-md);
   width: 100%;
@@ -299,14 +302,17 @@
 }
 
 .legal {
+  text-wrap: balance;
   max-width: 460px;
   text-align: center;
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   line-height: 1.6;
-  color: var(--text-dim);
+  color: var(--text-muted);
 }
 
 .legal a {
+  /* Room to tap without changing the line. */
+  padding-block: 8px;
   color: var(--text-muted);
   text-decoration: underline;
   text-underline-offset: 2px;

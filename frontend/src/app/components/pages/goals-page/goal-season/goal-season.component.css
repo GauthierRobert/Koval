@@ -129,12 +129,6 @@
   margin-left: auto;
 }
 
-.month__empty {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--text-dim);
-}
-
 .month__races {
   display: flex;
   flex-direction: column;
@@ -168,7 +162,7 @@
   --race-color: var(--accent-text);
 }
 .race[data-priority='B'] {
-  --race-color: var(--info-color);
+  --race-color: var(--info-text);
 }
 
 .race:hover {
@@ -258,18 +252,12 @@
     grid-template-columns: 1fr;
   }
 
-  /* Empty months shrink to a single line so the season stays short. */
+  /* Months without a race are only in the strip above, so the season stays short. */
   .month {
     min-height: 0;
   }
 
-  .month.is-empty {
-    flex-direction: row;
-    align-items: baseline;
-    padding: var(--space-sm) var(--space-md);
-  }
-
-  .month.is-empty .month__empty {
-    margin-left: auto;
+  .month.is-empty:not(.is-current) {
+    display: none;
   }
 }

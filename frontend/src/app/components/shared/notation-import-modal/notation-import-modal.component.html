@@ -73,9 +73,9 @@
           (lineSelected)="showLine($event)"
         />
       } @else {
-        <div class="empty-state">
-          <span aria-hidden="true">✎</span>
-          <span>{{ 'NOTATION_IMPORT.EMPTY_PREVIEW' | translate }}</span>
+        <div class="preview-empty">
+          <svg appIcon="workout" width="24" height="24" aria-hidden="true"></svg>
+          <p>{{ 'NOTATION_IMPORT.EMPTY_PREVIEW' | translate }}</p>
         </div>
       }
     </div>

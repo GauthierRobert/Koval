@@ -4,17 +4,29 @@
       <div class="empty">
         <strong>{{ 'WORKOUT_BUILDER.EMPTY_TITLE' | translate }}</strong>
         <div class="templates">
-          @for (t of templates; track t.key) {
+          @for (t of vm.templates; track t.key) {
             <button
               type="button"
-              class="chip"
+              class="template"
               (click)="useTemplate(t)"
               [attr.data-testid]="'builder-template-' + t.key"
             >
-              {{ 'WORKOUT_BUILDER.TEMPLATE.' + t.key | translate }}
+              <svg viewBox="0 0 56 32" aria-hidden="true">
+                <path [attr.d]="t.d" [attr.fill]="t.color"></path>
+              </svg>
+              <span class="template-name">{{ t.nameKey | translate }}</span>
+              <span class="template-meta"
+                >{{ t.duration }}<span class="template-tss"> · {{ t.tss }} TSS</span></span
+              >
             </button>
           }
         </div>
+        <p class="empty-hint">
+          {{ 'WORKOUT_BUILDER.EMPTY_HINT' | translate }}
+          <button type="button" class="text-link" (click)="writeText.emit()">
+            {{ 'WORKOUT_BUILDER.EMPTY_WRITE' | translate }}
+          </button>
+        </p>
       </div>
     }
 
@@ -72,7 +84,7 @@
                       stroke-width="2"
                       aria-hidden="true"
                     ></svg>
-                    <strong>{{
+                    <strong class="repeat-name">{{
                       r.repeat.customName || ('WORKOUT_BUILDER.REPEAT' | translate)
                     }}</strong>
                     <span class="muted">

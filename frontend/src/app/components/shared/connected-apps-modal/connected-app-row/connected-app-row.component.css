@@ -97,3 +97,23 @@
     margin-left: 0;
   }
 }
+
+/* Narrow phones: the buttons go under the text instead of squeezing it to one word a line. */
+@media (max-width: 380px) {
+  .app-row {
+    flex-wrap: wrap;
+  }
+
+  .app-row__text {
+    flex-basis: calc(100% - 40px - var(--space-sm));
+  }
+
+  .app-row > .app-row__action,
+  .app-row__actions {
+    flex: 1 1 100%;
+  }
+
+  .app-row__actions .app-row__action {
+    flex: 1;
+  }
+}

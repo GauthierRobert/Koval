@@ -2,6 +2,11 @@
   display: block;
 }
 
+/* The panel's gap already separates the folds. */
+.ui-fold {
+  padding-top: 0;
+}
+
 .cp-body {
   display: flex;
   flex-direction: column;
@@ -29,5 +34,5 @@
 }
 
 .cp-warning {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }

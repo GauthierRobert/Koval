@@ -17,9 +17,9 @@ import { VolumeMetric } from '../../../shared/volume-chart/volume-chart.utils';
       <header class="ui-head lc-head">
         <div class="ui-head__text">
           <h2 id="lc-title" class="section-label">{{ 'DASHBOARD.LOAD_TITLE' | translate }}</h2>
-          <a class="lc-sub" routerLink="/pmc" fragment="volume">{{
-            'DASHBOARD.LOAD_SUBTITLE' | translate
-          }}</a>
+          <a class="ui-panel__link lc-sub" routerLink="/pmc" fragment="volume"
+            >{{ 'DASHBOARD.LOAD_SUBTITLE' | translate }} →</a
+          >
         </div>
         <app-volume-metric-toggle [(metric)]="metric" />
       </header>
@@ -46,12 +46,7 @@ import { VolumeMetric } from '../../../shared/volume-chart/volume-chart.utils';
       margin: 0;
     }
     .lc-sub {
-      font-size: var(--text-sm);
-      color: var(--text-dim);
-      text-decoration: none;
-    }
-    .lc-sub:hover {
-      color: var(--text-color);
+      white-space: normal;
     }
     .lc-chart {
       flex: 1;

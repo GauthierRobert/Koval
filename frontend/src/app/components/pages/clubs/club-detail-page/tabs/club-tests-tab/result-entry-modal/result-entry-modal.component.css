@@ -3,6 +3,7 @@ textarea {
 }
 
 .efforts {
+  min-width: 0; /* a fieldset otherwise grows to its content */
   margin: 0;
   padding: 0;
   border: 1px solid transparent;

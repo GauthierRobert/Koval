@@ -1,7 +1,7 @@
-/* Tags share one shape (the .ui-tag look): 22px high, small radius, neutral fill. The add
+/* Tags share one shape (the .ui-tag look): 28px high, small radius, neutral fill. The add
    button, the input and the suggestions use the same box so the row stays even. */
 .tag-editor {
-  --tag-h: 22px;
+  --tag-h: 28px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -48,9 +48,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
-  margin-right: -4px;
+  width: 24px;
+  height: 24px;
+  margin-right: -6px;
   padding: 0;
   border: none;
   border-radius: var(--radius-sm);
@@ -123,8 +123,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: none;
   border-radius: var(--radius-sm);
@@ -172,7 +172,7 @@
 /* Touch screens: taller tags and a larger hit area on the small buttons. */
 @media (pointer: coarse) {
   .tag-editor {
-    --tag-h: 28px;
+    --tag-h: 32px;
   }
 
   .chip-remove,
@@ -184,6 +184,6 @@
   .chip-confirm::after {
     content: '';
     position: absolute;
-    inset: -8px;
+    inset: -4px;
   }
 }

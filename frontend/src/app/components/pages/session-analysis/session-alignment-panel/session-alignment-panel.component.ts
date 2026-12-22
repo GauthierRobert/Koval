@@ -2,7 +2,11 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from 
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SavedSession } from '../../../../services/history.service';
-import { AlignmentScore, effectiveAlignmentScore } from '../../../../models/alignment.model';
+import {
+  AlignmentScore,
+  alignmentZone,
+  effectiveAlignmentScore,
+} from '../../../../models/alignment.model';
 import { AlignmentBadgeComponent } from '../../../shared/alignment-badge/alignment-badge.component';
 import {
   AlignmentMode,
@@ -53,6 +57,14 @@ export class SessionAlignmentPanelComponent {
 
   get effectiveScore(): number | null {
     return effectiveAlignmentScore(this.alignment);
+  }
+
+  /** The score in words: on plan within 90–110 %, else less or more than planned. */
+  get verdictKey(): string {
+    const score = this.effectiveScore;
+    if (score === null) return 'ALIGNMENT.PANEL_TITLE';
+    if (alignmentZone(score) === 'green') return 'ALIGNMENT.ON_PLAN';
+    return score < 100 ? 'ALIGNMENT.BELOW_PLAN' : 'ALIGNMENT.ABOVE_PLAN';
   }
 
   get autoScore(): number | null {

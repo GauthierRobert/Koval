@@ -23,10 +23,6 @@
   line-height: 1.5;
 }
 
-.segmented {
-  max-width: 100%;
-}
-
 /* Steps with a connecting rail between the numbers. */
 .steps {
   list-style: none;
@@ -67,7 +63,7 @@
   height: 28px;
   border-radius: 50%;
   background: var(--accent-subtle);
-  color: var(--accent-color);
+  color: var(--accent-text);
   font-size: var(--text-xs);
   font-weight: var(--weight-extrabold);
 }
@@ -171,7 +167,7 @@
 }
 
 .prompt-icon--done {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 @media (max-width: 768px) {
@@ -179,12 +175,14 @@
     flex-direction: column;
   }
 
-  .segmented {
-    width: 100%;
+  /* The whole question shows: it is what gets copied. */
+  .prompt-chip {
+    border-radius: var(--radius-lg);
+    padding-block: var(--space-sm);
   }
 
-  .segmented .ui-seg__btn {
-    flex: 1;
+  .prompt-text {
+    white-space: normal;
   }
 
   .snippet {

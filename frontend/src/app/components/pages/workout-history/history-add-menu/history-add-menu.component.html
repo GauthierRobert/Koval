@@ -5,7 +5,6 @@
   data-testid="history-add-btn"
   cdkOverlayOrigin
   #origin="cdkOverlayOrigin"
-  [class.is-compact]="compact()"
   aria-haspopup="menu"
   [attr.aria-expanded]="open"
   [attr.aria-label]="'WORKOUT_HISTORY.ADD_ACTIVITY' | translate"
@@ -17,9 +16,7 @@
   } @else {
     <svg appIcon="plus" width="16" height="16" stroke-width="2.5" aria-hidden="true"></svg>
   }
-  @if (!compact()) {
-    <span>{{ 'WORKOUT_HISTORY.ADD_SHORT' | translate }}</span>
-  }
+  <span>{{ 'WORKOUT_HISTORY.ADD_SHORT' | translate }}</span>
 </button>
 
 <ng-template

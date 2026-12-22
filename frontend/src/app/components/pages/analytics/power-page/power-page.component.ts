@@ -26,22 +26,25 @@ import {
   shouldSuggestFtp,
 } from './power-profile.utils';
 
-import { IconComponent } from '../../../shared/icon/icon.component';
+import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
+import { SegmentedComponent, SegmentedOption } from '../../../shared/segmented/segmented.component';
+import { PeriodPickerComponent } from '../period-picker/period-picker.component';
+import {
+  PERIOD_LABEL_KEYS,
+  PERIOD_LAST_KEYS,
+  PeriodDays,
+  periodRange,
+} from '../period-picker/period';
 import { ComparePeriod, compareRange } from './power-compare.util';
 import { PowerTrendsComponent } from './power-trends/power-trends.component';
 import { ExplorerLinkComponent } from '../explorer-link/explorer-link.component';
 
-type Period = 'D42' | 'D90' | 'YEAR';
 type Unit = 'W' | 'WKG';
 
 const NO_RECORDS: PowerRecordsResult = { records: [], pendingSessions: 0 };
 
-const periodStart = (p: Period): string => {
-  const d = new Date();
-  if (p === 'YEAR') return `${d.getFullYear()}-01-01`;
-  d.setDate(d.getDate() - (p === 'D42' ? 41 : 89));
-  return toDateKey(d);
-};
+/** First day of the window, today included. */
+const periodStart = (days: PeriodDays) => periodRange(days - 1).from;
 
 const formatDay = (date: string | null | undefined) =>
   date
@@ -59,7 +62,9 @@ const formatDay = (date: string | null | undefined) =>
   selector: 'app-power-page',
   standalone: true,
   imports: [
-    IconComponent,
+    EmptyStateComponent,
+    SegmentedComponent,
+    PeriodPickerComponent,
     AsyncPipe,
     RouterLink,
     TranslatePipe,
@@ -78,10 +83,9 @@ export class PowerPageComponent {
   private analytics = inject(AnalyticsService);
   private auth = inject(AuthService);
 
-  readonly periods: { id: Period; key: string }[] = [
-    { id: 'D42', key: 'POWER.PERIOD_D42' },
-    { id: 'D90', key: 'POWER.PERIOD_D90' },
-    { id: 'YEAR', key: 'POWER.PERIOD_YEAR' },
+  readonly units: SegmentedOption<Unit>[] = [
+    { value: 'W', label: 'POWER.UNIT_WATTS' },
+    { value: 'WKG', label: 'W/kg' },
   ];
 
   readonly compareModes: { id: ComparePeriod; key: string }[] = [
@@ -90,7 +94,7 @@ export class PowerPageComponent {
     { id: 'LAST_YEAR', key: 'POWER.COMPARE_LAST_YEAR' },
   ];
 
-  private readonly period$ = new BehaviorSubject<Period>('D42');
+  private readonly period$ = new BehaviorSubject<PeriodDays>(42);
   private readonly compare$ = new BehaviorSubject<ComparePeriod>('NONE');
   private readonly unit$ = new BehaviorSubject<Unit>('W');
   private readonly selected$ = new BehaviorSubject<number>(1200);
@@ -174,7 +178,8 @@ export class PowerPageComponent {
         compareKey: this.compareModes.find((m) => m.id === compareMode)!.key,
         rows,
         periodId,
-        periodKey: this.periods.find((p) => p.id === periodId)!.key,
+        periodKey: PERIOD_LAST_KEYS[periodId],
+        periodShortKey: PERIOD_LABEL_KEYS[periodId],
         unit,
         weight,
         perKg: unit === 'WKG' && weight ? weight : null,
@@ -190,12 +195,12 @@ export class PowerPageComponent {
     }),
   );
 
-  selectPeriod(p: Period): void {
+  selectPeriod(p: PeriodDays): void {
     this.period$.next(p);
   }
 
-  selectCompare(mode: ComparePeriod): void {
-    this.compare$.next(mode);
+  selectCompare(mode: string): void {
+    this.compare$.next(mode as ComparePeriod);
   }
 
   selectUnit(u: Unit): void {

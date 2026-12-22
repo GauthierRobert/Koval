@@ -35,7 +35,7 @@
                 </span>
               }
               <span class="sport-pill sport-pill--ghost" [style.color]="getSportColor()">
-                <span class="sport-pill-bullet">&#9670;</span>
+                <app-sport-icon [sport]="training.sportType" [size]="14" />
                 {{ 'SPORT.' + training.sportType | translate }}
               </span>
               @let nolio = nolioStatus() ?? training;
@@ -60,12 +60,6 @@
                   }
                 </span>
               }
-              <app-training-tag-editor
-                class="hero-tags"
-                [tags]="training.tags ?? []"
-                [readonly]="!isOwner()"
-                (tagsChange)="onTagsChange($event)"
-              />
               @if (isOwner()) {
                 <app-favorite-star
                   class="hero-star"
@@ -81,6 +75,13 @@
             <h1 class="hero-title">{{ training.title }}</h1>
             @if (training.description) {
               <p class="hero-subtitle">{{ training.description }}</p>
+            }
+            @if (isOwner() || training.tags?.length) {
+              <app-training-tag-editor
+                [tags]="training.tags ?? []"
+                [readonly]="!isOwner()"
+                (tagsChange)="onTagsChange($event)"
+              />
             }
             <div class="hero-actions">
               <button class="btn-primary" (click)="openScheduleModal()" data-testid="viz-schedule">
@@ -100,23 +101,20 @@
                 </button>
               }
               @if (isOwner()) {
-                <button
-                  class="btn-ghost-neutral desktop-only"
-                  (click)="enterEditMode()"
-                  data-testid="viz-edit"
-                >
+                <button class="btn-ghost-neutral" (click)="enterEditMode()" data-testid="viz-edit">
                   {{ 'WORKOUT_VIZ.BTN_EDIT' | translate }}
                 </button>
+              } @else {
+                <button
+                  class="btn-ghost-neutral"
+                  (click)="duplicateAndEdit()"
+                  [disabled]="duplicating()"
+                  [title]="'WORKOUT_VIZ.DUPLICATE_HINT' | translate"
+                  data-testid="viz-duplicate"
+                >
+                  {{ 'WORKOUT_VIZ.BTN_DUPLICATE' | translate }}
+                </button>
               }
-              <button
-                class="btn-ghost-neutral"
-                (click)="duplicateAndEdit()"
-                [disabled]="duplicating()"
-                [title]="'WORKOUT_VIZ.DUPLICATE_HINT' | translate"
-                data-testid="viz-duplicate"
-              >
-                {{ 'WORKOUT_VIZ.BTN_DUPLICATE' | translate }}
-              </button>
               <div class="export-dropdown">
                 <button
                   class="btn-ghost-neutral more-btn"
@@ -128,7 +126,7 @@
                   cdkOverlayOrigin
                   #moreOrigin="cdkOverlayOrigin"
                 >
-                  ⋯
+                  <svg appIcon="more" width="18" height="18" aria-hidden="true"></svg>
                 </button>
                 <!-- In an overlay: the hero card scrolls and would clip a positioned menu. -->
                 <ng-template
@@ -143,8 +141,21 @@
                   (detach)="closeMoreMenu()"
                 >
                   <div class="ui-menu" role="menu">
+                    @if (isOwner()) {
+                      <button
+                        class="ui-menu__item"
+                        role="menuitem"
+                        (click)="duplicateAndEdit()"
+                        [disabled]="duplicating()"
+                        data-testid="viz-duplicate"
+                      >
+                        <svg appIcon="copy" aria-hidden="true"></svg>
+                        {{ 'WORKOUT_VIZ.BTN_DUPLICATE' | translate }}
+                      </button>
+                    }
                     @if (training.sportType === 'CYCLING') {
                       <button class="ui-menu__item" role="menuitem" (click)="exportToZwift()">
+                        <svg appIcon="download" aria-hidden="true"></svg>
                         {{ 'WORKOUT_VIZ.EXPORT_ZWIFT' | translate }}
                       </button>
                     }
@@ -156,6 +167,7 @@
                         [disabled]="sendingTo() !== null"
                         [attr.data-testid]="'viz-send-' + provider"
                       >
+                        <svg appIcon="send" aria-hidden="true"></svg>
                         {{
                           'WORKOUT_VIZ.SEND_TO_APP' | translate: { app: providerNames[provider] }
                         }}
@@ -168,10 +180,12 @@
                         (click)="pushToNolio()"
                         [disabled]="(nolioSync.pushing$ | async) === training.id"
                       >
+                        <svg appIcon="send" aria-hidden="true"></svg>
                         {{ 'WORKOUT_VIZ.PUSH_TO_NOLIO' | translate }}
                       </button>
                     }
                     <button class="ui-menu__item" role="menuitem" (click)="exportToJSON()">
+                      <svg appIcon="download" aria-hidden="true"></svg>
                       {{ 'WORKOUT_VIZ.EXPORT_JSON' | translate }}
                     </button>
                     @if (isOwner()) {
@@ -180,6 +194,7 @@
                         role="menuitem"
                         (click)="deleteTraining()"
                       >
+                        <svg appIcon="trash" aria-hidden="true"></svg>
                         {{ 'WORKOUT_VIZ.BTN_DELETE' | translate }}
                       </button>
                     }
@@ -192,6 +207,7 @@
                 class="hero-summary"
                 [compact]="true"
                 [sheet]="sheet"
+                [showSplit]="!stats?.zoneRepartition?.length || !splitByZone()"
                 [tss]="training.estimatedTss"
                 [intensityFactor]="training.estimatedIf"
                 [durationEstimated]="isDurationEstimated()"
@@ -263,25 +279,6 @@
               [training]="training"
               [currentZoneSystem]="zoneSystem"
             />
-
-            <dl class="summary-row">
-              <div class="s">
-                <dt>{{ 'WORKOUT_VIZ.STAT_DURATION' | translate }}</dt>
-                <dd [class.estimated]="isDurationEstimated()">{{ stats?.totalDuration }}</dd>
-              </div>
-              <div class="s">
-                <dt>{{ 'WORKOUT_VIZ.STAT_TSS' | translate }}</dt>
-                <dd>{{ training.estimatedTss || '–' }}</dd>
-              </div>
-              <div class="s">
-                <dt>{{ 'WORKOUT_VIZ.STAT_IF' | translate }}</dt>
-                <dd>{{ (training.estimatedIf | number: '1.2-2') ?? '–' }}</dd>
-              </div>
-              <div class="s">
-                <dt>{{ 'WORKOUT_VIZ.STAT_BLOCKS' | translate }}</dt>
-                <dd>{{ displayFlatBlocks.length }}</dd>
-              </div>
-            </dl>
 
             @if (stats?.zoneRepartition?.length) {
               <section class="zone-dist">

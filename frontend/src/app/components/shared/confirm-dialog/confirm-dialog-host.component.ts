@@ -4,7 +4,10 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 import { ConfirmDialogService } from './confirm-dialog.service';
 
-/** Renders the pending `ConfirmDialogService.ask()` request. Mounted once in the app root. */
+/**
+ * Renders the pending `ConfirmDialogService.ask()` request. Mounted once in the app root.
+ * The focus starts on Cancel when the action destroys something, so Enter alone deletes nothing.
+ */
 @Component({
   selector: 'app-confirm-dialog-host',
   standalone: true,
@@ -22,14 +25,19 @@ import { ConfirmDialogService } from './confirm-dialog.service';
       >
         <p class="confirm-dialog-message">{{ req.message }}</p>
         <div modal-footer>
-          <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
+          <button
+            type="button"
+            class="btn-ghost-neutral"
+            [attr.cdkFocusInitial]="req.danger ? '' : null"
+            (click)="modal.dismiss()"
+          >
             {{ req.cancelLabel ?? ('COMMON.CANCEL' | translate) }}
           </button>
           <button
             type="button"
-            [class]="req.danger ? 'btn-danger' : 'btn-primary'"
+            [class]="req.danger ? 'btn-danger btn-danger--solid' : 'btn-primary'"
             data-testid="confirm-dialog-confirm"
-            cdkFocusInitial
+            [attr.cdkFocusInitial]="req.danger ? null : ''"
             (click)="answer(true)"
           >
             {{

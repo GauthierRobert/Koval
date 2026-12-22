@@ -1,12 +1,10 @@
-import { DistanceCategory, PageResponse, Race, RaceMapPin } from '../../../services/race.service';
+import { DistanceCategory, Race } from '../../../services/race.service';
 
-/** Returns a new page with the race replaced in-place; same reference if not found. */
-export function replaceRaceInPage(page: PageResponse<Race>, updated: Race): PageResponse<Race> {
-  const idx = page.content.findIndex((r) => r.id === updated.id);
-  if (idx === -1) return page;
-  const content = [...page.content];
-  content[idx] = updated;
-  return { ...page, content };
+/** Races by id: the entries of a later list win (full races over light map pins). */
+export function mergeRaces(...lists: Race[][]): Race[] {
+  const byId = new Map<string, Race>();
+  for (const race of lists.flat()) byId.set(race.id, race);
+  return [...byId.values()];
 }
 
 export interface RacesDistancePreset {
@@ -65,9 +63,9 @@ export function daysUntil(iso?: string): number | null {
   return Math.round((target - today.getTime()) / (1000 * 60 * 60 * 24));
 }
 
-export function formatKm(meters?: number): string {
-  if (!meters) return '';
-  return (meters / 1000).toFixed(1);
+/** i18n key saying when a race is, `days` from now (0 or more). */
+export function countdownKey(days: number): string {
+  return days === 0 ? 'RACES.TODAY' : days === 1 ? 'RACES.TOMORROW' : 'RACES.IN_DAYS';
 }
 
 export function totalDistanceKm(race: Race): string {
@@ -162,24 +160,39 @@ export function datePresets(today = new Date()): DatePreset[] {
   return ['12m', `y${y}`, `y${y + 1}`, 'all'];
 }
 
+/** i18n key of a date preset, or '' for a calendar year (its label is the year itself). */
+export function dateLabelKey(preset: DatePreset): string {
+  if (preset === '12m') return 'RACES.FILTER_NEXT_12_MONTHS';
+  if (preset === 'all') return 'RACES.FILTER_ALL_UPCOMING';
+  return '';
+}
+
 export interface RaceFilterCriteria {
+  /** Free text, matched without case or accents ("liege" finds Liège). */
   query: string;
+  /** Null shows every sport / every country. */
+  sport?: string | null;
+  country?: string | null;
   distances: ReadonlySet<DistanceCategory>;
   verified: VerifiedFilter;
   datePreset: DatePreset;
 }
 
-/** The race fields the filters read: shared by full races (list) and map pins. */
-export type FilterableRace = Pick<
-  Race,
-  'title' | 'location' | 'country' | 'distance' | 'distanceCategory' | 'verified' | 'scheduledDate'
->;
+/** Lower case, without accents, for forgiving text search. */
+export function searchable(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+}
 
-export function applyRaceFilters<T extends FilterableRace>(
-  races: T[],
+export function applyRaceFilters(
+  races: Race[],
   criteria: RaceFilterCriteria,
   now = new Date(),
-): T[] {
+): Race[] {
+  const query = searchable(criteria.query.trim());
+  const sport = criteria.sport?.toUpperCase();
   const today = new Date(now);
   today.setHours(0, 0, 0, 0);
   const in12Months = new Date(today);
@@ -187,14 +200,16 @@ export function applyRaceFilters<T extends FilterableRace>(
   const year = criteria.datePreset.startsWith('y') ? criteria.datePreset.slice(1) : null;
 
   return races.filter((r) => {
+    if (sport && r.sport?.toUpperCase() !== sport) return false;
+    if (criteria.country && r.country !== criteria.country) return false;
     if (criteria.distances.size > 0) {
       if (!r.distanceCategory || !criteria.distances.has(r.distanceCategory)) return false;
     }
     if (criteria.verified === 'verified' && !r.verified) return false;
     if (criteria.verified === 'community' && r.verified) return false;
-    if (criteria.query) {
-      const haystack = [r.title, r.location, r.country, r.distance].join(' ').toLowerCase();
-      if (!haystack.includes(criteria.query)) return false;
+    if (query) {
+      const haystack = searchable([r.title, r.location, r.country, r.distance].join(' '));
+      if (!haystack.includes(query)) return false;
     }
     if (!r.scheduledDate) return false;
     const t = new Date(r.scheduledDate + 'T00:00:00').getTime();
@@ -210,7 +225,9 @@ export function applyRaceFilters<T extends FilterableRace>(
 }
 
 /** Number of filters set in the filter sheet (distance chips, non-default date, verification). */
-export function activeFilterCount(c: Omit<RaceFilterCriteria, 'query'>): number {
+export function activeFilterCount(
+  c: Pick<RaceFilterCriteria, 'distances' | 'datePreset' | 'verified'>,
+): number {
   return c.distances.size + (c.datePreset !== '12m' ? 1 : 0) + (c.verified !== 'all' ? 1 : 0);
 }
 
@@ -244,7 +261,7 @@ export function raceDate(iso?: string): Date | null {
   return isNaN(d.getTime()) ? null : d;
 }
 
-/** Builds the "missing GPX" label for a race that can't be simulated yet. */
+/** Disciplines whose course file is missing before the race can be simulated. */
 export function missingGpxDisciplines(race: Race): string[] {
   const missing: string[] = [];
   const sport = race.sport?.toUpperCase();
@@ -254,10 +271,10 @@ export function missingGpxDisciplines(race: Race): string[] {
     !sport ||
     !['RUNNING', 'SWIMMING'].includes(sport)
   ) {
-    if (!race.hasBikeGpx) missing.push('Bike');
+    if (!race.hasBikeGpx) missing.push('bike');
   }
   if (sport === 'RUNNING' || sport === 'TRIATHLON') {
-    if (!race.hasRunGpx) missing.push('Run');
+    if (!race.hasRunGpx) missing.push('run');
   }
   return missing;
 }
@@ -289,31 +306,22 @@ export function byDateThenTitle(a: Race, b: Race): number {
   );
 }
 
-/**
- * Map pins of every sport and country that pass the list filters. Distance chips belong to the
- * sport the list browses, so they only narrow that sport's pins.
- */
-export function pinsForMap(
-  pins: RaceMapPin[],
-  sport: string | null,
-  criteria: RaceFilterCriteria,
-  now = new Date(),
-): RaceMapPin[] {
-  const wanted = sport?.toUpperCase();
-  const noDistance = { ...criteria, distances: new Set<DistanceCategory>() };
-  return pins.filter((p) => {
-    const own = criteria.distances.size > 0 && p.sport?.toUpperCase() === wanted;
-    return applyRaceFilters([p], own ? criteria : noDistance, now).length === 1;
-  });
+/** Races of one calendar month, for the list's month headings. */
+export interface RaceMonth {
+  /** `2027-05`. */
+  key: string;
+  date: Date;
+  races: Race[];
 }
 
-/**
- * Whether the open race stays open: always when the list shows it, and also when it was picked on
- * the map (not on the browsed page) as long as it belongs to the sport shown. An empty list keeps
- * whatever is open.
- */
-export function keepsSelection(list: Race[], open: Race | null, sport: string | null): boolean {
-  if (list.length === 0) return true;
-  if (!open) return false;
-  return list.some((r) => r.id === open.id) || open.sport === sport;
+/** Splits an already chronological list into months. */
+export function groupByMonth(races: Race[]): RaceMonth[] {
+  const months: RaceMonth[] = [];
+  for (const race of races) {
+    const key = (race.scheduledDate ?? '').slice(0, 7);
+    const last = months.at(-1);
+    if (last?.key === key) last.races.push(race);
+    else months.push({ key, date: new Date(`${key}-01T00:00:00`), races: [race] });
+  }
+  return months;
 }

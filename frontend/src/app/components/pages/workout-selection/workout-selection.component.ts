@@ -12,16 +12,18 @@ import { TrainingHistoryComponent } from '../../layout/training-history/training
 import { CreateWithAiModalComponent } from '../../shared/create-with-ai-modal/create-with-ai-modal.component';
 import { NotationImportModalComponent } from '../../shared/notation-import-modal/notation-import-modal.component';
 
+import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { IconComponent } from '../../shared/icon/icon.component';
 
 /**
- * Workout library: the library panel (search, filters, list) next to the selected workout.
- * Phones show one at a time — the list on `/trainings`, the detail on `/trainings/:id`.
+ * Workout library. `/trainings` is the library alone (a full-width grid on desktop);
+ * `/trainings/:id` shows the workout, with the library as a side panel on desktop.
  */
 @Component({
   selector: 'app-workout-selection',
   standalone: true,
   imports: [
+    EmptyStateComponent,
     IconComponent,
     CommonModule,
     TranslatePipe,
@@ -60,7 +62,7 @@ export class WorkoutSelectionComponent implements OnInit {
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  /** True when the URL is bare `/trainings` (no id). Used by CSS to flip the phone layout. */
+  /** True when the URL is bare `/trainings` (no id). The library is then the whole page. */
   isListView$: Observable<boolean> = this.route.paramMap.pipe(map((p) => !p.has('id')));
 
   ngOnInit(): void {

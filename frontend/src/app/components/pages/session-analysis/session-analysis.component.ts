@@ -28,6 +28,7 @@ import {
   SessionActionKind,
   SessionActionPanelComponent,
 } from './session-action-panel/session-action-panel.component';
+import { SessionFindingsComponent } from './session-findings/session-findings.component';
 import { SessionTimelineCardComponent } from './session-timeline-card/session-timeline-card.component';
 import { SessionRouteMapComponent } from './session-route-map/session-route-map.component';
 import { OverviewTabComponent } from './overview-tab/overview-tab.component';
@@ -42,7 +43,7 @@ import { elementWidth } from './analysis/use-width';
 const SIDE_MAP_MIN_WIDTH = 1100;
 
 /**
- * Session analysis page: hero summary, the timeline, then the deep-dive sections stacked one
+ * Session analysis page: hero summary, how it went, the timeline, then the deep-dive sections stacked one
  * under the other — only the ones this session has data for. The timeline's primary lane
  * (power, else speed / pace) stays pinned at the top while the page scrolls; on wide layouts the
  * route map stays beside it. Anything picked in a section (an effort, a lap, a climb) is
@@ -56,6 +57,7 @@ const SIDE_MAP_MIN_WIDTH = 1100;
     TranslatePipe,
     SessionHeroComponent,
     SessionActionPanelComponent,
+    SessionFindingsComponent,
     SessionTimelineCardComponent,
     SessionRouteMapComponent,
     OverviewTabComponent,
@@ -175,7 +177,7 @@ export class SessionAnalysisComponent {
     inject(DestroyRef).onDestroy(() => this.rpeUpdate$.complete());
   }
 
-  /** A summary line asks for the section that explains it. */
+  /** A finding asks for the section that explains it. */
   openSection(id: AnalysisSectionId): void {
     this.scrollTo(`#${sectionElementId(id)}`);
   }

@@ -2,7 +2,6 @@
   <ul class="legend">
     <li><span class="key key-period"></span>CP</li>
     <li><span class="key key-ftp"></span>FTP</li>
-    <li class="window">{{ 'POWER_TRENDS.CP_WINDOW' | translate: { days: windowDays() } }}</li>
   </ul>
   <div class="plot-wrap">
     <div class="y-axis mono" aria-hidden="true">
@@ -37,39 +36,47 @@
       <span [style.left.%]="t.pct">{{ t.label }}</span>
     }
   </div>
+  <p class="ui-meta window">{{ 'POWER_TRENDS.CP_WINDOW' | translate: { days: windowDays() } }}</p>
 } @else {
   <p class="none">{{ 'POWER_TRENDS.CP_NONE' | translate }}</p>
 }
 
 @if (rows().length) {
-  <div class="table-scroll-wrapper">
-    <table class="cp-table">
-      <thead>
-        <tr>
-          <th scope="col">{{ 'POWER_TRENDS.MONTH' | translate }}</th>
-          <th scope="col">CP</th>
-          <th scope="col">W′</th>
-          <th scope="col">5 min</th>
-          <th scope="col">10 min</th>
-          <th scope="col">20 min</th>
-          <th scope="col">FTP</th>
-          <th scope="col">{{ 'POWER_TRENDS.RIDES' | translate }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (r of rows(); track r.month) {
+  <details class="ui-fold numbers">
+    <summary>{{ 'ANALYTICS.VOLUME_NUMBERS' | translate }}</summary>
+    <div class="table-scroll-wrapper">
+      <table class="cp-table">
+        <thead>
           <tr>
-            <th scope="row">{{ r.label }}</th>
-            <td class="mono strong">{{ r.cp !== null ? r.cp + ' W' : '—' }}</td>
-            <td class="mono">{{ r.wPrimeKj !== null ? r.wPrimeKj + ' kJ' : '—' }}</td>
-            <td class="mono">{{ r.best5min !== null ? (r.best5min | number: '1.0-0') : '—' }}</td>
-            <td class="mono">{{ r.best10min !== null ? (r.best10min | number: '1.0-0') : '—' }}</td>
-            <td class="mono">{{ r.best20min !== null ? (r.best20min | number: '1.0-0') : '—' }}</td>
-            <td class="mono">{{ r.ftp ?? '—' }}</td>
-            <td class="mono">{{ r.rides }}</td>
+            <th scope="col">{{ 'POWER_TRENDS.MONTH' | translate }}</th>
+            <th scope="col">CP</th>
+            <th scope="col">W′</th>
+            <th scope="col">5 min</th>
+            <th scope="col">10 min</th>
+            <th scope="col">20 min</th>
+            <th scope="col">FTP</th>
+            <th scope="col">{{ 'POWER_TRENDS.RIDES' | translate }}</th>
           </tr>
-        }
-      </tbody>
-    </table>
-  </div>
+        </thead>
+        <tbody>
+          @for (r of rows(); track r.month) {
+            <tr>
+              <th scope="row">{{ r.label }}</th>
+              <td class="mono strong">{{ r.cp !== null ? r.cp + ' W' : '—' }}</td>
+              <td class="mono">{{ r.wPrimeKj !== null ? r.wPrimeKj + ' kJ' : '—' }}</td>
+              <td class="mono">{{ r.best5min !== null ? (r.best5min | number: '1.0-0') : '—' }}</td>
+              <td class="mono">
+                {{ r.best10min !== null ? (r.best10min | number: '1.0-0') : '—' }}
+              </td>
+              <td class="mono">
+                {{ r.best20min !== null ? (r.best20min | number: '1.0-0') : '—' }}
+              </td>
+              <td class="mono">{{ r.ftp ?? '—' }}</td>
+              <td class="mono">{{ r.rides }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </details>
 }

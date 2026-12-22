@@ -10,18 +10,15 @@
       [placeholder]="'RACES.SEARCH_PLACEHOLDER' | translate"
     />
   </label>
-  @if (countries().length > 0) {
-    <label class="country">
-      <span class="sr-only">{{ 'RACES.FILTER_COUNTRY' | translate }}</span>
-      <select [ngModel]="country()" (ngModelChange)="countryChange.emit($event)">
-        @for (c of countries(); track c.country) {
-          <option [ngValue]="c.country">
-            {{ c.country || ('RACES.COUNTRY_UNKNOWN' | translate) }} ({{ c.raceCount }})
-          </option>
-        }
-      </select>
-    </label>
-  }
+  <label class="country" [class.is-active]="country()">
+    <span class="sr-only">{{ 'RACES.FILTER_COUNTRY' | translate }}</span>
+    <select [ngModel]="country()" (ngModelChange)="countryChange.emit($event)">
+      <option [ngValue]="null">{{ 'RACES.ALL_COUNTRIES' | translate }}</option>
+      @for (c of countries(); track c) {
+        <option [ngValue]="c">{{ c }}</option>
+      }
+    </select>
+  </label>
   <button
     type="button"
     class="btn-ghost-neutral filters-btn"
@@ -35,3 +32,35 @@
     }
   </button>
 </div>
+
+@if (sports().length > 1) {
+  <!-- The only sport picker of the page: it filters the list and the map together. -->
+  <div
+    class="sports"
+    role="radiogroup"
+    [attr.aria-label]="'RACES.FILTER_SPORT' | translate"
+    appRovingRadios
+  >
+    <button
+      type="button"
+      role="radio"
+      class="sport"
+      [attr.aria-checked]="!sport()"
+      (click)="sportChange.emit(null)"
+    >
+      {{ 'RACES.ALL_SPORTS' | translate }}
+    </button>
+    @for (s of sports(); track s) {
+      <button
+        type="button"
+        role="radio"
+        class="sport"
+        [attr.aria-checked]="s === sport()"
+        (click)="sportChange.emit(s)"
+      >
+        <app-sport-icon [sport]="icon(s)" [size]="15" />
+        {{ 'RACES.SPORT_' + s.toUpperCase() | translate }}
+      </button>
+    }
+  </div>
+}

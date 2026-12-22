@@ -21,6 +21,10 @@ import {
 import { RaceRow, toRaceRows, toSeasonMonths } from './race-goals.utils';
 
 import { IconComponent } from '../../../../../shared/icon/icon.component';
+import {
+  SegmentedComponent,
+  SegmentedOption,
+} from '../../../../../shared/segmented/segmented.component';
 
 type ViewMode = 'timeline' | 'list';
 
@@ -33,6 +37,7 @@ function currentSeasonStartYear(now = new Date()): number {
   selector: 'app-club-race-goals-tab',
   standalone: true,
   imports: [
+    SegmentedComponent,
     IconComponent,
     CommonModule,
     RouterLink,
@@ -58,6 +63,10 @@ export class ClubRaceGoalsTabComponent implements OnInit {
   readonly currentSeason = currentSeasonStartYear();
   readonly season$ = new BehaviorSubject<number>(this.currentSeason);
   readonly view$ = new BehaviorSubject<ViewMode>('timeline');
+  readonly viewOptions: SegmentedOption<ViewMode>[] = [
+    { value: 'timeline', label: 'CLUB_RACE_GOALS.VIEW_TIMELINE' },
+    { value: 'list', label: 'CLUB_RACE_GOALS.VIEW_LIST' },
+  ];
   readonly currentUserId$ = this.authService.user$.pipe(map((u) => u?.id ?? null));
 
   readonly loading$ = this.clubFeedService.raceGoalsLoading$;

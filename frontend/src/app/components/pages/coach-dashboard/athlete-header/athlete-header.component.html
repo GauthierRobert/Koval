@@ -1,11 +1,15 @@
-<button type="button" class="back mobile-only" data-testid="back-to-roster" (click)="back.emit()">
-  <svg appIcon="chevron-left" width="18" height="18" aria-hidden="true"></svg>
-  {{ 'COACH_ROSTER.TITLE' | translate }}
-</button>
-
 <div class="identity-row">
   <div class="identity">
-    <app-coach-avatar size="lg" [name]="name" [picture]="athlete.profilePicture" />
+    <button
+      type="button"
+      class="back mobile-only"
+      data-testid="back-to-roster"
+      [attr.aria-label]="'COACH_PAGE.BACK_ARIA' | translate"
+      (click)="back.emit()"
+    >
+      <svg appIcon="chevron-left" width="18" height="18" aria-hidden="true"></svg>
+    </button>
+    <app-coach-avatar class="avatar" size="lg" [name]="name" [picture]="athlete.profilePicture" />
     <div class="identity-text">
       <h1 class="page-title name">{{ name }}</h1>
       <div class="meta">
@@ -39,65 +43,68 @@
   <div class="actions">
     <button
       type="button"
-      class="btn-ghost-neutral"
+      class="btn-ghost-neutral message"
       data-testid="message-btn"
+      [attr.aria-label]="'COACH_PAGE.MESSAGE_ARIA' | translate: { name }"
       (click)="messageAthlete.emit()"
     >
       <svg appIcon="message" width="15" height="15" aria-hidden="true"></svg>
       <span class="action-label">{{ 'COACH_DASHBOARD.MESSAGE_BTN' | translate }}</span>
     </button>
-    <button type="button" class="btn-primary" data-testid="assign-btn" (click)="assign.emit()">
+    <button
+      type="button"
+      class="btn-primary assign"
+      data-testid="assign-btn"
+      (click)="assign.emit()"
+    >
       <svg appIcon="plus" width="15" height="15" stroke-width="2.5" aria-hidden="true"></svg>
       {{ 'COACH_PAGE.ASSIGN_WORKOUT' | translate }}
     </button>
-    <div class="more">
-      <button
-        type="button"
-        class="btn-icon"
-        data-testid="more-actions-btn"
-        aria-haspopup="menu"
-        [attr.aria-expanded]="menuOpen()"
-        [attr.aria-label]="'COACH_PAGE.MORE_ACTIONS' | translate"
-        [title]="'COACH_PAGE.MORE_ACTIONS' | translate"
-        (click)="toggleMenu()"
-      >
-        <svg appIcon="more-vertical" width="18" height="18" aria-hidden="true"></svg>
-      </button>
-      @if (menuOpen()) {
-        <div class="menu" role="menu" (appCloseOnEscape)="menuOpen.set(false)">
-          <button
-            type="button"
-            role="menuitem"
-            class="menu-item"
-            data-testid="copy-week-btn"
-            (click)="pick('copyWeek')"
-          >
-            <svg appIcon="copy" width="15" height="15" aria-hidden="true"></svg>
-            <span>
-              <span class="menu-label">{{ 'COACH_BULK.COPY_WEEK_BTN_OPEN' | translate }}</span>
-              <span class="menu-hint">{{ 'COACH_PAGE.COPY_WEEK_HINT' | translate }}</span>
-            </span>
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            class="menu-item"
-            data-testid="share-btn"
-            (click)="pick('share')"
-          >
-            <svg appIcon="send" width="15" height="15" aria-hidden="true"></svg>
-            <span>
-              <span class="menu-label">{{ 'COACH_PAGE.SHARE_WORKOUT' | translate }}</span>
-              <span class="menu-hint">{{ 'COACH_PAGE.SHARE_WORKOUT_HINT' | translate }}</span>
-            </span>
-          </button>
-        </div>
-      }
-    </div>
+    <button
+      type="button"
+      class="btn-icon"
+      data-testid="more-actions-btn"
+      [cdkMenuTriggerFor]="moreMenu"
+      [cdkMenuPosition]="menuPositions"
+      [attr.aria-label]="'COACH_PAGE.MORE_ACTIONS' | translate"
+    >
+      <svg appIcon="more" width="18" height="18" aria-hidden="true"></svg>
+    </button>
   </div>
 </div>
 
-<dl class="kpis" data-testid="athlete-kpis">
+<ng-template #moreMenu>
+  <div class="ui-menu more-menu" cdkMenu>
+    <button
+      type="button"
+      class="ui-menu__item menu-item"
+      cdkMenuItem
+      data-testid="copy-week-btn"
+      (cdkMenuItemTriggered)="copyWeek.emit()"
+    >
+      <svg appIcon="copy" aria-hidden="true"></svg>
+      <span>
+        <span class="menu-label">{{ 'COACH_BULK.COPY_WEEK_BTN_OPEN' | translate }}</span>
+        <span class="menu-hint">{{ 'COACH_PAGE.COPY_WEEK_HINT' | translate }}</span>
+      </span>
+    </button>
+    <button
+      type="button"
+      class="ui-menu__item menu-item"
+      cdkMenuItem
+      data-testid="share-btn"
+      (cdkMenuItemTriggered)="share.emit()"
+    >
+      <svg appIcon="send" aria-hidden="true"></svg>
+      <span>
+        <span class="menu-label">{{ 'COACH_PAGE.SHARE_WORKOUT' | translate }}</span>
+        <span class="menu-hint">{{ 'COACH_PAGE.SHARE_WORKOUT_HINT' | translate }}</span>
+      </span>
+    </button>
+  </div>
+</ng-template>
+
+<dl class="kpis" [class.desktop-only]="compact" data-testid="athlete-kpis">
   <div class="kpi">
     <dt>{{ 'COACH_PAGE.KPI_FITNESS' | translate }}</dt>
     <dd>

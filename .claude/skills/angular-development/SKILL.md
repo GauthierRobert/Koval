@@ -95,7 +95,7 @@ Use these instead of hardcoding colors, spacing, or sizes:
 - **Surfaces:** `--bg-color`, `--surface-color`, `--surface-hover`, `--surface-elevated`, `--glass-bg`, `--glass-border`
 - **Overlays:** `--overlay-5` through `--overlay-30`, `--overlay-backdrop`
 - **Spacing:** `--space-xs` (4px) to `--space-2xl` (48px)
-- **Typography:** `--text-xs` (0.625rem) to `--text-2xl` (1.5rem)
+- **Typography:** `--text-xs` (0.6875rem, the floor) to `--text-2xl` (1.375rem)
 - **Radius:** `--radius-sm` (6px), `--radius-md` (10px), `--radius-lg` (14px), `--radius-xl` (20px)
 - **Shadows:** `--shadow-sm`, `--shadow-md`, `--shadow-lg`
 - **Layout:** `--page-padding`, `--sidebar-width`, `--app-content-height` (full-height pages), `--card-padding`

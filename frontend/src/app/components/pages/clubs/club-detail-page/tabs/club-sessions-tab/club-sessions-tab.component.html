@@ -3,121 +3,17 @@
     @let filtered = applyFilters(sessions);
     @let weekCount = countWeekSessions(filtered);
 
-    <header class="ui-head sessions-head">
-      <div class="ui-head__text">
-        <h2 class="ui-head__title">{{ formatWeekRange() }}</h2>
-        <p class="ui-head__sub">
-          @if (isCurrentWeek()) {
-            {{ 'CLUB_SESSIONS.THIS_WEEK' | translate }} ·
-          }
-          {{ 'CLUB_SESSIONS.WEEK_SESSION_COUNT' | translate: { count: weekCount } }}
-        </p>
-      </div>
-      <div class="ui-head__actions">
-        <div
-          class="week-nav"
-          role="group"
-          [attr.aria-label]="'CLUB_SESSIONS.WEEK_NAV_ARIA' | translate"
-        >
-          <button
-            type="button"
-            class="week-nav__btn"
-            (click)="prevWeek()"
-            data-testid="sessions-nav-prev"
-            [attr.aria-label]="'CLUB_SESSIONS.NAV_PREV_WEEK' | translate"
-          >
-            <svg
-              appIcon="chevron-left"
-              width="16"
-              height="16"
-              stroke-width="2"
-              aria-hidden="true"
-            ></svg>
-          </button>
-          <button
-            type="button"
-            class="week-nav__btn week-nav__today"
-            (click)="goToday()"
-            [disabled]="isCurrentWeek()"
-            data-testid="sessions-nav-today"
-          >
-            {{ 'CLUB_SESSIONS.NAV_TODAY' | translate }}
-          </button>
-          <button
-            type="button"
-            class="week-nav__btn"
-            (click)="nextWeek()"
-            data-testid="sessions-nav-next"
-            [attr.aria-label]="'CLUB_SESSIONS.NAV_NEXT_WEEK' | translate"
-          >
-            <svg
-              appIcon="chevron-right"
-              width="16"
-              height="16"
-              stroke-width="2"
-              aria-hidden="true"
-            ></svg>
-          </button>
-        </div>
-        @if (canCreateSingle) {
-          <div class="create-menu" (click)="$event.stopPropagation()">
-            <button
-              class="btn-primary"
-              type="button"
-              (click)="toggleCreateMenu()"
-              [attr.aria-expanded]="isCreateMenuOpen"
-              aria-haspopup="menu"
-              data-testid="btn-add-session"
-            >
-              <svg
-                appIcon="plus"
-                width="14"
-                height="14"
-                stroke-width="2.5"
-                aria-hidden="true"
-              ></svg>
-              {{ 'CLUB_SESSIONS.BTN_CREATE_SESSION' | translate }}
-            </button>
-            @if (isCreateMenuOpen) {
-              <div class="create-menu__dropdown" role="menu">
-                <button
-                  type="button"
-                  role="menuitem"
-                  class="create-menu__item"
-                  (click)="startCreate('single')"
-                  data-testid="btn-create-single"
-                >
-                  <span class="create-menu__title">{{
-                    'CLUB_SESSIONS.BTN_CREATE_SINGLE' | translate
-                  }}</span>
-                  <span class="create-menu__hint">{{
-                    'CLUB_SESSIONS.CREATE_SINGLE_HINT' | translate
-                  }}</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  class="create-menu__item"
-                  [disabled]="!canCreateRecurring"
-                  (click)="startCreate('recurring')"
-                  data-testid="btn-create-recurring"
-                >
-                  <span class="create-menu__title">{{
-                    'CLUB_SESSIONS.BTN_CREATE_RECURRING' | translate
-                  }}</span>
-                  <span class="create-menu__hint">{{
-                    (canCreateRecurring
-                      ? 'CLUB_SESSIONS.CREATE_RECURRING_HINT'
-                      : 'CLUB_SESSIONS.CREATE_RECURRING_DISABLED_HINT'
-                    ) | translate
-                  }}</span>
-                </button>
-              </div>
-            }
-          </div>
-        }
-      </div>
-    </header>
+    <app-sessions-toolbar
+      [weekLabel]="formatWeekRange()"
+      [sessionCount]="weekCount"
+      [isCurrentWeek]="isCurrentWeek()"
+      [canCreateSingle]="canCreateSingle"
+      [canCreateRecurring]="canCreateRecurring"
+      (prevWeek)="prevWeek()"
+      (nextWeek)="nextWeek()"
+      (goToday)="goToday()"
+      (create)="startCreate($event)"
+    />
 
     <div class="week-bar">
       <div
@@ -149,12 +45,15 @@
               }
             </span>
             <span class="sr-only">{{
-              'CLUB_SESSIONS.WEEK_SESSION_COUNT' | translate: { count }
+              (count === 1
+                ? 'CLUB_SESSIONS.WEEK_SESSION_COUNT_ONE'
+                : 'CLUB_SESSIONS.WEEK_SESSION_COUNT'
+              ) | translate: { count }
             }}</span>
           </button>
         }
       </div>
-      @if (clubGroups().length > 0) {
+      @if (hasOtherGroupSessions(sessions)) {
         <label class="other-groups">
           <input
             type="checkbox"
@@ -177,77 +76,99 @@
         }
       </div>
     } @else if (days.length > 0) {
+      @let agenda = splitAgenda(days);
       <div class="agenda">
-        @for (group of days; track group.day.toISOString()) {
-          <section class="agenda-day" [attr.aria-labelledby]="'day-' + $index">
-            <h3 class="agenda-day__label" [id]="'day-' + $index">
-              <span class="agenda-day__name">{{ group.day | date: 'EEEE' }}</span>
-              <span class="agenda-day__date">{{ group.day | date: 'd MMM' }}</span>
-              @if (isToday(group.day)) {
-                <span class="ui-tag ui-tag--accent">{{
-                  'CLUB_SESSIONS.NAV_TODAY' | translate
-                }}</span>
+        @for (group of agenda.current; track group.day.toISOString()) {
+          <ng-container
+            [ngTemplateOutlet]="dayTpl"
+            [ngTemplateOutletContext]="{ $implicit: group }"
+          />
+        }
+        @if (agenda.earlier.length > 0) {
+          <!-- Past days of the running week: kept, but out of the way of what is coming up. -->
+          <details class="ui-fold earlier" [open]="agenda.current.length === 0">
+            <summary>
+              {{ 'CLUB_SESSIONS.EARLIER_THIS_WEEK' | translate }}
+              <span class="ui-fold__aside">{{ agenda.earlierCount }}</span>
+            </summary>
+            <div class="agenda">
+              @for (group of agenda.earlier; track group.day.toISOString()) {
+                <ng-container
+                  [ngTemplateOutlet]="dayTpl"
+                  [ngTemplateOutletContext]="{ $implicit: group }"
+                />
               }
-            </h3>
-            @if (group.sessions.length > 0) {
-              <div class="agenda-day__list">
-                @for (session of group.sessions; track session.id) {
-                  <app-session-card
-                    [session]="session"
-                    [members]="allMembers()"
-                    [currentUserId]="currentUserId()"
-                    [clubGroups]="clubGroups()"
-                    [clubId]="club.id"
-                    [isCoach]="isCoach"
-                    [canCreate]="canEditSession(session)"
-                    (join)="joinSession($event)"
-                    (leave)="cancelParticipation($event)"
-                    (edit)="openEditForm($event)"
-                    (cancelSession)="openCancelSessionModal($event)"
-                    (duplicateSession)="duplicateSession($event)"
-                    (linkTraining)="onAiCreateForSession($event)"
-                    (unlinkTraining)="unlinkTraining($event.session, $event.glt)"
-                    (toggleDetail)="toggleSessionDetail($event)"
-                    (navigateToTraining)="navigateToTraining($event)"
-                    (downloadGpx)="downloadGpx($event)"
-                    (shareGpx)="shareGpx($event)"
-                  />
-                }
-              </div>
-            } @else {
-              <p class="agenda-day__empty">
-                {{ 'CLUB_SESSIONS.EMPTY_NO_SESSIONS_DAY' | translate }}
-                @if (canCreateSingle) {
-                  <button type="button" class="link-btn" (click)="startCreate('single')">
-                    {{ 'CLUB_SESSIONS.BTN_SCHEDULE_SESSION' | translate }}
-                  </button>
-                }
-              </p>
-            }
-          </section>
+            </div>
+          </details>
         }
       </div>
     } @else {
-      <div class="week-empty">
-        <svg appIcon="calendar" width="28" height="28" stroke-width="1.5" aria-hidden="true"></svg>
-        <p class="week-empty__title">{{ 'CLUB_SESSIONS.EMPTY_WEEK_TITLE' | translate }}</p>
-        <p class="week-empty__text">
-          {{
-            (canCreateSingle
-              ? 'CLUB_SESSIONS.EMPTY_WEEK_TEXT_CAN_CREATE'
-              : 'CLUB_SESSIONS.EMPTY_WEEK_TEXT'
-            ) | translate
-          }}
-        </p>
+      <app-empty-state
+        glyph="calendar"
+        [title]="'CLUB_SESSIONS.EMPTY_WEEK_TITLE' | translate"
+        [caption]="
+          (canCreateSingle
+            ? 'CLUB_SESSIONS.EMPTY_WEEK_TEXT_CAN_CREATE'
+            : 'CLUB_SESSIONS.EMPTY_WEEK_TEXT'
+          ) | translate
+        "
+      >
         @if (canCreateSingle) {
-          <button type="button" class="btn-secondary small" (click)="startCreate('single')">
+          <button type="button" class="btn-ghost-neutral" (click)="startCreate('single')">
             {{ 'CLUB_SESSIONS.BTN_SCHEDULE_SESSION' | translate }}
           </button>
         }
-      </div>
+      </app-empty-state>
     }
   }
 </div>
+
+<ng-template #dayTpl let-group>
+  <section class="agenda-day" [attr.aria-labelledby]="'day-' + dayId(group.day)">
+    <h3 class="agenda-day__label" [id]="'day-' + dayId(group.day)">
+      <span class="agenda-day__name">{{ group.day | date: 'EEEE' }}</span>
+      <span class="agenda-day__date">{{ group.day | date: 'd MMM' }}</span>
+      @if (isToday(group.day)) {
+        <span class="ui-tag ui-tag--accent">{{ 'CLUB_SESSIONS.NAV_TODAY' | translate }}</span>
+      }
+    </h3>
+    @if (group.sessions.length > 0) {
+      <div class="agenda-day__list">
+        @for (session of group.sessions; track session.id) {
+          <app-session-card
+            [session]="session"
+            [members]="allMembers()"
+            [currentUserId]="currentUserId()"
+            [clubGroups]="clubGroups()"
+            [clubId]="club.id"
+            [isCoach]="isCoach"
+            [canCreate]="canEditSession(session)"
+            (join)="joinSession($event)"
+            (leave)="cancelParticipation($event)"
+            (edit)="openEditForm($event)"
+            (cancelSession)="openCancelSessionModal($event)"
+            (duplicateSession)="duplicateSession($event)"
+            (linkTraining)="onAiCreateForSession($event)"
+            (unlinkTraining)="unlinkTraining($event.session, $event.glt)"
+            (toggleDetail)="toggleSessionDetail($event)"
+            (navigateToTraining)="navigateToTraining($event)"
+            (downloadGpx)="downloadGpx($event)"
+            (shareGpx)="shareGpx($event)"
+          />
+        }
+      </div>
+    } @else {
+      <p class="agenda-day__empty">
+        {{ 'CLUB_SESSIONS.EMPTY_NO_SESSIONS_DAY' | translate }}
+        @if (canCreateSingle) {
+          <button type="button" class="link-btn" (click)="startCreate('single')">
+            {{ 'CLUB_SESSIONS.BTN_SCHEDULE_SESSION' | translate }}
+          </button>
+        }
+      </p>
+    }
+  </section>
+</ng-template>
 
 <app-create-single-session-modal
   [isOpen]="isCreateSingleModalOpen()"

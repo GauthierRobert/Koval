@@ -20,6 +20,8 @@
         }
       </div>
     </fieldset>
+  } @else {
+    <p class="modal-hint">{{ 'RACES.FILTER_DISTANCE_NEEDS_SPORT' | translate }}</p>
   }
 
   <fieldset class="modal-section filter-group">
@@ -40,18 +42,14 @@
 
   <fieldset class="modal-section filter-group">
     <legend class="modal-section-title">{{ 'RACES.FILTER_VERIFICATION' | translate }}</legend>
-    <div class="ui-seg">
-      @for (v of verifiedOptions; track v) {
-        <button
-          type="button"
-          class="ui-seg__btn"
-          [attr.aria-pressed]="verified() === v"
-          (click)="verifiedChange.emit(v)"
-        >
-          {{ 'RACES.FILTER_' + v.toUpperCase() | translate }}
-        </button>
-      }
-    </div>
+    <app-segmented
+      [options]="verifiedOptions"
+      [value]="verified()"
+      label="RACES.FILTER_VERIFICATION"
+      [fill]="true"
+      (valueChange)="verifiedChange.emit($event)"
+    />
+    <p class="modal-hint">{{ 'RACES.FILTER_VERIFICATION_HINT' | translate }}</p>
   </fieldset>
 
   <div modal-footer>

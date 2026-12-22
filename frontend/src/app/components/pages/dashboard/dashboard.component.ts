@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AsyncPipe, DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BehaviorSubject, Observable, combineLatest, of } from 'rxjs';
+import { Observable, combineLatest, of } from 'rxjs';
 import { catchError, filter, map, shareReplay, startWith, switchMap, take } from 'rxjs/operators';
 import { AuthService } from '../../../services/auth.service';
-import { CalendarService } from '../../../services/calendar.service';
+import { CalendarClubSession, CalendarService } from '../../../services/calendar.service';
+import { ScheduledWorkoutActionsService } from '../../../services/scheduled-workout-actions.service';
 import { HistoryService, SavedSession } from '../../../services/history.service';
 import { MetricsService, PmcDataPoint } from '../../../services/metrics.service';
 import { CoachService, ScheduledWorkout } from '../../../services/coach.service';
@@ -22,9 +23,11 @@ import { DashboardGoalCardComponent } from './dashboard-goal-card/dashboard-goal
 import { DashboardClubCardsComponent } from './dashboard-club-cards/dashboard-club-cards.component';
 import { LastActivityCardComponent } from './last-activity-card/last-activity-card.component';
 import { DashboardGettingStartedComponent } from './dashboard-getting-started/dashboard-getting-started.component';
+import { DashboardCheckinComponent } from './dashboard-checkin/dashboard-checkin.component';
+import { buildFocus } from './dashboard-focus-card/focus.utils';
 import { DashboardCardSkeletonComponent } from './dashboard-card-skeleton/dashboard-card-skeleton.component';
 import { buildWeekView } from './dashboard-week-strip/week-strip.utils';
-import { FORM_LABEL_KEYS, formSnapshot } from './dashboard-form.utils';
+import { formSnapshot } from './dashboard-form.utils';
 
 import { IconComponent } from '../../shared/icon/icon.component';
 
@@ -60,6 +63,7 @@ function firstLoadDone(loading$: Observable<boolean>): Observable<boolean> {
     LastActivityCardComponent,
     DashboardGettingStartedComponent,
     DashboardCardSkeletonComponent,
+    DashboardCheckinComponent,
   ],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.css',
@@ -73,12 +77,12 @@ export class DashboardComponent {
   private raceGoalService = inject(RaceGoalService);
   private coachService = inject(CoachService);
   private analyticsService = inject(AnalyticsService);
+  private workoutActions = inject(ScheduledWorkoutActionsService);
   private router = inject(Router);
 
   readonly today = new Date();
   readonly todayKey = toDateKey(this.today);
 
-  private reload$ = new BehaviorSubject<void>(undefined);
   private user$ = this.authService.user$.pipe(filter((u) => !!u));
 
   /*
@@ -88,7 +92,8 @@ export class DashboardComponent {
 
   /** This week (from Monday) through the next 14 days. */
   private schedule$ = this.user$.pipe(
-    switchMap(() => this.reload$),
+    // Loaded again after a workout is done, skipped, moved or removed, here or in its dialog.
+    switchMap(() => this.workoutActions.changed$.pipe(startWith(undefined))),
     switchMap(() =>
       this.calendarService
         .getMySchedule(toDateKey(getMonday(this.today)), dateOffsetKey(14))
@@ -98,10 +103,14 @@ export class DashboardComponent {
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  private upcoming$ = this.schedule$.pipe(
-    map((ws) =>
-      ws ? ws.filter((w) => w.status === 'PENDING' && w.scheduledDate >= this.todayKey) : null,
+  /** Today's club sessions. Emits empty first: the workout card does not wait for them. */
+  private clubSessions$ = this.user$.pipe(
+    switchMap(() =>
+      this.calendarService
+        .getClubSessionsForCalendar(this.todayKey, dateOffsetKey(1))
+        .pipe(catchError(() => of([] as CalendarClubSession[]))),
     ),
+    startWith([] as CalendarClubSession[]),
   );
 
   /** Recent sessions, null until the history service's first load has settled. */
@@ -113,6 +122,16 @@ export class DashboardComponent {
   private week$ = combineLatest([this.schedule$, this.sessions$]).pipe(
     map(([schedule, sessions]) =>
       schedule && sessions ? buildWeekView(schedule, sessions, this.today) : null,
+    ),
+  );
+
+  private focus$ = combineLatest([
+    this.schedule$,
+    this.clubSessions$,
+    this.sessions$.pipe(map((sessions) => sessions ?? [])),
+  ]).pipe(
+    map(([schedule, clubs, sessions]) =>
+      schedule ? buildFocus(schedule, clubs, sessions, this.todayKey) : null,
     ),
   );
 
@@ -159,7 +178,7 @@ export class DashboardComponent {
 
   vm$ = combineLatest({
     user: this.authService.user$,
-    upcoming: this.upcoming$,
+    focus: this.focus$,
     week: this.week$,
     latestFit: this.latestFit$,
     form: this.form$,
@@ -169,7 +188,6 @@ export class DashboardComponent {
     pmc: this.pmc$,
   });
 
-  readonly formLabelKeys = FORM_LABEL_KEYS;
   selectedScheduledWorkout: ScheduledWorkout | null = null;
 
   navigateToLinkTraining(session: ScheduledWorkout & { clubId?: string }): void {
@@ -182,10 +200,5 @@ export class DashboardComponent {
 
   closeDetail(): void {
     this.selectedScheduledWorkout = null;
-  }
-
-  onDetailStatusChanged(): void {
-    this.selectedScheduledWorkout = null;
-    this.reload$.next();
   }
 }

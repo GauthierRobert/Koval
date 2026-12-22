@@ -29,12 +29,6 @@
   color: var(--text-muted);
 }
 
-.change-link {
-  margin-left: auto;
-  padding: 0;
-  min-height: var(--touch-target-min);
-}
-
 .tools {
   display: flex;
   flex-wrap: wrap;
@@ -44,19 +38,12 @@
 
 @media print {
   .actions,
-  .tools,
-  .change-link {
+  .tools {
     display: none !important;
   }
 
   .facts {
     background: none;
     box-shadow: none;
-  }
-}
-
-@media (max-width: 768px) {
-  .change-link {
-    margin-left: 0;
   }
 }

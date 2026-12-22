@@ -48,6 +48,10 @@ export class CoachContextTabComponent {
   private readonly contextService = inject(ContextService);
   private readonly ngZone = inject(NgZone);
 
+  hasContent(sections: ContextSections | null | undefined): boolean {
+    return Object.values(sections ?? {}).some((text) => !!text?.trim());
+  }
+
   private load(): void {
     if (!this.athleteIdValue) return;
     this.contextSubject.next(null);

@@ -39,18 +39,11 @@
   height: auto;
 }
 
-h1 {
+.logo-name {
   font-family: var(--font-display);
+  font-size: var(--text-lg);
   font-weight: var(--weight-bold);
-  font-size: var(--text-xl);
-  letter-spacing: var(--tracking-wide);
   color: var(--text-color);
-  margin: 0;
-}
-
-h1 .accent {
-  color: var(--accent-text);
-  font-weight: var(--weight-regular);
 }
 
 .title {
@@ -69,17 +62,40 @@ h1 .accent {
   margin: 0;
 }
 
-.success-mark {
+/* What the assistant will be able to do */
+.access {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-circle);
-  background: var(--success-hover);
-  color: var(--success-color);
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: var(--space-md);
+  border-radius: var(--radius-lg);
+  background: var(--overlay-5);
+  list-style: none;
+  text-align: left;
+}
+
+.access li {
+  display: flex;
+  gap: var(--space-sm);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--text-color);
+}
+
+.access svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--success-text);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--text-muted);
 }
 
 .actions {

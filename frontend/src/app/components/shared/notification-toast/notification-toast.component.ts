@@ -14,12 +14,13 @@ import { Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { NotificationService } from '../../../services/notification.service';
 import { ClubSessionService } from '../../../services/club-session.service';
+import { IconComponent } from '../icon/icon.component';
 import type { MessagePayload } from 'firebase/messaging';
 
 @Component({
   selector: 'app-notification-toast',
   standalone: true,
-  imports: [TranslatePipe, CommonModule],
+  imports: [TranslatePipe, CommonModule, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (visible()) {
@@ -37,18 +38,19 @@ import type { MessagePayload } from 'firebase/messaging';
             <span>{{ body() }}</span>
             @if (data()['type'] === 'WAITING_LIST_PROMOTED') {
               <div class="toast-actions">
-                <button class="toast-refuse-btn" (click)="onRefuse($event)">
+                <button type="button" class="btn-reject small" (click)="onRefuse($event)">
                   {{ 'NOTIFICATIONS.BTN_REFUSE_SPOT' | translate }}
                 </button>
               </div>
             }
           </div>
           <button
-            class="toast-close"
+            type="button"
+            class="btn-icon btn-icon--sm toast-close"
             (click)="dismiss($event)"
             [attr.aria-label]="'NOTIFICATIONS.DISMISS_ARIA' | translate"
           >
-            &times;
+            <svg appIcon="close" width="16" height="16" aria-hidden="true"></svg>
           </button>
         </div>
       </div>
@@ -104,38 +106,13 @@ import type { MessagePayload } from 'firebase/messaging';
         font-size: var(--text-base);
       }
       .toast-close {
-        background: none;
-        border: none;
-        color: var(--text-muted);
-        font-size: var(--text-xl);
-        cursor: pointer;
-        padding: 0 var(--space-xs);
-        border-radius: var(--radius-sm);
-        line-height: 1;
-      }
-      .toast-close:hover {
-        color: var(--text-color);
-        background: var(--overlay-8);
+        margin: -4px -8px 0 0;
       }
       .toast-actions {
         margin-top: var(--space-sm);
       }
-      .toast-refuse-btn {
-        background: var(--danger-subtle);
-        color: var(--danger-color);
-        border: 1px solid var(--danger-border);
-        border-radius: var(--radius-pill);
-        padding: var(--space-xs) var(--space-md);
-        font-size: var(--text-sm);
-        font-weight: var(--weight-semibold);
-        cursor: pointer;
-        transition: background var(--transition-fast);
-      }
-      .toast-refuse-btn:hover {
-        background: var(--danger-hover);
-      }
       .toast-cancelled .toast-content strong {
-        color: var(--danger-color);
+        color: var(--danger-text);
       }
       @keyframes slideIn {
         from {
@@ -177,7 +154,7 @@ export class NotificationToastComponent implements OnInit, OnDestroy {
         this.visible.set(true);
 
         if (this.dismissTimer) clearTimeout(this.dismissTimer);
-        const timeout = data['type'] === 'WAITING_LIST_PROMOTED' ? 15000 : 5000;
+        const timeout = data['type'] === 'WAITING_LIST_PROMOTED' ? 15000 : 7000;
         this.dismissTimer = setTimeout(() => this.visible.set(false), timeout);
       });
   }

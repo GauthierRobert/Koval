@@ -18,7 +18,8 @@ import {
   SessionGroup,
   weekKeyOf,
 } from '../workout-history-grouping';
-import { formatShortDate, formatShortDuration, pendingActionFor } from '../history-list.utils';
+import { formatShortDuration, pendingActionFor } from '../history-list.utils';
+import { hasAnyFilter } from '../history-filters.store';
 import {
   HistorySessionRowComponent,
   SessionRowAction,
@@ -29,8 +30,8 @@ import { HistoryEmptyComponent } from '../history-empty/history-empty.component'
 import { IconComponent } from '../../../shared/icon/icon.component';
 
 /**
- * Body of the activity list: activities folded by week (the latest week open), with each
- * week's volume, gaps between active weeks, and "load older" / CSV export at the end.
+ * Body of the activity list: activities by week (every week open, each one foldable), with the
+ * week's volume, gaps between active weeks, and "load older" at the end.
  */
 @Component({
   selector: 'app-history-activity-list',
@@ -46,15 +47,12 @@ import { IconComponent } from '../../../shared/icon/icon.component';
   templateUrl: './history-activity-list.component.html',
   styleUrl: './history-activity-list.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[class.is-rail]': 'rail()' },
 })
 export class HistoryActivityListComponent {
   private readonly translate = inject(TranslateService);
 
   readonly state = input.required<HistoryState>();
   readonly selectedId = input<string | null>(null);
-  /** Collapsed icon rail (desktop). */
-  readonly rail = input(false);
   readonly ftp = input<number | null>(null);
   /** Dates (YYYY-MM-DD) with a race goal: sessions on them ask to be classified. */
   readonly raceDates = input<ReadonlySet<string>>(new Set());
@@ -63,42 +61,50 @@ export class HistoryActivityListComponent {
   readonly open = output<string>();
   readonly rowAction = output<{ kind: SessionRowAction; session: SavedSession }>();
   readonly loadOlder = output<void>();
-  readonly exportCsv = output<void>();
+  readonly clearFilters = output<void>();
+  readonly retry = output<void>();
   readonly uploadFit = output<void>();
   readonly addManual = output<void>();
 
-  /** Weeks the user opened or closed; the others follow the default (latest week open). */
-  private readonly folded = signal(new Map<string, boolean>());
+  /** Weeks the user folded. */
+  private readonly folded = signal<ReadonlySet<string>>(new Set());
 
-  private readonly latestWeek = computed(() => {
-    const first = this.state().sessions[0];
-    return first ? weekKeyOf(new Date(first.date)) : null;
+  /** Why the list is empty. A loaded window always has a start: without one, loading failed. */
+  readonly emptyKind = computed(() => {
+    const s = this.state();
+    if (s.oldestWindowStart === null) return 'failed';
+    if (s.hasMore) return 'quiet';
+    return hasAnyFilter(s.filters) ? 'filtered' : 'new';
   });
 
   readonly rows = computed(() => {
     const sessions = this.state().sessions;
-    const overrides = this.folded();
-    const latest = this.latestWeek();
-    const open = new Set<string>();
-    for (const s of sessions) {
-      const key = weekKeyOf(new Date(s.date));
-      if (overrides.get(key) ?? key === latest) open.add(key);
-    }
+    const folded = this.folded();
+    const open = new Set(sessions.map((s) => weekKeyOf(new Date(s.date))));
+    for (const key of folded) open.delete(key);
     return buildHistoryRows(sessions, open, new Set());
   });
 
   readonly formatWeekRange = formatWeekRange;
-  readonly formatShortDate = formatShortDate;
   readonly formatShortDuration = formatShortDuration;
 
   isOpen(weekKey: string): boolean {
-    return this.folded().get(weekKey) ?? weekKey === this.latestWeek();
+    return !this.folded().has(weekKey);
   }
 
   toggleWeek(weekKey: string): void {
-    const next = new Map(this.folded());
-    next.set(weekKey, !this.isOpen(weekKey));
+    const next = new Set(this.folded());
+    if (!next.delete(weekKey)) next.add(weekKey);
     this.folded.set(next);
+  }
+
+  /** "This week" / "Last week" for the two weeks people think of that way. */
+  relativeWeek(start: Date): string | null {
+    const key = weekKeyOf(start);
+    const now = new Date();
+    if (key === weekKeyOf(now)) return 'WORKOUT_HISTORY.THIS_WEEK';
+    const lastWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
+    return key === weekKeyOf(lastWeek) ? 'WORKOUT_HISTORY.LAST_WEEK' : null;
   }
 
   trackRow(row: HistoryRow): string {

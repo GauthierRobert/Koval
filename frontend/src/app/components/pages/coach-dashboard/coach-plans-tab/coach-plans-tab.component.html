@@ -33,7 +33,11 @@
                   {{ 'COACH_DASHBOARD.PLANS_ADHERENCE' | translate }}</span
                 >
               }
-              <span class="status-badge" [style.background]="statusColor(plan.status)">
+              <span
+                class="ui-tag"
+                [class.ui-tag--accent]="plan.status === 'ACTIVE'"
+                [class.ui-tag--success]="plan.status === 'COMPLETED'"
+              >
                 {{ 'PLANS.STATUS_' + plan.status | translate }}
               </span>
             </div>
@@ -48,7 +52,11 @@
       </div>
     </section>
   } @else {
-    <div class="empty-state">{{ 'COACH_DASHBOARD.PLANS_EMPTY' | translate }}</div>
+    <app-empty-state
+      glyph="list"
+      [title]="'COACH_DASHBOARD.PLANS_EMPTY' | translate"
+      [caption]="'COACH_DASHBOARD.PLANS_EMPTY_CAPTION' | translate"
+    />
   }
 } @else {
   <div class="skeleton-stack skeleton-stack--tight" aria-busy="true" aria-hidden="true">

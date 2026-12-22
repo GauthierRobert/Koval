@@ -2,22 +2,24 @@ import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@ang
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest, map } from 'rxjs';
-import {
-  ClubService,
-  ClubSummary,
-  ClubVisibility,
-  CreateClubData,
-} from '../../../../services/club.service';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { BehaviorSubject, combineLatest, map, shareReplay } from 'rxjs';
+import { ClubService, ClubSummary } from '../../../../services/club.service';
 import { SkeletonComponent } from '../../../shared/skeleton/skeleton.component';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 
+import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { CalendarService } from '../../../../services/calendar.service';
+import { dateOffsetKey } from '../../../../utils/date.utils';
+import { CreateClubModalComponent } from './create-club-modal/create-club-modal.component';
+import { membershipBadge } from './membership-badge.util';
+import { MyClubCardComponent } from './my-club-card/my-club-card.component';
+import { nextSessionByClub } from './next-session.util';
 
-/** Role/status shown on a club card, derived from `membershipStatus` (e.g. `ACTIVE_OWNER`). */
-type MembershipBadge = 'OWNER' | 'ADMIN' | 'COACH' | 'MEMBER' | 'PENDING' | null;
+/** How far ahead the club cards look for the next session. */
+const NEXT_SESSION_DAYS = 21;
 
 @Component({
   selector: 'app-clubs-list-page',
@@ -31,6 +33,8 @@ type MembershipBadge = 'OWNER' | 'ADMIN' | 'COACH' | 'MEMBER' | 'PENDING' | null
     SkeletonComponent,
     ModalShellComponent,
     EmptyStateComponent,
+    CreateClubModalComponent,
+    MyClubCardComponent,
   ],
   templateUrl: './clubs-list-page.component.html',
   styleUrl: './clubs-list-page.component.css',
@@ -39,6 +43,9 @@ type MembershipBadge = 'OWNER' | 'ADMIN' | 'COACH' | 'MEMBER' | 'PENDING' | null
 export class ClubsListPageComponent implements OnInit {
   private clubService = inject(ClubService);
   private router = inject(Router);
+  private calendarService = inject(CalendarService);
+  private confirmDialog = inject(ConfirmDialogService);
+  private translate = inject(TranslateService);
 
   readonly userClubs$ = this.clubService.userClubs$;
   readonly userClubsLoading$ = this.clubService.userClubsLoading$;
@@ -63,27 +70,20 @@ export class ClubsListPageComponent implements OnInit {
     }),
   );
 
+  /** Next upcoming session of each club, from the calendar feed (one request for all clubs). */
+  readonly nextSessions$ = this.calendarService
+    .getClubSessionsForCalendar(dateOffsetKey(0), dateOffsetKey(NEXT_SESSION_DAYS))
+    .pipe(
+      map((sessions) => nextSessionByClub(sessions, new Date())),
+      shareReplay({ bufferSize: 1, refCount: true }),
+    );
+
   readonly isFormOpen = signal(false);
-  form: Partial<CreateClubData> = this.emptyForm();
   isCodeOpen = false;
   inviteInput = '';
 
-  readonly isSavingClub$ = new BehaviorSubject(false);
   readonly joiningClubId$ = new BehaviorSubject<string | null>(null);
   readonly leavingClubId$ = new BehaviorSubject<string | null>(null);
-
-  readonly visibilityOptions: Array<{ value: ClubVisibility; label: string; hint: string }> = [
-    {
-      value: 'PUBLIC',
-      label: 'CLUBS_LIST.VIS_PUBLIC',
-      hint: 'CLUBS_LIST.VISIBILITY_PUBLIC_HINT',
-    },
-    {
-      value: 'PRIVATE',
-      label: 'CLUBS_LIST.VIS_PRIVATE',
-      hint: 'CLUBS_LIST.VISIBILITY_PRIVATE_HINT',
-    },
-  ];
 
   ngOnInit(): void {
     this.clubService.loadUserClubs();
@@ -94,26 +94,9 @@ export class ClubsListPageComponent implements OnInit {
     this.clubService.browsePublicClubs(0).subscribe((clubs) => this.publicClubsRaw$.next(clubs));
   }
 
-  openCreate(): void {
-    this.form = this.emptyForm();
-    this.isFormOpen.set(true);
-  }
-
-  closeForm(): void {
+  onCreated(club: ClubSummary): void {
     this.isFormOpen.set(false);
-  }
-
-  save(): void {
-    if (!this.form.name?.trim() || this.isSavingClub$.value) return;
-    this.isSavingClub$.next(true);
-    this.clubService.createClub(this.form as CreateClubData).subscribe({
-      next: (club) => {
-        this.isSavingClub$.next(false);
-        this.isFormOpen.set(false);
-        this.router.navigate(['/clubs', club.id]);
-      },
-      error: () => this.isSavingClub$.next(false),
-    });
+    this.router.navigate(['/clubs', club.id]);
   }
 
   openCode(): void {
@@ -148,11 +131,22 @@ export class ClubsListPageComponent implements OnInit {
     });
   }
 
-  leave(clubId: string, event: Event): void {
-    event.preventDefault();
-    event.stopPropagation();
-    this.leavingClubId$.next(clubId);
-    this.clubService.leaveClub(clubId).subscribe({
+  async leave(club: ClubSummary): Promise<void> {
+    if (membershipBadge(club.membershipStatus) !== 'PENDING') {
+      const confirmed = await this.confirmDialog.ask({
+        title: this.translate.instant('CLUB_DETAIL.LEAVE_CONFIRM_TITLE', { name: club.name }),
+        message: this.translate.instant(
+          club.visibility === 'PRIVATE'
+            ? 'CLUB_DETAIL.LEAVE_CONFIRM_PRIVATE'
+            : 'CLUB_DETAIL.LEAVE_CONFIRM',
+        ),
+        confirmLabel: this.translate.instant('CLUB_DETAIL.BTN_LEAVE'),
+        danger: true,
+      });
+      if (!confirmed) return;
+    }
+    this.leavingClubId$.next(club.id);
+    this.clubService.leaveClub(club.id).subscribe({
       next: () => {
         this.leavingClubId$.next(null);
         this.loadPublicClubs();
@@ -161,20 +155,9 @@ export class ClubsListPageComponent implements OnInit {
     });
   }
 
-  badge(status: string | undefined): MembershipBadge {
-    if (!status) return null;
-    if (status.startsWith('PENDING')) return 'PENDING';
-    if (status.endsWith('_OWNER')) return 'OWNER';
-    if (status.endsWith('_ADMIN')) return 'ADMIN';
-    if (status.endsWith('_COACH')) return 'COACH';
-    return 'MEMBER';
-  }
+  readonly badge = membershipBadge;
 
   initial(name: string): string {
     return name.trim().charAt(0).toUpperCase();
-  }
-
-  private emptyForm(): Partial<CreateClubData> {
-    return { visibility: 'PUBLIC' };
   }
 }

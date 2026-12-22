@@ -57,6 +57,8 @@ export class TrainingListItemComponent {
   @Input() @HostBinding('class.selected') selected = false;
   /** Edit / duplicate / delete / favorite — only on the user's own workouts. */
   @Input() showActions = false;
+  /** Room for more than a name: also shows the load and the description. */
+  @Input() @HostBinding('class.detailed') detailed = false;
   @Output() opened = new EventEmitter<void>();
 
   @HostBinding('class.is-favorite') get isFavorite(): boolean {

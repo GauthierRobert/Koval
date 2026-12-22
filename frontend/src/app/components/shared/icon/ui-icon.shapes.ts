@@ -69,7 +69,6 @@ const VIDEO_LENS = 'M15.5 10.2 21.5 7v10l-6-3.2';
 const SPEAKER = 'M11 5 6.5 9h-3a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h3l4.5 4Z';
 const PIN = 'M18 2.5a3 3 0 0 0-3 3c0 2.2 3 5 3 5s3-2.8 3-5a3 3 0 0 0-3-3Z';
 const ROCKET = 'M12 15 9 12c1.5-4.5 5-8 11.5-8.5C20 10 16.5 13.5 12 15Z';
-const BIKE_FRAME = 'M5.5 16 9 9.5h7L11 16Z';
 const CAMERA =
   'M4 7.5h3L8.5 5h7L17 7.5h3a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 18V9A1.5 1.5 0 0 1 4 7.5Z';
 const CANOPY = 'M3 12a9 9 0 0 1 18 0Z';
@@ -381,18 +380,7 @@ export const UI_ICON_SHAPES = {
       circle(15.5, 8.5, 1.6),
     ],
   },
-  bike: {
-    tint: [BIKE_FRAME],
-    stroke: [
-      circle(5.5, 16, 3.5),
-      circle(18.5, 16, 3.5),
-      BIKE_FRAME,
-      'M11 16 8.2 7',
-      'M6.8 7h3',
-      'M18.5 16 15 7h2',
-    ],
-    solid: [circle(11, 16, 1)],
-  },
+  bike: NAV_ICON_SHAPES.bike,
   wind: plain(
     'M12.8 19.6A2 2 0 1 0 14 16H2.5',
     'M17.5 8a2.5 2.5 0 1 1 2 4h-17',
@@ -404,6 +392,7 @@ export const UI_ICON_SHAPES = {
   bluetooth: plain('m7 7 10 10-5 5V2l5 5L7 17'),
   timer: NAV_ICON_SHAPES.stopwatch,
   plug: NAV_ICON_SHAPES.link,
+  bell: NAV_ICON_SHAPES.bell,
   'ice-cream': {
     tint: [SCOOP],
     stroke: [SCOOP, 'M7.5 11 12 21.5 16.5 11', 'M9 14.5h6', 'M10.3 18h3.4'],

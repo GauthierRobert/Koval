@@ -48,7 +48,7 @@
       <div
         class="tooltip"
         [class.flip]="s.flip"
-        [style.left.%]="s.left"
+        [style.--at]="s.left + '%'"
         data-testid="power-curve-tooltip"
       >
         <span class="tooltip-label">{{ 'POWER.BEST_FOR' | translate: { duration: s.label } }}</span>

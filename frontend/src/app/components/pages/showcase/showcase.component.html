@@ -36,7 +36,7 @@
             {{ 'SHOWCASE.CTA_GET_STARTED' | translate }}
             <svg appIcon="arrow-right" width="14" height="14" aria-hidden="true"></svg>
           </a>
-          <a class="text-link" href="#claude">{{ 'SHOWCASE.CTA_SEE_WITH_CLAUDE' | translate }}</a>
+          <a class="text-link" href="#platform">{{ 'SHOWCASE.CTA_SEE_APP' | translate }}</a>
         </div>
       </div>
       <dl class="hero__spec">
@@ -52,10 +52,21 @@
     <app-workout-profile class="hero__profile" />
   </section>
 
+  <section id="platform" class="wrap section">
+    <header class="sec-head">
+      <p class="sec-head__index"><span>01</span>{{ 'SHOWCASE.NAV_PLATFORM' | translate }}</p>
+      <div>
+        <h2>{{ 'SHOWCASE.PLATFORM_TITLE' | translate }}</h2>
+        <p>{{ 'SHOWCASE.PLATFORM_LEAD' | translate }}</p>
+      </div>
+    </header>
+    <app-platform-index />
+  </section>
+
   <section id="claude" class="band">
     <div class="wrap">
       <header class="sec-head">
-        <p class="sec-head__index"><span>01</span>{{ 'SHOWCASE.NAV_CLAUDE' | translate }}</p>
+        <p class="sec-head__index"><span>02</span>{{ 'SHOWCASE.NAV_CLAUDE' | translate }}</p>
         <div>
           <h2>{{ 'SHOWCASE.MCP_TITLE' | translate }}</h2>
           <p>{{ 'SHOWCASE.MCP_LEAD' | translate }}</p>
@@ -63,17 +74,6 @@
       </header>
       <app-claude-section />
     </div>
-  </section>
-
-  <section id="platform" class="wrap section">
-    <header class="sec-head">
-      <p class="sec-head__index"><span>02</span>{{ 'SHOWCASE.NAV_PLATFORM' | translate }}</p>
-      <div>
-        <h2>{{ 'SHOWCASE.PLATFORM_TITLE' | translate }}</h2>
-        <p>{{ 'SHOWCASE.PLATFORM_LEAD' | translate }}</p>
-      </div>
-    </header>
-    <app-platform-index />
   </section>
 
   <section id="workflow" class="wrap section">
@@ -135,10 +135,12 @@
       <img src="/assets/logo.svg" alt="" width="20" height="20" />
       {{ 'SHOWCASE.FOOTER_COPYRIGHT' | translate: { year: year } }}
     </p>
-    <nav [attr.aria-label]="'SHOWCASE.NAV_LABEL' | translate">
+    <nav [attr.aria-label]="'SHOWCASE.FOOTER_NAV_LABEL' | translate">
       @for (link of navLinks; track link.href) {
         <a [href]="link.href">{{ link.label | translate }}</a>
       }
+      <a [href]="privacyUrl">{{ 'SHOWCASE.FOOTER_PRIVACY' | translate }}</a>
+      <a [href]="termsUrl">{{ 'SHOWCASE.FOOTER_TERMS' | translate }}</a>
       <a routerLink="/login">{{ 'SHOWCASE.FOOTER_LOGIN' | translate }}</a>
     </nav>
   </footer>

@@ -214,7 +214,12 @@ export class ConnectedAppsModalComponent implements OnInit, OnDestroy {
     const name = PROVIDER_LABELS[provider];
     const confirmed = await this.confirmDialog.ask({
       title: this.translate.instant('SETTINGS.UNLINK_CONFIRM_TITLE', { name }),
-      message: this.translate.instant('SETTINGS.UNLINK_CONFIRM_MESSAGE', { name }),
+      message: this.translate.instant(
+        provider === 'google'
+          ? 'SETTINGS.UNLINK_GOOGLE_CONFIRM_MESSAGE'
+          : 'SETTINGS.UNLINK_CONFIRM_MESSAGE',
+        { name },
+      ),
       confirmLabel: this.translate.instant('SETTINGS.BTN_UNLINK'),
       danger: true,
     });

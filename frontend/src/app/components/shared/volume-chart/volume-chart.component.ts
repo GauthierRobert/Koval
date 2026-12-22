@@ -14,6 +14,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { VolumeEntry } from '../../../services/analytics.service';
 import { PmcDataPoint } from '../../../services/metrics.service';
+import { uiLocale } from '../../../utils/locale.util';
 import {
   Point,
   SPORT_COLOR_VARS,
@@ -24,10 +25,13 @@ import {
   buildStacks,
   formatAxisValue,
   formatTooltipValue,
-  formatWeekLabel,
+  VolumeSpan,
+  fillPeriods,
+  formatPeriodTick,
   getLast10Weeks,
   getTotalValue,
   niceMaxY,
+  periodKey,
   roundRectPath,
   topRoundedBarPath,
   traceMonotone,
@@ -44,8 +48,9 @@ interface Layout {
 }
 
 /**
- * Weekly training volume (last 10 weeks) as bars stacked by sport, with an optional fitness
- * (CTL) line. Shared by the dashboard, Analytics › Volume and the coach performance tab.
+ * Training volume as bars stacked by sport, with an optional fitness (CTL) line: the last
+ * 10 weeks, or the weeks or months of `span`. Shared by the dashboard, the Form page and the
+ * coach performance tab.
  */
 @Component({
   selector: 'app-volume-chart',
@@ -60,6 +65,8 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
   @Input() metric: VolumeMetric = 'time';
   /** PMC points; when given, the weekly fitness (CTL) is drawn over the bars. */
   @Input() fitness: PmcDataPoint[] | null = null;
+  /** Range and grouping to draw; the last 10 weeks when left out. */
+  @Input() span: VolumeSpan | null = null;
 
   readonly sports = SPORT_STACK.map((sport) => ({
     sport,
@@ -183,7 +190,7 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
       return;
     }
 
-    const entries = getLast10Weeks(this.data);
+    const entries = this.span ? fillPeriods(this.data, this.span) : getLast10Weeks(this.data);
     const stacks = buildStacks(entries, this.metric);
     const fitness = this.fitness?.length
       ? weeklyFitness(
@@ -200,7 +207,9 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
 
     if (this.hoverIdx !== null) {
       this.fg(ctx, 0.05);
-      roundRectPath(ctx, this.ML + this.hoverIdx * slot + 2, this.MT, slot - 4, cH, 8);
+      const inset = Math.min(2, slot * 0.1);
+      const left = this.ML + this.hoverIdx * slot + inset;
+      roundRectPath(ctx, left, this.MT, slot - inset * 2, cH, Math.min(8, slot / 3));
       ctx.fill();
     }
     this.drawGrid(ctx, niceMax, toY);
@@ -214,7 +223,7 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
   private drawGrid(ctx: CanvasRenderingContext2D, niceMax: number, toY: (v: number) => number) {
     const { cssW } = this.layout!;
     ctx.lineWidth = 1;
-    ctx.font = `10px ${this.colors.font}`;
+    ctx.font = `11px ${this.colors.font}`;
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     for (let g = 0; g <= 4; g++) {
@@ -231,9 +240,10 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
   }
 
   private drawBars(ctx: CanvasRenderingContext2D, toY: (v: number) => number): void {
-    const { stacks, slot } = this.layout!;
+    const { entries, stacks, slot } = this.layout!;
+    const now = new Date();
+    const current = [periodKey(now, 'week'), periodKey(now, 'month')];
     const barW = Math.min(slot * 0.56, 34);
-    const last = stacks.length - 1;
     stacks.forEach((stack, i) => {
       const x = this.ML + slot * i + (slot - barW) / 2;
       const visible = stack.filter((s) => s.val > 0);
@@ -241,10 +251,10 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
         const yTop = toY(seg.top);
         const h = Math.max(toY(seg.bottom) - yTop - (k > 0 ? 1.5 : 0), 1);
         ctx.fillStyle = this.sportColors[seg.sport];
-        // The current week is still in progress: draw it lighter.
-        ctx.globalAlpha =
-          i === last ? 0.5 : this.hoverIdx === null || this.hoverIdx === i ? 0.9 : 0.6;
-        if (k === visible.length - 1) topRoundedBarPath(ctx, x, yTop, barW, h, 5);
+        // The current week or month is still in progress: draw it lighter.
+        const running = current.includes(entries[i].period);
+        ctx.globalAlpha = running ? 0.5 : this.hoverIdx === null || this.hoverIdx === i ? 0.9 : 0.6;
+        if (k === visible.length - 1) topRoundedBarPath(ctx, x, yTop, barW, h, 4);
         else {
           ctx.beginPath();
           ctx.rect(x, yTop, barW, h);
@@ -279,7 +289,7 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
     ctx.arc(end.x, end.y, 3.5, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.font = `10px ${this.colors.font}`;
+    ctx.font = `11px ${this.colors.font}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(Math.round(max)), cssW - this.MR + 6, toY(max));
@@ -287,13 +297,20 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
   }
 
   private drawXLabels(ctx: CanvasRenderingContext2D): void {
-    const { entries, slot, cssH } = this.layout!;
-    ctx.font = `10px ${this.colors.font}`;
+    const { entries, slot, cssW, cssH } = this.layout!;
+    ctx.font = `11px ${this.colors.font}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    entries.forEach((e, i) => {
-      this.fg(ctx, i === this.hoverIdx ? 0.95 : 0.55);
-      ctx.fillText(this.weekLabel(e.period), this.ML + slot * (i + 0.5), cssH - this.MB + 8);
+    const labels = entries.map((e) => this.periodTick(e.period));
+    // As many labels as fit without touching, counted back from the latest period.
+    const widest = Math.max(...labels.map((l) => ctx.measureText(l).width)) + 10;
+    const every = Math.max(1, Math.ceil(widest / slot));
+    labels.forEach((label, i) => {
+      if ((labels.length - 1 - i) % every) return;
+      this.fg(ctx, i === this.hoverIdx ? 0.95 : 0.6);
+      const half = ctx.measureText(label).width / 2;
+      const x = Math.min(this.ML + slot * (i + 0.5), cssW - half);
+      ctx.fillText(label, x, cssH - this.MB + 8);
     });
   }
 
@@ -301,7 +318,7 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
     const { entries, stacks, fitness, slot, cssW } = this.layout!;
     const lines: { label: string; value: string; color?: string }[] = [
       {
-        label: this.weekLabel(entries[i].period),
+        label: this.tooltipTitle(entries[i].period),
         value: formatTooltipValue(getTotalValue(entries[i], this.metric), this.metric),
       },
       ...stacks[i]
@@ -329,7 +346,7 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
     const boxH = lines.length * lineH + pad * 2;
     const anchor = this.ML + slot * (i + 0.5);
     let tx = anchor + slot / 2 + 6;
-    if (tx + boxW > cssW - 4) tx = anchor - slot / 2 - boxW - 6;
+    if (tx + boxW > cssW - 4) tx = Math.max(0, anchor - slot / 2 - boxW - 6);
     const ty = this.MT;
 
     ctx.globalAlpha = 0.96;
@@ -359,9 +376,14 @@ export class VolumeChartComponent implements OnChanges, AfterViewInit, OnDestroy
     });
   }
 
-  private weekLabel(period: string): string {
-    return formatWeekLabel(period, (week) =>
-      this.translate.instant('VOLUME_CHART.WEEK_SHORT', { week }),
-    );
+  private periodTick(period: string): string {
+    return formatPeriodTick(period, uiLocale());
+  }
+
+  private tooltipTitle(period: string): string {
+    const tick = this.periodTick(period);
+    return period.includes('W')
+      ? this.translate.instant('VOLUME_CHART.WEEK_OF', { date: tick })
+      : `${tick} ${period.slice(0, 4)}`;
   }
 }

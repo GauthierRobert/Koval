@@ -13,16 +13,18 @@
         <span class="leg__distance">{{ formatDistance(v.course.distanceM) }}</span>
       </header>
 
-      <dl class="leg__stats">
-        <div>
-          <dt>{{ 'RACE_BRIEFING.STAT_GAIN' | translate }}</dt>
-          <dd>{{ v.course.elevationGainM | number: '1.0-0' }} m</dd>
-        </div>
-        <div>
-          <dt>{{ 'RACE_BRIEFING.STAT_MAX_GRADE' | translate }}</dt>
-          <dd>{{ formatGradient(v.course.maxGradientPercent) }}</dd>
-        </div>
-      </dl>
+      @if (v.course.discipline !== 'swim') {
+        <dl class="leg__stats">
+          <div>
+            <dt>{{ 'RACE_BRIEFING.STAT_GAIN' | translate }}</dt>
+            <dd>{{ v.course.elevationGainM | number: '1.0-0' }} m</dd>
+          </div>
+          <div>
+            <dt>{{ 'RACE_BRIEFING.STAT_MAX_GRADE' | translate }}</dt>
+            <dd>{{ formatGradient(v.course.maxGradientPercent) }}</dd>
+          </div>
+        </dl>
+      }
 
       @if (v.markers.length) {
         <div class="track" aria-hidden="true">

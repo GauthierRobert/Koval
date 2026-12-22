@@ -11,13 +11,11 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 const POSITIONS: ConnectedPosition[] = [
   { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 6 },
   { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 6 },
-  // Icon rail: open to the right of the button.
-  { originX: 'end', originY: 'top', overlayX: 'start', overlayY: 'top', offsetX: 8 },
 ];
 
 /**
  * The single "Add" entry point of the activity list: import from Strava (or connect it),
- * upload a FIT file, or log a session by hand. A CDK overlay so the icon rail never clips it.
+ * upload a FIT file, or log a session by hand. A CDK overlay so the list card never clips it.
  */
 @Component({
   selector: 'app-history-add-menu',
@@ -37,8 +35,6 @@ const POSITIONS: ConnectedPosition[] = [
 export class HistoryAddMenuComponent {
   private readonly shell = inject(ShellUiService);
 
-  /** Icon-only trigger (collapsed rail). */
-  readonly compact = input(false);
   /** A FIT file is being parsed/uploaded. */
   readonly importing = input(false);
 

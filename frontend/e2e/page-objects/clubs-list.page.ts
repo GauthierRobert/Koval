@@ -60,8 +60,11 @@ export class ClubsListPage {
     return this.getClubCard(clubName).locator('[data-testid="join-btn"]');
   }
 
-  getLeaveBtn(clubName: string) {
-    return this.getClubCard(clubName).locator('[data-testid="leave-btn"]');
+  /** Leaving sits in the card's menu and asks for confirmation. */
+  async leaveClub(clubName: string) {
+    await this.getClubCard(clubName).locator('[data-testid="club-more-btn"]').click();
+    await this.page.locator('[data-testid="leave-btn"]').click();
+    await this.page.locator('[data-testid="confirm-dialog-confirm"]').click();
   }
 
   async openClubDetail(clubName: string) {

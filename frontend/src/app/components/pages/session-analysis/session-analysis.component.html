@@ -29,6 +29,13 @@
     }
 
     @if (store.fitState$ | async; as fit) {
+      <app-session-findings
+        [session]="session"
+        [own]="!coachAthleteId"
+        [ftp]="ftp"
+        [loading]="fit.loading"
+        (sectionRequested)="openSection($event)"
+      />
       @let paint = zones.paint$ | async;
       @let recordColors = (zones.recordColors$ | async) ?? [];
       @let placement = fit.hasGps ? mapPlacement() : null;
@@ -82,7 +89,6 @@
                     [ftp]="ftp"
                     [activeKey]="activeKey()"
                     (pinned)="pin($event.key, $event.range)"
-                    (sectionRequested)="openSection($event)"
                     (zoneSystemChange)="onZoneSystemChange($event)"
                   />
                 }
