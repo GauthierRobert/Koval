@@ -58,9 +58,16 @@
                   </span>
                   <span class="row__sub">
                     @for (g of m.tags ?? []; track g) {
-                      <span class="club-tag">{{ g }}</span> ·
+                      <span class="club-tag">{{ g }}</span>
+                      @if (!$last || m.joinedAt) {
+                        ·
+                      }
                     }
-                    {{ 'CLUB_MEMBERS.MEMBER_JOINED' | translate: { date: formatDate(m.joinedAt) } }}
+                    @if (m.joinedAt) {
+                      {{
+                        'CLUB_MEMBERS.MEMBER_JOINED' | translate: { date: formatDate(m.joinedAt) }
+                      }}
+                    }
                   </span>
                 </div>
 

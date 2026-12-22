@@ -155,24 +155,16 @@ function uploadGpxThen(
 
 export interface SessionActionCallbacks {
   reload: () => void;
-  afterChange?: () => void;
+  /** The server refused (the interceptor already told the user). */
+  onError?: () => void;
 }
 
 /** Coalesces the join / leave / duplicate / unlink calls — each is a service call then reload. */
 export function runSessionAction(
-  obs: { subscribe: (handlers: { next: () => void; error?: (err: unknown) => void }) => unknown },
+  obs: { subscribe: (handlers: { next: () => void; error?: () => void }) => unknown },
   cb: SessionActionCallbacks,
-  errorLabel?: string,
 ): void {
-  obs.subscribe({
-    next: () => {
-      cb.reload();
-      cb.afterChange?.();
-    },
-    error: (err) => {
-      if (errorLabel) console.error(errorLabel, err);
-    },
-  });
+  obs.subscribe({ next: () => cb.reload(), error: () => cb.onError?.() });
 }
 
 export function unlinkSessionTraining(
@@ -195,20 +187,19 @@ export function confirmSessionCancellation(
   service: ClubSessionService,
   clubId: string,
   target: ClubTrainingSession,
-  mode: 'single' | 'all',
+  mode: 'single' | 'series',
   cancelReason: string,
   cb: SessionActionCallbacks & { onClose: () => void },
 ): void {
   const reason = cancelReason || undefined;
-  if (mode === 'all' && target.recurringTemplateId) {
+  if (mode === 'series' && target.recurringTemplateId) {
     service.cancelRecurringSessions(clubId, target.recurringTemplateId, reason).subscribe({
       next: () => {
         service.loadRecurringTemplates(clubId);
         cb.onClose();
         cb.reload();
-        cb.afterChange?.();
       },
-      error: () => {},
+      error: () => cb.onError?.(),
     });
     return;
   }
@@ -216,9 +207,8 @@ export function confirmSessionCancellation(
     next: () => {
       cb.onClose();
       cb.reload();
-      cb.afterChange?.();
     },
-    error: () => {},
+    error: () => cb.onError?.(),
   });
 }
 
@@ -236,7 +226,6 @@ export function confirmSessionDeletion(
   const done = () => {
     cb.onClose();
     cb.reload();
-    cb.afterChange?.();
   };
   if (mode === 'series' && target.recurringTemplateId) {
     service.deleteRecurringTemplate(clubId, target.recurringTemplateId).subscribe({
@@ -244,12 +233,12 @@ export function confirmSessionDeletion(
         service.loadRecurringTemplates(clubId);
         done();
       },
-      error: () => {},
+      error: () => cb.onError?.(),
     });
     return;
   }
   service.deleteSession(clubId, target.id).subscribe({
     next: done,
-    error: () => {},
+    error: () => cb.onError?.(),
   });
 }

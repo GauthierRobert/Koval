@@ -1,29 +1,6 @@
-.save-bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-sm);
-  margin: 0;
-  padding: 12px var(--space-md);
-  border: 1px solid var(--accent-border);
-  border-radius: var(--card-radius);
-  background: color-mix(in oklch, var(--accent-color) 8%, var(--surface-color));
-  box-shadow: var(--shadow-md);
-  font-size: var(--text-base);
-}
-
-.save-text {
-  flex: 1 1 220px;
-}
-
-.save-bar--done {
-  align-self: center;
-  border-color: var(--success-border);
-  background: color-mix(in oklch, var(--success-color) 10%, var(--surface-color));
-  color: var(--success-text);
+/* A short message: the bar stays on one row on phones. */
+.ui-save-bar__text {
+  flex-basis: 100px;
 }
 
 .thresholds-grid {
@@ -33,19 +10,26 @@
   gap: var(--panel-gap);
 }
 
-.results {
+.column {
   display: flex;
   flex-direction: column;
   gap: var(--panel-gap);
   min-width: 0;
 }
 
-.values {
-  gap: var(--space-md);
+/* Rarely changed values: closed rows, one under the other. */
+.folds {
+  display: flex;
+  flex-direction: column;
+  margin-block: calc(-1 * var(--space-xs));
 }
 
-.race-paces {
-  padding-top: 0;
+.folds > * {
+  border-top: 1px solid var(--overlay-8);
+}
+
+.folds .ui-fold {
+  padding-block: var(--space-xs);
 }
 
 .field-group {
@@ -101,17 +85,33 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-md);
-  margin-top: var(--space-sm);
+  padding-block: var(--space-sm);
 }
 
 .custom {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
+  padding-block: var(--space-sm);
 }
 
 @media (max-width: 900px) {
   .thresholds-grid {
-    grid-template-columns: minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* One column: the zones come right under the value that moves them, the rest after. */
+  .column {
+    display: contents;
+  }
+
+  .more-values {
+    order: 1;
+  }
+
+  .history {
+    order: 2;
   }
 }

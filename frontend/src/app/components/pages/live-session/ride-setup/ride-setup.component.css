@@ -51,58 +51,6 @@
   color: var(--text-muted);
 }
 
-/* Nothing loaded yet: a normal page, two ways to ride. */
-.choices {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  gap: var(--space-md);
-}
-
-.choice {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-sm);
-  padding: var(--space-lg);
-  border-radius: var(--card-radius);
-  border: 1px solid transparent;
-  background: var(--card-bg);
-  color: var(--text-color);
-  font: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  transition:
-    border-color var(--transition-fast),
-    background var(--transition-fast);
-}
-
-.choice:hover {
-  border-color: var(--accent-border);
-  background: var(--surface-hover);
-}
-
-.choice:focus-visible {
-  outline: var(--focus-ring-width) solid var(--focus-ring-color);
-  outline-offset: var(--focus-ring-offset);
-}
-
-.choice-icon {
-  color: var(--accent-text);
-}
-
-.choice-title {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-}
-
-.choice-desc {
-  max-width: 52ch;
-  font-size: var(--text-base);
-  line-height: var(--leading-normal);
-  color: var(--text-muted);
-}
-
 .preview {
   height: 140px;
 }

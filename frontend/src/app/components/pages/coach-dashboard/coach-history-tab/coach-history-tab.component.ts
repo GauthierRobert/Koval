@@ -9,7 +9,7 @@ import { effectiveAlignmentScore } from '../../../../models/alignment.model';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { SessionAnalysisComponent } from '../../session-analysis/session-analysis.component';
 import { AlignmentBadgeComponent } from '../../../shared/alignment-badge/alignment-badge.component';
-import { formatTimeHMS } from '../../../shared/format/format.utils';
+import { sessionDuration } from '../coach-dashboard.utils';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 
 @Component({
@@ -36,9 +36,7 @@ export class CoachHistoryTabComponent {
   @Output() openSessionAnalysis = new EventEmitter<SessionData>();
   @Output() closeSessionAnalysis = new EventEmitter<void>();
 
-  formatSessionDur(sec: number): string {
-    return formatTimeHMS(sec);
-  }
+  readonly duration = sessionDuration;
 
   alignmentScore(s: SessionData): number | null {
     return effectiveAlignmentScore(s.alignmentScore);

@@ -9,7 +9,6 @@
   @let vm = vm$ | async;
   <header class="page-header">
     <div class="page-header__text">
-      <span class="section-label">{{ todayLabel }}</span>
       <h1 class="page-title">{{ 'FORM.TITLE' | translate }}</h1>
     </div>
     <div class="page-header__actions">
@@ -47,7 +46,9 @@
             <h2 class="chart-story">
               @if (vm.story; as story) {
                 {{ 'FORM.STORY_' + story.trend | translate: { points: story.points } }}
-                @if (story.planned; as planned) {
+                @if (vm.raceOutlook; as race) {
+                  {{ race.key | translate: { date: dayLabel(race.date) } }}
+                } @else if (story.planned; as planned) {
                   {{
                     'FORM.STORY_PLANNED'
                       | translate

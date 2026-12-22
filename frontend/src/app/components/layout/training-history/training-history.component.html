@@ -180,6 +180,18 @@
       } @empty {
         @if (hasMore) {
           <!-- Nothing matches in the loaded pages yet: the footer below loads the next one. -->
+        } @else if (failed && isMine) {
+          <app-empty-state
+            glyph="workout"
+            [bare]="true"
+            [level]="2"
+            [title]="'WORKOUT_SELECTION.LOAD_FAILED_TITLE' | translate"
+            [caption]="'WORKOUT_SELECTION.LOAD_FAILED_HINT' | translate"
+          >
+            <button type="button" class="btn-primary" (click)="retry.emit()">
+              {{ 'WORKOUT_SELECTION.RETRY' | translate }}
+            </button>
+          </app-empty-state>
         } @else if (hasActiveFilters$ | async) {
           <app-empty-state
             glyph="search"

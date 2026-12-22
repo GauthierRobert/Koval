@@ -7,6 +7,7 @@ import { Group } from './group.service';
 import { PmcDataPoint, PmcOptions, pmcParams } from './metrics.service';
 import { PlanAnalytics, PlanProgress } from '../models/plan.model';
 import { environment } from '../../environments/environment';
+import { pageShowsNotFound } from '../interceptors/error.interceptor';
 import { VolumeEntry } from './analytics.service';
 import { SessionData } from '../models/session-types.model';
 
@@ -203,7 +204,11 @@ export class CoachService {
   }
 
   redeemInviteCode(code: string): Observable<InviteRedemptionResult> {
-    return this.http.post<InviteRedemptionResult>(`${this.apiUrl}/redeem-invite`, { code });
+    return this.http.post<InviteRedemptionResult>(
+      `${this.apiUrl}/redeem-invite`,
+      { code },
+      { context: pageShowsNotFound() },
+    );
   }
 
   getSessionReminders(): Observable<ScheduledWorkout[]> {

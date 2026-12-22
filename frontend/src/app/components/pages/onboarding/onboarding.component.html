@@ -6,7 +6,7 @@
         <span>Koval Training</span>
       </div>
       <span class="ob-count">
-        {{ 'ONBOARDING.STEP_OF' | translate: { current: stepIndex() + 1, total: steps.length } }}
+        {{ 'ONBOARDING.STEP_OF' | translate: { current: stepIndex() + 1, total: steps().length } }}
       </span>
     </header>
 
@@ -15,10 +15,10 @@
       role="progressbar"
       [attr.aria-valuenow]="stepIndex() + 1"
       aria-valuemin="1"
-      [attr.aria-valuemax]="steps.length"
+      [attr.aria-valuemax]="steps().length"
       [attr.aria-label]="'ONBOARDING.PROGRESS_ARIA' | translate"
     >
-      @for (s of steps; track s; let i = $index) {
+      @for (s of steps(); track s; let i = $index) {
         <span
           class="ob-seg"
           [class.done]="i < stepIndex()"
@@ -38,7 +38,13 @@
               </h1>
               <p class="page-subtitle">{{ 'ONBOARDING.ROLE_STEP_SUBTITLE' | translate }}</p>
             </div>
-            <app-role-step [role]="role()" (roleChange)="setRole($event)" />
+            <app-role-step
+              [role]="role()"
+              [sports]="sports()"
+              [showErrors]="attempted()"
+              (roleChange)="setRole($event)"
+              (toggleSport)="toggleSport($event)"
+            />
           </div>
         }
         @case ('finish') {
@@ -47,10 +53,14 @@
               <h1 #stepTitle class="page-title ob-title" tabindex="-1">
                 {{ 'ONBOARDING.FINISH_TITLE' | translate }}
               </h1>
-              <p class="page-subtitle">{{ 'ONBOARDING.FINISH_SUBTITLE' | translate }}</p>
+              @if (sports().size > 0) {
+                <p class="page-subtitle">{{ 'ONBOARDING.FINISH_SUBTITLE' | translate }}</p>
+              }
             </div>
             <app-finish-step
               [values]="values()"
+              [sports]="sports()"
+              [coach]="isCoach()"
               [estimated]="estimated()"
               [weightKg]="weightKg()"
               [cguAccepted]="cguAccepted()"
@@ -68,9 +78,6 @@
                 <h1 #stepTitle class="page-title ob-title" tabindex="-1">
                   {{ s.i18n + '.TITLE' | translate }}
                 </h1>
-                @if (isCoach()) {
-                  <p class="page-subtitle">{{ 'ONBOARDING.COACH_THRESHOLD_NOTE' | translate }}</p>
-                }
               </div>
               <app-threshold-step
                 [spec]="s"
@@ -80,7 +87,6 @@
                 [showErrors]="attempted()"
                 (valueChange)="setValue($event)"
                 (estimate)="setValue($event, true)"
-                (notMySport)="useStartingValue()"
               />
             </div>
           }

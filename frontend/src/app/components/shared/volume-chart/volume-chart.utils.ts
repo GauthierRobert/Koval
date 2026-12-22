@@ -1,6 +1,7 @@
 import { VolumeEntry } from '../../../services/analytics.service';
 import { PmcDataPoint } from '../../../services/metrics.service';
 import { isoWeekKey } from '../../../utils/date.utils';
+import { formatFixed } from '../format/format.utils';
 
 export type VolumeMetric = 'time' | 'tss' | 'distance';
 
@@ -80,7 +81,7 @@ export function formatTooltipValue(val: number, metric: VolumeMetric): string {
       return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`;
     }
     case 'distance':
-      return `${val.toFixed(1)} km`;
+      return `${formatFixed(val, 1)} km`;
   }
 }
 

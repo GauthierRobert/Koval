@@ -20,6 +20,13 @@
   color: var(--text-color);
 }
 
+.add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 40px;
+}
+
 .compare-tabs {
   margin-bottom: calc(-1 * var(--space-sm));
 }

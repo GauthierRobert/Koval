@@ -16,10 +16,7 @@ const KEY_EFFORTS = [
   { seconds: 1200, label: '20 min' },
 ];
 
-export type InsightIcon = 'load' | 'heart' | 'time' | 'bolt';
-
 export interface Insight {
-  icon: InsightIcon;
   tone: DeltaTone;
   /** Translation key; params are passed to the translate pipe as-is. */
   key: string;
@@ -37,8 +34,8 @@ function pctDiff(v: number, ref: number): number {
 }
 
 /**
- * Plain-language highlights, one or two per compared session, plus the best efforts for
- * cycling. Ordered by session so the list reads B, C, D.
+ * Plain-language highlights, one or two per compared session, plus one per session holding a best
+ * effort for cycling. Ordered by session so the list reads B, C, D.
  */
 export function buildInsights(sessions: ComparisonSessionEntry[], sport: string): Insight[] {
   if (sessions.length < 2) return [];
@@ -57,7 +54,6 @@ export function buildInsights(sessions: ComparisonSessionEntry[], sport: string)
       const pct = pctDiff(tss, refTss);
       out.push({
         ...base,
-        icon: 'load',
         tone: 'neutral',
         key: pct > 0 ? 'SESSION_COMPARE.INSIGHT_LOAD_HIGHER' : 'SESSION_COMPARE.INSIGHT_LOAD_LOWER',
         params: {
@@ -73,7 +69,6 @@ export function buildInsights(sessions: ComparisonSessionEntry[], sport: string)
       if (dur && refDur && Math.abs(pctDiff(dur, refDur)) >= DURATION_THRESHOLD_PCT) {
         out.push({
           ...base,
-          icon: 'time',
           tone: 'neutral',
           key:
             dur > refDur
@@ -93,7 +88,6 @@ export function buildInsights(sessions: ComparisonSessionEntry[], sport: string)
         const outputKey = sport === 'CYCLING' ? 'POWER' : 'SPEED';
         out.push({
           ...base,
-          icon: 'heart',
           tone: better ? 'better' : 'worse',
           key: `SESSION_COMPARE.INSIGHT_EFFICIENCY_${better ? 'BETTER' : 'WORSE'}_${outputKey}`,
           params: {
@@ -106,7 +100,6 @@ export function buildInsights(sessions: ComparisonSessionEntry[], sport: string)
       } else {
         out.push({
           ...base,
-          icon: 'heart',
           tone: 'same',
           key: 'SESSION_COMPARE.INSIGHT_EFFICIENCY_SAME',
           params: common,
@@ -116,25 +109,30 @@ export function buildInsights(sessions: ComparisonSessionEntry[], sport: string)
   });
 
   if (sport === 'CYCLING') {
-    for (const effort of KEY_EFFORTS) {
-      const values = sessions.map((s) => positive(s.powerCurve?.[String(effort.seconds)]));
-      if (values.filter((v) => v != null).length < 2) continue;
-      const best = values.reduce<number>(
-        (bi, v, i) => (v != null && v > (values[bi] ?? 0) ? i : bi),
-        0,
-      );
-      out.push({
-        subject: sessionIdentity(best),
-        icon: 'bolt',
-        tone: 'neutral',
-        key: 'SESSION_COMPARE.INSIGHT_BEST_EFFORT',
-        params: {
-          session: sessionIdentity(best).letter,
-          duration: effort.label,
-          value: round(values[best] ?? 0),
-        },
-      });
-    }
+    out.push(...bestEffortInsights(sessions));
   }
   return out;
+}
+
+/** One line per session that holds a best effort: "B holds the best power over 1 min (420 W)". */
+function bestEffortInsights(sessions: ComparisonSessionEntry[]): Insight[] {
+  const held = sessions.map((): string[] => []);
+  for (const effort of KEY_EFFORTS) {
+    const values = sessions.map((s) => positive(s.powerCurve?.[String(effort.seconds)]) ?? 0);
+    if (values.filter((v) => v > 0).length < 2) continue;
+    const best = Math.max(...values);
+    held[values.indexOf(best)].push(`${effort.label} (${round(best)} W)`);
+  }
+  return held.flatMap((efforts, i): Insight[] =>
+    efforts.length === 0
+      ? []
+      : [
+          {
+            subject: sessionIdentity(i),
+            tone: 'neutral',
+            key: 'SESSION_COMPARE.INSIGHT_BEST_EFFORTS',
+            params: { session: sessionIdentity(i).letter, efforts: efforts.join(', ') },
+          },
+        ],
+  );
 }

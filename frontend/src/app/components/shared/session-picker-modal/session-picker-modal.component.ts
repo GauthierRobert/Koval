@@ -18,12 +18,14 @@ import {
   SessionComparisonService,
   SimilarSessionDto,
 } from '../../../services/session-comparison.service';
-import { formatTimeText } from '../format/format.utils';
+import { formatShortDuration } from '../../pages/workout-history/history-list.utils';
+import { HistoryService } from '../../../services/history.service';
 import { uiLocale } from '../../../utils/locale.util';
 import {
   MAX_COMPARED_SESSIONS,
   SessionIdentity,
   sessionIdentity,
+  withMovingTime,
 } from '../../pages/session-comparison/comparison.utils';
 
 import { IconComponent } from '../icon/icon.component';
@@ -35,6 +37,7 @@ export interface ComparePickerAnchor {
   sportType: string;
   date: Date | string;
   totalDuration: number;
+  movingTime?: number;
 }
 
 export interface PickerCandidate {
@@ -80,6 +83,7 @@ const BEST_MATCH_COUNT = 5;
 })
 export class SessionPickerModalComponent implements OnChanges {
   private comparisonService = inject(SessionComparisonService);
+  private history = inject(HistoryService);
 
   @Input() open = false;
   @Input() anchor: ComparePickerAnchor | null = null;
@@ -103,7 +107,11 @@ export class SessionPickerModalComponent implements OnChanges {
     distinctUntilChanged(),
     switchMap((seedId) => {
       if (!seedId) return of({ loading: false, list: [] as PickerCandidate[] });
-      return this.comparisonService.findSimilar(seedId, 50).pipe(
+      return combineLatest([
+        this.comparisonService.findSimilar(seedId, 50),
+        this.history.historySessions$,
+      ]).pipe(
+        map(([found, loaded]) => withMovingTime(found, loaded)),
         map((all) => ({ loading: false, list: all.map((s) => this.toCandidate(s)) })),
         catchError(() => of({ loading: false, list: [] as PickerCandidate[] })),
         startWith({ loading: true, list: [] as PickerCandidate[] }),
@@ -136,7 +144,7 @@ export class SessionPickerModalComponent implements OnChanges {
       this.baseIds = this.existingIds.length ? [...this.existingIds] : [this.anchor.id];
       this.maxSelectable = Math.max(0, MAX_COMPARED_SESSIONS - this.baseIds.length);
       this.anchorIdentity = sessionIdentity(0);
-      this.anchorMeta = `${this.formatDate(this.anchor.date)} · ${formatTimeText(this.anchor.totalDuration)}`;
+      this.anchorMeta = `${this.formatDate(this.anchor.date)} · ${formatShortDuration(this.anchor.movingTime || this.anchor.totalDuration)}`;
       if (changes['open']) {
         this.selected = [];
         this.query$.next('');
@@ -186,7 +194,7 @@ export class SessionPickerModalComponent implements OnChanges {
 
   private toCandidate(s: SimilarSessionDto): PickerCandidate {
     // Most telling first: on phones only the first two stats are shown.
-    const stats = [formatTimeText(s.totalDurationSeconds)];
+    const stats = [formatShortDuration(s.totalDurationSeconds)];
     if (s.tss) stats.push(`${Math.round(s.tss)} TSS`);
     const power = s.normalizedPower || s.avgPower;
     if (power) stats.push(`${Math.round(power)} W`);

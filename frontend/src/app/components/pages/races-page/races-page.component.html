@@ -2,7 +2,7 @@
   <header class="page-header">
     <div class="page-header__text">
       <h1 class="page-title">{{ 'RACES.PAGE_TITLE' | translate }}</h1>
-      <p class="page-subtitle">{{ 'RACES.PAGE_SUBTITLE' | translate }}</p>
+      <p class="page-subtitle desktop-only">{{ 'RACES.PAGE_SUBTITLE' | translate }}</p>
     </div>
     <div class="page-header__actions">
       <button type="button" class="btn-primary" (click)="createPrefill.set('')">
@@ -12,7 +12,17 @@
     </div>
   </header>
 
-  @if (catalog.loaded() && catalog.races().length === 0) {
+  @if (catalog.failed()) {
+    <app-empty-state
+      glyph="flag"
+      [title]="'RACES.LOAD_FAILED_TITLE' | translate"
+      [caption]="'RACES.LOAD_FAILED_CAPTION' | translate"
+    >
+      <button type="button" class="btn-primary" (click)="catalog.load()">
+        {{ 'COMMON.RETRY' | translate }}
+      </button>
+    </app-empty-state>
+  } @else if (catalog.loaded() && catalog.races().length === 0) {
     <app-empty-state
       glyph="flag"
       [title]="'RACES.EMPTY_CATALOG_TITLE' | translate"
@@ -30,29 +40,34 @@
       [country]="country()"
       [query]="searchQuery()"
       [filterCount]="filterCount()"
+      [phone]="phone()"
       (sportChange)="selectSport($event)"
       (countryChange)="selectCountry($event)"
       (queryChange)="searchQuery.set($event)"
       (openFilters)="filtersOpen.set(true)"
     />
 
-    @if (compact()) {
-      <app-segmented
-        class="view"
-        [options]="views"
-        [value]="view()"
-        label="RACES.VIEW_LABEL"
-        [fill]="true"
-        (valueChange)="view.set($event)"
-      />
-    }
+    <app-race-count
+      [count]="catalog.loaded() ? filteredRaces().length : null"
+      [period]="period()"
+      [canReset]="phone() ? filterCount() > 0 : isFiltered()"
+      (resetFilters)="resetAll()"
+    >
+      @if (compact()) {
+        <app-segmented
+          [options]="views"
+          [value]="view()"
+          label="RACES.VIEW_LABEL"
+          (valueChange)="view.set($event)"
+        />
+      }
+    </app-race-count>
 
     <div class="layout">
       @if (!compact() || view() === 'list') {
         <app-race-results
           [races]="filteredRaces()"
           [loading]="!catalog.loaded()"
-          [period]="period()"
           [selectedId]="compact() ? null : selectedRaceId()"
           [goalRaceIds]="goalRaceIds()"
           [canReset]="isFiltered()"
@@ -98,7 +113,8 @@
 @if (compact() && sheetOpen() && selectedRace(); as race) {
   <app-modal-shell
     size="lg"
-    [ariaLabel]="race.title || ('RACES.DETAIL_LABEL' | translate)"
+    [title]="race.title"
+    [subtitle]="whenAndWhere(race)"
     (closed)="closeSheet()"
   >
     <ng-container *ngTemplateOutlet="detail; context: { $implicit: race }" />
@@ -111,7 +127,10 @@
     [distances]="distanceFilters()"
     [datePreset]="datePreset()"
     [verified]="verifiedFilter()"
+    [countries]="phone() ? countries() : []"
+    [country]="country()"
     [resultCount]="filteredRaces().length"
+    (countryChange)="selectCountry($event)"
     (toggleDistance)="toggleDistance($event)"
     (datePresetChange)="datePreset.set($event)"
     (verifiedChange)="verifiedFilter.set($event)"
@@ -144,6 +163,7 @@
     [goalId]="goalByRace().get(race.id) ?? null"
     [complete]="catalog.isComplete(race.id)"
     [canEdit]="isOwnRace(race)"
+    [heading]="!compact()"
     [uploading]="catalog.gpxUploading()"
     (addToGoals)="addToGoals($event)"
     (edit)="editing.set({ race: $event, needsDetails: false })"

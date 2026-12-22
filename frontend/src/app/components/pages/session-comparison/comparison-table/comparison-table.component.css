@@ -1,0 +1,91 @@
+:host {
+  display: block;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: var(--space-sm) var(--space-xs);
+  text-align: right;
+  vertical-align: top;
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: 0;
+}
+
+tbody tr {
+  border-top: 1px solid var(--overlay-5);
+}
+
+tbody th {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-normal);
+  color: var(--text-muted);
+}
+
+.unit {
+  color: var(--text-dim);
+  font-size: var(--text-xs);
+}
+
+.letter {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  background: var(--series);
+  color: var(--color-black);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.ref {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  color: var(--text-muted);
+}
+
+.value {
+  display: block;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
+  white-space: nowrap;
+}
+
+.delta {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.delta[data-tone='better'] {
+  color: var(--success-color);
+}
+
+.delta[data-tone='worse'] {
+  color: var(--danger-color);
+}
+
+@media (max-width: 480px) {
+  .value {
+    font-size: var(--text-sm);
+  }
+}

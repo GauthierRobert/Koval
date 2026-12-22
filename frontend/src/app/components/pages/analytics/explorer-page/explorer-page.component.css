@@ -1,5 +1,4 @@
 .headline {
-  flex: 1 1 320px;
   margin: 0;
   font-size: var(--text-lg);
   font-weight: var(--weight-medium);
@@ -9,4 +8,11 @@
 
 .plotted {
   margin: 0;
+}
+
+/* The chart types right below say the same; the chart needs the room. */
+@media (max-width: 640px) {
+  .page-subtitle {
+    display: none;
+  }
 }

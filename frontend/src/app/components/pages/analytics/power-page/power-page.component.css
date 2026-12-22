@@ -9,19 +9,9 @@
 
 .curve-options {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-sm) var(--space-md);
-}
-
-.compare {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-xs) var(--space-sm);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
+  gap: var(--space-sm);
 }
 
 .main-grid {
@@ -40,5 +30,19 @@
 @media (max-width: 960px) {
   .main-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The page title says enough on a phone: the curve needs the room. */
+@media (max-width: 640px) {
+  .page-subtitle {
+    display: none;
+  }
+}
+
+/* Comparison and unit on one row: the select takes what the switch leaves. */
+@media (max-width: 480px) {
+  .curve-options app-compare-select {
+    flex: 1 1 0;
   }
 }

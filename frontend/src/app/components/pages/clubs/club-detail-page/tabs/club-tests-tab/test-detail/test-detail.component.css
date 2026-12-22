@@ -5,7 +5,7 @@
 .detail {
   display: flex;
   flex-direction: column;
-  gap: var(--space-lg);
+  gap: var(--space-md);
 }
 
 .crumb {
@@ -13,7 +13,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
-  padding: 2px var(--space-xs) 2px 0;
+  min-height: 32px;
+  padding: 0 var(--space-xs) 0 0;
   font: inherit;
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
@@ -34,7 +35,6 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-md);
-  margin-top: calc(-1 * var(--space-sm));
 }
 
 .head__text {
@@ -66,55 +66,31 @@
   color: var(--text-muted);
 }
 
-.head__actions {
-  display: flex;
-  gap: var(--space-sm);
+.head__more {
   flex-shrink: 0;
 }
 
 /* ── Period bar ────────────────────────────────────────── */
 .period {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   flex-wrap: wrap;
-  gap: var(--space-md);
-  padding-bottom: var(--space-md);
-}
-
-.period__pick {
-  display: flex;
-  flex-direction: column;
   gap: var(--space-sm);
 }
 
-.period__label {
-  font-size: var(--text-sm);
+.period__name {
+  font-size: var(--text-base);
   font-weight: var(--weight-semibold);
   color: var(--text-color);
 }
 
-.period__pick select {
-  min-width: 220px;
-}
-
-.period > .ui-tag,
-.period__since {
-  margin-bottom: var(--space-md);
+.period select {
+  max-width: 100%;
 }
 
 .period__since {
   font-size: var(--text-sm);
-  color: var(--text-dim);
-}
-
-.period__new {
-  display: flex;
-  gap: var(--space-sm);
-  margin-left: auto;
-}
-
-.period__new input {
-  width: 180px;
+  color: var(--text-muted);
 }
 
 /* ── Two-column body ───────────────────────────────────── */
@@ -139,11 +115,6 @@
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
   color: var(--text-color);
-}
-
-.section-title--sub {
-  margin-top: var(--space-lg);
-  font-size: var(--text-base);
 }
 
 .count {
@@ -183,76 +154,6 @@
   box-shadow: var(--shadow-glass);
 }
 
-.protocol .section-title {
-  font-size: var(--text-base);
-}
-
-.steps {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-  margin: var(--space-md) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.step {
-  display: flex;
-  gap: var(--space-sm);
-}
-
-.step__n {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--overlay-8);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  color: var(--text-muted);
-}
-
-.step__body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.step__label {
-  font-size: var(--text-base);
-  font-weight: var(--weight-medium);
-  color: var(--text-color);
-}
-
-.step .ui-meta {
-  font-size: var(--text-xs);
-}
-
-.refs {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-sm);
-  margin: var(--space-sm) 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
-.refs li {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-sm);
-}
-
-.refs__formula {
-  text-align: right;
-  color: var(--text-dim);
-}
-
 /* ── Skeleton ──────────────────────────────────────────── */
 .detail-skeleton {
   display: flex;
@@ -283,38 +184,8 @@
 }
 
 @media (max-width: 768px) {
-  .head {
-    flex-direction: column;
-  }
-
-  .period__pick,
-  .period__pick select {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .period > .ui-tag,
-  .period__since {
-    margin-bottom: 0;
-  }
-
-  .period__new {
-    width: 100%;
-    margin-left: 0;
-  }
-
-  .period__new input {
-    flex: 1;
-    width: auto;
-    min-width: 0;
-  }
-
   .section-actions {
     width: 100%;
-  }
-
-  .section-actions {
-    flex-wrap: wrap;
   }
 
   .section-actions > * {

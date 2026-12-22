@@ -1,5 +1,5 @@
 <!-- Pinned block: stays at the top of the page while the lanes below and the sections scroll. -->
-<div #pin class="tl-pin" [class.is-floating]="overlapped()">
+<div #pin class="tl-pin" [class.is-floating]="overlapped()" [class.has-selection]="!!selection()">
   <app-chart-readout-bar
     [records]="records()"
     [sport]="sport()"

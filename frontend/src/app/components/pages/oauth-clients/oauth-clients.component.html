@@ -19,13 +19,34 @@
     }
   </header>
 
-  <app-connect-guide [mcpUrl]="mcpUrl" />
+  @if (clients === null || clients.length > 0) {
+    <app-connected-apps
+      [clients]="clients"
+      [revokingId]="revokingId$ | async"
+      (revoke)="revokeClient($event)"
+    />
+  }
 
-  <app-connected-apps
-    [clients]="clients"
-    [revokingId]="revokingId$ | async"
-    (revoke)="revokeClient($event)"
-  />
+  @if (clients && clients.length > 0) {
+    <section class="ui-panel" aria-labelledby="ask-title">
+      <h2 id="ask-title" class="section-label ask-title">
+        {{ 'OAUTH_CLIENTS.ASK_TITLE' | translate }}
+      </h2>
+      <p class="ask-text">{{ 'OAUTH_CLIENTS.STEP_ASK_TEXT' | translate }}</p>
+      <app-prompt-list />
+    </section>
+    <details class="ui-fold">
+      <summary>{{ 'OAUTH_CLIENTS.CONNECT_ANOTHER' | translate }}</summary>
+      <app-connect-guide [mcpUrl]="mcpUrl" [withPrompts]="false" />
+    </details>
+  } @else if (clients) {
+    <section class="ui-panel" aria-labelledby="connect-title">
+      <h2 id="connect-title" class="section-label">
+        {{ 'OAUTH_CLIENTS.CONNECT_TITLE' | translate }}
+      </h2>
+      <app-connect-guide [mcpUrl]="mcpUrl" />
+    </section>
+  }
 
   <app-skills-library
     [skills]="skills$ | async"

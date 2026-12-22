@@ -41,6 +41,19 @@
           }}
         </button>
       }
+      @case ('unreachable') {
+        <div class="join-icon error-icon" aria-hidden="true">
+          <svg appIcon="alert-circle" width="32" height="32" stroke-width="2.5"></svg>
+        </div>
+        <h1 id="join-title">{{ 'JOIN.TITLE_UNREACHABLE' | translate }}</h1>
+        <p class="subtitle" role="alert">{{ 'JOIN.MSG_UNREACHABLE' | translate }}</p>
+        <button class="btn-primary" type="button" (click)="join()">
+          {{ 'JOIN.BTN_RETRY' | translate }}
+        </button>
+        <a class="btn-ghost-neutral" routerLink="/dashboard">{{
+          'JOIN.BTN_DASHBOARD' | translate
+        }}</a>
+      }
       @case ('error') {
         <div class="join-icon error-icon" aria-hidden="true">
           <svg appIcon="close" width="32" height="32" stroke-width="2.5" aria-hidden="true"></svg>

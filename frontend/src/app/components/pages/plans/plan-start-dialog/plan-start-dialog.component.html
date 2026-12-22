@@ -1,0 +1,98 @@
+@let p = plan();
+<app-modal-shell
+  #modal
+  [title]="(resuming() ? 'PLANS.BTN_RESUME' : 'PLANS.ACTIVATE_DIALOG_TITLE') | translate"
+  [subtitle]="p.title"
+  (closed)="closed.emit()"
+>
+  <div class="modal-stack">
+    <p class="intro">
+      {{ (resuming() ? 'PLANS.RESUME_DIALOG_BODY' : 'PLANS.ACTIVATE_DIALOG_BODY') | translate }}
+    </p>
+
+    @if (resuming() && p.weeks.length > 1) {
+      <div class="modal-field">
+        <label for="plan-resume-week">{{ 'PLANS.RESUME_WEEK' | translate }}</label>
+        <select
+          id="plan-resume-week"
+          data-testid="resume-week"
+          [value]="week()"
+          (change)="week.set(+$any($event.target).value)"
+        >
+          @for (w of p.weeks; track w.weekNumber) {
+            <option [value]="w.weekNumber" [selected]="w.weekNumber === week()">
+              {{ 'PLANS.WEEK_OF' | translate: { week: w.weekNumber, total: p.weeks.length } }}
+              @if (w.label) {
+                · {{ w.label }}
+              }
+              @if (w.weekNumber === stoppedWeek()) {
+                ({{ 'PLANS.RESUME_STOPPED_HERE' | translate }})
+              }
+            </option>
+          }
+        </select>
+      </div>
+    }
+
+    <div class="modal-field">
+      <label for="plan-activation-start">{{
+        (resuming() ? 'PLANS.RESUME_DATE' : 'PLANS.ACTIVATE_DIALOG_START_DATE') | translate
+      }}</label>
+      <input
+        id="plan-activation-start"
+        type="date"
+        cdkFocusInitial
+        [min]="resuming() ? thisMonday : ''"
+        [value]="date()"
+        (input)="date.set($any($event.target).value)"
+      />
+    </div>
+
+    @if (span(); as s) {
+      <p class="span" aria-live="polite" data-testid="plan-span">
+        {{
+          (week() > 1 ? 'PLANS.START_SPAN_WEEK' : 'PLANS.START_SPAN')
+            | translate: { week: week(), start: s.start, end: s.end }
+        }}
+        @if (s.before) {
+          <span class="before">{{
+            (s.before === 1 ? 'PLANS.RESUME_BEFORE_ONE' : 'PLANS.RESUME_BEFORE')
+              | translate: { count: s.before }
+          }}</span>
+        }
+      </p>
+    }
+
+    @if (athletes().length) {
+      <fieldset class="modal-field">
+        <legend>{{ 'PLANS.ACTIVATE_DIALOG_ATHLETES' | translate }}</legend>
+        <div class="athlete-picker">
+          @for (athlete of athletes(); track athlete.id) {
+            <label class="athlete">
+              <input
+                type="checkbox"
+                [checked]="selected().includes(athlete.id)"
+                (change)="toggle(athlete.id)"
+              />
+              <span>{{ athlete.displayName || athlete.alias }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+    }
+  </div>
+  <div modal-footer>
+    <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
+      {{ 'COMMON.CANCEL' | translate }}
+    </button>
+    <button
+      type="button"
+      class="btn-primary"
+      data-testid="plan-start-confirm"
+      [disabled]="!ready()"
+      (click)="confirm()"
+    >
+      {{ (resuming() ? 'PLANS.BTN_RESUME' : 'PLANS.ACTIVATE_DIALOG_BTN') | translate }}
+    </button>
+  </div>
+</app-modal-shell>

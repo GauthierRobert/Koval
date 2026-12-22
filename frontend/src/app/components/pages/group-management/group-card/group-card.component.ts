@@ -40,7 +40,7 @@ export class GroupCardComponent {
   readonly shareInvite = output<void>();
   readonly rename = output<void>();
   readonly delete = output<void>();
-  readonly athleteAdd = output<User>();
+  readonly addAthletes = output<void>();
   readonly athleteRemove = output<User>();
 
   readonly menuPositions = MENU_BELOW_END;

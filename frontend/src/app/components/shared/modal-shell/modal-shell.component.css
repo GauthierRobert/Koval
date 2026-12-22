@@ -77,6 +77,15 @@
   padding: var(--space-lg, 24px) var(--modal-pad-x) 0;
 }
 
+/* Part of the gap above the content stays with the title, so scrolled text never touches it. */
+.modal-shell-header.has-title {
+  padding-bottom: var(--space-sm, 8px);
+}
+
+.modal-shell-header.has-title ~ .modal-shell-body:not(.is-flush) {
+  padding-top: var(--space-sm, 8px);
+}
+
 .modal-shell-header:not(.has-title) {
   padding-top: 0;
 }

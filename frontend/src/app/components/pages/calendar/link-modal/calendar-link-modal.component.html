@@ -28,7 +28,7 @@
                 c.title || ('CALENDAR_WEEK.WORKOUT_FALLBACK_TITLE' | translate)
               }}</span>
               <span class="link-option-when">{{
-                c.when | date: (c.hasTime ? 'EEE d · HH:mm' : 'EEE d MMM')
+                c.hasTime ? (c.when | dayTime) : (c.when | date: 'EEE d MMM')
               }}</span>
             </button>
           </li>

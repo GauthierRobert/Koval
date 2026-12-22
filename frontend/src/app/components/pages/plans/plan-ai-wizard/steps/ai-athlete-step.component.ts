@@ -11,7 +11,11 @@ import { FOCUS_AREAS, LEVELS, PlanAiAnswers } from '../plan-ai.model';
   template: `
     <fieldset class="modal-field">
       <legend>{{ 'PLAN_AI.LEVEL_LABEL' | translate }}</legend>
-      <div class="ai-cards" role="radiogroup" [attr.aria-label]="'PLAN_AI.LEVEL_LABEL' | translate">
+      <div
+        class="ai-cards ai-cards--described"
+        role="radiogroup"
+        [attr.aria-label]="'PLAN_AI.LEVEL_LABEL' | translate"
+      >
         @for (l of levels; track l) {
           <button
             type="button"

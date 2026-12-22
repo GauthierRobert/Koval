@@ -47,7 +47,7 @@ export class CalendarToolbarComponent {
   private readonly locale = inject(LOCALE_ID);
 
   readonly title = computed(() =>
-    periodTitle(this.range(), (date, format) => formatDate(date, format, this.locale), this.locale),
+    periodTitle(this.range(), (date, format) => formatDate(date, format, this.locale)),
   );
   readonly filterOpen = signal(false);
 }

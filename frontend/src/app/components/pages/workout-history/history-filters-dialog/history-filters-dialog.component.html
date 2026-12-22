@@ -113,7 +113,19 @@
       </button>
       <span class="modal-footer-spacer"></span>
       <button type="button" class="btn-primary" (click)="modal.dismiss()">
-        {{ 'WORKOUT_HISTORY.FILTERS_DONE' | translate }}
+        @let found = found$ | async;
+        @if ((store.advancedCount$ | async) === 0 || !found || (found.count === 0 && found.more)) {
+          {{ 'WORKOUT_HISTORY.FILTERS_DONE' | translate }}
+        } @else if (found.count === 0) {
+          {{ 'WORKOUT_HISTORY.FILTERS_SHOW_NONE' | translate }}
+        } @else if (found.count === 1 && !found.more) {
+          {{ 'WORKOUT_HISTORY.FILTERS_SHOW_ONE' | translate }}
+        } @else {
+          {{
+            'WORKOUT_HISTORY.FILTERS_SHOW'
+              | translate: { count: found.count + (found.more ? '+' : '') }
+          }}
+        }
       </button>
     </div>
   </app-modal-shell>

@@ -42,10 +42,9 @@
   border-color: var(--accent-border);
 }
 
-.tile.held {
+.tile:active {
   border-color: var(--accent-color);
   background: linear-gradient(var(--accent-subtle), var(--accent-subtle)), var(--surface-color);
-  transform: translateY(-2px);
 }
 
 .pic {
@@ -60,27 +59,6 @@
   white-space: nowrap;
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
-}
-
-.holding {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-}
-
-.holding-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  color: var(--accent-color);
-}
-
-.holding-cancel {
-  min-height: var(--wb-control-h, 32px);
 }
 
 /* The tile under the pointer while dragging: same small size as in the deck. */

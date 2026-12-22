@@ -32,6 +32,8 @@ import { ModalShellComponent } from '../modal-shell/modal-shell.component';
 export class ShareTrainingModalComponent implements OnChanges {
   @Input() isOpen = false;
   @Input() training: Training | null = null;
+  /** Let the coach pick another workout than {@link training}. */
+  @Input() choose = true;
   @Input() availableTags: Group[] = [];
   @Output() closed = new EventEmitter<void>();
   @Output() shared = new EventEmitter<Training>();
@@ -47,7 +49,7 @@ export class ShareTrainingModalComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['isOpen'] && this.isOpen) {
-      this.trainingService.loadAllTrainings({ refresh: true });
+      if (this.choose) this.trainingService.loadAllTrainings({ refresh: true });
       if (this.training) {
         this.activeTraining.set(this.training);
         this.selectedTrainingId = this.training.id;

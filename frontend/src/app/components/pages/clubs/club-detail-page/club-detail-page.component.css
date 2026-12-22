@@ -118,6 +118,12 @@
 
 /* ═══ Responsive ═══════════════════════════════════════════ */
 @media (max-width: 768px) {
+  /* More tabs than fit: the last one fades out instead of being cut. */
+  .club-tabs .ui-tabs {
+    padding-right: 40px;
+    mask-image: linear-gradient(to right, black calc(100% - 40px), transparent);
+  }
+
   .tab-body {
     padding-top: var(--space-md);
   }

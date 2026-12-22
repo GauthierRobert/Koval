@@ -113,6 +113,7 @@ export class PacingResultsComponent {
       this.bikeLoops(),
       this.runLoops(),
       this.fileNames(),
+      this.title(),
     ),
   );
   readonly facts = computed(() =>

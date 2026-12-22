@@ -10,15 +10,17 @@
       [placeholder]="'RACES.SEARCH_PLACEHOLDER' | translate"
     />
   </label>
-  <label class="country" [class.is-active]="country()">
-    <span class="sr-only">{{ 'RACES.FILTER_COUNTRY' | translate }}</span>
-    <select [ngModel]="country()" (ngModelChange)="countryChange.emit($event)">
-      <option [ngValue]="null">{{ 'RACES.ALL_COUNTRIES' | translate }}</option>
-      @for (c of countries(); track c) {
-        <option [ngValue]="c">{{ c }}</option>
-      }
-    </select>
-  </label>
+  @if (!phone()) {
+    <label class="country" [class.is-active]="country()">
+      <span class="sr-only">{{ 'RACES.FILTER_COUNTRY' | translate }}</span>
+      <select [ngModel]="country()" (ngModelChange)="countryChange.emit($event)">
+        <option [ngValue]="null">{{ 'RACES.ALL_COUNTRIES' | translate }}</option>
+        @for (c of countries(); track c) {
+          <option [ngValue]="c">{{ countryName(c) }}</option>
+        }
+      </select>
+    </label>
+  }
   <button
     type="button"
     class="btn-ghost-neutral filters-btn"

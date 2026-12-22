@@ -4,7 +4,9 @@
   [attr.aria-label]="'THRESHOLDS.ZONES_TITLE_' + v.sport | translate"
 >
   <div class="ui-panel__head zones-head">
-    <h2 class="section-label zones-title">{{ 'THRESHOLDS.ZONES_TITLE_' + v.sport | translate }}</h2>
+    <h2 class="ui-head__title zones-title">
+      {{ 'THRESHOLDS.ZONES_TITLE_' + v.sport | translate }}
+    </h2>
     <div class="zones-controls">
       @if (sportSelectable()) {
         <div class="ui-seg" role="group" [attr.aria-label]="'THRESHOLDS.SPORT_LABEL' | translate">

@@ -1,8 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { SavedSession, sessionDistanceMeters } from '../../../../services/history.service';
+import {
+  SavedSession,
+  sessionDistanceMeters,
+  sessionMovingSeconds,
+} from '../../../../services/history.service';
 import { storedSessionLoad } from '../../../../services/training-math.util';
 import { AlignmentScore } from '../../../../models/alignment.model';
 import { uiLocale } from '../../../../utils/locale.util';
@@ -12,6 +16,7 @@ import { formatElapsed } from '../analysis/series';
 import { formatKm, intensityBand, loadLevel, SessionOverview } from '../analysis/overview';
 import { heroMetrics, heroSpeed } from './hero-metrics';
 
+import { RpeScaleComponent } from './rpe-scale.component';
 import { SessionActionsComponent } from './session-actions.component';
 
 const LOAD_STEPS = ['light', 'moderate', 'hard', 'extreme'] as const;
@@ -25,7 +30,9 @@ const LOAD_STEPS = ['light', 'moderate', 'hard', 'extreme'] as const;
   standalone: true,
   imports: [
     SessionActionsComponent,
+    RpeScaleComponent,
     DecimalPipe,
+    NgTemplateOutlet,
     RouterLink,
     TranslatePipe,
     SportIconComponent,
@@ -38,22 +45,24 @@ const LOAD_STEPS = ['light', 'moderate', 'hard', 'extreme'] as const;
 export class SessionHeroComponent {
   readonly session = input.required<SavedSession>();
   readonly ftp = input<number | null>(null);
+  /** Moving time read from the FIT, when it differs from the stored duration. */
   readonly movingTime = input<number | null>(null);
   /** Figures derived from the FIT records; null without a FIT. */
   readonly overview = input<SessionOverview | null>(null);
   readonly linkedSessions = input<SavedSession[]>([]);
   readonly coachAthleteId = input<string | null>(null);
+  /** Phone layout: the secondary figures go in the fold, so what the session means comes sooner. */
+  readonly compact = input(false);
 
   readonly rpeChanged = output<number>();
   readonly navTo = output<string>();
+  readonly planLinkClicked = output<void>();
   readonly linkClicked = output<void>();
   readonly downloadClicked = output<void>();
   readonly compareClicked = output<void>();
-  /** Only offered to the owner (hidden in the coach's view of an athlete). */
   readonly deleteClicked = output<void>();
   readonly alignmentChanged = output<AlignmentScore>();
 
-  readonly rpeValues = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   readonly loadSteps = LOAD_STEPS;
   readonly formatElapsed = formatElapsed;
 
@@ -65,6 +74,20 @@ export class SessionHeroComponent {
       year: 'numeric',
     }),
   );
+
+  /** Moving time first, as everywhere in the app; the total beside it when there were pauses. */
+  readonly time = computed(() => {
+    const s = this.session();
+    const shown = sessionMovingSeconds(s);
+    if (s.totalDuration - shown >= 5) {
+      return { shown, other: { labelKey: 'ANALYSIS.HERO.TOTAL_TIME', seconds: s.totalDuration } };
+    }
+    const fitMoving = s.movingTime ? null : this.movingTime();
+    return {
+      shown,
+      other: fitMoving ? { labelKey: 'ANALYSIS.HERO.MOVING', seconds: fitMoving } : null,
+    };
+  });
 
   readonly distanceKm = computed(() =>
     formatKm(this.overview()?.distanceMeters || sessionDistanceMeters(this.session())),

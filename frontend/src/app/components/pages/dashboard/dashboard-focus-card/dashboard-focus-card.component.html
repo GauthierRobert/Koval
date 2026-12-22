@@ -24,7 +24,7 @@
       @if (f.state === 'skipped') {
         <p class="fc-desc">{{ 'DASHBOARD.FOCUS_SKIPPED_TIP' | translate }}</p>
       } @else if (f.state === 'planned' && training()?.description) {
-        <p class="fc-desc">{{ training()!.description }}</p>
+        <p class="fc-desc fc-desc--short">{{ training()!.description }}</p>
       }
     </div>
 
@@ -47,6 +47,9 @@
             <dt>{{ s.labelKey | translate }}</dt>
             <dd class="mono">
               {{ s.value }}
+              @if (s.unit) {
+                <span class="fc-unit" aria-hidden="true">{{ s.unit }}</span>
+              }
               @if (s.planned) {
                 <small>{{ 'DASHBOARD.FOCUS_PLANNED' | translate: { value: s.planned } }}</small>
               }
@@ -55,9 +58,12 @@
         }
       </dl>
     }
-  } @else if (f.state === 'club') {
-    <!-- The club session is the day's workout: the list below has its time and place. -->
-    <h3 id="fc-title" class="sr-only">{{ 'DASHBOARD.FOCUS_CLUB' | translate }}</h3>
+  } @else if (f.state === 'club' && f.clubSessions[0]; as c) {
+    <!-- The club session is the day's workout. -->
+    <div class="fc-title-block">
+      <h3 id="fc-title" class="fc-title">{{ c.title }}</h3>
+      <p class="fc-desc">{{ clubWhen(c, true) }}</p>
+    </div>
   } @else {
     <div class="fc-title-block">
       <h3 id="fc-title" class="fc-title">
@@ -71,52 +77,6 @@
           (f.state === 'rest' ? 'DASHBOARD.RAIL_REST_TIP' : 'DASHBOARD.FOCUS_EMPTY_TIP') | translate
         }}
       </p>
-    </div>
-  }
-
-  @if (f.others.length || f.clubSessions.length || (f.state !== 'planned' && f.next)) {
-    <div class="fc-more">
-      @if (f.others.length || f.clubSessions.length) {
-        @if (w) {
-          <span class="fc-more-label">{{ 'DASHBOARD.FOCUS_ALSO_TODAY' | translate }}</span>
-        }
-        @for (o of f.others; track o.id) {
-          <button type="button" class="fc-row" (click)="openDetail.emit(o)">
-            <app-sport-icon [sport]="o.sportType" [size]="16" [color]="sportColor(o.sportType)" />
-            <span class="fc-row-title">{{
-              o.trainingTitle || o.title || ('DASHBOARD.DEFAULT_WORKOUT_TITLE' | translate)
-            }}</span>
-            <span class="fc-row-meta">{{
-              o.status === 'PENDING'
-                ? duration(o)
-                : ('CALENDAR_WEEK.STATUS_' + o.status | translate)
-            }}</span>
-          </button>
-        }
-        @for (c of f.clubSessions; track c.id) {
-          <a class="fc-row" [routerLink]="['/clubs', c.clubId, 'sessions']">
-            <app-sport-icon
-              [sport]="$any(c.sport ?? 'CYCLING')"
-              [size]="16"
-              [color]="sportColor(c.sport)"
-            />
-            <span class="fc-row-title">{{ c.title }}</span>
-            <span class="fc-row-meta">{{ c.scheduledAt.slice(11, 16) }} · {{ c.clubName }}</span>
-          </a>
-        }
-      }
-      @if (f.state !== 'planned' && f.next; as n) {
-        <span class="fc-more-label">{{ 'DASHBOARD.CARD_NEXT_WORKOUT' | translate }}</span>
-        <button type="button" class="fc-row" (click)="openDetail.emit(n)">
-          <app-sport-icon [sport]="n.sportType" [size]="16" [color]="sportColor(n.sportType)" />
-          <span class="fc-row-title">{{
-            n.trainingTitle || n.title || ('DASHBOARD.DEFAULT_WORKOUT_TITLE' | translate)
-          }}</span>
-          <span class="fc-row-meta"
-            >{{ localDate(n.scheduledDate) | date: 'EEE d' }} · {{ duration(n) }}</span
-          >
-        </button>
-      }
     </div>
   }
 
@@ -138,7 +98,7 @@
           } @else {
             <svg appIcon="check" width="15" height="15" aria-hidden="true"></svg>
           }
-          {{ 'CALENDAR.ACTION_COMPLETE' | translate }}
+          {{ 'DASHBOARD.FOCUS_COMPLETE' | translate }}
         </button>
       }
       @case ('done') {
@@ -162,6 +122,14 @@
           {{ 'DASHBOARD.BTN_VIEW_WORKOUT' | translate }}
         </button>
       }
+      @case ('club') {
+        <a
+          class="btn-primary fc-btn"
+          [routerLink]="['/clubs', f.clubSessions[0].clubId, 'sessions']"
+        >
+          {{ 'DASHBOARD.FOCUS_CLUB_CTA' | translate }}
+        </a>
+      }
       @case ('empty') {
         <a class="btn-primary fc-btn" routerLink="/calendar">
           {{ 'DASHBOARD.FOCUS_EMPTY_CTA' | translate }}
@@ -172,4 +140,61 @@
       }
     }
   </div>
+  @let clubs = f.state === 'club' ? f.clubSessions.slice(1) : f.clubSessions;
+  @if (f.others.length || clubs.length || f.next) {
+    <!-- With today's workout still to do, phones keep the card short: no next workout. -->
+    <div
+      class="fc-more"
+      [class.desktop-only]="f.state === 'planned' && !f.others.length && !clubs.length"
+    >
+      @if (f.others.length || clubs.length) {
+        <span class="fc-more-label">{{ 'DASHBOARD.FOCUS_ALSO_TODAY' | translate }}</span>
+        @for (o of f.others; track o.id) {
+          <button type="button" class="fc-row" (click)="openDetail.emit(o)">
+            <app-sport-icon [sport]="o.sportType" [size]="16" [color]="sportColor(o.sportType)" />
+            <span class="fc-row-title">{{
+              o.trainingTitle || o.title || ('DASHBOARD.DEFAULT_WORKOUT_TITLE' | translate)
+            }}</span>
+            <span class="fc-row-meta">{{
+              o.status === 'PENDING'
+                ? duration(o)
+                : ('CALENDAR_WEEK.STATUS_' + o.status | translate)
+            }}</span>
+          </button>
+        }
+        @for (c of clubs; track c.id) {
+          <a class="fc-row" [routerLink]="['/clubs', c.clubId, 'sessions']">
+            <app-sport-icon
+              [sport]="$any(c.sport ?? 'CYCLING')"
+              [size]="16"
+              [color]="sportColor(c.sport)"
+            />
+            <span class="fc-row-body">
+              <span class="fc-row-title">{{ c.title }}</span>
+              <span class="fc-row-meta">{{ clubWhen(c) }}</span>
+            </span>
+          </a>
+        }
+      }
+      @if (f.next; as n) {
+        <span class="fc-more-label" [class.desktop-only]="f.state === 'planned'">{{
+          'DASHBOARD.CARD_NEXT_WORKOUT' | translate
+        }}</span>
+        <button
+          type="button"
+          class="fc-row"
+          [class.desktop-only]="f.state === 'planned'"
+          (click)="openDetail.emit(n)"
+        >
+          <app-sport-icon [sport]="n.sportType" [size]="16" [color]="sportColor(n.sportType)" />
+          <span class="fc-row-title">{{
+            n.trainingTitle || n.title || ('DASHBOARD.DEFAULT_WORKOUT_TITLE' | translate)
+          }}</span>
+          <span class="fc-row-meta"
+            >{{ localDate(n.scheduledDate) | date: 'EEE d' }} · {{ duration(n) }}</span
+          >
+        </button>
+      }
+    </div>
+  }
 </section>

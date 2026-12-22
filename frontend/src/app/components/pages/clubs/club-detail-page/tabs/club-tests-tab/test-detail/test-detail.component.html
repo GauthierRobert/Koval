@@ -32,50 +32,36 @@
         }
       </div>
       @if (isCoach) {
-        <div class="head__actions">
-          <button
-            type="button"
-            class="btn-secondary"
-            (click)="showEditModal.set(true)"
-            data-testid="btn-edit-test"
-          >
-            {{ 'CLUB_TESTS.EDIT' | translate }}
-          </button>
-          <button
-            type="button"
-            class="btn-ghost-danger"
-            (click)="archive()"
-            data-testid="btn-archive-test"
-          >
-            {{ 'CLUB_TESTS.ARCHIVE' | translate }}
-          </button>
-        </div>
+        <button
+          type="button"
+          class="btn-icon head__more"
+          data-testid="test-more-btn"
+          [cdkMenuTriggerFor]="moreMenu"
+          [cdkMenuPosition]="menuPositions"
+          [attr.aria-label]="'GROUP_MANAGEMENT.MORE_ARIA' | translate: { name: test.name }"
+        >
+          <svg appIcon="more" width="18" height="18" stroke-width="2" aria-hidden="true"></svg>
+        </button>
       }
     </header>
 
-    <!-- ═══ Period bar ═══ -->
-    <div class="period">
-      @if (iterations.length > 0) {
-        <label class="period__pick">
-          <span class="period__label">{{ 'CLUB_TESTS.ITERATION_LABEL' | translate }}</span>
+    <!-- ═══ Period: a choice only once there is more than one ═══ -->
+    @if (activeIter) {
+      <div class="period">
+        @if (iterations.length > 1) {
           <select
             [ngModel]="selectedIterId ?? ''"
             (ngModelChange)="onIterationChange($event)"
+            [attr.aria-label]="'CLUB_TESTS.ITERATION_LABEL' | translate"
             data-testid="iteration-select"
           >
             @for (it of iterations; track it.id) {
-              <option [value]="it.id">
-                {{ it.label }} ·
-                {{
-                  (it.status === 'OPEN' ? 'CLUB_TESTS.OPEN_STATUS' : 'CLUB_TESTS.CLOSED_STATUS')
-                    | translate
-                }}
-              </option>
+              <option [value]="it.id">{{ it.label }}</option>
             }
           </select>
-        </label>
-      }
-      @if (activeIter) {
+        } @else {
+          <span class="period__name">{{ activeIter.label }}</span>
+        }
         <span class="ui-tag" [class.ui-tag--success]="activeIter.status === 'OPEN'">
           {{
             (activeIter.status === 'OPEN' ? 'CLUB_TESTS.OPEN_STATUS' : 'CLUB_TESTS.CLOSED_STATUS')
@@ -90,31 +76,8 @@
             }}
           </span>
         }
-      }
-
-      @if (isCoach) {
-        <form class="period__new" (ngSubmit)="startNewIteration()">
-          <input
-            name="iterationLabel"
-            type="text"
-            [ngModel]="newIterationLabel()"
-            (ngModelChange)="newIterationLabel.set($event)"
-            [placeholder]="'CLUB_TESTS.NEW_ITERATION_PLACEHOLDER' | translate"
-            [attr.aria-label]="'CLUB_TESTS.NEW_ITERATION_NAME' | translate"
-            [title]="'CLUB_TESTS.START_ITERATION_HINT' | translate"
-            data-testid="input-new-iteration-label"
-          />
-          <button
-            type="submit"
-            class="btn-secondary"
-            [disabled]="!newIterationLabel().trim()"
-            data-testid="btn-start-iteration"
-          >
-            {{ 'CLUB_TESTS.START_ITERATION' | translate }}
-          </button>
-        </form>
-      }
-    </div>
+      </div>
+    }
 
     @if (activeIter) {
       <div class="layout">
@@ -126,16 +89,6 @@
               <span class="count">{{ visible.length }}</span>
             </h3>
             <div class="section-actions">
-              @if (isCoach && activeIter.status === 'OPEN') {
-                <button
-                  type="button"
-                  class="btn-ghost"
-                  (click)="closeIteration(activeIter)"
-                  data-testid="btn-close-iteration"
-                >
-                  {{ 'CLUB_TESTS.CLOSE_ITERATION' | translate }}
-                </button>
-              }
               @if (activeIter.status === 'OPEN') {
                 <button
                   type="button"
@@ -144,8 +97,12 @@
                   data-testid="btn-record-own"
                 >
                   {{
-                    (myResult ? 'CLUB_TESTS.UPDATE_MY_RESULT' : 'CLUB_TESTS.RECORD_MY_RESULT')
-                      | translate
+                    (isCoach
+                      ? 'CLUB_TESTS.RECORD_RESULT'
+                      : myResult
+                        ? 'CLUB_TESTS.UPDATE_MY_RESULT'
+                        : 'CLUB_TESTS.RECORD_MY_RESULT'
+                    ) | translate
                   }}
                 </button>
               }
@@ -167,45 +124,7 @@
           }
         </section>
 
-        <!-- ═══ Protocol ═══ -->
-        <aside class="protocol" aria-labelledby="protocol-title">
-          <h3 id="protocol-title" class="section-title">{{ 'CLUB_TESTS.SEGMENTS' | translate }}</h3>
-          <ol class="steps">
-            @for (s of activeIter.segments; track s.id) {
-              <li class="step">
-                <span class="step__n">{{ $index + 1 }}</span>
-                <span class="step__body">
-                  <span class="step__label">{{ s.label }}</span>
-                  <span class="ui-meta">
-                    <span>{{ sportLabelKey(s.sportType) | translate }}</span>
-                    @if (s.distanceMeters) {
-                      <span>{{ s.distanceMeters }} m</span>
-                    }
-                    @if (s.durationSeconds) {
-                      <span>{{ s.durationSeconds / 60 | number: '1.0-1' }} min</span>
-                    }
-                    <span>{{ unitLabelKey(s.resultUnit) | translate }}</span>
-                  </span>
-                </span>
-              </li>
-            }
-          </ol>
-          @if (activeIter.referenceUpdates.length > 0) {
-            <h3 class="section-title section-title--sub">
-              {{ 'CLUB_TESTS.UPDATES_PROFILE' | translate }}
-            </h3>
-            <ul class="refs">
-              @for (r of activeIter.referenceUpdates; track r.id) {
-                <li>
-                  <span>{{ r.label || (targetLabelKey(r.target) | translate) }}</span>
-                  <span class="refs__formula">{{
-                    readableFormula(r.formulaExpression, activeIter.segments)
-                  }}</span>
-                </li>
-              }
-            </ul>
-          }
-        </aside>
+        <app-test-protocol class="protocol" [iteration]="activeIter" />
       </div>
     } @else {
       <app-empty-state
@@ -222,7 +141,68 @@
           icon
           aria-hidden="true"
         ></svg>
+        @if (isCoach) {
+          <button type="button" class="btn-primary" (click)="showNewPeriod.set(true)">
+            {{ 'CLUB_TESTS.START_ITERATION' | translate }}
+          </button>
+        }
       </app-empty-state>
+    }
+
+    <ng-template #moreMenu>
+      <div class="ui-menu" cdkMenu>
+        <button
+          type="button"
+          class="ui-menu__item"
+          cdkMenuItem
+          data-testid="btn-edit-test"
+          (cdkMenuItemTriggered)="showEditModal.set(true)"
+        >
+          <svg appIcon="edit" aria-hidden="true"></svg>
+          {{ 'CLUB_TESTS.EDIT' | translate }}
+        </button>
+        <button
+          type="button"
+          class="ui-menu__item"
+          cdkMenuItem
+          data-testid="btn-new-period"
+          (cdkMenuItemTriggered)="showNewPeriod.set(true)"
+        >
+          <svg appIcon="plus" aria-hidden="true"></svg>
+          {{ 'CLUB_TESTS.START_ITERATION' | translate }}
+        </button>
+        @if (activeIter?.status === 'OPEN') {
+          <button
+            type="button"
+            class="ui-menu__item"
+            cdkMenuItem
+            data-testid="btn-close-iteration"
+            (cdkMenuItemTriggered)="closeIteration(activeIter!)"
+          >
+            <svg appIcon="lock" aria-hidden="true"></svg>
+            {{ 'CLUB_TESTS.CLOSE_ITERATION' | translate }}
+          </button>
+        }
+        <div class="ui-menu__sep" role="separator"></div>
+        <button
+          type="button"
+          class="ui-menu__item ui-menu__item--danger"
+          cdkMenuItem
+          data-testid="btn-archive-test"
+          (cdkMenuItemTriggered)="archive()"
+        >
+          <svg appIcon="trash" aria-hidden="true"></svg>
+          {{ 'CLUB_TESTS.ARCHIVE' | translate }}
+        </button>
+      </div>
+    </ng-template>
+
+    @if (showNewPeriod()) {
+      <app-new-period-modal
+        [saving]="startingPeriod()"
+        (closed)="showNewPeriod.set(false)"
+        (start)="startNewIteration($event)"
+      />
     }
 
     @if (showEditModal()) {

@@ -10,7 +10,7 @@ import { AuthService } from '../../../../services/auth.service';
 import { ClubSummary, ClubTrainingSession } from '../../../../models/club.model';
 import { DashboardCardSkeletonComponent } from '../dashboard-card-skeleton/dashboard-card-skeleton.component';
 import { uiLocale } from '../../../../utils/locale.util';
-import { isSameDay } from '../../../../utils/date.utils';
+import { formatTimeOfDay, isSameDay } from '../../../../utils/date.utils';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
 
@@ -77,7 +77,7 @@ export class DashboardClubCardsComponent {
     const d = new Date(scheduledAt);
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
-    const time = d.toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' });
+    const time = formatTimeOfDay(d);
     if (isSameDay(d, new Date())) return this.translate.instant('DASHBOARD.CLUBS_TODAY', { time });
     if (isSameDay(d, tomorrow)) return this.translate.instant('DASHBOARD.CLUBS_TOMORROW', { time });
     return `${d.toLocaleDateString(uiLocale(), { weekday: 'short' })} ${time}`;

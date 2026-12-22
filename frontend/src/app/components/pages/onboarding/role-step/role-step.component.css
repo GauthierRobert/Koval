@@ -80,3 +80,68 @@
 .role-card.active .role-radio {
   border: 6px solid var(--accent-color);
 }
+
+/* ── Sports ─────────────────────────────────────────────── */
+.sports {
+  min-width: 0;
+  margin: var(--space-lg) 0 0;
+  padding: 0;
+  border: none;
+}
+
+.sports__title {
+  margin-bottom: var(--space-sm);
+  padding: 0;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
+}
+
+.sports__row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+
+.sport {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 72px;
+  padding: var(--space-sm) var(--space-xs);
+  border: 1.5px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-hover);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.sport:hover {
+  border-color: var(--accent-border);
+}
+
+.sport[aria-pressed='true'] {
+  border-color: var(--accent-color);
+  background: var(--accent-subtle);
+  color: var(--text-color);
+}
+
+.sports__hint {
+  margin: var(--space-sm) 0 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--text-muted);
+}
+
+.sports__hint.is-error {
+  color: var(--danger-text);
+}

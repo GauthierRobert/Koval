@@ -17,9 +17,7 @@
 
   @if (v.running) {
     <span class="now">
-      <strong>{{
-        'PLANS.WEEK_OF' | translate: { week: v.week, total: p.weeks.length || p.durationWeeks }
-      }}</strong>
+      <strong>{{ 'PLANS.WEEK_OF' | translate: { week: v.week, total: v.weeks } }}</strong>
       @if (v.weekLabel) {
         <span>{{ v.weekLabel }}</span>
       }
@@ -27,6 +25,12 @@
         <span>{{ 'PLANS.LEFT_THIS_WEEK' | translate: { count: v.left } }}</span>
       }
     </span>
+  }
+
+  @if (v.stopped) {
+    <span class="now">{{
+      'PLANS.STOPPED_IN_WEEK' | translate: { week: v.stopped, total: v.weeks }
+    }}</span>
   }
 
   <!-- Workouts per week: the shape of the plan, with the weeks behind and the current one. -->
@@ -42,8 +46,15 @@
 
   <span class="foot">
     <span class="facts">
-      {{ p.weeks.length || p.durationWeeks }} {{ 'PLANS.WEEKS' | translate }} · {{ v.workouts }}
-      {{ 'PLANS.ANALYTICS_WORKOUTS' | translate }}
+      {{
+        (v.weeks === 1 ? 'PLANS.WEEK_COUNT_ONE' : 'PLANS.WEEK_COUNT')
+          | translate: { count: v.weeks }
+      }}
+      ·
+      {{
+        (v.workouts === 1 ? 'PLANS.WORKOUT_COUNT_ONE' : 'PLANS.WORKOUT_COUNT')
+          | translate: { count: v.workouts }
+      }}
       @if (p.startDate && p.status !== 'DRAFT') {
         · {{ 'PLANS.FROM_DATE' | translate: { date: (p.startDate | date: 'mediumDate') } }}
       }

@@ -8,9 +8,15 @@
 >
   <div class="summary-card">
     <header class="summary-header">
-      <p class="kicker">{{ 'SESSION_SUMMARY.WORKOUT_COMPLETE' | translate }}</p>
+      <p class="kicker">{{ kickerKey | translate }}</p>
       <h1 id="ride-summary-title" class="workout-title">{{ summary.title }}</h1>
-      <p class="verdict">{{ verdictKey | translate }}</p>
+      <p class="verdict">
+        {{
+          verdictKey
+            | translate
+              : { ridden: formatSpan(summary.totalDuration), planned: formatSpan(plannedSeconds) }
+        }}
+      </p>
     </header>
 
     <div class="top-stats">
@@ -115,8 +121,12 @@
         {{ 'SESSION_SUMMARY.BTN_DOWNLOAD_FIT' | translate }}
       </button>
       @if (saveStatus === 'saved') {
-        <a class="fit-btn btn-ghost-neutral" routerLink="/history" (click)="closed.emit()">
-          {{ 'SESSION_SUMMARY.BTN_SEE_HISTORY' | translate }}
+        <a
+          class="fit-btn btn-ghost-neutral"
+          [routerLink]="(savedRideLink$ | async) ?? '/history'"
+          (click)="closed.emit()"
+        >
+          {{ 'SESSION_SUMMARY.BTN_SEE_RIDE' | translate }}
         </a>
       }
       <button

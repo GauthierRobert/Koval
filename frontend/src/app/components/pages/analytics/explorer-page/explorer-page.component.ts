@@ -30,7 +30,7 @@ import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.com
 import { PeriodPickerComponent } from '../period-picker/period-picker.component';
 import { nearestPeriod, PeriodDays } from '../period-picker/period';
 import { ExplorerSaveChartComponent } from './explorer-save-chart/explorer-save-chart.component';
-import { buildExplorerView, DEFAULT_CONFIG, ExplorerConfig } from './explorer-view';
+import { buildExplorerView, DEFAULT_CONFIG, ExplorerConfig, savedAs } from './explorer-view';
 
 /**
  * Metric explorer: any per-session metric over time, against another metric, or as a
@@ -105,8 +105,14 @@ export class ExplorerPageComponent {
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  readonly vm$ = combineLatest({ data: this.data$, config: this.config$ }).pipe(
-    map(({ data, config }) => ({
+  readonly vm$ = combineLatest({
+    data: this.data$,
+    config: this.config$,
+    charts: this.savedCharts$.pipe(startWith([] as SavedChart[])),
+  }).pipe(
+    map(({ data, config, charts }) => ({
+      charts,
+      openChart: savedAs(charts, config),
       config,
       loading: data === null,
       pending: data?.pendingRides ?? 0,

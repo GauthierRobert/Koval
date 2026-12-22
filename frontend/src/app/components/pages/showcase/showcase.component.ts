@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { WorkoutProfileComponent } from './workout-profile/workout-profile.component';
 import { ClaudeSectionComponent } from './claude-section/claude-section.component';
 import { PlatformIndexComponent } from './platform-index/platform-index.component';
 
+import { AuthService } from '../../../services/auth.service';
 import { cguUrl, privacyUrl } from '../../../utils/locale.util';
 import { IconComponent } from '../../shared/icon/icon.component';
 
@@ -25,6 +26,12 @@ import { IconComponent } from '../../shared/icon/icon.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShowcaseComponent {
+  /** `/discover` is also open to someone already signed in: they go back to the app. */
+  readonly signedIn = inject(AuthService).isAuthenticated();
+  readonly start = this.signedIn
+    ? { link: '/dashboard', label: 'SHOWCASE.CTA_OPEN_APP' }
+    : { link: '/login', label: 'SHOWCASE.CTA_GET_STARTED' };
+
   /** Current year for the footer copyright. */
   readonly year = new Date().getFullYear();
 

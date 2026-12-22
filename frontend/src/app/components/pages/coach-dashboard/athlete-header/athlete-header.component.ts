@@ -5,16 +5,11 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { User } from '../../../../services/auth.service';
 import { AthleteCompliance } from '../../../../services/coach-planning.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
+import { formZone } from '../../../../utils/form-zone.util';
 import { MENU_BELOW_END } from '../../../../utils/menu-positions.util';
 import { CoachAvatarComponent } from '../coach-avatar/coach-avatar.component';
 import { ComplianceRingComponent } from '../compliance-ring/compliance-ring.component';
-import { AthleteMetrics, FormState, formState } from '../coach-dashboard.utils';
-
-const FORM_LABEL_KEY: Record<FormState, string> = {
-  fresh: 'COACH_DASHBOARD.CONDITION_FRESH',
-  neutral: 'COACH_DASHBOARD.CONDITION_NEUTRAL',
-  tired: 'COACH_DASHBOARD.CONDITION_TIRED',
-};
+import { AthleteMetrics } from '../coach-dashboard.utils';
 
 /**
  * Top of an open athlete: back to the roster (phones), identity and groups, the
@@ -53,8 +48,7 @@ export class AthleteHeaderComponent {
   @Output() removeGroup = new EventEmitter<string>();
 
   readonly menuPositions = MENU_BELOW_END;
-  readonly formState = formState;
-  readonly formLabelKey = FORM_LABEL_KEY;
+  readonly formZone = formZone;
 
   get name(): string {
     return this.athlete.displayName || this.athlete.alias || '';

@@ -1,0 +1,188 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+/* Desktop: the planned ride and the library on the left, a free ride and the sensors beside.
+   Phones: one column, in the order of use. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'planned side'
+    'library side';
+  align-items: start;
+  gap: var(--panel-gap);
+}
+
+/* Nothing planned: the library starts at the top. */
+.layout.no-plan {
+  grid-template-rows: auto;
+  grid-template-areas: 'library side';
+}
+
+.planned,
+.planned-skeleton {
+  grid-area: planned;
+}
+
+.side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.library {
+  grid-area: library;
+  min-width: 0;
+}
+
+.planned {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.planned__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.planned__day {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--accent-text);
+}
+
+.planned__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
+  color: var(--text-color);
+}
+
+.planned__meta {
+  margin: 0;
+  font-size: var(--text-base);
+  color: var(--text-muted);
+}
+
+.planned__chart {
+  height: 180px;
+}
+
+.planned__go {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  justify-content: center;
+  gap: var(--space-sm);
+  min-height: 44px;
+  padding-inline: var(--space-xl);
+}
+
+.planned-skeleton {
+  height: 340px;
+  border-radius: var(--card-radius);
+}
+
+/* One link: it stays beside the title on phones too. */
+.library .ui-head {
+  flex-wrap: nowrap;
+}
+
+.library__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--space-md);
+  border: 1px solid transparent;
+  border-radius: var(--card-radius);
+  background: var(--card-bg);
+  color: var(--text-muted);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.choice:hover {
+  border-color: var(--accent-border);
+  background: var(--surface-hover);
+}
+
+.choice > svg {
+  flex: none;
+}
+
+.choice__icon {
+  color: var(--accent-text);
+}
+
+.choice__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.choice__title {
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
+}
+
+.choice__desc {
+  max-width: 52ch;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+@media (max-width: 900px) {
+  .layout,
+  .layout.no-plan {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: none;
+  }
+
+  .planned,
+  .planned-skeleton,
+  .side,
+  .library {
+    grid-area: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .planned__chart {
+    height: 110px;
+  }
+
+  .planned__go {
+    align-self: stretch;
+  }
+
+  .planned-skeleton {
+    height: 280px;
+  }
+}

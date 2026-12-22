@@ -1,11 +1,33 @@
-import {flattenElements, Training, WorkoutBlock} from '../../../models/training.model';
-import {blockColor as sharedBlockColor} from '../../../services/zone-classification.service';
-import {SportType} from '../../../services/zone';
+import { flattenElements, isSet, Training, WorkoutBlock } from '../../../models/training.model';
+import { blockColor as sharedBlockColor } from '../../../services/zone-classification.service';
+import { SportType } from '../../../services/zone';
 
 /**
  * Pure utility functions for computing workout block visual properties.
  * These functions have no service dependencies and can be reused across components.
  */
+
+/**
+ * Blocks as they are drawn. A warm-up, cool-down or steady block that only has a start and an end
+ * intensity is a ramp: the server stores new workouts that way, older ones still hold the original
+ * type and would otherwise show as 0 %. Returns the same array when nothing changes.
+ */
+export function withRamps(blocks: WorkoutBlock[] | null | undefined): WorkoutBlock[] {
+  const list = blocks ?? [];
+  const drawn = list.map(asRamp);
+  return drawn.some((b, i) => b !== list[i]) ? drawn : list;
+}
+
+function asRamp(block: WorkoutBlock): WorkoutBlock {
+  if (isSet(block)) {
+    const elements = withRamps(block.elements);
+    return elements === block.elements ? block : { ...block, elements };
+  }
+  const slope = !!block.intensityStart && !!block.intensityEnd && !block.intensityTarget;
+  if (!slope || !['WARMUP', 'COOLDOWN', 'STEADY', 'INTERVAL'].includes(block.type)) return block;
+  const fallback = { WARMUP: 'Warm-up', COOLDOWN: 'Cool-down' }[block.type as string] ?? '';
+  return { ...block, type: 'RAMP', label: block.label || fallback };
+}
 
 export function getMaxIntensity(training: Training): number {
   if (!training.blocks) return 150;
@@ -46,7 +68,10 @@ export function normalizeSport(sport: string | null | undefined): SportType {
   return 'CYCLING';
 }
 
-export function getBlockColor(block: WorkoutBlock, sport: string | null | undefined = 'CYCLING'): string {
+export function getBlockColor(
+  block: WorkoutBlock,
+  sport: string | null | undefined = 'CYCLING',
+): string {
   return sharedBlockColor(block, normalizeSport(sport));
 }
 
@@ -67,9 +92,16 @@ const BLOCK_TYPE_REPRESENTATIVE_INTENSITY: Record<string, number | null> = {
  * Maps each type to a representative position on the spectrum so the chips still follow the
  * same purple → red gradient used everywhere else.
  */
-export function getBlockTypeColor(type: string, sport: string | null | undefined = 'CYCLING'): string {
+export function getBlockTypeColor(
+  type: string,
+  sport: string | null | undefined = 'CYCLING',
+): string {
   return sharedBlockColor(
-    {type: type as WorkoutBlock['type'], label: '', intensityTarget: BLOCK_TYPE_REPRESENTATIVE_INTENSITY[type] ?? undefined},
+    {
+      type: type as WorkoutBlock['type'],
+      label: '',
+      intensityTarget: BLOCK_TYPE_REPRESENTATIVE_INTENSITY[type] ?? undefined,
+    },
     normalizeSport(sport),
   );
 }

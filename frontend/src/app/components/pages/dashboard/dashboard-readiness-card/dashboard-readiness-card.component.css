@@ -19,13 +19,16 @@
   --rc-color: var(--success-text);
 }
 .rc[data-state='neutral'] {
-  --rc-color: var(--text-color);
+  --rc-color: var(--text-muted);
 }
 .rc[data-state='productive'] {
   --rc-color: var(--accent-text);
 }
-.rc[data-state='stressed'] {
+.rc[data-state='overreaching'] {
   --rc-color: var(--danger-text);
+}
+.rc[data-state='detraining'] {
+  --rc-color: var(--text-dim);
 }
 
 .rc-head {

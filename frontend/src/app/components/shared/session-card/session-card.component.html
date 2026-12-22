@@ -11,18 +11,10 @@
   [class.sc--past]="isPast() && !cancelled"
   [class.is-expanded]="expanded"
 >
-  <div
-    class="sc-row"
-    role="button"
-    tabindex="0"
-    [attr.aria-expanded]="expanded"
-    (click)="toggleExpanded()"
-    (keydown.enter)="toggleExpanded()"
-    (keydown.space)="$event.preventDefault(); toggleExpanded()"
-  >
+  <div class="sc-row">
     <!-- Time -->
     <div class="sc-time">
-      <span class="sc-time__start">{{ formatTime() }}</span>
+      <span class="sc-time__start">{{ (session.scheduledAt | timeOfDay) || '—' }}</span>
       @if (formatDuration(); as d) {
         <span class="sc-time__dur">{{ d }}</span>
       }
@@ -31,7 +23,18 @@
     <!-- Identity -->
     <div class="sc-main">
       <div class="sc-title-row">
-        <h3 class="sc-title">{{ session.title }}</h3>
+        <!-- One real button, stretched over the row: tapping anywhere opens the session. -->
+        <h3 class="sc-title">
+          <button
+            type="button"
+            class="sc-toggle"
+            data-testid="session-toggle"
+            [attr.aria-expanded]="expanded"
+            (click)="toggleExpanded()"
+          >
+            {{ session.title }}
+          </button>
+        </h3>
         @if (session.recurringTemplateId) {
           <svg
             appIcon="repeat"
@@ -69,11 +72,7 @@
       @if (linked.length > 0) {
         <div class="sc-linked-row">
           @for (glt of linked; track glt.trainingId) {
-            <button
-              type="button"
-              class="sc-linked"
-              (click)="onNavigateToTraining(glt.trainingId, $event)"
-            >
+            <span class="sc-linked">
               <svg
                 appIcon="workout"
                 width="13"
@@ -87,12 +86,14 @@
               @if (glt.clubGroupName && !session.clubGroupId) {
                 <span class="sc-linked__group">{{ glt.clubGroupName }}</span>
               }
-            </button>
+            </span>
           }
         </div>
       }
       @if (!cancelled && session.openToAll && session.clubGroupId) {
         <span class="sc-open">{{ getOpenToAllLabel() }}</span>
+      } @else if (!cancelled && !isPast() && !going && !waiting && !canJoin()) {
+        <span class="sc-open">{{ getCannotJoinReason() }}</span>
       }
     </div>
 
@@ -122,16 +123,22 @@
               <span class="sc-avatar">{{ i }}</span>
             }
           </span>
-        } @else {
-          <svg appIcon="user" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>
         }
+        <svg
+          appIcon="user"
+          class="sc-count__icon"
+          width="14"
+          height="14"
+          stroke-width="2"
+          aria-hidden="true"
+        ></svg>
         <span class="sc-count__num" [class.is-full]="isFull()">{{ getCapacityText() }}</span>
       </span>
     </div>
 
     <!-- Organiser actions: one menu, so the row keeps a single visible button (join / leave) -->
     @if (canCreate) {
-      <div class="sc-tools" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
+      <div class="sc-tools">
         <button
           type="button"
           class="btn-icon btn-icon--sm"
@@ -185,20 +192,31 @@
     <div class="sc-actions">
       @if (!cancelled && !isPast()) {
         @if (going) {
-          <button type="button" class="btn-ghost btn-sm small" (click)="onLeave($event)">
+          <button
+            type="button"
+            class="btn-ghost btn-sm small"
+            [disabled]="busy"
+            (click)="leave.emit(session)"
+          >
             {{ 'CLUB_SESSIONS.BTN_REMOVE_PARTICIPATION' | translate }}
           </button>
         } @else if (waiting) {
-          <button type="button" class="btn-ghost btn-sm small" (click)="onLeave($event)">
+          <button
+            type="button"
+            class="btn-ghost btn-sm small"
+            [disabled]="busy"
+            (click)="leave.emit(session)"
+          >
             {{ 'CLUB_SESSIONS.BTN_LEAVE_WAITING_LIST' | translate }}
           </button>
         } @else {
           <button
             type="button"
             class="btn-primary btn-sm small"
-            [disabled]="!canJoin()"
+            [disabled]="busy || !canJoin()"
+            [attr.aria-busy]="busy"
             [title]="canJoin() ? '' : getCannotJoinReason()"
-            (click)="onJoin($event)"
+            (click)="join.emit(session)"
           >
             {{
               (isFull() ? 'CLUB_SESSIONS.BTN_JOIN_WAITING_LIST' : 'CLUB_SESSIONS.BTN_JOIN')
@@ -227,10 +245,10 @@
       [clubGroups]="clubGroups"
       [currentUserId]="currentUserId"
       [isCoach]="isCoach"
-      (linkTraining)="onLinkTraining($event)"
-      (unlinkTraining)="onUnlinkTraining($event.glt, $event.event)"
-      (navigateToTraining)="onNavigateToTraining($event.trainingId, $event.event)"
-      (downloadGpx)="onDownloadGpx($event)"
+      (linkTraining)="linkTraining.emit(session)"
+      (unlinkTraining)="unlinkTraining.emit({ session, glt: $event })"
+      (navigateToTraining)="navigateToTraining.emit($event)"
+      (downloadGpx)="downloadGpx.emit(session)"
     />
   }
 </article>

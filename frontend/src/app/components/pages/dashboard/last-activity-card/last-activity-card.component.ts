@@ -24,7 +24,8 @@ import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.compon
 import { SessionMiniChartComponent } from '../../session-analysis/session-chart/session-mini-chart.component';
 import { buildSessionSeries, SessionSeries } from '../../session-analysis/analysis/series';
 import { zonePaint, ZonePaint } from '../../session-analysis/analysis/zone-paint';
-import { formatPaceWithUnit, formatTrainingDuration } from '../../../shared/format/format.utils';
+import { formatPaceWithUnit } from '../../../shared/format/format.utils';
+import { formatDurationShort } from '../../calendar/calendar.utils';
 import { sportMeta } from '../../../../models/sport.registry';
 import { uiLocale } from '../../../../utils/locale.util';
 
@@ -131,7 +132,7 @@ export function buildActivityStats(s: SavedSession): ActivityStat[] {
   const seconds = sessionMovingSeconds(s);
   const meters = sessionDistanceMeters(s);
   const stats: ActivityStat[] = [
-    { labelKey: 'DASHBOARD.STATS_DURATION', value: formatTrainingDuration(seconds) },
+    { labelKey: 'DASHBOARD.STATS_DURATION', value: formatDurationShort(seconds) || '—' },
   ];
   if (meters > 0) {
     stats.push(

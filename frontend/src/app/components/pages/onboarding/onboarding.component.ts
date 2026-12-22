@@ -19,7 +19,8 @@ import { FinishStepComponent } from './finish-step/finish-step.component';
 import {
   isInRange,
   OnboardingRole,
-  STEPS,
+  stepsFor,
+  THRESHOLD_KEYS,
   THRESHOLD_SPECS,
   ThresholdKey,
   ThresholdValues,
@@ -28,11 +29,11 @@ import { RoleStepComponent } from './role-step/role-step.component';
 import { ThresholdStepComponent } from './threshold-step/threshold-step.component';
 
 /**
- * First-run wizard: role, then the three training thresholds (bike FTP, run threshold pace,
- * swim CSS), then a review with the optional body weight and the terms. Athletes cannot finish
- * without the three thresholds (the API requires them): each step offers an estimate when they do
- * not know the value, and a starting value in one tap for a sport they do not do. Coaches may
- * skip them.
+ * First-run wizard: role and sports, then the threshold of each chosen sport (bike FTP, run
+ * threshold pace, swim CSS), then a review with the optional body weight and the terms. Each
+ * threshold step offers an estimate for those who do not know the value. The API requires the
+ * three thresholds of an athlete: the sports they did not choose get a beginner's value, and the
+ * review says so. Coaches choose sports only if they train themselves, and may skip a threshold.
  */
 @Component({
   selector: 'app-onboarding',
@@ -57,9 +58,13 @@ export class OnboardingComponent {
 
   private readonly user = this.authService.currentUser;
 
-  readonly steps = STEPS;
+  /** The sports the person trains; those of an existing account are the ones it has values for. */
+  readonly sports = signal<ReadonlySet<ThresholdKey>>(
+    new Set(THRESHOLD_KEYS.filter((k) => !!this.user?.[k])),
+  );
+  readonly steps = computed(() => stepsFor(this.sports()));
   readonly stepIndex = signal(0);
-  readonly step = computed(() => STEPS[this.stepIndex()]);
+  readonly step = computed(() => this.steps()[this.stepIndex()]);
   readonly spec = computed(() => {
     const step = this.step();
     return step === 'role' || step === 'finish' ? null : THRESHOLD_SPECS[step];
@@ -91,7 +96,7 @@ export class OnboardingComponent {
 
   readonly canContinue = computed(() => {
     const step = this.step();
-    if (step === 'role') return true;
+    if (step === 'role') return this.isCoach() || this.sports().size > 0;
     if (step === 'finish') return this.cguAccepted() && !this.weightInvalid();
     return this.thresholdOk(step);
   });
@@ -113,6 +118,14 @@ export class OnboardingComponent {
     this.role.set(role);
   }
 
+  toggleSport(key: ThresholdKey): void {
+    this.sports.update((sports) => {
+      const next = new Set(sports);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  }
+
   setValue(value: number | null, estimated = false): void {
     const spec = this.spec();
     if (!spec) return;
@@ -123,14 +136,6 @@ export class OnboardingComponent {
       else next.delete(spec.key);
       return next;
     });
-  }
-
-  /** A sport the athlete does not do: a beginner's value, changed the day they start. */
-  useStartingValue(): void {
-    const spec = this.spec();
-    if (!spec) return;
-    this.setValue(spec.presets.BEGINNER, true);
-    this.next();
   }
 
   next(): void {
@@ -145,7 +150,7 @@ export class OnboardingComponent {
     }
     if (this.returnToFinish()) {
       this.returnToFinish.set(false);
-      this.goTo(STEPS.indexOf('finish'));
+      this.goTo(this.steps().indexOf('finish'));
       return;
     }
     this.goTo(this.stepIndex() + 1);
@@ -158,7 +163,7 @@ export class OnboardingComponent {
 
   editThreshold(key: ThresholdKey): void {
     this.returnToFinish.set(true);
-    this.goTo(STEPS.indexOf(key));
+    this.goTo(this.steps().indexOf(key));
   }
 
   private thresholdOk(key: ThresholdKey): boolean {
@@ -179,17 +184,17 @@ export class OnboardingComponent {
 
   private submit(): void {
     // Safety net: an athlete never leaves with a missing threshold.
-    const missing = (Object.keys(THRESHOLD_SPECS) as ThresholdKey[]).find(
-      (k) => !this.thresholdOk(k),
-    );
+    const missing = THRESHOLD_KEYS.find((k) => this.sports().has(k) && !this.thresholdOk(k));
     if (missing) {
-      this.goTo(STEPS.indexOf(missing));
+      this.goTo(this.steps().indexOf(missing));
       this.attempted.set(true);
       return;
     }
     const values = this.values();
-    const valid = (key: ThresholdKey) =>
-      isInRange(THRESHOLD_SPECS[key], values[key]) ? values[key]! : undefined;
+    const valid = (key: ThresholdKey) => {
+      if (isInRange(THRESHOLD_SPECS[key], values[key])) return values[key]!;
+      return this.isCoach() ? undefined : THRESHOLD_SPECS[key].presets.BEGINNER;
+    };
 
     this.saving.set(true);
     this.error.set('');

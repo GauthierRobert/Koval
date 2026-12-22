@@ -11,10 +11,10 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DatePipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { User } from '../../../../services/auth.service';
 import { CoachPlanningService, CopyWeekResult } from '../../../../services/coach-planning.service';
+import { WeekRangePipe } from '../../../shared/format/when.pipes';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { weekStartKey } from '../coach-compliance-overview/compliance.utils';
 import { toDateKey } from '../../../../utils/date.utils';
@@ -26,7 +26,7 @@ import { toDateKey } from '../../../../utils/date.utils';
 @Component({
   selector: 'app-copy-week-modal',
   standalone: true,
-  imports: [DatePipe, TranslatePipe, ModalShellComponent],
+  imports: [ModalShellComponent, TranslatePipe, WeekRangePipe],
   templateUrl: './copy-week-modal.component.html',
   styleUrl: './copy-week-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

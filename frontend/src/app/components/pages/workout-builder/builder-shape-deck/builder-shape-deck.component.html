@@ -1,20 +1,15 @@
 @if (vm$ | async; as vm) {
   <section class="deck" [attr.aria-label]="'WORKOUT_BUILDER.SHAPE_DECK' | translate">
-    @if (vm.held) {
-      <div class="holding" role="status">
-        <span class="holding-name">{{ 'WORKOUT_BUILDER.SHAPES.' + vm.held | translate }}</span>
-        <button type="button" class="btn-ghost-neutral holding-cancel" (click)="cancel()">
-          {{ 'COMMON.CANCEL' | translate }}
-        </button>
-      </div>
-    }
+    <p class="sr-only" role="status">
+      @if (added$ | async; as added) {
+        {{ 'WORKOUT_BUILDER.SHAPE_ADDED' | translate: { shape: added | translate } }}
+      }
+    </p>
     <div class="tiles">
       @for (t of vm.tiles; track t.key) {
         <button
           type="button"
           class="tile"
-          [class.held]="t.held"
-          [attr.aria-pressed]="t.held"
           [attr.data-testid]="'builder-shape-' + t.key"
           (pointerdown)="press(t.key, $event)"
           (click)="tap(t.key)"
@@ -22,7 +17,7 @@
           <svg class="pic" viewBox="0 0 56 32" aria-hidden="true">
             <path [attr.d]="t.d" [attr.fill]="t.color"></path>
           </svg>
-          <span class="name">{{ 'WORKOUT_BUILDER.SHAPES.' + t.key | translate }}</span>
+          <span class="name">{{ t.nameKey | translate }}</span>
         </button>
       }
     </div>
@@ -41,7 +36,7 @@
         <svg class="pic" viewBox="0 0 56 32">
           <path [attr.d]="t.d" [attr.fill]="t.color"></path>
         </svg>
-        <span class="name">{{ 'WORKOUT_BUILDER.SHAPES.' + t.key | translate }}</span>
+        <span class="name">{{ t.nameKey | translate }}</span>
       </div>
     }
   }

@@ -32,7 +32,8 @@
     </div>
   }
 
-  <!-- Profile: width = duration, height = output, colour = zone -->
+  <!-- Profile: width = duration, height = output, colour = zone. The rows below do the same for
+       the keyboard, screen readers and fingers. -->
   <div class="profile" aria-hidden="true">
     @for (v of views(); track v.row.key) {
       <button
@@ -44,6 +45,7 @@
         [style.height.%]="v.heightPct"
         [style.--bar]="v.row.zoneColor || null"
         [title]="v.row.label + ' · ' + formatElapsed(v.row.durationSec)"
+        [attr.aria-label]="v.row.label + ' · ' + formatElapsed(v.row.durationSec)"
         (click)="pinned.emit(v.row)"
       ></button>
     }

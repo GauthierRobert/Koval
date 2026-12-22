@@ -51,13 +51,6 @@ svg {
   background: var(--info-color);
 }
 
-.key-bar {
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
-  background: color-mix(in oklch, var(--accent-color) 60%, transparent);
-}
-
 .bar {
   fill: color-mix(in oklch, var(--accent-color) 55%, transparent);
 }

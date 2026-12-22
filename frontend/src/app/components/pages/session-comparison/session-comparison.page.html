@@ -31,6 +31,19 @@
           <p class="page-subtitle">{{ 'SESSION_COMPARE.PAGE_SUBTITLE' | translate }}</p>
         }
       </div>
+      @if (vm.state.status === 'ready' && vm.state.ids.length < maxSessions) {
+        <div class="page-header__actions">
+          <button
+            type="button"
+            class="btn-ghost-neutral add-btn"
+            data-testid="compare-add"
+            (click)="openPicker(vm.state.report)"
+          >
+            <svg appIcon="plus" width="16" height="16" aria-hidden="true"></svg>
+            {{ 'SESSION_COMPARE.ADD_SESSION' | translate }}
+          </button>
+        </div>
+      }
     </header>
 
     @switch (vm.state.status) {
@@ -87,7 +100,6 @@
             [sportType]="report.sportType"
             (makeReference)="makeReference(report, $event)"
             (remove)="removeSession(report, $event)"
-            (add)="openPicker(report)"
           />
 
           <nav

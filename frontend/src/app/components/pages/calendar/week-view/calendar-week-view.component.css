@@ -91,10 +91,11 @@
 .day-load abbr {
   text-decoration: none;
   font-weight: var(--weight-medium);
-  color: var(--text-dim);
+  color: var(--text-muted);
 }
 
 .day-add-inline,
+.day-month,
 .day-rest-inline {
   display: none;
 }
@@ -222,7 +223,14 @@
     cursor: pointer;
   }
 
-  .day-num + .day-add-inline {
+  /* The sticky strip has no room for the month. */
+  .day-month {
+    display: inline;
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+  }
+
+  .day-month + .day-add-inline {
     margin-left: auto;
   }
 

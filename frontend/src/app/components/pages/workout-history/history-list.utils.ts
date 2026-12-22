@@ -4,12 +4,12 @@ import { uiLocale } from '../../../utils/locale.util';
 import type { SessionActionKind } from '../session-analysis/session-action-panel/session-action-panel.component';
 import type { LinkChange } from './link-sessions-modal/link-sessions-modal.component';
 
-/** Compact "40m" / "1h 10m" / "2h" duration used across the activity list. */
+/** "40m" / "1h 05m": duration used across the activity list. */
 export function formatShortDuration(seconds: number | null | undefined): string {
   const total = Math.max(0, Math.round(seconds ?? 0));
   const h = Math.floor(total / 3600);
   const m = Math.floor((total % 3600) / 60);
-  if (h > 0) return m ? `${h}h ${m}m` : `${h}h`;
+  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
   return `${m}m`;
 }
 

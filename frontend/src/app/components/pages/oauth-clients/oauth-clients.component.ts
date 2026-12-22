@@ -9,6 +9,7 @@ import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog
 import { environment } from '../../../../environments/environment';
 import { ConnectGuideComponent } from './connect-guide/connect-guide.component';
 import { ConnectedAppsComponent } from './connected-apps/connected-apps.component';
+import { PromptListComponent } from './prompt-list/prompt-list.component';
 import { SkillsLibraryComponent } from './skills-library/skills-library.component';
 
 /** AI assistants page: connect Claude (or any MCP client) to Koval, manage access, get skills. */
@@ -20,6 +21,7 @@ import { SkillsLibraryComponent } from './skills-library/skills-library.componen
     TranslatePipe,
     ConnectGuideComponent,
     ConnectedAppsComponent,
+    PromptListComponent,
     SkillsLibraryComponent,
   ],
   templateUrl: './oauth-clients.component.html',

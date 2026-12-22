@@ -140,4 +140,24 @@
   .item__date {
     min-height: 44px;
   }
+
+  .item__name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+  }
+
+  .item__goal {
+    padding: var(--space-xs);
+  }
+
+  .item__goal-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }

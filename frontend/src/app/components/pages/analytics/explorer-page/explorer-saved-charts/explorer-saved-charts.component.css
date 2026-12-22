@@ -32,6 +32,15 @@ h2 {
   background: var(--overlay-5);
 }
 
+.item.is-open {
+  background: var(--accent-subtle);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+.item.is-open .open {
+  color: var(--accent-text);
+}
+
 .item button {
   display: inline-flex;
   align-items: center;
@@ -69,6 +78,15 @@ h2 {
 }
 
 @media (pointer: coarse) {
+  .item.is-open {
+    background: var(--accent-subtle);
+    box-shadow: inset 0 0 0 1px var(--accent-border);
+  }
+
+  .item.is-open .open {
+    color: var(--accent-text);
+  }
+
   .item button {
     min-height: 40px;
   }

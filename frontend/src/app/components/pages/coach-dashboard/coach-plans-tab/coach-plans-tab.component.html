@@ -2,7 +2,7 @@
   @if (plans.length > 0) {
     <section class="ui-panel plans-tab-panel">
       <header class="ui-panel__head">
-        <h2 class="section-label">{{ 'COACH_DASHBOARD.PLANS_TITLE' | translate }}</h2>
+        <h2 class="ui-head__title">{{ 'COACH_DASHBOARD.PLANS_TITLE' | translate }}</h2>
       </header>
       <div class="plans-list">
         @for (plan of plans; track trackByPlanId(plan)) {

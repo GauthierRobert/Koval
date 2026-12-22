@@ -60,36 +60,73 @@ export function isToday(day: Date): boolean {
   return isSameDay(day, new Date());
 }
 
-/** "Mon, Mar 5" — short weekday + short month + numeric day. */
-export function formatDayHeader(day: Date): string {
-  return day.toLocaleDateString(uiLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
+type DateInput = Date | string | null | undefined;
+
+/** A valid Date, or null. A bare `yyyy-MM-dd` is that local day, not midnight UTC. */
+function toDate(value: DateInput): Date | null {
+  if (!value) return null;
+  const dayOnly = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const d = new Date(dayOnly ? `${value}T00:00:00` : value);
+  return isNaN(d.getTime()) ? null : d;
 }
 
-/** "Mar 3 - Mar 9" given the Monday of the week. */
-export function formatWeekRange(weekStart: Date): string {
-  const end = new Date(weekStart.getTime() + 6 * MS_PER_DAY);
-  const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
-  return `${weekStart.toLocaleDateString(uiLocale(), opts)} - ${end.toLocaleDateString(uiLocale(), opts)}`;
+/** "Mon, Mar 5" / "lun. 5 mars": short weekday, month and day, in the UI language. */
+export function formatDayHeader(value: DateInput): string {
+  return (
+    toDate(value)?.toLocaleDateString(uiLocale(), {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    }) ?? ''
+  );
 }
 
-/** "Mar 3 – Mar 9" with en-dash separator (used in coach schedule labels). */
-export function formatWeekRangeDash(start: Date, end: Date): string {
-  const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
-  return `${start.toLocaleDateString(uiLocale(), opts)} – ${end.toLocaleDateString(uiLocale(), opts)}`;
+/** Clock time in the UI language: "6:00 PM" / "18:00" (same text as Angular's `shortTime`). */
+export function formatTimeOfDay(value: DateInput): string {
+  return toDate(value)?.toLocaleTimeString(uiLocale(), { timeStyle: 'short' }) ?? '';
+}
+
+/** "Mon, Mar 5 · 6:00 PM" / "lun. 5 mars · 18:00". */
+export function formatDayTime(value: DateInput): string {
+  const day = formatDayHeader(value);
+  return day && `${day} · ${formatTimeOfDay(value)}`;
+}
+
+/**
+ * Days of a week, shortest form in the UI language: "Dec 21 – 27", "Dec 28 – Jan 3" /
+ * "21 – 27 déc.". `end` defaults to six days after `start`.
+ */
+export function formatWeekRange(start: DateInput, end?: DateInput): string {
+  const from = toDate(start);
+  if (!from) return '';
+  const to = toDate(end) ?? addDays(from, DAYS_IN_WEEK - 1);
+  const locale = uiLocale();
+  const full = (d: Date): string =>
+    d.toLocaleDateString(locale, { month: 'short', day: 'numeric' });
+  if (from.getMonth() !== to.getMonth()) return `${full(from)} – ${full(to)}`;
+  return locale.startsWith('fr')
+    ? `${from.getDate()} – ${full(to)}`
+    : `${full(from)} – ${to.getDate()}`;
+}
+
+/** @deprecated Use {@link formatWeekRange}: same text everywhere. */
+export const formatWeekRangeDash = formatWeekRange;
+
+/** Same clock time `days` later (calendar days, so clock changes do not shift the date). */
+function addDays(d: Date, days: number): Date {
+  const next = new Date(d);
+  next.setDate(d.getDate() + days);
+  return next;
 }
 
 /** Add `weeks` to a week-start Date and return a new Date. */
 export function shiftWeek(weekStart: Date, weeks: number): Date {
-  return new Date(weekStart.getTime() + weeks * 7 * MS_PER_DAY);
+  return addDays(weekStart, weeks * DAYS_IN_WEEK);
 }
 
 /** Build a 7-day array starting from `weekStart` (typically a Monday). */
 export function buildWeekDays(weekStart: Date): Date[] {
-  const days: Date[] = [];
-  for (let i = 0; i < DAYS_IN_WEEK; i++) {
-    days.push(new Date(weekStart.getTime() + i * MS_PER_DAY));
-  }
-  return days;
+  return Array.from({ length: DAYS_IN_WEEK }, (_, i) => addDays(weekStart, i));
 }
 
 /** ISO-8601 week number (1–53) of `d`. */

@@ -1,25 +1,24 @@
 @let g = geometry();
 @let c = current();
-<ul class="legend">
-  @switch (type()) {
-    @case ('TREND') {
-      <li><span class="key key-dot"></span>{{ 'EXPLORER.LEGEND_SESSION' | translate }}</li>
-      <li><span class="key key-period"></span>{{ 'EXPLORER.LEGEND_ROLLING' | translate }}</li>
-      @if (g.fitPath) {
-        <li><span class="key key-ftp"></span>{{ 'EXPLORER.LEGEND_TREND' | translate }}</li>
+@if (type() !== 'DISTRIBUTION') {
+  <ul class="legend">
+    @switch (type()) {
+      @case ('TREND') {
+        <li><span class="key key-dot"></span>{{ 'EXPLORER.LEGEND_SESSION' | translate }}</li>
+        <li><span class="key key-period"></span>{{ 'EXPLORER.LEGEND_ROLLING' | translate }}</li>
+        @if (g.fitPath) {
+          <li><span class="key key-ftp"></span>{{ 'EXPLORER.LEGEND_TREND' | translate }}</li>
+        }
+      }
+      @case ('SCATTER') {
+        <li><span class="key key-dot"></span>{{ 'EXPLORER.LEGEND_SESSION' | translate }}</li>
+        @if (g.fitPath) {
+          <li><span class="key key-ftp"></span>{{ 'EXPLORER.LEGEND_FIT' | translate }}</li>
+        }
       }
     }
-    @case ('SCATTER') {
-      <li><span class="key key-dot"></span>{{ 'EXPLORER.LEGEND_SESSION' | translate }}</li>
-      @if (g.fitPath) {
-        <li><span class="key key-ftp"></span>{{ 'EXPLORER.LEGEND_FIT' | translate }}</li>
-      }
-    }
-    @case ('DISTRIBUTION') {
-      <li><span class="key key-bar"></span>{{ 'EXPLORER.LEGEND_SESSIONS_PER_BIN' | translate }}</li>
-    }
-  }
-</ul>
+  </ul>
+}
 <p class="axis-label">{{ yLabel() }}</p>
 
 <div class="plot-wrap">
@@ -32,7 +31,7 @@
     class="plot"
     tabindex="0"
     role="group"
-    [attr.aria-label]="'EXPLORER.READ_HINT' | translate"
+    [attr.aria-label]="hintKey() | translate"
     (pointermove)="onMove($event)"
     (pointerleave)="hovered.set(null)"
     (click)="onClick($event)"
@@ -85,13 +84,22 @@
 }
 <p class="readout" aria-live="polite" data-testid="explorer-readout">
   @if (c) {
-    <span>{{ c.title }}</span>
+    <span>
+      {{ c.title }}
+      @if (c.count !== null) {
+        ·
+        {{
+          (c.count === 1 ? 'EXPLORER.ONE_SESSION' : 'EXPLORER.N_SESSIONS')
+            | translate: { count: c.count }
+        }}
+      }
+    </span>
     @if (c.sessionId; as id) {
       <a class="ui-panel__link" [routerLink]="['/history', id]"
         >{{ 'EXPLORER.OPEN_SESSION' | translate }} →</a
       >
     }
   } @else {
-    <span class="readout-hint">{{ 'EXPLORER.READ_HINT' | translate }}</span>
+    <span class="readout-hint">{{ hintKey() | translate }}</span>
   }
 </p>

@@ -45,6 +45,7 @@
   background: var(--accent-subtle);
 }
 
-.filter-group + .filter-group {
+.filter-group + .filter-group,
+.modal-field + .filter-group {
   margin-top: var(--space-md);
 }

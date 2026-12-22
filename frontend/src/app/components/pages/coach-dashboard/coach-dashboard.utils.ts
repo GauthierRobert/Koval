@@ -1,7 +1,8 @@
 import { PmcDataPoint } from '../../../services/metrics.service';
-import { SavedSession } from '../../../services/history.service';
+import { SavedSession, sessionMovingSeconds } from '../../../services/history.service';
 import { SessionData } from '../../../models/session-types.model';
-import { formatWeekRangeDash, getMonday, getSunday } from '../../../utils/date.utils';
+import { formatTrainingDuration } from '../../shared/format/format.utils';
+import { formatWeekRange, getMonday, getSunday } from '../../../utils/date.utils';
 
 export const PMC_WINDOW_DAYS = 90;
 export const VOLUME_WINDOW_DAYS = 70;
@@ -21,8 +22,8 @@ export { toDateKey, dateOffsetKey } from '../../../utils/date.utils';
 export const getMondayOfWeek = getMonday;
 /** @deprecated Use {@link getSunday} from `utils/date.utils`. */
 export const getSundayOfWeek = getSunday;
-/** @deprecated Use {@link formatWeekRangeDash} from `utils/date.utils`. */
-export const formatScheduleWeekLabel = formatWeekRangeDash;
+/** @deprecated Use {@link formatWeekRange} from `utils/date.utils`. */
+export const formatScheduleWeekLabel = formatWeekRange;
 
 export function deriveAthleteMetrics(data: PmcDataPoint[]): AthleteMetrics | null {
   if (!data.length) return null;
@@ -63,6 +64,7 @@ interface RawSessionDetail {
   id: string;
   title: string;
   totalDurationSeconds: number;
+  movingTimeSeconds?: number | null;
   avgPower: number;
   avgHR: number;
   avgCadence: number;
@@ -81,6 +83,7 @@ export function mapSessionToSavedSession(s: RawSessionDetail): SavedSession {
     id: s.id,
     title: s.title,
     totalDuration: s.totalDurationSeconds,
+    movingTime: s.movingTimeSeconds ?? undefined,
     avgPower: s.avgPower,
     avgHR: s.avgHR,
     avgCadence: s.avgCadence,
@@ -134,13 +137,17 @@ export function initialsOf(name: string | null | undefined): string {
   return (first + last).toUpperCase();
 }
 
-/** Training-stress-balance reading used across the coach page. */
-export type FormState = 'fresh' | 'neutral' | 'tired';
+/** A row of the athlete's session list. The API also sends the moving time (pauses left out). */
+export type CoachSession = SessionData & { movingTimeSeconds?: number | null };
 
-export function formState(tsb: number): FormState {
-  if (tsb > 5) return 'fresh';
-  if (tsb < -10) return 'tired';
-  return 'neutral';
+/** "1h 05m" / "45m" spent moving, the duration shown for a recorded session everywhere. */
+export function sessionDuration(s: CoachSession): string {
+  return formatTrainingDuration(
+    sessionMovingSeconds({
+      movingTime: s.movingTimeSeconds ?? undefined,
+      totalDuration: s.totalDurationSeconds,
+    }),
+  );
 }
 
 export type { SessionData };

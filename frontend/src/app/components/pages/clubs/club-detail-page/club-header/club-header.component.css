@@ -125,6 +125,11 @@
     display: none;
   }
 
+  /* Visibility is hidden here: no separator before nothing. */
+  .ui-meta > li:has(+ .visibility)::after {
+    content: none;
+  }
+
   .invite-btn {
     width: 40px;
     height: 40px;

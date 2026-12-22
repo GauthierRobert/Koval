@@ -90,9 +90,3 @@
 .group__assign {
   margin-left: auto;
 }
-
-/* A long roster scrolls inside the menu. */
-.add-menu {
-  max-height: 320px;
-  overflow-y: auto;
-}

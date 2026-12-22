@@ -86,9 +86,9 @@
         </header>
 
         @if (vm.view === 'season') {
-          <app-goal-season [season]="vm.season" (open)="openEdit($event)" />
+          <app-goal-season [season]="vm.season" (open)="open($event)" />
         } @else if (vm.groups.length > 0) {
-          <app-goal-list [groups]="vm.groups" (open)="openEdit($event)" />
+          <app-goal-list [groups]="vm.groups" (open)="open($event)" />
         } @else {
           <p class="goals-section__empty">
             @if (vm.priority) {
@@ -110,6 +110,22 @@
   }
 </div>
 
+@if (detail$ | async; as d) {
+  <app-goal-detail-modal
+    [view]="d.view"
+    [planId]="d.planId"
+    [justSaved]="d.justSaved"
+    (edit)="openEdit($event)"
+    (closed)="opened$.next(null)"
+  />
+}
+
 @if (form$ | async; as state) {
-  <app-goal-form-modal [goal]="state.goal" [race]="state.race" (closed)="form$.next(null)" />
+  <app-goal-form-modal
+    [goal]="state.goal"
+    [race]="state.race"
+    [hasMainGoal]="(hasMainGoal$ | async) ?? false"
+    (saved)="onSaved($event)"
+    (closed)="form$.next(null)"
+  />
 }

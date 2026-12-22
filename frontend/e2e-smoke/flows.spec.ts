@@ -59,13 +59,9 @@ test.describe('workout library', () => {
 
     await page.getByLabel('Title', { exact: true }).fill('Smoke test tempo');
     await expect(page.getByText('Add at least one block to save')).toBeVisible();
-    // Pick a shape up from the deck, then place it in the list.
-    const place = async (shape: string, slot: number) => {
-      await page.getByTestId(`builder-shape-${shape}`).click();
-      await page.getByTestId('builder-slot').nth(slot).click();
-    };
-    await place('RAMP_UP', 0);
-    await place('INTERVALS', 1);
+    // A tap on a shape adds it at the end.
+    await page.getByTestId('builder-shape-RAMP_UP').click();
+    await page.getByTestId('builder-shape-INTERVALS').click();
     await expect(page.getByTestId('builder-reps')).toHaveText('5×');
     await page.getByRole('button', { name: 'More rounds' }).first().click();
     await expect(page.getByTestId('builder-reps')).toHaveText('6×');
@@ -221,6 +217,18 @@ test.describe('calendar', () => {
     expect(problems.errors).toEqual([]);
   });
 
+  test('a skip can be taken back', async ({ page, problems }) => {
+    await page.goto('/calendar');
+    const card = page.locator('.workout-card', { hasText: 'Tempo run' });
+    await card.hover();
+    await card.locator('[data-testid="btn-card-menu"]').click();
+    await page.locator('[data-testid="btn-skip"]').click();
+    await expect(card).toHaveAttribute('data-state', 'skipped');
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(card).toHaveAttribute('data-state', 'missed');
+    expect(problems.errors).toEqual([]);
+  });
+
   test('removing a workout asks first', async ({ page, problems }) => {
     await page.goto('/calendar');
     const card = page.locator('.workout-card', { hasText: 'Tempo run' });
@@ -249,7 +257,11 @@ test.describe('calendar', () => {
   test('joins a club session from the calendar', async ({ page, problems, isMobile }) => {
     test.skip(isMobile, 'week grid assertions target the desktop layout');
     await page.goto('/calendar');
-    const card = page.locator('.workout-card--club-session', { hasText: 'Track intervals' });
+    // Monday's session is over: nothing to join any more.
+    const past = page.locator('.workout-card--club-session', { hasText: 'Track intervals' });
+    await expect(past).toBeVisible();
+    await expect(past.locator('[data-testid="btn-join-club-session"]')).toHaveCount(0);
+    const card = page.locator('.workout-card--club-session', { hasText: 'Sunday easy run' });
     await card.locator('[data-testid="btn-join-club-session"]').click();
     await expect(card.locator('[data-testid="btn-cancel-club-session"]')).toBeVisible();
     expect(problems.errors).toEqual([]);
@@ -417,6 +429,31 @@ test.describe('activity list', () => {
     await dialog.getByRole('button', { name: 'Done' }).click();
     await expect(page.getByTestId('history-filters-btn')).toContainText('1');
     await expectNoHorizontalOverflow(page);
+    expect(problems.errors).toEqual([]);
+  });
+});
+
+test.describe('club sessions', () => {
+  test.beforeEach(() => resetMockApi());
+
+  test('a member opens a session, joins it, and can undo leaving', async ({ page, problems }) => {
+    await page.goto('/clubs/c-1');
+    const card = page.locator('app-session-card', {
+      has: page.getByRole('button', { name: 'Join', exact: true }),
+    });
+    const title = await card.first().getByTestId('session-toggle').innerText();
+    const session = page.locator('app-session-card', { hasText: title }).first();
+
+    // Tapping anywhere on the row opens the session, never another page.
+    await session.getByTestId('session-toggle').click();
+    await expect(session.getByTestId('session-toggle')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page).toHaveURL(/\/clubs\/c-1/);
+
+    await session.getByRole('button', { name: 'Join', exact: true }).click();
+    await session.getByRole('button', { name: 'Leave', exact: true }).click();
+    await expect(page.getByText(`You left ${title}`)).toBeVisible();
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
+    await expect(session.getByRole('button', { name: 'Leave', exact: true })).toBeVisible();
     expect(problems.errors).toEqual([]);
   });
 });
@@ -636,6 +673,31 @@ test.describe('live session (simulated trainer)', () => {
     expect(body.totalDurationSeconds).toBeGreaterThanOrEqual(3);
     expect(body.avgPower).toBeGreaterThan(0);
     await expect(page.getByText('Saved to your history')).toBeVisible();
+    expect(problems.errors).toEqual([]);
+  });
+
+  test("offers today's planned ride first; riding it links the session", async ({
+    page,
+    problems,
+  }) => {
+    await page.goto('/active-session');
+    await page.getByRole('button', { name: 'Ride this workout' }).click();
+    await page.getByRole('button', { name: 'Devices' }).click();
+    const devices = page.getByRole('dialog', { name: 'Devices' });
+    await devices.getByLabel('Simulate a smart trainer and heart-rate strap (no hardware)').check();
+    await devices.getByRole('button', { name: 'Done' }).click();
+    await page.getByRole('radio', { name: 'Data' }).click();
+    await page.getByRole('button', { name: 'Start workout' }).click();
+    await expectRideElapsedAtLeast(page, 3, 8_000);
+    await page.getByRole('button', { name: 'End ride' }).click();
+    const save = page.waitForRequest(
+      (r) => r.method() === 'POST' && /\/api\/sessions$/.test(r.url()),
+    );
+    await page.getByRole('button', { name: 'Save & sync' }).click();
+    expect((await save).postDataJSON().scheduledWorkoutId).toBeTruthy();
+    await expect(page.getByText('Ended early')).toBeVisible();
+    await page.getByRole('link', { name: 'See the analysis' }).click();
+    await expect(page).toHaveURL(/\/history\/.+/);
     expect(problems.errors).toEqual([]);
   });
 

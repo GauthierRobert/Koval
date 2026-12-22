@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } fro
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ExplorerChartType } from '../../../../../services/performance-analytics.service';
+import { isTouchScreen } from '../../../../../utils/pointer.util';
 import { PLOT_H, PlotGeometry } from '../explorer-geometry';
 
 /**
@@ -27,6 +28,11 @@ export class ExplorerChartComponent {
   readonly xLabel = input('');
   readonly ariaLabel = input('');
 
+  readonly hintKey = computed(() => {
+    const what = this.type() === 'DISTRIBUTION' ? 'RANGE' : 'SESSION';
+    return `EXPLORER.${isTouchScreen() ? 'TAP' : 'POINT'}_${what}`;
+  });
+
   readonly viewBox = `0 0 1000 ${PLOT_H}`;
 
   /** Index of the dot or bar under the mouse, and of the one kept by a click; reset with the data. */
@@ -44,8 +50,9 @@ export class ExplorerChartComponent {
     if (index === null) return null;
     const { dots, bars } = this.geometry();
     const dot = dots[index];
-    if (dot) return { index, title: dot.title, sessionId: dot.id };
-    return bars[index] ? { index, title: bars[index].title, sessionId: null } : null;
+    if (dot) return { index, title: dot.title, sessionId: dot.id, count: null };
+    const bar = bars[index];
+    return bar ? { index, title: bar.title, sessionId: null, count: bar.count } : null;
   });
 
   onMove(event: PointerEvent): void {

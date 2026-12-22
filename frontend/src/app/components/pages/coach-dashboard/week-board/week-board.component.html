@@ -1,7 +1,7 @@
 <section class="ui-panel board" [attr.aria-label]="'COACH_PAGE.WEEK_PLAN' | translate">
   <header class="ui-panel__head board-head">
     <div class="board-title">
-      <h2 class="section-label">{{ 'COACH_PAGE.WEEK_PLAN' | translate }}</h2>
+      <h2 class="ui-head__title">{{ 'COACH_PAGE.WEEK_PLAN' | translate }}</h2>
       @if (totals().planned > 0) {
         <p class="board-sub">
           {{
@@ -56,8 +56,14 @@
             <span class="skeleton workout-skeleton" aria-hidden="true"></span>
           } @else {
             @for (w of day.workouts; track w.id) {
-              <article class="workout" data-testid="schedule-row" [attr.data-status]="statusOf(w)">
-                <div class="workout-top">
+              <button
+                type="button"
+                class="workout"
+                data-testid="schedule-row"
+                [attr.data-status]="statusOf(w)"
+                (click)="openWorkout.emit(w)"
+              >
+                <span class="workout-top">
                   <app-sport-icon [sport]="$any(w.sportType)" [size]="12" />
                   <span class="workout-status">
                     @switch (statusOf(w)) {
@@ -80,9 +86,9 @@
                         : ('CALENDAR_WEEK.STATUS_' + w.status | translate)
                     }}
                   </span>
-                </div>
-                <h3 class="workout-title" [title]="title(w)">{{ title(w) }}</h3>
-                <p class="workout-meta">
+                </span>
+                <span class="workout-title" [title]="title(w)">{{ title(w) }}</span>
+                <span class="workout-meta">
                   @if (duration(w.totalDurationSeconds); as d) {
                     <span>{{ d }}</span>
                   } @else if (w.duration) {
@@ -94,9 +100,9 @@
                   @if (w.trainingType) {
                     <span>{{ 'TRAINING_TYPE.' + w.trainingType | translate }}</span>
                   }
-                </p>
+                </span>
                 @if (w.feedback; as fb) {
-                  <p class="feedback" data-testid="schedule-feedback" [title]="fb.comment || ''">
+                  <span class="feedback" data-testid="schedule-feedback" [title]="fb.comment || ''">
                     @if (fb.feeling) {
                       <span class="feeling" [attr.data-feeling]="fb.feeling">{{
                         'WORKOUT_FEEDBACK.FEELING_' + fb.feeling | translate
@@ -108,9 +114,9 @@
                     @if (fb.comment) {
                       <span class="feedback-comment">“{{ fb.comment }}”</span>
                     }
-                  </p>
+                  </span>
                 }
-              </article>
+              </button>
             } @empty {
               <span class="rest">{{ 'COACH_PAGE.REST' | translate }}</span>
             }

@@ -1,7 +1,7 @@
 <div role="tabpanel" aria-labelledby="coach-tab-context" class="coach-context-tab">
   @if (context$ | async; as ctx) {
     <section class="ui-panel context-block">
-      <h2 class="section-label">{{ 'CONTEXT.ATHLETE_SELF_TITLE' | translate }}</h2>
+      <h2 class="ui-head__title">{{ 'CONTEXT.ATHLETE_SELF_TITLE' | translate }}</h2>
       @if (hasContent(ctx.athleteSelf?.sections)) {
         <app-context-editor
           [sections]="ctx.athleteSelf?.sections ?? null"
@@ -15,7 +15,7 @@
     </section>
 
     <section class="ui-panel context-block">
-      <h2 class="section-label">{{ 'CONTEXT.COACH_PRIVATE_TITLE' | translate }}</h2>
+      <h2 class="ui-head__title">{{ 'CONTEXT.COACH_PRIVATE_TITLE' | translate }}</h2>
       <p class="context-hint">{{ 'CONTEXT.COACH_PRIVATE_HINT' | translate }}</p>
       <app-context-editor
         [sections]="ctx.coachContext?.sections ?? null"

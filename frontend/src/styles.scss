@@ -515,7 +515,8 @@ select option {
       display: contents;
 
       > .page-title {
-        flex: 1 1 auto;
+        // Zero basis: a long title wraps beside its button instead of pushing it to its own row.
+        flex: 1 1 0;
         max-width: 100%;
       }
 

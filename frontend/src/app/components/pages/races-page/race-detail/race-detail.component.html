@@ -6,7 +6,7 @@
       <span>{{ 'RACES.SPORT_' + (r.sport || 'OTHER').toUpperCase() | translate }}</span>
       @if (r.country) {
         <span class="dot" aria-hidden="true">·</span>
-        <span>{{ r.country }}</span>
+        <span>{{ country() }}</span>
       }
       @if (r.verified) {
         <span class="ui-tag ui-tag--success">
@@ -14,50 +14,59 @@
           {{ 'RACES.VERIFIED_BADGE' | translate }}
         </span>
       }
-    </div>
-    <h2 class="detail__title">{{ r.title }}</h2>
-    <p class="detail__when">
-      @if (date(); as d) {
-        <span>{{ d | date: 'EEEE d MMMM y' : undefined : locale }}</span>
-      } @else {
-        <span>{{ 'RACES.NO_DATE' | translate }}</span>
-      }
-      @if (r.location) {
-        <span class="dot" aria-hidden="true">·</span>
-        <span>{{ r.location }}</span>
-      }
-    </p>
-    @let d = days();
-    @if (d !== null) {
-      @if (d >= 0) {
-        <span class="ui-tag ui-tag--accent countdown">
-          {{ countdownKey(d) | translate: { days: d } }}
+      @let d = days();
+      @if (d !== null) {
+        <span class="ui-tag" [class.ui-tag--accent]="d >= 0">
+          {{ (d >= 0 ? countdownKey(d) : 'RACES.FINISHED') | translate: { days: d } }}
         </span>
-      } @else {
-        <span class="ui-tag countdown">{{ 'RACES.FINISHED' | translate }}</span>
       }
+    </div>
+    @if (heading()) {
+      <h2 class="detail__title">{{ r.title }}</h2>
+      <p class="detail__when">
+        @if (date(); as d) {
+          <span>{{ d | date: 'EEEE d MMMM y' : undefined : locale }}</span>
+        } @else {
+          <span>{{ 'RACES.NO_DATE' | translate }}</span>
+        }
+        @if (r.location) {
+          <span class="dot" aria-hidden="true">·</span>
+          <span>{{ r.location }}</span>
+        }
+      </p>
     }
   </header>
 
   <div class="actions">
-    @if (goalId(); as goal) {
-      <!-- The race is a goal: the next step is to train for it. -->
-      <a class="btn-primary actions__main" routerLink="/plans" [queryParams]="{ goalId: goal }">
-        {{ 'RACES.BTN_CREATE_PLAN' | translate }}
-      </a>
+    @switch (step()) {
+      @case ('goal') {
+        <button type="button" class="btn-primary actions__main" (click)="addToGoals.emit(r)">
+          <svg appIcon="plus" width="16" height="16" stroke-width="2.2" aria-hidden="true"></svg>
+          {{ 'RACES.BTN_ADD_TO_GOALS' | translate }}
+        </button>
+      }
+      @case ('plan') {
+        <a
+          class="btn-primary actions__main"
+          routerLink="/plans"
+          [queryParams]="{ goalId: goalId() }"
+        >
+          {{ 'RACES.BTN_CREATE_PLAN' | translate }}
+        </a>
+      }
+    }
+    <a
+      [class]="step() === 'briefing' ? 'btn-primary actions__main' : 'btn-ghost-neutral'"
+      [routerLink]="['/races', r.id, 'briefing']"
+    >
+      {{ 'RACES.BTN_BRIEFING' | translate }}
+    </a>
+    @if (goalId()) {
       <a class="btn-ghost-neutral" routerLink="/goals">
         <svg appIcon="check" width="14" height="14" stroke-width="2.5" aria-hidden="true"></svg>
         {{ 'RACES.BTN_IN_GOALS' | translate }}
       </a>
-    } @else {
-      <button type="button" class="btn-primary actions__main" (click)="addToGoals.emit(r)">
-        <svg appIcon="plus" width="16" height="16" stroke-width="2.2" aria-hidden="true"></svg>
-        {{ 'RACES.BTN_ADD_TO_GOALS' | translate }}
-      </button>
     }
-    <a class="btn-ghost-neutral" [routerLink]="['/races', r.id, 'briefing']">
-      {{ 'RACES.BTN_BRIEFING' | translate }}
-    </a>
     @if (complete() && simulable()) {
       <a class="btn-ghost-neutral" routerLink="/pacing" [queryParams]="{ raceId: r.id }">
         {{ 'RACES.BTN_SIMULATE' | translate }}
@@ -152,37 +161,42 @@
                 }
               </span>
             </span>
-            @if (hasGpx(r, disc)) {
-              <label class="leg__loops">
-                <span class="sr-only">{{ 'RACES.LOOPS_LABEL' | translate }}</span>
-                ×
+            <span class="leg__side">
+              @if (hasGpx(r, disc)) {
+                <label class="leg__loops">
+                  <span class="sr-only">{{ 'RACES.LOOPS_LABEL' | translate }}</span>
+                  ×
+                  <input
+                    type="number"
+                    min="1"
+                    max="99"
+                    [value]="getLoopCount(r, disc)"
+                    (change)="loopsChange.emit({ race: r, discipline: disc, event: $event })"
+                  />
+                </label>
+              }
+              <label
+                class="btn-ghost-neutral small leg__upload"
+                [class.is-busy]="isUploading(disc)"
+              >
+                @if (isUploading(disc)) {
+                  <span class="btn-spinner"></span>
+                  {{ 'RACES.GPX_UPLOADING' | translate }}
+                } @else {
+                  {{
+                    hasGpx(r, disc)
+                      ? ('RACES.GPX_REPLACE' | translate)
+                      : ('RACES.GPX_IMPORT' | translate)
+                  }}
+                }
                 <input
-                  type="number"
-                  min="1"
-                  max="99"
-                  [value]="getLoopCount(r, disc)"
-                  (change)="loopsChange.emit({ race: r, discipline: disc, event: $event })"
+                  type="file"
+                  accept=".gpx"
+                  class="sr-only"
+                  (change)="gpxSelected.emit({ race: r, discipline: disc, event: $event })"
                 />
               </label>
-            }
-            <label class="btn-ghost-neutral small leg__upload" [class.is-busy]="isUploading(disc)">
-              @if (isUploading(disc)) {
-                <span class="btn-spinner"></span>
-                {{ 'RACES.GPX_UPLOADING' | translate }}
-              } @else {
-                {{
-                  hasGpx(r, disc)
-                    ? ('RACES.GPX_REPLACE' | translate)
-                    : ('RACES.GPX_IMPORT' | translate)
-                }}
-              }
-              <input
-                type="file"
-                accept=".gpx"
-                class="sr-only"
-                (change)="gpxSelected.emit({ race: r, discipline: disc, event: $event })"
-              />
-            </label>
+            </span>
           </li>
         }
       </ul>

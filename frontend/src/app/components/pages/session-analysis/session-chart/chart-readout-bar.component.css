@@ -242,7 +242,7 @@
   }
 
   .unit {
-    font-size: 10px;
+    font-size: var(--text-xs);
     line-height: 1.1;
   }
 
@@ -255,5 +255,20 @@
 
   .sub {
     display: none;
+  }
+}
+
+/* Five values side by side on the smallest phones: the units tell them apart. */
+@media (max-width: 360px) {
+  .metric-chip {
+    padding-inline: 4px;
+  }
+
+  .metric-chip[aria-pressed='true'] .metric-icon {
+    display: none;
+  }
+
+  .chip-value + .unit {
+    grid-column: 1;
   }
 }

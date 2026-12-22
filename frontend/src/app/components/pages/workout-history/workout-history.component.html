@@ -77,11 +77,27 @@
         [linkedSessions]="(linkedSessions$ | async) ?? []"
         [pendingAction]="pendingAction(selected, raceDates)"
         (navTo)="open($event)"
+        (planLinkClicked)="linkScheduleSession = $event"
         (linkClicked)="openLinkModal($event)"
         (downloadClicked)="download($event)"
         (compareClicked)="compareAnchor = $event"
         (deleteClicked)="deleteSession($event)"
       />
+    } @else if (missing$ | async) {
+      <div class="missing">
+        <app-empty-state
+          glyph="activity"
+          [title]="'WORKOUT_HISTORY.MISSING_TITLE' | translate"
+          [caption]="'WORKOUT_HISTORY.MISSING_TEXT' | translate"
+        >
+          <button type="button" class="btn-primary" (click)="backToList()">
+            {{ 'WORKOUT_HISTORY.MISSING_BACK' | translate }}
+          </button>
+        </app-empty-state>
+      </div>
+    } @else if ((isListView$ | async) === false) {
+      <!-- An activity is on its way: its skeleton, not an invitation to pick one. -->
+      <app-session-analysis [session]="null" />
     } @else {
       <div class="main-empty">
         <p class="main-empty__title">{{ 'WORKOUT_HISTORY.EMPTY_MAIN_HEADING' | translate }}</p>

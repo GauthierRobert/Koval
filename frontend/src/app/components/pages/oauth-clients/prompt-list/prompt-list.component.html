@@ -1,0 +1,25 @@
+<div class="prompts">
+  @for (key of promptKeys; track key) {
+    <button
+      type="button"
+      class="prompt-chip"
+      [attr.aria-label]="('OAUTH_CLIENTS.COPY_PROMPT' | translate) + ': ' + (key | translate)"
+      (click)="copyPrompt(key)"
+    >
+      <span class="prompt-text">“{{ key | translate }}”</span>
+      <svg
+        [appIcon]="copiedKey() === key ? 'check' : 'copy'"
+        width="13"
+        height="13"
+        class="prompt-icon"
+        [class.prompt-icon--done]="copiedKey() === key"
+        aria-hidden="true"
+      ></svg>
+    </button>
+  }
+</div>
+<p class="sr-only" role="status">
+  @if (copiedKey()) {
+    {{ 'OAUTH_CLIENTS.COPIED' | translate }}
+  }
+</p>

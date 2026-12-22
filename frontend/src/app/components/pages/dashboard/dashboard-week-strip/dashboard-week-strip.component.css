@@ -177,7 +177,6 @@
   color: var(--danger-text);
 }
 
-.ws-item[data-kind='missed'] .ws-name,
 .ws-item[data-kind='skipped'] .ws-name {
   color: var(--text-muted);
   text-decoration: line-through;
@@ -196,21 +195,21 @@
   }
 
   .ws-day {
-    flex-direction: row;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    column-gap: var(--space-sm);
     align-items: center;
     min-height: 0;
   }
 
-  .ws-day-head {
-    width: 72px;
-    flex-direction: column;
-    align-items: flex-start;
+  /* A day's second workout lines up under the first. */
+  .ws-day > :not(.ws-day-head) {
+    grid-column: 2;
   }
 
-  .ws-item {
-    flex: 1 1 200px;
-    width: auto;
+  .ws-day-head {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 

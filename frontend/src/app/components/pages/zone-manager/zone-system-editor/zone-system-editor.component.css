@@ -154,32 +154,14 @@ small {
   margin: 0;
 }
 
-.save-bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-sm);
-  margin: 0;
-  padding: 12px var(--space-md);
-  border: 1px solid var(--accent-border);
-  border-radius: var(--card-radius);
-  background: color-mix(in oklch, var(--accent-color) 8%, var(--surface-color));
-  box-shadow: var(--shadow-md);
-  font-size: var(--text-base);
+/* A short message: the bar stays on one row on phones. */
+.ui-save-bar__text {
+  flex-basis: 100px;
 }
 
-.save-text {
-  flex: 1 1 220px;
-}
-
-.save-bar--done {
-  align-self: center;
-  border-color: var(--success-border);
-  background: color-mix(in oklch, var(--success-color) 10%, var(--surface-color));
-  color: var(--success-text);
+/* What to correct needs a row of its own. */
+.ui-save-bar__text.is-long {
+  flex-basis: 220px;
 }
 
 /* Phones: colour, label, bounds and the cross on one line, the description under them. */
@@ -191,6 +173,10 @@ small {
 
   .zone-row--head {
     display: none;
+  }
+
+  .range input {
+    padding-inline: 4px;
   }
 
   .desc-input {

@@ -1,6 +1,6 @@
 import { DestroyRef, inject, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { BehaviorSubject, forkJoin, Observable, of } from 'rxjs';
 import { finalize, map, shareReplay, switchMap, tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
@@ -231,15 +231,18 @@ export class TrainingService {
     return req$;
   }
 
-  /** Full workout (with blocks): from the cache when already fetched, else from the server. */
-  getTrainingById(id: string): Observable<Training> {
+  /**
+   * Full workout (with blocks): from the cache when already fetched, else from the server.
+   * A page with its own "not found" state passes `pageShowsNotFound()` as `context`.
+   */
+  getTrainingById(id: string, context?: HttpContext): Observable<Training> {
     const cached = this.fullTrainingCache.get(id);
     if (cached) return of(cached);
     // Summaries have no `blocks`; a list row only counts when it came from a full response.
     const listed = this.trainingsSubject.value.find((t) => t.id === id && t.blocks !== undefined);
     if (listed) return of(listed);
     return this.http
-      .get<Training>(`${this.apiUrl}/${id}`)
+      .get<Training>(`${this.apiUrl}/${id}`, { context })
       .pipe(tap((t) => this.fullTrainingCache.set(t.id, t)));
   }
 

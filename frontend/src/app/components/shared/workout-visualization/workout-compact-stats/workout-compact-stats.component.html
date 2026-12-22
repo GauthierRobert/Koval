@@ -1,0 +1,44 @@
+<div class="metrics-bar glass">
+  <div class="stat">
+    <span class="label">{{ 'WORKOUT_VIZ.STAT_DURATION' | translate }}</span>
+    <span class="value" [style.font-style]="estimated() ? 'italic' : ''">{{
+      stats().totalDuration
+    }}</span>
+  </div>
+  <div class="stat">
+    <span class="label">{{ 'WORKOUT_VIZ.STAT_TSS' | translate }}</span>
+    <span class="value">{{ training().estimatedTss || '-' }}</span>
+  </div>
+  <div class="stat">
+    <span class="label">{{ 'WORKOUT_VIZ.STAT_IF' | translate }}</span>
+    <span class="value">{{ training().estimatedIf | number: '1.2-2' }}</span>
+  </div>
+  <div class="stat">
+    <span class="label">{{ 'WORKOUT_VIZ.STAT_BLOCKS' | translate }}</span>
+    <span class="value">{{ blockCount() }}</span>
+  </div>
+</div>
+
+@if (stats().zones.length) {
+  <div class="zone-repartition glass">
+    <div class="panel-header">
+      {{ 'WORKOUT_VIZ.ZONE_DISTRIBUTION_HEADING' | translate }}
+    </div>
+    <div class="zone-bars">
+      @for (zone of stats().zones; track zone.label) {
+        <div class="zone-row">
+          <span class="zone-label">{{ zone.label }}</span>
+          <div class="bar-track">
+            <div
+              class="bar-fill"
+              [style.width.%]="zone.percentage"
+              [style.background]="zone.color"
+            ></div>
+          </div>
+          <span class="zone-time">{{ formatDuration(zone.seconds) }}</span>
+          <span class="zone-pct">{{ zone.percentage }}%</span>
+        </div>
+      }
+    </div>
+  </div>
+}

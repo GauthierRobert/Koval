@@ -1,10 +1,10 @@
 @let g = geometry();
 @let h = hovered();
-<div class="chart-head">
+<div class="chart-head" [class.is-reading]="!!h">
   <ul class="legend">
-    <li><span class="key key-ctl"></span>{{ 'FORM.FITNESS' | translate }}</li>
-    <li><span class="key key-atl"></span>{{ 'FORM.FATIGUE' | translate }}</li>
-    <li><span class="key key-form"></span>{{ 'FORM.FORM' | translate }}</li>
+    <li class="legend-line"><span class="key key-ctl"></span>{{ 'FORM.FITNESS' | translate }}</li>
+    <li class="legend-line"><span class="key key-atl"></span>{{ 'FORM.FATIGUE' | translate }}</li>
+    <li class="legend-line"><span class="key key-form"></span>{{ 'FORM.FORM' | translate }}</li>
     @if (g.todayPct !== null) {
       <li><span class="key key-projected"></span>{{ 'FORM.PROJECTED' | translate }}</li>
     }
@@ -22,7 +22,7 @@
         <span class="readout-planned">{{ 'FORM.PLANNED' | translate }}</span>
       }
     } @else {
-      <span class="readout-hint">{{ 'FORM.HOVER_HINT' | translate }}</span>
+      <span class="readout-hint">{{ hintKey | translate }}</span>
     }
   </p>
 </div>
@@ -32,14 +32,14 @@
   class="plot"
   tabindex="0"
   role="group"
-  [attr.aria-label]="'FORM.HOVER_HINT' | translate"
+  [attr.aria-label]="hintKey | translate"
   (pointerdown)="onPointerMove($event)"
   (pointermove)="onPointerMove($event)"
   (pointerleave)="onPointerLeave($event)"
   (keydown.arrowleft)="step($event, -1)"
   (keydown.arrowright)="step($event, 1)"
 >
-  <div class="lines" [style.padding-top.px]="headroom()">
+  <div class="lines" [style.--headroom]="headroom() + 'px'">
     <svg
       viewBox="0 0 1000 260"
       preserveAspectRatio="none"
@@ -64,7 +64,7 @@
       <path class="ctl dashed" [attr.d]="g.ctlFuture" vector-effect="non-scaling-stroke" />
     </svg>
     @for (line of g.grid; track line.value) {
-      <span class="grid-label mono" [style.top.px]="headroom() + line.y">{{ line.value }}</span>
+      <span class="grid-label mono" [style.--share]="line.share">{{ line.value }}</span>
     }
     @if (g.todayPct !== null) {
       <span class="vline today" [class.flip]="g.todayPct > 85" [style.left.%]="g.todayPct">

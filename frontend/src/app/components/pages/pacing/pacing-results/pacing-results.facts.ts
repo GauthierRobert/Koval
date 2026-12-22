@@ -25,6 +25,7 @@ export function courseMeta(
   bikeLoops: number,
   runLoops: number,
   fileNames: string[],
+  title: string,
 ): InputFact[] {
   const meta: InputFact[] = [];
   if (segments.length) {
@@ -40,7 +41,8 @@ export function courseMeta(
   const loops = tab === 'RUN' ? runLoops : bikeLoops;
   if (tab !== 'SWIM' && loops > 1)
     meta.push({ key: 'PACING.RESULTS.META_LOOPS', params: { count: loops } });
-  const files = fileNames.filter((n) => !!n);
+  // The title is already the first file's name when the plan has no race.
+  const files = fileNames.filter((n) => !!n && planTitle(null, [n]) !== title);
   if (files.length)
     meta.push({ key: 'PACING.RESULTS.META_FILE', params: { name: files.join(', ') } });
   return meta;

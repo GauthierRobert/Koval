@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ClubSummary } from '../../../../../services/club.service';
 import { CalendarClubSession } from '../../../../../services/calendar.service';
 import { MENU_BELOW_END } from '../../../../../utils/menu-positions.util';
+import { DayTimePipe } from '../../../../shared/format/when.pipes';
 import { IconComponent } from '../../../../shared/icon/icon.component';
 import { membershipBadge } from '../membership-badge.util';
 
@@ -17,7 +17,7 @@ import { membershipBadge } from '../membership-badge.util';
     CdkMenu,
     CdkMenuItem,
     CdkMenuTrigger,
-    DatePipe,
+    DayTimePipe,
     IconComponent,
     RouterLink,
     TranslatePipe,

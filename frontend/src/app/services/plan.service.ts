@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { filter, tap } from 'rxjs/operators';
 import { AuthService } from './auth.service';
+import { pageShowsNotFound } from '../interceptors/error.interceptor';
 import { environment } from '../../environments/environment';
 import { ActivePlanSummary, PlanAnalytics, PlanProgress, TrainingPlan } from '../models/plan.model';
 
@@ -58,31 +59,37 @@ export class PlanService {
     // Never show the previously opened plan while another one loads.
     if (this.selectedPlanSubject.value?.id !== id) this.selectedPlanSubject.next(null);
     this.selectedPlanLoadingSubject.next(true);
-    this.http.get<TrainingPlan>(`${this.apiUrl}/${id}`).subscribe({
-      next: (plan) =>
-        this.ngZone.run(() => {
-          this.selectedPlanSubject.next(plan);
-          this.selectedPlanLoadingSubject.next(false);
-        }),
-      error: (err) => {
-        console.error('Failed to load plan', err);
-        this.ngZone.run(() => this.selectedPlanLoadingSubject.next(false));
-      },
-    });
+    this.http
+      .get<TrainingPlan>(`${this.apiUrl}/${id}`, { context: pageShowsNotFound() })
+      .subscribe({
+        next: (plan) =>
+          this.ngZone.run(() => {
+            this.selectedPlanSubject.next(plan);
+            this.selectedPlanLoadingSubject.next(false);
+          }),
+        error: (err) => {
+          console.error('Failed to load plan', err);
+          this.ngZone.run(() => this.selectedPlanLoadingSubject.next(false));
+        },
+      });
   }
 
   loadProgress(planId: string): void {
-    this.http.get<PlanProgress>(`${this.apiUrl}/${planId}/progress`).subscribe({
-      next: (p) => this.ngZone.run(() => this.progressSubject.next(p)),
-      error: (err) => console.error('Failed to load plan progress', err),
-    });
+    this.http
+      .get<PlanProgress>(`${this.apiUrl}/${planId}/progress`, { context: pageShowsNotFound() })
+      .subscribe({
+        next: (p) => this.ngZone.run(() => this.progressSubject.next(p)),
+        error: (err) => console.error('Failed to load plan progress', err),
+      });
   }
 
   loadAnalytics(planId: string): void {
-    this.http.get<PlanAnalytics>(`${this.apiUrl}/${planId}/analytics`).subscribe({
-      next: (a) => this.ngZone.run(() => this.analyticsSubject.next(a)),
-      error: (err) => console.error('Failed to load plan analytics', err),
-    });
+    this.http
+      .get<PlanAnalytics>(`${this.apiUrl}/${planId}/analytics`, { context: pageShowsNotFound() })
+      .subscribe({
+        next: (a) => this.ngZone.run(() => this.analyticsSubject.next(a)),
+        error: (err) => console.error('Failed to load plan analytics', err),
+      });
   }
 
   loadActivePlan(): void {

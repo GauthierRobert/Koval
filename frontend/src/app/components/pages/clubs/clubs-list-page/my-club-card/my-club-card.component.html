@@ -56,7 +56,7 @@
       <svg appIcon="calendar" width="15" height="15" stroke-width="2" aria-hidden="true"></svg>
       <span class="next__text">
         <span class="next__title">{{ s.title }}</span>
-        <span class="next__when">{{ s.scheduledAt | date: 'EEE d MMM, HH:mm' }}</span>
+        <span class="next__when">{{ s.scheduledAt | dayTime }}</span>
       </span>
       @if (s.joined) {
         <span class="ui-tag ui-tag--success">{{ 'CLUBS_LIST.GOING' | translate }}</span>

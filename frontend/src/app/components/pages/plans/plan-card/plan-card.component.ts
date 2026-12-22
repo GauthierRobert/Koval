@@ -6,7 +6,7 @@ import { ActivePlanSummary, TrainingPlan } from '../../../../models/plan.model';
 import { toDateKey } from '../../../../utils/date.utils';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
-import { planTiming, planWorkouts, weekWorkouts } from '../plan-status';
+import { pausedWeek, planTiming, planWorkouts, weekWorkouts } from '../plan-status';
 
 /** One plan in the list: what it is, where the athlete stands in it, and what comes next. */
 @Component({
@@ -24,8 +24,7 @@ export class PlanCardComponent {
 
   readonly vm = computed(() => {
     const plan = this.plan();
-    const started = plan.status === 'ACTIVE' || plan.status === 'PAUSED';
-    const timing = started ? planTiming(plan, toDateKey(new Date())) : null;
+    const timing = plan.status === 'ACTIVE' ? planTiming(plan, toDateKey(new Date())) : null;
     const running = timing?.state === 'running';
     const workouts = planWorkouts(plan);
     const perWeek = (plan.weeks ?? []).map(weekWorkouts);
@@ -33,7 +32,10 @@ export class PlanCardComponent {
     const active = this.active();
     return {
       workouts,
+      weeks: plan.weeks?.length || plan.durationWeeks,
       running,
+      // Only when the plan itself tells: the list has no analytics to fall back on.
+      stopped: plan.status === 'PAUSED' && hasCalendarEntries(plan) ? pausedWeek(plan, null) : null,
       week: timing?.week ?? 0,
       weekLabel: running ? plan.weeks?.[timing.week - 1]?.label : undefined,
       bars: workouts
@@ -47,6 +49,10 @@ export class PlanCardComponent {
       left: active?.planId === plan.id ? active.weekWorkoutsRemaining : null,
     };
   });
+}
+
+function hasCalendarEntries(plan: TrainingPlan): boolean {
+  return (plan.weeks ?? []).some((w) => w.days.some((d) => d.scheduledWorkoutIds?.length));
 }
 
 function nextStepKey(

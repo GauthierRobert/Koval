@@ -7,7 +7,7 @@
 .status {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  align-items: end;
+  align-items: start;
   gap: var(--space-xl);
 }
 
@@ -35,7 +35,7 @@
 }
 
 .zone-name {
-  color: var(--zone);
+  color: var(--zone-text, var(--zone));
   font-weight: var(--weight-semibold);
 }
 
@@ -53,13 +53,13 @@
   --zone: var(--danger-color);
 }
 [data-zone='productive'] {
-  --zone: var(--success-color);
+  --zone: var(--accent-color);
 }
 [data-zone='neutral'] {
   --zone: var(--text-muted);
 }
 [data-zone='fresh'] {
-  --zone: var(--fitness);
+  --zone: var(--success-color);
 }
 [data-zone='detraining'] {
   --zone: var(--text-dim);
@@ -153,7 +153,43 @@
 }
 
 .value[data-zone] {
-  color: var(--zone);
+  color: var(--zone-text, var(--zone));
+}
+
+/* Coloured words need the readable shade of the band. */
+[data-zone='overreaching'] {
+  --zone-text: var(--danger-text);
+}
+[data-zone='productive'] {
+  --zone-text: var(--accent-text);
+}
+[data-zone='fresh'] {
+  --zone-text: var(--success-text);
+}
+
+/* "What do these numbers mean?": closed, one line under the card's content. */
+.explain {
+  grid-column: 1 / -1;
+  margin-top: calc(-1 * var(--space-md));
+  padding-top: 0;
+}
+
+.explain summary {
+  color: var(--text-muted);
+}
+
+.explain-body {
+  display: grid;
+  gap: var(--space-sm);
+  max-width: 44em;
+  padding-bottom: var(--space-xs);
+}
+
+.explain-body p {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--text-color);
 }
 
 .note {
@@ -162,7 +198,7 @@
 }
 
 .note.up {
-  color: var(--success-color);
+  color: var(--success-text);
 }
 
 .key {
@@ -187,7 +223,12 @@
 @media (max-width: 900px) {
   .status {
     grid-template-columns: 1fr;
-    gap: var(--space-lg);
+    gap: var(--space-md);
+  }
+
+  .explain {
+    margin-top: calc(-1 * var(--space-sm));
+    margin-bottom: calc(-1 * var(--space-sm));
   }
 
   .number:first-child {

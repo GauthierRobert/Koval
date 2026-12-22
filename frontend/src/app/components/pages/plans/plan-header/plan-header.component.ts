@@ -6,11 +6,11 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { TrainingPlan } from '../../../../models/plan.model';
 import { IconComponent } from '../../../shared/icon/icon.component';
 
-export type PlanHeaderAction = 'edit' | 'activate' | 'pause' | 'complete' | 'delete';
+export type PlanHeaderAction = 'next' | 'edit' | 'activate' | 'pause' | 'complete' | 'delete';
 
 /**
- * Title of the plan page with the one action that fits its status (activate, resume, see the
- * calendar); everything occasional or destructive is in the menu.
+ * Title of the plan page with the one action that fits its status (activate, resume, open the next
+ * workout); everything occasional or destructive is in the menu.
  */
 @Component({
   selector: 'app-plan-header',
@@ -29,7 +29,11 @@ export type PlanHeaderAction = 'edit' | 'activate' | 'pause' | 'complete' | 'del
 })
 export class PlanHeaderComponent {
   readonly plan = input.required<TrainingPlan>();
+  /** Only the plan's owner may change, pause or delete it. */
+  readonly owner = input(true);
   readonly editable = input(false);
+  /** The athlete's next workout: today's, a later one, or none. */
+  readonly next = input<'today' | 'later' | null>(null);
   readonly action = output<PlanHeaderAction>();
 
   readonly menuOpen = signal(false);

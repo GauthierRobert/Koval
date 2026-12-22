@@ -10,17 +10,22 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { map } from 'rxjs/operators';
 import {
   BlockSummary,
   SaveStatus,
   SessionSummary,
 } from '../../../../services/workout-execution.service';
+import { HistoryService } from '../../../../services/history.service';
 import { FitExportService } from '../../../../services/fit-export.service';
 import { StravaUploadService } from '../../../../services/strava-upload.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
-import { formatTimeHMS } from '../../../shared/format/format.utils';
+import { formatTimeHMS, formatTimeText } from '../../../shared/format/format.utils';
 import type { RideOutcome } from '../grandma-game/ride-progress';
 import { GameRecapComponent } from '../grandma-game/ui/game-recap/game-recap.component';
+
+/** From this share of the planned time, the workout counts as done. */
+const FINISHED_SHARE = 0.9;
 
 @Component({
   selector: 'app-session-summary',
@@ -40,6 +45,8 @@ import { GameRecapComponent } from '../grandma-game/ui/game-recap/game-recap.com
 export class SessionSummaryComponent {
   @Input() summary!: SessionSummary;
   @Input() saveStatus: SaveStatus = 'idle';
+  /** Length of the workout as planned; 0 for a free ride or an open-ended workout. */
+  @Input() plannedSeconds = 0;
   /** The ride with grandma, when the workout was ridden in the game. */
   @Input() gameRecap: RideOutcome | null = null;
   @Output() closed = new EventEmitter<void>();
@@ -49,6 +56,26 @@ export class SessionSummaryComponent {
   private stravaUpload = inject(StravaUploadService);
   /** Where this ride stands on Strava (idle when Strava is not linked). */
   readonly stravaStatus$ = this.stravaUpload.status$;
+
+  /** Once saved, the history service has the new session selected: its page is one tap away. */
+  readonly savedRideLink$ = inject(HistoryService).selectedSession$.pipe(
+    map((s) => (s ? ['/history', s.id] : null)),
+  );
+
+  /** Ended well before the last block: the verdict says so instead of praising the targets. */
+  get endedEarly(): boolean {
+    return this.summary.totalDuration < this.plannedSeconds * FINISHED_SHARE;
+  }
+
+  get kickerKey(): string {
+    if (this.plannedSeconds === 0) return 'SESSION_SUMMARY.RIDE_COMPLETE';
+    return this.endedEarly ? 'SESSION_SUMMARY.ENDED_EARLY' : 'SESSION_SUMMARY.WORKOUT_COMPLETE';
+  }
+
+  /** "1h 6m", "45 min", or seconds under a minute. */
+  formatSpan(seconds: number): string {
+    return seconds < 60 ? `${Math.round(seconds)} s` : formatTimeText(seconds);
+  }
 
   retryStrava(): void {
     this.stravaUpload.retry();
@@ -74,6 +101,7 @@ export class SessionSummaryComponent {
 
   /** One sentence on how the ride matched its targets, weighted by block duration. */
   get verdictKey(): string {
+    if (this.endedEarly) return 'SESSION_SUMMARY.VERDICT_EARLY';
     const targeted = this.summary.blockSummaries.filter((b) => b.targetPower > 0);
     const planned = targeted.reduce((t, b) => t + b.targetPower * b.durationSeconds, 0);
     if (planned === 0) return 'SESSION_SUMMARY.VERDICT_FREE';

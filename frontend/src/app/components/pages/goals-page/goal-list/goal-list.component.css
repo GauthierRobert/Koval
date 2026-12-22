@@ -135,10 +135,6 @@
   display: inline-block !important;
 }
 
-.row__meta > .row__location::before {
-  margin-right: var(--space-xs);
-}
-
 .row__target {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -201,7 +197,22 @@
     min-height: 44px;
   }
 
-  .row__meta {
-    font-size: var(--text-sm);
+  .row__name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+  }
+}
+
+/* The target time is in the goal itself: here it would be cut. */
+@media (max-width: 480px) {
+  .row__target {
+    display: none !important;
+  }
+
+  .row__location::after {
+    display: none;
   }
 }

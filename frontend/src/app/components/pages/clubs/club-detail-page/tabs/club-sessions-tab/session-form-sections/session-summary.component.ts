@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SportIconComponent } from '../../../../../../shared/sport-icon/sport-icon.component';
+import { formatTimeOfDay } from '../../../../../../../utils/date.utils';
 import { uiLocale } from '../../../../../../../utils/locale.util';
 import { DAYS_OF_WEEK } from '../session-form-mapper';
 import { formatDuration, sessionSportIcon } from './session-form-format';
@@ -69,7 +70,7 @@ export class SessionSummaryComponent {
       if (index < 0 || !time) return null;
       // 1 January 2024 is a Monday.
       const day = new Date(2024, 0, 1 + index).toLocaleDateString(locale, { weekday: 'long' });
-      return { day, time: time.slice(0, 5) };
+      return { day, time: clock(time) };
     }
     const [date, time] = String(this.scheduledAt() ?? '').split('T');
     if (!date || !time) return null;
@@ -79,10 +80,15 @@ export class SessionSummaryComponent {
       day: 'numeric',
       month: 'short',
     });
-    return { day, time: time.slice(0, 5) };
+    return { day, time: clock(time) };
   });
 
   readonly extras = computed(() =>
     [formatDuration(this.durationMinutes()), (this.location() ?? '').trim()].filter(Boolean),
   );
+}
+
+/** `HH:mm` as the reader writes it ("6:00 PM" / "18:00"). */
+function clock(time: string): string {
+  return formatTimeOfDay(`2024-01-01T${time.slice(0, 5)}:00`);
 }

@@ -17,7 +17,10 @@
 
   @let s = search$ | async;
   @if (!s || s.query.length < minQuery) {
-    <p class="search__hint">{{ 'GOALS.SEARCH_HINT' | translate }}</p>
+    <p class="search__hint">
+      {{ 'GOALS.SEARCH_HINT' | translate }}
+      <a routerLink="/races" (click)="leave.emit()">{{ 'GOALS.BROWSE_RACES' | translate }}</a>
+    </p>
   } @else if (s.searching) {
     <p class="search__hint" role="status">
       <span class="btn-spinner" aria-hidden="true"></span>{{ 'COMMON.LOADING' | translate }}

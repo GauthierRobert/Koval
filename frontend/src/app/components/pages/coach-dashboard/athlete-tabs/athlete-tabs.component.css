@@ -20,7 +20,10 @@
 }
 
 @media (max-width: 768px) {
+  /* More tabs than fit: the last one fades out instead of being cut. */
   .coach-tabs {
+    padding-right: 40px;
+    mask-image: linear-gradient(to right, black calc(100% - 40px), transparent);
     position: static;
     gap: var(--space-md);
   }

@@ -9,7 +9,7 @@
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-md);
   background: var(--danger-subtle);
-  color: var(--danger-color);
+  color: var(--danger-text);
   font-size: var(--text-sm);
 }
 
@@ -68,6 +68,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-xs);
+  min-height: 32px;
   padding: 2px var(--space-xs);
   background: none;
   border: none;
@@ -177,6 +178,13 @@
   color: var(--text-muted);
 }
 
+/* Where to be: first, with the way there. */
+.d-where {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
 /* Route */
 .d-map {
   height: 220px;
@@ -195,9 +203,12 @@
 }
 
 .d-place {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   font-size: var(--text-base);
-  color: var(--text-muted);
+  font-weight: var(--weight-medium);
+  color: var(--text-color);
 }
 
 .d-file {

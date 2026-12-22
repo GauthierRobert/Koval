@@ -29,7 +29,12 @@
     } @else {
       <!-- ═══ Tabs ═══ -->
       <nav class="club-tabs">
-        <div class="ui-tabs" role="tablist" [attr.aria-label]="'CLUB_DETAIL.TABS_ARIA' | translate">
+        <div
+          class="ui-tabs"
+          role="tablist"
+          [appActiveTabInView]="activeTab"
+          [attr.aria-label]="'CLUB_DETAIL.TABS_ARIA' | translate"
+        >
           @for (tab of tabs; track tab.id) {
             <button
               type="button"

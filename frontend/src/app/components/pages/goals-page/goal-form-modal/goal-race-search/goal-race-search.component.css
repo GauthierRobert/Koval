@@ -45,6 +45,9 @@
 }
 
 .search__hint a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
   color: var(--accent-text);
   font-weight: var(--weight-semibold);
 }

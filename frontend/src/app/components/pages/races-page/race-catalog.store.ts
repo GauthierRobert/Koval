@@ -36,6 +36,8 @@ export class RaceCatalogStore {
   readonly gpxUploading = signal<Record<string, boolean>>({});
   /** The first load is over (even if it failed). */
   readonly loaded = signal(false);
+  /** The catalog could not be fetched: not the same as an empty one. */
+  readonly failed = signal(false);
 
   private readonly pins = signal<RaceMapPin[]>([]);
   private readonly sportFacets = signal<SportFacet[]>([]);
@@ -88,7 +90,13 @@ export class RaceCatalogStore {
         finalize(() => this.loaded.set(true)),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe({ next: (pins) => this.pins.set(pins) });
+      .subscribe({
+        next: (pins) => {
+          this.pins.set(pins);
+          this.failed.set(false);
+        },
+        error: () => this.failed.set(this.races().length === 0),
+      });
   }
 
   /** Makes a race available to {@link find}, with its details. */

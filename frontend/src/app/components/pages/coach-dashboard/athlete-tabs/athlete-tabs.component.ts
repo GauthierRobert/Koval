@@ -7,8 +7,10 @@ import {
   Output,
 } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
+import { ActiveTabInViewDirective } from '../../../shared/active-tab-in-view/active-tab-in-view.directive';
 import { TranslatePipe } from '@ngx-translate/core';
 import { User } from '../../../../services/auth.service';
+import { ScheduledWorkout } from '../../../../services/coach.service';
 import { SessionData } from '../../../../models/session-types.model';
 import { CoachAthleteDetailStore } from '../coach-athlete-detail.store';
 import { COACH_TABS, CoachTab } from '../coach-dashboard-tabs';
@@ -32,6 +34,7 @@ import { CoachNotesTabComponent } from '../coach-notes-tab/coach-notes-tab.compo
   selector: 'app-athlete-tabs',
   standalone: true,
   imports: [
+    ActiveTabInViewDirective,
     AsyncPipe,
     TranslatePipe,
     AthleteOverviewTabComponent,
@@ -58,6 +61,7 @@ export class AthleteTabsComponent {
   @Output() tabChange = new EventEmitter<CoachTab>();
   /** A day (YYYY-MM-DD) to plan on, or undefined. */
   @Output() assignWorkout = new EventEmitter<string | undefined>();
+  @Output() openWorkout = new EventEmitter<ScheduledWorkout>();
   @Output() viewFullPmc = new EventEmitter<void>();
 
   readonly tabs = COACH_TABS;

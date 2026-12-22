@@ -261,20 +261,11 @@
   box-shadow: 0 0 0 3px var(--accent-glow-soft, transparent);
 }
 
-.slot {
-  min-height: 40px;
-  border: 1px dashed var(--secondary-color);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--secondary-color) 10%, transparent);
-  color: var(--secondary-color);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-}
-
-.slot:hover {
-  background: color-mix(in srgb, var(--secondary-color) 18%, transparent);
+@media (max-width: 768px) {
+  /* Clear of the pinned graph and of the shape dock when scrolled to. */
+  .item {
+    scroll-margin: 240px 0 160px;
+  }
 }
 
 @media (max-width: 480px) {

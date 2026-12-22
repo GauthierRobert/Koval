@@ -40,20 +40,7 @@
           }
         </p>
         <div class="curve-options">
-          <label class="compare">
-            <span>{{ 'POWER.COMPARE_LABEL' | translate }}</span>
-            <select
-              #compareSelect
-              [value]="vm.compareMode"
-              (change)="selectCompare(compareSelect.value)"
-            >
-              @for (m of compareModes; track m.id) {
-                <option [value]="m.id" [selected]="m.id === vm.compareMode">
-                  {{ m.key | translate }}
-                </option>
-              }
-            </select>
-          </label>
+          <app-compare-select [value]="vm.compareMode" (valueChange)="selectCompare($event)" />
           @if (vm.weight) {
             <app-segmented
               label="POWER.UNIT_LABEL"

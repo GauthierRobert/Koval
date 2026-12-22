@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ClubTrainingSession } from '../../../../../../../models/club.model';
 import { SportIconComponent } from '../../../../../../shared/sport-icon/sport-icon.component';
 import { SessionParticipation } from '../../../../../../../services/club/club-session-participation.service';
+import { formatTimeOfDay } from '../../../../../../../utils/date.utils';
 import { uiLocale } from '../../../../../../../utils/locale.util';
 
 import { IconComponent } from '../../../../../../shared/icon/icon.component';
@@ -246,6 +247,6 @@ export class FeedSessionCardComponent {
   }
 
   get time(): string {
-    return this.date?.toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' }) ?? '';
+    return formatTimeOfDay(this.date);
   }
 }

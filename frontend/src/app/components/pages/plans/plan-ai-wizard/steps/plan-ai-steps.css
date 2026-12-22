@@ -74,12 +74,18 @@
 
 .ai-error {
   margin: 0;
-  font-size: var(--text-xs);
-  color: var(--danger-color);
+  font-size: var(--text-sm);
+  color: var(--danger-text);
 }
 
 @media (max-width: 480px) {
-  .ai-cards {
+  .ai-cards--described {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (pointer: coarse) {
+  .ai-chip {
+    min-height: 40px;
   }
 }

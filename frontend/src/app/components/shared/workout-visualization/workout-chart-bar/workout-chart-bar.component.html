@@ -83,7 +83,9 @@
               "
             >
               <span class="label-intensity">{{ getDisplayIntensity(block) }}</span>
-              <span class="label-duration">{{ formatBlockDurationOrDistance(block) }}</span>
+              @if (block.type !== 'RAMP' || !isNarrowBlock(block)) {
+                <span class="label-duration">{{ formatBlockDurationOrDistance(block) }}</span>
+              }
             </div>
           }
         </div>

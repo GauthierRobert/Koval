@@ -10,6 +10,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { ActiveTabInViewDirective } from '../../../shared/active-tab-in-view/active-tab-in-view.directive';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
   canManageClub,
@@ -46,7 +47,7 @@ import {
   skip,
   take,
 } from 'rxjs';
-import { uiLocale } from '../../../../utils/locale.util';
+import { formatDayTime, getMonday } from '../../../../utils/date.utils';
 
 import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
 import { ClubHeaderComponent } from './club-header/club-header.component';
@@ -58,6 +59,7 @@ type TabId =
   selector: 'app-club-detail-page',
   standalone: true,
   imports: [
+    ActiveTabInViewDirective,
     ClubHeaderComponent,
     CommonModule,
     RouterModule,
@@ -303,15 +305,7 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
       ? groups.find((g) => g.id === session.clubGroupId)?.name
       : undefined;
     this.aiSessionInfo.set({
-      scheduledAt: session.scheduledAt
-        ? new Date(session.scheduledAt).toLocaleString(uiLocale(), {
-            weekday: 'short',
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-          })
-        : undefined,
+      scheduledAt: session.scheduledAt ? formatDayTime(session.scheduledAt) : undefined,
       sport: session.sport,
       clubGroupName: groupName,
     });
@@ -325,7 +319,7 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
     this.closeAiModal();
     // Reload sessions for the week containing the session so the card reflects the new training
     const refDate = this.aiSessionDate ? new Date(this.aiSessionDate) : new Date();
-    const monday = this.getMonday(refDate);
+    const monday = getMonday(refDate);
     const from = monday.toISOString();
     const to = new Date(monday.getTime() + 7 * 86400000).toISOString();
     this.clubSessionService.loadSessionsForRange(this.clubId(), from, to);
@@ -335,15 +329,6 @@ export class ClubDetailPageComponent implements OnInit, OnDestroy {
   closeAiModal(): void {
     this.showAiModal.set(false);
     this.aiSessionInfo.set(null);
-  }
-
-  private getMonday(d: Date): Date {
-    const date = new Date(d);
-    const day = date.getDay();
-    const diff = date.getDate() - day + (day === 0 ? -6 : 1);
-    date.setDate(diff);
-    date.setHours(0, 0, 0, 0);
-    return date;
   }
 
   canReviewRequests(club: ClubDetail): boolean {

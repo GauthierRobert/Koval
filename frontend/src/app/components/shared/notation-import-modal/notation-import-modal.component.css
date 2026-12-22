@@ -61,6 +61,10 @@ textarea {
   overflow-y: auto;
 }
 
+.preview--full {
+  max-height: none;
+}
+
 .preview-empty {
   display: flex;
   flex-direction: column;

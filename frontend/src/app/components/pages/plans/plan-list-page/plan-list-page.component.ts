@@ -9,20 +9,21 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { filter, map, switchMap, take, withLatestFrom } from 'rxjs';
 import { PlanService } from '../../../../services/plan.service';
 import { RaceGoal, RaceGoalService } from '../../../../services/race-goal.service';
 import { NotationImportModalComponent } from '../../../shared/notation-import-modal/notation-import-modal.component';
 import { PlanImportResponse } from '../../../../models/notation.model';
-import { PlanGenerationResponse } from '../../../../models/plan-generation.model';
 import {
   PlanCreateChooserComponent,
   PlanCreateMode,
 } from '../plan-create-chooser/plan-create-chooser.component';
+import { PlanAiDraftService } from '../plan-ai-draft.service';
 import { PlanAiWizardComponent } from '../plan-ai-wizard/plan-ai-wizard.component';
 import { PlanCardComponent } from '../plan-card/plan-card.component';
 import { PlanCreateFormComponent } from '../plan-create-form/plan-create-form.component';
+import { ConfirmDialogService } from '../../../shared/confirm-dialog/confirm-dialog.service';
 import { EmptyStateComponent } from '../../../shared/empty-state/empty-state.component';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { sortPlans } from '../plan-status';
@@ -56,6 +57,9 @@ export class PlanListPageComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
   private destroyRef = inject(DestroyRef);
+  private confirmDialog = inject(ConfirmDialogService);
+  private translate = inject(TranslateService);
+  private draft = inject(PlanAiDraftService);
 
   plans$ = this.planService.plans$.pipe(map(sortPlans));
   loading$ = this.planService.loading$;
@@ -70,10 +74,13 @@ export class PlanListPageComponent implements OnInit {
   wizardGoal: RaceGoal | null = null;
   /** "Plan from text" dialog. */
   showImportModal = false;
-  /** The AI's plan, opened for review in the plan-from-text dialog. */
-  generatedPlan: PlanGenerationResponse | null = null;
+  /** The AI's plan, not created yet: kept until the athlete creates or discards it. */
+  readonly generatedPlan = this.draft.generated;
+  /** The plan-from-text dialog is reviewing {@link generatedPlan}. */
+  reviewing = false;
 
   ngOnInit(): void {
+    this.draft.load();
     this.route.queryParamMap
       .pipe(
         map((params) => params.get('goalId')),
@@ -112,14 +119,27 @@ export class PlanListPageComponent implements OnInit {
     this.showCreateForm = mode === 'manual';
     this.showAiWizard = mode === 'ai';
     this.showImportModal = mode === 'text';
-    this.generatedPlan = null;
+    this.reviewing = false;
   }
 
-  /** The AI wrote the plan: review (and fix if needed) its text before creating it. */
-  onPlanGenerated(result: PlanGenerationResponse): void {
+  /** The AI wrote the plan: look at it (and fix it if needed) before creating it. */
+  review(): void {
     this.closeWizard();
-    this.generatedPlan = result;
+    this.reviewing = true;
     this.showImportModal = true;
+  }
+
+  onReviewEdited(text: string): void {
+    if (this.reviewing) this.draft.editGenerated(text);
+  }
+
+  async discardGenerated(): Promise<void> {
+    const confirmed = await this.confirmDialog.ask({
+      message: this.translate.instant('PLANS.DRAFT_AI_CONFIRM'),
+      confirmLabel: this.translate.instant('PLANS.DRAFT_AI_DISCARD'),
+      danger: true,
+    });
+    if (confirmed) this.draft.forgetGenerated();
   }
 
   closeWizard(): void {
@@ -129,11 +149,12 @@ export class PlanListPageComponent implements OnInit {
 
   closeImport(): void {
     this.showImportModal = false;
-    this.generatedPlan = null;
+    this.reviewing = false;
   }
 
   /** A plan created from text: refresh the list and open it. */
   onPlanImported(result: PlanImportResponse): void {
+    if (this.reviewing) this.draft.forgetGenerated();
     this.closeImport();
     this.planService.loadPlans();
     this.openPlan(result.planId);

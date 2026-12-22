@@ -17,7 +17,7 @@ import { groupByMonth } from '../races-page.utils';
 /** Rows drawn at once: the whole catalog is hundreds of races. */
 const PAGE = 40;
 
-/** The filtered races as a season calendar: count, months, rows, empty state and "show more". */
+/** The filtered races as a season calendar: months, rows, empty state and "show more". */
 @Component({
   selector: 'app-race-results',
   standalone: true,
@@ -30,8 +30,6 @@ export class RaceResultsComponent {
   /** Chronological. */
   readonly races = input.required<Race[]>();
   readonly loading = input(false);
-  /** Period the list covers ("Next 12 months"), said next to the count. */
-  readonly period = input('');
   /** Race open next to the list; null when none (or on phones). */
   readonly selectedId = input<string | null>(null);
   readonly goalRaceIds = input<ReadonlySet<string>>(new Set());

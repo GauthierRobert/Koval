@@ -1,0 +1,63 @@
+@let v = view();
+<app-modal-shell size="md" [title]="v.goal.title" (closed)="closed.emit()">
+  <div class="modal-stack">
+    @if (justSaved()) {
+      <p class="modal-notice modal-notice--success" role="status">
+        {{ 'GOALS.SAVED' | translate }}
+      </p>
+    }
+
+    <dl class="facts">
+      <div>
+        <dt>{{ 'GOALS.FIELD_TARGET_DATE_LABEL' | translate }}</dt>
+        <dd>
+          @if (v.date) {
+            {{ v.date | date: 'EEEE d MMMM y' : undefined : locale }}
+            @if (v.days !== null && v.days >= 0) {
+              <span class="facts__note">{{ countdown(v.days) }}</span>
+            }
+          } @else {
+            {{ 'GOALS.NO_DATE' | translate }}
+          }
+        </dd>
+      </div>
+      <div>
+        <dt>{{ 'GOALS.FIELD_PRIORITY_LABEL' | translate }}</dt>
+        <dd>
+          {{ 'GOALS.PRIORITY_' + v.goal.priority + '_TITLE' | translate }}
+          <span class="facts__note">{{
+            'GOALS.PRIORITY_TAG' | translate: { priority: v.goal.priority }
+          }}</span>
+        </dd>
+      </div>
+      <div>
+        <dt>{{ 'GOALS.FIELD_SPORT_LABEL' | translate }}</dt>
+        <dd>
+          <app-sport-icon [sport]="sportIcon(v.goal.sport)" [size]="14" />
+          {{ 'SPORT.' + v.goal.sport | translate }}
+          @if (v.goal.distance) {
+            <span class="facts__note">{{ v.goal.distance }}</span>
+          }
+        </dd>
+      </div>
+      @if (v.goal.location || v.goal.race?.location; as location) {
+        <div>
+          <dt>{{ 'GOALS.FIELD_LOCATION_LABEL' | translate }}</dt>
+          <dd>{{ location }}</dd>
+        </div>
+      }
+      @if (v.goal.targetTime) {
+        <div>
+          <dt>{{ 'GOALS.META_TARGET_TIME' | translate }}</dt>
+          <dd class="mono">{{ v.goal.targetTime }}</dd>
+        </div>
+      }
+    </dl>
+
+    @if (v.goal.notes) {
+      <p class="notes">{{ v.goal.notes }}</p>
+    }
+
+    <app-goal-next-steps [view]="v" [planId]="planId()" (edit)="edit.emit($event)" />
+  </div>
+</app-modal-shell>

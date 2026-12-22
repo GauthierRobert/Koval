@@ -5,6 +5,7 @@ import {
   PaceRecord,
 } from '../../../../services/running-analytics.service';
 import { uiLocale } from '../../../../utils/locale.util';
+import { formatFixed } from '../../../shared/format/format.utils';
 
 /** Short labels of the pace-curve durations (seconds). */
 export const RUN_DURATION_LABELS: Record<number, string> = {
@@ -126,7 +127,7 @@ export function aerobicHeadline(trend: AerobicTrend): Headline {
       : changePct <= -1
         ? 'RUNNING.AEROBIC_HEADLINE_DOWN'
         : 'RUNNING.AEROBIC_HEADLINE_FLAT';
-  return { key, params: { pct: Math.abs(changePct).toFixed(1), weeks } };
+  return { key, params: { pct: formatFixed(Math.abs(changePct), 1), weeks } };
 }
 
 /** Runs left out of the trend, grouped by reason, most frequent first. */

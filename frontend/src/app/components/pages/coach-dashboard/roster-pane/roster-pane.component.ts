@@ -6,6 +6,7 @@ import { MyClubRoleEntry } from '../../../../services/club.service';
 import { AthleteCompliance } from '../../../../services/coach-planning.service';
 import { IconComponent } from '../../../shared/icon/icon.component';
 import { CoachAvatarComponent } from '../coach-avatar/coach-avatar.component';
+import { weekProgress } from '../coach-compliance-overview/compliance.utils';
 import { ComplianceRingComponent } from '../compliance-ring/compliance-ring.component';
 
 /**
@@ -47,6 +48,7 @@ export class RosterPaneComponent {
   @Output() toggleAthleteSelection = new EventEmitter<User>();
   @Output() bulkAssign = new EventEmitter<void>();
 
+  readonly progress = weekProgress;
   readonly skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
 
   get hasFilters(): boolean {

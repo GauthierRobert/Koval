@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ActiveSessionState } from '../../../../services/workout-execution.service';
 import { isFreeRide } from '../../../../services/free-ride';
@@ -10,6 +9,7 @@ import { DEFAULT_START, RouteStart } from '../grandma-game/maps/world/world-star
 import { CareerCardComponent } from '../grandma-game/ui/career-card/career-card.component';
 import { StartPickerComponent } from '../grandma-game/ui/start-picker/start-picker.component';
 import { RideChartComponent } from '../ride-chart/ride-chart.component';
+import { RideChoice, RideChoicesComponent } from '../ride-choices/ride-choices.component';
 import type { RideView } from '../ride-view';
 import { RovingRadiosDirective } from '../roving-radios.directive';
 
@@ -23,7 +23,7 @@ import { RovingRadiosDirective } from '../roving-radios.directive';
   standalone: true,
   imports: [
     NgTemplateOutlet,
-    RouterLink,
+    RideChoicesComponent,
     TranslatePipe,
     IconComponent,
     RideChartComponent,
@@ -50,6 +50,8 @@ export class RideSetupComponent {
   @Output() viewChange = new EventEmitter<RideView>();
   @Output() startPlaceChange = new EventEmitter<RouteStart>();
   @Output() freeRide = new EventEmitter<void>();
+  /** A workout was picked, from the plan or the library. */
+  @Output() ride = new EventEmitter<RideChoice>();
   @Output() start = new EventEmitter<void>();
   @Output() cancelled = new EventEmitter<void>();
   @Output() openDevices = new EventEmitter<void>();

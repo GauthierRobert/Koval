@@ -12,12 +12,12 @@ import { HistoryState, SavedSession } from '../../../../services/history.service
 import { SkeletonComponent } from '../../../shared/skeleton/skeleton.component';
 import {
   buildHistoryRows,
-  formatWeekRange,
   groupTitleFor,
   HistoryRow,
   SessionGroup,
   weekKeyOf,
 } from '../workout-history-grouping';
+import { formatWeekRange } from '../../../../utils/date.utils';
 import { formatShortDuration, pendingActionFor } from '../history-list.utils';
 import { hasAnyFilter } from '../history-filters.store';
 import {

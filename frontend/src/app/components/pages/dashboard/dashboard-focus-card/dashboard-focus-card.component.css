@@ -33,7 +33,7 @@
   padding: 4px 10px;
   border-radius: 99px;
   background: color-mix(in srgb, var(--fc-sport) 14%, transparent);
-  color: var(--fc-sport);
+  color: color-mix(in srgb, var(--fc-sport) var(--text-tint-mix), var(--text-tint-target));
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
 }
@@ -117,6 +117,10 @@
   color: var(--text-muted);
 }
 
+.fc-unit {
+  display: none;
+}
+
 .fc-actions {
   display: flex;
   flex-wrap: wrap;
@@ -177,6 +181,17 @@
   font-weight: var(--weight-semibold);
 }
 
+.fc-row-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fc-row-body .fc-row-meta {
+  max-width: 100%;
+}
+
 .fc-row-meta {
   flex: 0 1 auto;
   max-width: 55%;
@@ -198,12 +213,36 @@
     padding: var(--space-md);
   }
 
+  .fc-desc--short {
+    -webkit-line-clamp: 1;
+  }
+
+  /* One line of figures ("1h 10m  78 TSS  0.84 IF"): the buttons stay on the first screen. */
   .fc-stats {
-    gap: var(--space-sm) var(--space-lg);
+    gap: var(--space-xs) var(--space-md);
+  }
+
+  .fc-stats dt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .fc-stats dd {
+    font-size: var(--text-lg);
+  }
+
+  .fc-unit {
+    display: inline;
+    font-size: var(--text-sm);
+    color: var(--text-muted);
   }
 
   .fc-btn {
     flex: 1 1 auto;
     min-height: 44px;
+    padding-inline: var(--space-sm);
   }
 }

@@ -8,7 +8,7 @@ import {
   output,
 } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
-import { RovingRadiosDirective } from '../../pages/live-session/roving-radios.directive';
+import { RovingRadiosDirective } from '../roving-radios/roving-radios.directive';
 import { IconComponent } from '../icon/icon.component';
 import { UiIconName } from '../icon/ui-icon.shapes';
 

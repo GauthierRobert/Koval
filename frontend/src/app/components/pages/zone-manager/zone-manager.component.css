@@ -106,6 +106,15 @@
     display: none;
   }
 
+  .has-selection .page-header__actions,
+  .has-selection .page-subtitle {
+    display: none;
+  }
+
+  .detail {
+    gap: var(--space-sm);
+  }
+
   .back {
     display: inline-flex;
     align-self: flex-start;

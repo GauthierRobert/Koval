@@ -38,6 +38,12 @@ export class NotationPreviewComponent {
 
   readonly amount = formatAmount;
 
+  /** Workouts on the calendar, the same one counted every time it is planned. */
+  planned(plan: PlanPreviewResponse): number {
+    const days = plan.weeks.flatMap((w) => w.days);
+    return days.reduce((count, d) => count + d.workouts.length, 0);
+  }
+
   errorLabel(e: NotationLineError): string {
     return e.line > 0 ? `L${e.line}` : '—';
   }

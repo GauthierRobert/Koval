@@ -1,25 +1,7 @@
 @if (!state.training) {
-  <div class="page">
-    <header class="page-header">
-      <div class="page-header__text">
-        <h1 class="page-title">{{ 'LIVE_SESSION.SETUP_KICKER' | translate }}</h1>
-        <p class="page-subtitle">{{ 'LIVE_SESSION.SETUP_CHOOSE_SUB' | translate }}</p>
-      </div>
-    </header>
-    <section class="choices" [attr.aria-label]="'LIVE_SESSION.SETUP_CHOOSE_TITLE' | translate">
-      <button type="button" class="choice" (click)="freeRide.emit()">
-        <svg class="choice-icon" appIcon="bike" width="28" height="28" aria-hidden="true"></svg>
-        <span class="choice-title">{{ 'LIVE_SESSION.FREE_RIDE_TITLE' | translate }}</span>
-        <span class="choice-desc">{{ 'LIVE_SESSION.FREE_RIDE_DESC' | translate }}</span>
-      </button>
-      <a class="choice" routerLink="/trainings">
-        <svg class="choice-icon" appIcon="timer" width="28" height="28" aria-hidden="true"></svg>
-        <span class="choice-title">{{ 'LIVE_SESSION.WORKOUT_RIDE_TITLE' | translate }}</span>
-        <span class="choice-desc">{{ 'LIVE_SESSION.WORKOUT_RIDE_DESC' | translate }}</span>
-      </a>
-    </section>
+  <app-ride-choices [ftp]="ftp" (freeRide)="freeRide.emit()" (ride)="ride.emit($event)">
     <ng-container [ngTemplateOutlet]="sensors" />
-  </div>
+  </app-ride-choices>
 } @else {
   <section class="setup-card" aria-labelledby="ride-setup-title">
     <header class="setup-head">

@@ -14,6 +14,8 @@ import { SavedChart } from '../../../../../services/performance-analytics.servic
 })
 export class ExplorerSavedChartsComponent {
   readonly charts = input<SavedChart[]>([]);
+  /** The saved chart currently on screen, if any. */
+  readonly openId = input<string | null>(null);
   readonly apply = output<SavedChart>();
   readonly remove = output<SavedChart>();
 }

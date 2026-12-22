@@ -24,14 +24,6 @@
   overflow-wrap: anywhere;
 }
 
-.description {
-  white-space: pre-wrap;
-}
-
-.page-header__actions a {
-  text-decoration: none;
-}
-
 .more {
   min-width: 40px;
   padding-inline: var(--space-sm);

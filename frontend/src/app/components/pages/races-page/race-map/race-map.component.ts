@@ -22,6 +22,7 @@ import { RaceMapPin } from '../../../../services/race.service';
 import { ThemeService } from '../../../../services/theme.service';
 import { uiLocale } from '../../../../utils/locale.util';
 import { createBaseLayer } from '../../../shared/leaflet/tile-themes';
+import { placeName } from '../country-name';
 import {
   clusterPoints,
   clusterRadius,
@@ -328,7 +329,7 @@ export class RaceMapComponent implements AfterViewInit, OnDestroy {
     const date = pin.scheduledDate
       ? this.dateFormat.format(new Date(pin.scheduledDate + 'T00:00:00'))
       : '';
-    const place = [pin.location, pin.country].filter(Boolean).join(', ');
+    const place = placeName(pin.location, pin.country);
     const sport = this.translate.instant('RACES.SPORT_' + mapSport(pin.sport));
     const tbc = pin.verified ? '' : this.translate.instant('RACES.MAP_DATE_TBC');
     const meta = [sport, date, tbc, place].filter(Boolean).join(' · ');

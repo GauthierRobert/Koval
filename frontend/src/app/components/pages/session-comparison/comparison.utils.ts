@@ -1,5 +1,6 @@
+import { SavedSession, sessionMovingSeconds } from '../../../services/history.service';
 import { ComparisonSessionEntry } from '../../../services/session-comparison.service';
-import { formatTimeText } from '../../shared/format/format.utils';
+import { formatShortDuration } from '../workout-history/history-list.utils';
 
 /**
  * Pure logic behind the session comparison page: session identities (letter + colour) and metric
@@ -14,6 +15,21 @@ import { formatTimeText } from '../../shared/format/format.utils';
 export const SESSION_COLORS = ['#22c55e', '#3b82f6', '#f59e0b', '#ec4899'];
 export const SESSION_LETTERS = ['A', 'B', 'C', 'D'];
 export const MAX_COMPARED_SESSIONS = 4;
+
+/**
+ * The comparison API gives total durations; the app shows moving time everywhere, so it is taken
+ * from the activities already loaded when they know it.
+ */
+export function withMovingTime<T extends { id: string; totalDurationSeconds: number }>(
+  sessions: T[],
+  loaded: SavedSession[],
+): T[] {
+  const moving = new Map(loaded.map((s) => [s.id, sessionMovingSeconds(s)]));
+  return sessions.map((s) => ({
+    ...s,
+    totalDurationSeconds: moving.get(s.id) || s.totalDurationSeconds,
+  }));
+}
 
 export interface SessionIdentity {
   letter: string;
@@ -122,7 +138,7 @@ const METRICS: MetricDef[] = [
     labelKey: 'SESSION_COMPARE.METRIC_DURATION',
     unit: () => '',
     value: (s) => positive(s.totalDurationSeconds),
-    format: (v) => formatTimeText(v),
+    format: (v) => formatShortDuration(v),
     better: null,
   },
   {

@@ -33,6 +33,9 @@ export class WeekBoardComponent {
   /** Emits the day (YYYY-MM-DD) to plan on, or undefined for no particular day. */
   readonly assign = output<string | undefined>();
 
+  /** A workout was chosen: its details, and what the coach can change. */
+  readonly openWorkout = output<ScheduledWorkout>();
+
   readonly days = computed(() => buildWeekBoard(this.weekStart(), this.schedule() ?? []));
   readonly totals = computed(() => weekTotals(this.schedule() ?? []));
   readonly loading = computed(() => this.schedule() === null);

@@ -3,8 +3,15 @@
     <h2 id="explorer-saved-title">{{ 'EXPLORER.SAVED_TITLE' | translate }}</h2>
     <ul class="list">
       @for (c of charts(); track c.id) {
-        <li class="item">
-          <button type="button" class="open" (click)="apply.emit(c)">{{ c.name }}</button>
+        <li class="item" [class.is-open]="c.id === openId()">
+          <button
+            type="button"
+            class="open"
+            [attr.aria-pressed]="c.id === openId()"
+            (click)="apply.emit(c)"
+          >
+            {{ c.name }}
+          </button>
           <button
             type="button"
             class="delete"

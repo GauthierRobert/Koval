@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PmcDataPoint } from '../../../services/metrics.service';
-import { formSnapshot, formState } from './dashboard-form.utils';
+import { formSnapshot } from './dashboard-form.utils';
 
 const point = (date: string, ctl: number, atl: number, predicted = false): PmcDataPoint => ({
   date,
@@ -9,16 +9,6 @@ const point = (date: string, ctl: number, atl: number, predicted = false): PmcDa
   tsb: ctl - atl,
   dailyTss: 0,
   predicted,
-});
-
-describe('formState', () => {
-  it('maps TSB to its band', () => {
-    expect(formState(null)).toBeNull();
-    expect(formState(6)).toBe('fresh');
-    expect(formState(0)).toBe('neutral');
-    expect(formState(-5)).toBe('productive');
-    expect(formState(-11)).toBe('stressed');
-  });
 });
 
 describe('formSnapshot', () => {

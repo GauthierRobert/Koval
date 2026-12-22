@@ -75,8 +75,9 @@ app-session-alignment-panel:empty {
 }
 
 .strava-link {
-  padding-block: 6px;
-  margin-block: -6px;
+  display: inline-block;
+  padding-block: 8px;
+  margin-block: -8px;
   color: var(--strava-color);
   font-weight: 600;
   text-decoration: none;
@@ -222,73 +223,14 @@ app-session-alignment-panel:empty {
   font-size: var(--text-xs);
 }
 
-.rpe {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.rpe-head {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-sm);
+.rpe-read {
+  margin: 0;
   font-size: var(--text-sm);
-}
-
-.rpe-question {
   color: var(--text-muted);
 }
 
-.rpe-current {
-  font-weight: 600;
+.rpe-read strong {
   color: var(--text-color);
-}
-
-.rpe-scale {
-  display: flex;
-  gap: 3px;
-}
-
-.rpe-tick {
-  flex: 1;
-  min-width: 0;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--overlay-5);
-  color: var(--text-muted);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.rpe-tick:hover {
-  background: var(--overlay-12);
-  color: var(--text-color);
-}
-
-.rpe-tick.filled {
-  background: color-mix(in srgb, var(--accent-color) 22%, transparent);
-  color: var(--text-color);
-}
-
-.rpe-tick.current {
-  background: var(--accent-color);
-  color: var(--on-accent-color);
-}
-
-.rpe-ends {
-  display: flex;
-  justify-content: space-between;
-  font-size: var(--text-xs);
-  color: var(--text-dim);
 }
 
 /* ── What the figures mean ───────────────────────────────── */
@@ -296,6 +238,11 @@ app-session-alignment-panel:empty {
 .terms {
   padding-top: var(--space-xs);
   border-top: 1px solid var(--overlay-5);
+}
+
+.terms .details {
+  padding-top: var(--space-xs);
+  border-top: none;
 }
 
 .terms > summary {
@@ -366,7 +313,7 @@ app-session-alignment-panel:empty {
     flex-basis: 100%;
   }
 
-  .link-item::before {
+  .meta li:has(+ .link-item)::after {
     display: none;
   }
 
@@ -398,9 +345,5 @@ app-session-alignment-panel:empty {
 
   .detail dd {
     font-size: var(--text-base);
-  }
-
-  .rpe-tick {
-    height: 44px;
   }
 }

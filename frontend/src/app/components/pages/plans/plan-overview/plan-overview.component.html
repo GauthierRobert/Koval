@@ -1,45 +1,8 @@
 @let p = plan();
 @let t = totals();
-@let now = timing();
 <section class="overview ui-panel" [attr.aria-label]="'PLANS.OVERVIEW' | translate">
-  @if (now?.state === 'running') {
-    <header class="now">
-      <h2>
-        {{ 'PLANS.WEEK_OF' | translate: { week: now!.week, total: p.weeks.length } }}
-        @if (p.weeks[now!.week - 1].label; as label) {
-          <span class="now-label">{{ label }}</span>
-        }
-      </h2>
-      <button type="button" class="btn-ghost-neutral" (click)="weekSelected.emit(now!.week)">
-        {{ 'PLANS.GO_TO_WEEK' | translate }}
-      </button>
-    </header>
-  }
-
-  @if (progress(); as pr) {
-    <div class="progress">
-      <div
-        class="progress-bar"
-        role="progressbar"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        [attr.aria-valuenow]="pr.completionPercent"
-        [attr.aria-label]="'PLANS.PROGRESS' | translate"
-      >
-        <span [style.width.%]="pr.completionPercent"></span>
-      </div>
-      <p class="progress-text">
-        <strong>{{
-          'PLANS.DONE_OF' | translate: { done: pr.completedWorkouts, total: pr.totalWorkouts }
-        }}</strong>
-        @if (pr.missedWorkouts) {
-          · {{ pr.missedWorkouts }} {{ 'PLANS.MISSED' | translate }}
-        }
-        @if (pr.skippedWorkouts) {
-          · {{ pr.skippedWorkouts }} {{ 'PLANS.SKIPPED' | translate }}
-        }
-      </p>
-    </div>
+  @if (p.description) {
+    <p class="description">{{ p.description }}</p>
   }
 
   <div class="glance">
@@ -74,7 +37,7 @@
             <button
               type="button"
               class="load-col"
-              [class.current]="now?.state === 'running' && now?.week === w.weekNumber"
+              [class.current]="markedWeek() === w.weekNumber"
               [attr.aria-label]="text"
               [title]="text"
               (click)="weekSelected.emit(w.weekNumber)"

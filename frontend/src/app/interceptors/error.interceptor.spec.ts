@@ -4,9 +4,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { firstValueFrom } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { errorInterceptor, SILENT_ERRORS } from './error.interceptor';
+import { errorInterceptor, pageShowsNotFound, SILENT_ERRORS } from './error.interceptor';
 import { ErrorToastService } from '../services/error-toast.service';
 import { TranslateService } from '@ngx-translate/core';
+
+const NOT_FOUND = 'This item was not found. It may have been deleted.';
 
 describe('errorInterceptor', () => {
   const show = vi.fn();
@@ -43,7 +45,19 @@ describe('errorInterceptor', () => {
 
   it('falls back to a status-specific message for known statuses', async () => {
     await fail(404);
-    expect(show).toHaveBeenCalledWith('The requested resource was not found.', 'warning');
+    expect(show).toHaveBeenCalledWith(NOT_FOUND, 'warning');
+  });
+
+  it('never shows the technical message of a 404', async () => {
+    await fail(404, { message: 'Training not found: 66f1', status: 404 });
+    expect(show).toHaveBeenCalledWith(NOT_FOUND, 'warning');
+  });
+
+  it('leaves a 404 to the page that shows it, but still reports other failures', async () => {
+    await fail(404, null, pageShowsNotFound());
+    expect(show).not.toHaveBeenCalled();
+    await fail(503, null, pageShowsNotFound());
+    expect(show).toHaveBeenCalledTimes(1);
   });
 
   it('uses error severity for 5xx', async () => {
@@ -113,7 +127,7 @@ describe('errorInterceptor without TranslateService', () => {
     const result = firstValueFrom(http.get('/api/x'));
     backend.expectOne('/api/x').flush(null, { status: 404, statusText: 'err' });
     await expect(result).rejects.toMatchObject({ status: 404 });
-    expect(show).toHaveBeenCalledWith('The requested resource was not found.', 'warning');
+    expect(show).toHaveBeenCalledWith(NOT_FOUND, 'warning');
     backend.verify();
   });
 });

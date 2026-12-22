@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { DURATION_LABELS, PowerRecord } from '../../../../../services/analytics.service';
+import { formatFixed } from '../../../../shared/format/format.utils';
 
 const T_MIN = 5;
 const T_MAX = 7200;
@@ -70,9 +71,10 @@ export class PowerCurvePlotComponent {
       grid.push({ value: g, y: y(g), top: (y(g) / H) * 100 });
     const sel = this.selected();
     const selAll = all.find((r) => r.durationSeconds === sel);
+    const selCmp = cmp.find((r) => r.durationSeconds === sel);
     const selPer = per.find((r) => r.durationSeconds === sel);
     const selX = sel ? xOf(sel) / 10 : null;
-    const fmt = (w: number) => (kg ? `${(w / kg).toFixed(2)} W/kg` : `${Math.round(w)} W`);
+    const fmt = (w: number) => (kg ? `${formatFixed(w / kg, 2)} W/kg` : `${Math.round(w)} W`);
     return {
       allPath: path(all),
       comparePath: path(cmp),
@@ -95,6 +97,7 @@ export class PowerCurvePlotComponent {
               label: DURATION_LABELS[sel!] ?? `${sel}s`,
               best: fmt(selAll.watts),
               period: selPer ? fmt(selPer.watts) : '—',
+              compare: selCmp ? fmt(selCmp.watts) : null,
               flip: selX > 65,
             }
           : null,

@@ -1,5 +1,4 @@
-import { SavedSession } from '../../../services/history.service';
-import { uiLocale } from '../../../utils/locale.util';
+import { SavedSession, sessionMovingSeconds } from '../../../services/history.service';
 
 export type WeekHeaderRow = {
   kind: 'week';
@@ -7,7 +6,7 @@ export type WeekHeaderRow = {
   start: Date;
   end: Date;
   count: number;
-  /** Sum of the week's session durations, in seconds. */
+  /** Moving time of the week's sessions, in seconds. */
   durationSeconds: number;
   /** Sum of the stored TSS of the week's sessions (sessions without TSS count as 0). */
   tss: number;
@@ -46,7 +45,7 @@ export interface SessionGroup {
   startTime: Date;
   /** Total time including transition gaps. */
   spanSeconds: number;
-  /** Sum of session durations (excludes transitions). */
+  /** Sum of the moving times (excludes transitions and pauses). */
   movingSeconds: number;
   /** Distinct sport types, ordered by first appearance — drives the title and icon sequence. */
   sportSequence: SavedSession['sportType'][];
@@ -75,11 +74,6 @@ export function weekKeyOf(d: Date): string {
   const m = String(monday.getMonth() + 1).padStart(2, '0');
   const day = String(monday.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
-}
-
-export function formatWeekRange(start: Date, end: Date): string {
-  const opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
-  return `${start.toLocaleDateString(uiLocale(), opts)} – ${end.toLocaleDateString(uiLocale(), opts)}`;
 }
 
 function sessionStartEnd(s: SavedSession): { start: Date; end: Date } {
@@ -132,7 +126,7 @@ function detectGroupsInWeek(weekSessions: SavedSession[]): {
         : 'brick';
     const startTime = sessionStartEnd(members[0]).start;
     const endTime = sessionStartEnd(members[members.length - 1]).end;
-    const movingSeconds = members.reduce((acc, s) => acc + (s.totalDuration ?? 0), 0);
+    const movingSeconds = members.reduce((acc, s) => acc + (sessionMovingSeconds(s) || 0), 0);
     const spanSeconds = Math.round((endTime.getTime() - startTime.getTime()) / 1000);
     groups.push({
       key: `manual-${gid}`,
@@ -164,7 +158,7 @@ function detectGroupsInWeek(weekSessions: SavedSession[]): {
         const kind: GroupKind = current.length >= RACE_MIN_SESSIONS ? 'race' : 'brick';
         const startTime = sessionStartEnd(current[0]).start;
         const endTime = sessionStartEnd(current[current.length - 1]).end;
-        const movingSeconds = current.reduce((acc, s) => acc + (s.totalDuration ?? 0), 0);
+        const movingSeconds = current.reduce((acc, s) => acc + (sessionMovingSeconds(s) || 0), 0);
         const spanSeconds = Math.round((endTime.getTime() - startTime.getTime()) / 1000);
         const key = `auto-${current.map((s) => s.id).join('-')}`;
         groups.push({
@@ -278,7 +272,7 @@ export function buildHistoryRows(
       start: bucket.start,
       end: bucket.end,
       count: bucket.sessions.length,
-      durationSeconds: bucket.sessions.reduce((acc, s) => acc + (s.totalDuration ?? 0), 0),
+      durationSeconds: bucket.sessions.reduce((acc, s) => acc + (sessionMovingSeconds(s) || 0), 0),
       tss: Math.round(bucket.sessions.reduce((acc, s) => acc + (s.tss ?? 0), 0)),
     });
 

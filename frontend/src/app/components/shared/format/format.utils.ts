@@ -1,6 +1,7 @@
 /**
  * Shared formatting utilities used across multiple components.
  */
+import { uiLocale } from '../../../utils/locale.util';
 
 /** Format seconds as "M:SS" (no hours) */
 export function formatTimeMS(seconds: number | undefined | null): string {
@@ -71,4 +72,13 @@ export function daysUntil(dateStr: string): number {
 /** Calculate weeks from today to a target date string (YYYY-MM-DD) */
 export function weeksUntil(dateStr: string): number {
   return Math.ceil(daysUntil(dateStr) / 7);
+}
+
+/** A number with a fixed number of decimals, in the UI language ("16.3", "16,3"). */
+export function formatFixed(value: number, decimals: number): string {
+  return value.toLocaleString(uiLocale(), {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+    useGrouping: false,
+  });
 }

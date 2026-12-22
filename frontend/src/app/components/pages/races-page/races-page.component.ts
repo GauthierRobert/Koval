@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
-import { NgTemplateOutlet } from '@angular/common';
+import { formatDate, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -16,6 +16,7 @@ import { map } from 'rxjs/operators';
 import { DistanceCategory, Race, RaceMapPin } from '../../../services/race.service';
 import { RaceGoalService } from '../../../services/race-goal.service';
 import { AuthService } from '../../../services/auth.service';
+import { angularLocaleFor, uiLocale } from '../../../utils/locale.util';
 import { ModalShellComponent } from '../../shared/modal-shell/modal-shell.component';
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { SegmentedComponent, SegmentedOption } from '../../shared/segmented/segmented.component';
@@ -26,11 +27,14 @@ import {
   dateLabelKey,
   DatePreset,
   DISTANCE_PRESETS_BY_SPORT,
+  raceDate,
   VerifiedFilter,
 } from './races-page.utils';
+import { countryName } from './country-name';
 import { RaceCatalogStore } from './race-catalog.store';
 import { RaceCatalogToolbarComponent } from './race-catalog-toolbar/race-catalog-toolbar.component';
 import { RaceFiltersComponent } from './race-filters/race-filters.component';
+import { RaceCountComponent } from './race-count/race-count.component';
 import { RaceMapComponent } from './race-map/race-map.component';
 import { RaceResultsComponent } from './race-results/race-results.component';
 import { GpxEvent, RaceDetailComponent } from './race-detail/race-detail.component';
@@ -46,6 +50,8 @@ type RacesView = 'list' | 'map';
 
 /** Below this width the list and the map are two views, and a race opens as a sheet. */
 const COMPACT_QUERY = '(max-width: 1023px)';
+/** Below this width the country goes into the filter sheet, so the list starts higher. */
+const PHONE_QUERY = '(max-width: 768px)';
 
 @Component({
   selector: 'app-races-page',
@@ -59,6 +65,7 @@ const COMPACT_QUERY = '(max-width: 1023px)';
     SegmentedComponent,
     RaceCatalogToolbarComponent,
     RaceFiltersComponent,
+    RaceCountComponent,
     RaceResultsComponent,
     RaceMapComponent,
     RaceDetailComponent,
@@ -78,12 +85,9 @@ export class RacesPageComponent implements OnInit {
   private readonly translate = inject(TranslateService);
   readonly catalog = inject(RaceCatalogStore);
 
-  readonly compact = toSignal(
-    inject(BreakpointObserver)
-      .observe(COMPACT_QUERY)
-      .pipe(map((s) => s.matches)),
-    { initialValue: false },
-  );
+  private readonly breakpoints = inject(BreakpointObserver);
+  readonly compact = this.narrowerThan(COMPACT_QUERY);
+  readonly phone = this.narrowerThan(PHONE_QUERY);
 
   // ── Filters: the list and the map always show the same races ──
   readonly sport = signal<string | null>(null);
@@ -119,12 +123,14 @@ export class RacesPageComponent implements OnInit {
 
   readonly distancePresets = computed(() => DISTANCE_PRESETS_BY_SPORT[this.sport() ?? ''] ?? []);
 
-  readonly filterCount = computed(() =>
-    activeFilterCount({
-      distances: this.distanceFilters(),
-      datePreset: this.datePreset(),
-      verified: this.verifiedFilter(),
-    }),
+  /** Filters set in the sheet, which also holds the country on phones. */
+  readonly filterCount = computed(
+    () =>
+      activeFilterCount({
+        distances: this.distanceFilters(),
+        datePreset: this.datePreset(),
+        verified: this.verifiedFilter(),
+      }) + (this.phone() && this.country() ? 1 : 0),
   );
 
   readonly isFiltered = computed(
@@ -140,6 +146,7 @@ export class RacesPageComponent implements OnInit {
 
   private readonly criteria = computed(() => ({
     query: this.searchQuery(),
+    keywords: (race: Race) => this.keywords(race),
     sport: this.sport(),
     country: this.country(),
     distances: this.distanceFilters(),
@@ -205,7 +212,34 @@ export class RacesPageComponent implements OnInit {
     });
   }
 
+  /** The words shown on a race's row, so typing them finds it ("semi belgique"). */
+  private keywords(race: Race): string {
+    const labels = [
+      'RACES.SPORT_' + (race.sport || 'OTHER').toUpperCase(),
+      ...(race.distanceCategory ? ['RACES.DISTANCE_' + race.distanceCategory] : []),
+    ];
+    return [...labels.map((k) => this.translate.instant(k)), countryName(race.country ?? '')].join(
+      ' ',
+    );
+  }
+
+  /** "Sunday 28 March 2027 · Brussels", under the name of the race open in the sheet. */
+  whenAndWhere(race: Race): string {
+    const date = raceDate(race.scheduledDate);
+    const when = date
+      ? formatDate(date, 'EEEE d MMMM y', angularLocaleFor(uiLocale().slice(0, 2)))
+      : this.translate.instant('RACES.NO_DATE');
+    return [when, race.location].filter(Boolean).join(' · ');
+  }
+
+  private narrowerThan(query: string): Signal<boolean> {
+    return toSignal(this.breakpoints.observe(query).pipe(map((s) => s.matches)), {
+      initialValue: false,
+    });
+  }
+
   resetSheetFilters(): void {
+    if (this.phone()) this.country.set(null);
     this.distanceFilters.set(new Set());
     this.datePreset.set('12m');
     this.verifiedFilter.set('all');

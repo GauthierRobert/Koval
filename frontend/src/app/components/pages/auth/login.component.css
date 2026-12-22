@@ -352,6 +352,18 @@
   }
 }
 
+/* Short phones: the logo is already in the header, the room goes to the sign-in buttons. */
+@media (max-width: 480px) and (max-height: 700px) {
+  .hero-mark {
+    display: none;
+  }
+
+  .panel {
+    margin: 0;
+    padding-block: var(--space-md);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .panel,
   .profile-line {

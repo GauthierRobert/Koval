@@ -80,6 +80,15 @@
   display: none;
 }
 
+/* A phone has no room for a chart that never leaves: it is pinned only while it shows a selection
+   (a lap, an effort or a climb picked further down). */
+@media (max-width: 768px) {
+  .tl-pin:not(.has-selection) {
+    position: relative;
+    top: auto;
+  }
+}
+
 @media (hover: none) {
   .hint-desktop {
     display: none;

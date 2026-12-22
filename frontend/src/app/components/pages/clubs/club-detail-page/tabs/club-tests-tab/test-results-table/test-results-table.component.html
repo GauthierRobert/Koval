@@ -50,7 +50,27 @@
           }
           <td class="col-actions">
             @if (res.athleteId === currentUserId() || isCoach()) {
-              <div class="row-actions">
+              <button
+                type="button"
+                class="btn-icon mobile-only"
+                data-testid="result-more-btn"
+                [cdkMenuTriggerFor]="moreMenu"
+                [cdkMenuTriggerData]="{ $implicit: res }"
+                [cdkMenuPosition]="menuPositions"
+                [attr.aria-label]="
+                  'GROUP_MANAGEMENT.MORE_ARIA'
+                    | translate: { name: res.athleteDisplayName ?? res.athleteId }
+                "
+              >
+                <svg
+                  appIcon="more"
+                  width="18"
+                  height="18"
+                  stroke-width="2"
+                  aria-hidden="true"
+                ></svg>
+              </button>
+              <div class="row-actions desktop-only">
                 @if (iteration().referenceUpdates.length > 0) {
                   <button
                     type="button"
@@ -77,3 +97,31 @@
     </tbody>
   </table>
 </div>
+
+<!-- On phones the two row actions share one button that stays in view. -->
+<ng-template #moreMenu let-res>
+  <div class="ui-menu" cdkMenu>
+    @if (iteration().referenceUpdates.length > 0) {
+      <button
+        type="button"
+        class="ui-menu__item"
+        cdkMenuItem
+        data-testid="menu-apply-refs"
+        (cdkMenuItemTriggered)="apply.emit(res)"
+      >
+        <svg appIcon="check" aria-hidden="true"></svg>
+        {{ 'CLUB_TESTS.APPLY_REFS' | translate }}
+      </button>
+    }
+    <button
+      type="button"
+      class="ui-menu__item"
+      cdkMenuItem
+      data-testid="menu-edit-result"
+      (cdkMenuItemTriggered)="edit.emit(res)"
+    >
+      <svg appIcon="edit" aria-hidden="true"></svg>
+      {{ 'CLUB_TESTS.EDIT_RESULT' | translate }}
+    </button>
+  </div>
+</ng-template>

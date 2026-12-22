@@ -60,17 +60,20 @@ export class MembershipsModalComponent implements OnInit {
   clubsWithGroups$ = this.clubsWithGroupsSubject.asObservable();
 
   private coachGroupsSubject = new BehaviorSubject<Group[]>([]);
+  /** Groups the user trains in. A coach also gets the groups they own: managed on /groups. */
   coachGroups$ = this.coachGroupsSubject.asObservable();
 
   private loadingSubject = new BehaviorSubject<boolean>(true);
   loading$ = this.loadingSubject.asObservable();
 
   private currentUserId = '';
+  isCoach = false;
 
   ngOnInit(): void {
     const user = this.authService.currentUser;
     if (user) {
       this.currentUserId = user.id;
+      this.isCoach = user.role === 'COACH';
     }
     this.loadAll();
   }
@@ -110,7 +113,7 @@ export class MembershipsModalComponent implements OnInit {
       .getGroups()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((groups) => {
-        this.coachGroupsSubject.next(groups);
+        this.coachGroupsSubject.next(groups.filter((g) => g.coachId !== this.currentUserId));
       });
   }
 

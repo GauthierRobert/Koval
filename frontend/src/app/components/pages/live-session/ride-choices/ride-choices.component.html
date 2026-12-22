@@ -1,0 +1,107 @@
+@let planned = planned$ | async;
+@let library = (library$ | async) ?? [];
+<div class="page">
+  <header class="page-header">
+    <div class="page-header__text">
+      <h1 class="page-title">{{ 'LIVE_SESSION.SETUP_KICKER' | translate }}</h1>
+      <p class="page-subtitle">{{ 'LIVE_SESSION.SETUP_CHOOSE_SUB' | translate }}</p>
+    </div>
+  </header>
+
+  <div class="layout" [class.no-plan]="planned === null">
+    @if (planned) {
+      <section class="ui-panel planned" aria-labelledby="planned-ride-title">
+        <div class="planned__text">
+          <p class="planned__day">{{ dayLabel(planned.workout) }}</p>
+          <h2 id="planned-ride-title" class="planned__title">{{ planned.training.title }}</h2>
+          <p class="planned__meta">{{ meta(planned.training, planned.blocks) }}</p>
+        </div>
+        <div class="planned__chart">
+          <app-ride-chart
+            [blocks]="planned.blocks"
+            [ftp]="ftp()"
+            [ariaLabel]="'LIVE_SESSION.RIDE_CHART_LABEL' | translate"
+          />
+        </div>
+        <button
+          type="button"
+          class="btn-primary planned__go"
+          data-testid="ride-planned"
+          (click)="
+            ride.emit({ training: planned.training, scheduledWorkoutId: planned.workout.id })
+          "
+        >
+          <svg appIcon="play" width="16" height="16" aria-hidden="true"></svg>
+          {{ 'LIVE_SESSION.RIDE_PLANNED' | translate }}
+        </button>
+      </section>
+    } @else if (planned === undefined) {
+      <div class="skeleton planned-skeleton" aria-hidden="true"></div>
+    }
+
+    <section class="side" [attr.aria-label]="'LIVE_SESSION.SETUP_CHOOSE_TITLE' | translate">
+      <button type="button" class="choice" data-testid="ride-free" (click)="freeRide.emit()">
+        <svg class="choice__icon" appIcon="bike" width="24" height="24" aria-hidden="true"></svg>
+        <span class="choice__text">
+          <span class="choice__title">{{ 'LIVE_SESSION.FREE_RIDE_TITLE' | translate }}</span>
+          <span class="choice__desc">{{ 'LIVE_SESSION.FREE_RIDE_DESC' | translate }}</span>
+        </span>
+        <svg appIcon="chevron-right" width="16" height="16" aria-hidden="true"></svg>
+      </button>
+      <ng-content />
+    </section>
+
+    <section class="library" aria-labelledby="library-title">
+      @if (library.length > 0) {
+        <header class="ui-head">
+          <div class="ui-head__text">
+            <h2 id="library-title" class="ui-head__title">
+              {{ 'LIVE_SESSION.LIBRARY_TITLE' | translate }}
+            </h2>
+            <p class="ui-head__sub">{{ 'LIVE_SESSION.LIBRARY_SUB' | translate }}</p>
+          </div>
+          <div class="ui-head__actions">
+            <a class="btn-ghost-neutral" routerLink="/trainings">{{
+              'LIVE_SESSION.LIBRARY_ALL' | translate
+            }}</a>
+          </div>
+        </header>
+        <ul class="ui-list library__list">
+          @for (t of library; track t.id) {
+            <li>
+              <button
+                type="button"
+                class="ui-row"
+                [attr.aria-busy]="opening() === t.id"
+                (click)="open(t)"
+              >
+                <span class="ui-row__body">
+                  <span class="ui-row__title">{{ t.title }}</span>
+                  <span class="ui-row__meta">{{ meta(t) }}</span>
+                </span>
+                <span class="ui-row__aside">
+                  @if (opening() === t.id) {
+                    <span class="btn-spinner" aria-hidden="true"></span>
+                  } @else {
+                    <svg appIcon="chevron-right" width="16" height="16" aria-hidden="true"></svg>
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <a class="choice" routerLink="/trainings">
+          <svg class="choice__icon" appIcon="timer" width="24" height="24" aria-hidden="true"></svg>
+          <span class="choice__text">
+            <span id="library-title" class="choice__title">{{
+              'LIVE_SESSION.WORKOUT_RIDE_TITLE' | translate
+            }}</span>
+            <span class="choice__desc">{{ 'LIVE_SESSION.WORKOUT_RIDE_DESC' | translate }}</span>
+          </span>
+          <svg appIcon="chevron-right" width="16" height="16" aria-hidden="true"></svg>
+        </a>
+      }
+    </section>
+  </div>
+</div>

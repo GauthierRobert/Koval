@@ -175,6 +175,10 @@ svg {
   color: var(--text-muted);
 }
 
+.tooltip-compare {
+  color: var(--info-text);
+}
+
 .tooltip strong {
   color: var(--accent-text);
   font-weight: var(--weight-semibold);

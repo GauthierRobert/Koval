@@ -112,7 +112,7 @@
     height: 300px;
   }
 
-  /* Phones: the route map comes first, above the course profile. */
+  /* Read on the phone the day before: numbers, profile, plan; the map and the inputs last. */
   .split {
     display: contents;
   }
@@ -123,6 +123,14 @@
 
   .plan-panel {
     order: 2;
+  }
+
+  .map-panel {
+    order: 3;
+  }
+
+  .hint {
+    display: none;
   }
 }
 

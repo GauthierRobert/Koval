@@ -41,7 +41,7 @@ test.describe('workout builder', () => {
     test.skip(phoneOnly && info.project.name !== 'mobile', 'Phone dock only.');
     test.skip(
       desktopOnly && info.project.name === 'mobile',
-      'Mouse drag runs on desktop; phones place by tap.',
+      'Mouse drag runs on desktop; phones add by tap.',
     );
   });
 
@@ -60,26 +60,14 @@ test.describe('workout builder', () => {
     await expect(page.getByTestId('builder-template-SWEET_SPOT')).toBeVisible();
     await page.screenshot({ path: `${SHOTS}/${p}-1-empty.png`, fullPage: true });
 
-    // Tap a shape: it is held, the slots appear; Cancel puts it back.
-    await shape(page, 'STEADY').click();
-    await expect(shape(page, 'STEADY')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByTestId('builder-slot')).toHaveCount(1);
-    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await expect(page.getByTestId('builder-slot')).toHaveCount(0);
-
-    // Ramp up, then intervals after it, then a ramp down before the intervals.
+    // Each tap adds the shape at the end: warm-up, intervals, cool-down in three taps.
     await shape(page, 'RAMP_UP').click();
-    await page.getByTestId('builder-slot').first().click();
     await shape(page, 'INTERVALS').click();
-    await expect(page.getByTestId('builder-slot')).toHaveCount(2);
-    await page.screenshot({ path: `${SHOTS}/${p}-2-placing.png`, fullPage: true });
-    await page.getByTestId('builder-slot').last().click();
     await shape(page, 'RAMP_DOWN').click();
-    await page.getByTestId('builder-slot').last().click();
     await expect(rows(page)).toHaveCount(3);
-    await expect(rows(page).nth(0)).toContainText('Ramp up');
+    await expect(rows(page).nth(0)).toContainText('Warm-up');
     await expect(rows(page).nth(1).getByTestId('builder-reps')).toHaveText('5×');
-    await expect(rows(page).nth(2)).toContainText('Ramp down');
+    await expect(rows(page).nth(2)).toContainText('Cool-down');
 
     // Placed blocks stay closed; tapping one opens its editor inside the list.
     const editor = page.locator('app-builder-inspector');
@@ -102,6 +90,15 @@ test.describe('workout builder', () => {
     await rows(page).nth(0).getByTestId('builder-row').getByRole('button').first().click();
     await expect(editor).toHaveCount(0);
 
+    // Blocks also move without dragging.
+    await rows(page).nth(2).getByTestId('builder-row').getByRole('button').first().click();
+    await editor.getByRole('button', { name: 'Move earlier' }).click();
+    await expect(rows(page).nth(1)).toContainText('Cool-down');
+    await expect(editor).toHaveCount(1);
+    await editor.getByRole('button', { name: 'Move later' }).click();
+    await expect(rows(page).nth(2)).toContainText('Cool-down');
+    await page.getByTestId('builder-done').click();
+
     // Rounds change right in the repeat card.
     await page.getByRole('button', { name: 'More rounds' }).first().click();
     await expect(page.getByTestId('builder-reps')).toHaveText('6×');
@@ -111,11 +108,12 @@ test.describe('workout builder', () => {
     await expect(rows(page).nth(1).getByTestId('builder-row')).toHaveCount(3);
     await expect(editor).toHaveCount(0);
 
-    // The text editor is still there and reflects the blocks; a tap on a shape appends it.
+    // The text editor is still there and reflects the blocks (on phones it takes the shapes' room).
     await page.getByRole('tab', { name: 'Text' }).click();
     await expect(page.getByTestId('builder-notation')).toHaveValue(/6x\(/);
-    await shape(page, 'EASY').click();
+    await expect(shape(page, 'EASY')).toBeVisible({ visible: p !== 'mobile' });
     await page.getByRole('tab', { name: 'Blocks' }).click();
+    await shape(page, 'EASY').click();
     await expect(rows(page)).toHaveCount(4);
     await expect(rows(page).nth(3)).toContainText('Recovery');
 
@@ -167,7 +165,7 @@ test.describe('workout builder', () => {
     // Dropped on the left part of the graph: goes first.
     await dragTo(page, shape(page, 'RAMP_UP'), plot, 'left');
     await expect(rows(page)).toHaveCount(3);
-    await expect(rows(page).nth(0)).toContainText('Ramp up');
+    await expect(rows(page).nth(0)).toContainText('Warm-up');
     await expect(page.getByTestId('builder-drag-ghost')).toHaveCount(0);
     expect(problems.errors).toEqual([]);
   });
@@ -179,7 +177,6 @@ test.describe('workout builder', () => {
     // Many short bars (sprints, pyramid): where a share of the time would drift from the bars.
     for (const key of ['SPRINTS', 'PYRAMID', 'SPRINTS', 'STEADY']) {
       await shape(page, key).click();
-      await page.getByTestId('builder-slot').last().click();
     }
     const plot = page.getByTestId('builder-profile-plot');
     await shape(page, 'EASY').hover();
@@ -212,7 +209,6 @@ test.describe('workout builder', () => {
     await page.getByTestId('builder-template-SWEET_SPOT').waitFor({ state: 'detached' });
     for (const key of ['PYRAMID', 'PYRAMID']) {
       await shape(page, key).click();
-      await page.getByTestId('builder-slot').last().click();
     }
     await rows(page).last().scrollIntoViewIfNeeded();
     await expect(page.getByTestId('builder-profile-plot')).toBeInViewport();
@@ -233,7 +229,6 @@ test.describe('workout builder', () => {
     const tabbar = (await page.locator('.tabbar').boundingBox())!;
     expect(dock.y + dock.height).toBeLessThanOrEqual(tabbar.y + 1);
     await shape(page, 'PYRAMID').click();
-    await page.getByTestId('builder-slot').click();
     await expect(rows(page)).toHaveCount(9);
     await expectNoHorizontalOverflow(page);
     await page.screenshot({ path: `${SHOTS}/mobile-320-pyramid.png`, fullPage: false });

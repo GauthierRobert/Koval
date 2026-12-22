@@ -4,7 +4,8 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PmcDataPoint } from '../../../../services/metrics.service';
 import { uiLocale } from '../../../../utils/locale.util';
-import { daysBetween, GoalProjection, RAMP_RATE_LIMIT, WeekLoad } from '../form.utils';
+import { formZone } from '../../../../utils/form-zone.util';
+import { daysBetween, GoalProjection, RAMP_RATE_LIMIT, WeekLoad, weekVsUsual } from '../form.utils';
 
 const dayLabel = (date: string) =>
   new Date(date + 'T12:00:00').toLocaleDateString(uiLocale(), {
@@ -13,7 +14,7 @@ const dayLabel = (date: string) =>
     month: 'short',
   });
 
-/** Where form is heading (race day or peak), how fast fitness is rising, and weekly load. */
+/** Where form is heading (race day or peak), whether the week was too hard, and how fast fitness moves. */
 @Component({
   selector: 'app-form-insights',
   standalone: true,
@@ -39,6 +40,7 @@ export class FormInsightsComponent {
       title: p.goal.title,
       date: dayLabel(p.date),
       tsb: p.point.tsb,
+      zone: formZone(p.point.tsb),
       ctl: p.point.ctl,
       peakTsb: p.peak?.tsb ?? null,
       peakDate: p.peak ? dayLabel(p.peak.date) : null,
@@ -48,7 +50,7 @@ export class FormInsightsComponent {
 
   readonly peakView = computed(() => {
     const p = this.peak();
-    return p ? { tsb: p.tsb, ctl: p.ctl, date: dayLabel(p.date) } : null;
+    return p ? { tsb: p.tsb, zone: formZone(p.tsb), ctl: p.ctl, date: dayLabel(p.date) } : null;
   });
 
   readonly ramp = computed(() => {
@@ -69,11 +71,10 @@ export class FormInsightsComponent {
   readonly load = computed(() => {
     const weeks = this.loadWeeks();
     const done = weeks.filter((w) => !w.planned);
-    const last4 = done.slice(-4);
     const max = Math.max(1, ...weeks.map((w) => w.tss));
     return {
       thisWeek: done.at(-1)?.tss ?? 0,
-      average: last4.length ? last4.reduce((s, w) => s + w.tss, 0) / last4.length : 0,
+      vsUsual: weekVsUsual(weeks),
       bars: weeks.map((w, i) => ({
         height: Math.max(2, (w.tss / max) * 100),
         planned: w.planned,

@@ -178,7 +178,6 @@
 
   .goals-section__actions {
     justify-content: space-between;
-    flex-wrap: nowrap;
   }
 
   /* Letter-only chips on phones; the full label stays as the button's title. */

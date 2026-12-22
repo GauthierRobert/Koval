@@ -12,6 +12,7 @@ import { AuthService } from '../../../services/auth.service';
 import { CalendarService } from '../../../services/calendar.service';
 import { ClubGroup, ClubService } from '../../../services/club.service';
 import { ScheduledWorkout } from '../../../services/coach.service';
+import { ScheduledWorkoutActionsService } from '../../../services/scheduled-workout-actions.service';
 import { SavedSession } from '../../../services/history.service';
 import { buildFilterOptions, CalendarData, ViewState, windowKey } from './calendar-vm';
 import { FilterOptions } from './filter-panel/calendar-filter-panel.component';
@@ -23,6 +24,7 @@ export class CalendarDataService {
   private readonly calendarService = inject(CalendarService);
   private readonly clubService = inject(ClubService);
   private readonly user$ = inject(AuthService).user$;
+  private readonly workoutActions = inject(ScheduledWorkoutActionsService);
   private readonly reload$ = new BehaviorSubject<void>(undefined);
 
   constructor() {
@@ -71,9 +73,10 @@ export class CalendarDataService {
   private load(window: string): Observable<CalendarData> {
     const [start, end] = window.split('|');
     return forkJoin({
-      schedule: this.calendarService
-        .getMySchedule(start, end)
-        .pipe(catchError(() => of([] as ScheduledWorkout[]))),
+      schedule: this.calendarService.getMySchedule(start, end).pipe(
+        map((schedule) => this.workoutActions.withPendingSkips(schedule)),
+        catchError(() => of([] as ScheduledWorkout[])),
+      ),
       sessions: this.calendarService
         .getSessionsForCalendar(start, end)
         .pipe(catchError(() => of([] as SavedSession[]))),

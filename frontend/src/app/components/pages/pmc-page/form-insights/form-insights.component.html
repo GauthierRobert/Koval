@@ -10,10 +10,13 @@
       <p class="small">{{ r.date }}</p>
       <div class="pair">
         <div>
-          <span class="big mono fresh"
+          <span class="big mono" [attr.data-zone]="r.zone"
             >{{ r.tsb > 0 ? '+' : '' }}{{ r.tsb | number: '1.0-0' }}</span
           >
-          <span class="small">{{ 'FORM.FORM' | translate }}</span>
+          <span class="small"
+            >{{ 'FORM.FORM' | translate }} ·
+            {{ 'FORM.ZONE_' + r.zone.toUpperCase() | translate }}</span
+          >
         </div>
         <div>
           <span class="big mono">{{ r.ctl | number: '1.0-0' }}</span>
@@ -21,8 +24,13 @@
         </div>
       </div>
       <p class="insight-body">
-        {{ 'FORM.PROJECTED_FROM' | translate: { count: scheduledCount() } }}
-        @if (r.peakTsb !== null) {
+        {{
+          (scheduledCount() ? 'FORM.PROJECTED_FROM' : 'FORM.PROJECTED_NOTHING')
+            | translate: { count: scheduledCount() }
+        }}
+        @if (!scheduledCount()) {
+          <!-- Without planned training a peak means nothing. -->
+        } @else if (r.peakTsb !== null) {
           {{
             'FORM.PEAK_EARLY'
               | translate
@@ -41,10 +49,13 @@
       <p class="insight-title">{{ pk.date }}</p>
       <div class="pair">
         <div>
-          <span class="big mono fresh"
+          <span class="big mono" [attr.data-zone]="pk.zone"
             >{{ pk.tsb > 0 ? '+' : '' }}{{ pk.tsb | number: '1.0-0' }}</span
           >
-          <span class="small">{{ 'FORM.FORM' | translate }}</span>
+          <span class="small"
+            >{{ 'FORM.FORM' | translate }} ·
+            {{ 'FORM.ZONE_' + pk.zone.toUpperCase() | translate }}</span
+          >
         </div>
         <div>
           <span class="big mono">{{ pk.ctl | number: '1.0-0' }}</span>
@@ -63,6 +74,37 @@
         {{ (r ? 'FORM.OPEN_GOALS' : 'FORM.OPEN_CALENDAR') | translate }} →
       </a>
     }
+  </article>
+
+  <article class="insight ui-panel" data-testid="form-load">
+    <h2 class="ui-head__title">{{ 'FORM.WEEKLY_LOAD' | translate }}</h2>
+    <p class="headline">
+      <span class="big mono">{{ ld.thisWeek | number: '1.0-0' }}</span>
+      <span class="small">{{ 'FORM.TSS_LAST_7' | translate }}</span>
+    </p>
+    @if (ld.vsUsual; as u) {
+      <p
+        class="insight-body"
+        [class.warn]="u.verdict === 'VERY_HARD'"
+        data-testid="form-week-verdict"
+      >
+        {{ 'FORM.WEEK_' + u.verdict | translate: { pct: u.pct, tss: (u.usual | number: '1.0-0') } }}
+      </p>
+    }
+    <div class="bars" aria-hidden="true">
+      @for (b of ld.bars; track $index) {
+        <span
+          class="bar load"
+          [class.current]="b.current"
+          [class.planned]="b.planned"
+          [style.height.%]="b.height"
+        ></span>
+      }
+    </div>
+    <div class="bars-legend" aria-hidden="true">
+      <span>{{ 'FORM.WEEKS_AGO' | translate: { count: ld.bars.length - 1 } }}</span>
+      <span>{{ 'FORM.NEXT_7' | translate }}</span>
+    </div>
   </article>
 
   <article class="insight ui-panel" data-testid="form-ramp">
@@ -89,31 +131,6 @@
     <div class="bars-legend" aria-hidden="true">
       <span>{{ 'FORM.WEEKS_AGO' | translate: { count: rp.bars.length } }}</span>
       <span>{{ 'FORM.THIS_WEEK' | translate }}</span>
-    </div>
-  </article>
-
-  <article class="insight ui-panel" data-testid="form-load">
-    <h2 class="ui-head__title">{{ 'FORM.WEEKLY_LOAD' | translate }}</h2>
-    <p class="headline">
-      <span class="big mono">{{ ld.thisWeek | number: '1.0-0' }}</span>
-      <span class="small">{{ 'FORM.TSS_LAST_7' | translate }}</span>
-    </p>
-    <p class="insight-body">
-      {{ 'FORM.LOAD_AVERAGE' | translate: { tss: (ld.average | number: '1.0-0') } }}
-    </p>
-    <div class="bars" aria-hidden="true">
-      @for (b of ld.bars; track $index) {
-        <span
-          class="bar load"
-          [class.current]="b.current"
-          [class.planned]="b.planned"
-          [style.height.%]="b.height"
-        ></span>
-      }
-    </div>
-    <div class="bars-legend" aria-hidden="true">
-      <span>{{ 'FORM.WEEKS_AGO' | translate: { count: ld.bars.length - 1 } }}</span>
-      <span>{{ 'FORM.NEXT_7' | translate }}</span>
     </div>
   </article>
 </section>

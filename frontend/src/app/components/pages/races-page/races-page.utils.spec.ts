@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Race } from '../../../services/race.service';
+import { countryName, placeName } from './country-name';
 import {
   activeFilterCount,
   applyRaceFilters,
@@ -106,6 +107,29 @@ describe('map and list helpers', () => {
   it('searches without accents or case', () => {
     const races = [race('lbl', '2026-07-01', { title: 'Liège–Bastogne–Liège' })];
     expect(ids(applyRaceFilters(races, criteria({ query: ' LIEGE ' }), NOW))).toEqual(['lbl']);
+  });
+
+  it('finds a race by several words in any order, with the words its row shows', () => {
+    const races = [
+      race('20k', '2026-07-01', { title: '20 km de Bruxelles', distance: '20 km' }),
+      race('100k', '2026-07-02', { title: 'Ultra tour', distance: '120 km' }),
+    ];
+    const keywords = (r: Race) => (r.id === '20k' ? 'Course à pied Semi-marathon Belgique' : '');
+    const found = (query: string) =>
+      ids(applyRaceFilters(races, criteria({ query, keywords }), NOW));
+    expect(found('semi belgique')).toEqual(['20k']);
+    expect(found('bruxelles 20')).toEqual(['20k']);
+    expect(found('km 20')).toEqual(['20k']);
+    expect(found('semi france')).toEqual([]);
+  });
+
+  it('shows countries in the language of the reader, unknown ones as typed', () => {
+    expect(countryName('Belgium', 'fr-FR')).toBe('Belgique');
+    expect(countryName('Czech Republic', 'fr-FR')).toBe('Tchéquie');
+    expect(countryName('Belgium', 'en-US')).toBe('Belgium');
+    expect(countryName('Atlantis', 'fr-FR')).toBe('Atlantis');
+    expect(placeName('Hoorn', 'Netherlands', 'fr-FR')).toBe('Hoorn, Pays-Bas');
+    expect(placeName('Spa, Belgium', 'Belgium', 'fr-FR')).toBe('Spa, Belgium');
   });
 
   it('mergeRaces keeps one entry per race, the later list winning', () => {

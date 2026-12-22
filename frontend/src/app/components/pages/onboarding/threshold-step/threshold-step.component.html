@@ -64,11 +64,6 @@
         aria-hidden="true"
       ></svg>
     </button>
-    @if (!optional()) {
-      <button type="button" class="btn-ghost-neutral" (click)="notMySport.emit()">
-        {{ spec().i18n + '.NOT_MY_SPORT' | translate }}
-      </button>
-    }
   </div>
 
   @if (helpOpen()) {

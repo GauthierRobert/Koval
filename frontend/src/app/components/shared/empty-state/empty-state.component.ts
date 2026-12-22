@@ -11,6 +11,8 @@ import { UiIconName } from '../icon/ui-icon.shapes';
  *   </app-empty-state>
  *
  * `glyph` draws an icon of the Koval set; to project your own, use `<svg icon>`.
+ * `level` is the title's heading level: 2 when it stands alone under the page title, 3 (default)
+ * inside a section that has its own heading.
  * `bare` removes the surface: inside a panel, a dialog or a menu, where a box in a box is noise.
  */
 @Component({
@@ -29,7 +31,7 @@ import { UiIconName } from '../icon/ui-icon.shapes';
           <ng-content select="[icon]" />
         </div>
       }
-      <h3 class="empty__title">{{ title() }}</h3>
+      <div class="empty__title" role="heading" [attr.aria-level]="level()">{{ title() }}</div>
       @if (caption(); as c) {
         <p class="empty__caption">{{ c }}</p>
       }
@@ -97,4 +99,5 @@ export class EmptyStateComponent {
   readonly icon = input<boolean>(true);
   readonly glyph = input<UiIconName | undefined>(undefined);
   readonly bare = input<boolean>(false);
+  readonly level = input<2 | 3>(3);
 }

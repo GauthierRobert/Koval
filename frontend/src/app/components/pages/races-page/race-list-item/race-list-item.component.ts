@@ -4,6 +4,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Race } from '../../../../services/race.service';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { uiLocale } from '../../../../utils/locale.util';
+import { placeName } from '../country-name';
 import { countdownKey, daysUntil, raceDate, raceSportIcon } from '../races-page.utils';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
@@ -33,8 +34,6 @@ export class RaceListItemComponent {
   /** "Hoorn, Netherlands": the list mixes countries. */
   readonly place = computed(() => {
     const { location, country } = this.race();
-    const parts =
-      location && country && location.includes(country) ? [location] : [location, country];
-    return parts.filter(Boolean).join(', ') || this.translate.instant('RACES.COUNTRY_UNKNOWN');
+    return placeName(location, country) || this.translate.instant('RACES.COUNTRY_UNKNOWN');
   });
 }

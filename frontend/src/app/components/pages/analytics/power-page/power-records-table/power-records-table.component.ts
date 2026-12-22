@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { uiLocale } from '../../../../../utils/locale.util';
 import { RecordRow } from '../power-profile.utils';
+import { formatFixed } from '../../../../shared/format/format.utils';
 
 /** All-time bests per duration beside the selected period's, one selectable row each. */
 @Component({
@@ -26,9 +27,9 @@ export class PowerRecordsTableComponent {
   readonly view = computed(() => {
     const kg = this.perKg();
     const weight = this.weightKg();
-    const main = (w: number) => (kg ? `${(w / kg).toFixed(2)} W/kg` : `${Math.round(w)} W`);
+    const main = (w: number) => (kg ? `${formatFixed(w / kg, 2)} W/kg` : `${Math.round(w)} W`);
     const alt = (w: number) =>
-      kg ? `${Math.round(w)} W` : weight ? `${(w / weight).toFixed(1)} W/kg` : '';
+      kg ? `${Math.round(w)} W` : weight ? `${formatFixed(w / weight, 1)} W/kg` : '';
     return this.rows().map((r) => ({
       duration: r.duration,
       label: r.label,

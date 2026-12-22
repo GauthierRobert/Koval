@@ -48,6 +48,7 @@ export const routes: Routes = [
         (m) => m.ContextPageComponent,
       ),
     canActivate: [authGuard],
+    canDeactivate: [confirmLeaveGuard],
   },
   {
     path: 'trainings',
@@ -136,6 +137,7 @@ export const routes: Routes = [
         (m) => m.CoachContextPageComponent,
       ),
     canActivate: [authGuard, coachGuard],
+    canDeactivate: [confirmLeaveGuard],
   },
   {
     path: 'zones',

@@ -9,7 +9,7 @@
         | translate
           : {
               name: sourceAthlete?.displayName || sourceAthlete?.alias || '',
-              week: (sourceWeekStart | date: 'MMM d'),
+              week: (sourceWeekStart | weekRange),
             }
     "
     [dismissible]="!saving()"

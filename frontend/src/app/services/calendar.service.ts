@@ -20,6 +20,8 @@ interface RawCalendarSession {
   completedAt: string | number | Date;
   tss?: number | null;
   intensityFactor?: number | null;
+  /** Excludes pauses. */
+  movingTimeSeconds?: number | null;
   /** Meters. */
   totalDistance?: number | null;
   fitFileId?: string | null;
@@ -131,6 +133,7 @@ export class CalendarService {
                 id: s.id,
                 title: s.title,
                 totalDuration: s.totalDurationSeconds,
+                movingTime: s.movingTimeSeconds ?? undefined,
                 avgPower: s.avgPower,
                 avgHR: s.avgHR,
                 avgCadence: s.avgCadence,

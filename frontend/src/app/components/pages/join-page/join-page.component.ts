@@ -6,7 +6,7 @@ import { CoachService } from '../../../services/coach.service';
 
 import { IconComponent } from '../../shared/icon/icon.component';
 
-type JoinState = 'confirm' | 'joining' | 'joined' | 'error';
+type JoinState = 'confirm' | 'joining' | 'joined' | 'unreachable' | 'error';
 
 /**
  * Landing page for a coach's invite link (`/join/:code`). Joining shares the athlete's training
@@ -38,6 +38,11 @@ export class JoinPageComponent {
         this.state.set('joined');
       },
       error: (err: HttpErrorResponse) => {
+        // The invite was not refused: the server did not answer, so it is worth another try.
+        if (err.status === 0 || err.status === 429 || err.status >= 500) {
+          this.state.set('unreachable');
+          return;
+        }
         this.errorKey.set(err.status === 404 ? 'JOIN.ERROR_INVALID' : 'JOIN.ERROR_UNUSABLE');
         this.state.set('error');
       },

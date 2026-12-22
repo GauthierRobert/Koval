@@ -66,7 +66,7 @@ const shape = (key: ShapeKey, make: () => WorkoutBlock[]): BuilderShape => ({ ke
 function cyclingShapes(brick: boolean): BuilderShape[] {
   const e = cooldownPercent('CYCLING');
   return [
-    shape('RAMP_UP', () => [ramp('Ramp up', { s: 600 }, 50, 75)]),
+    shape('RAMP_UP', () => [ramp(DEFAULT_LABEL.WARMUP, { s: 600 }, 50, 75)]),
     shape('STEADY', () => [block('STEADY', 'STEADY', { s: 1200 }, 75)]),
     shape('INTERVALS', () => [makeRepeat(5, [work({ s: 180 }, 115), easy({ s: 180 }, e)])]),
     shape('OVER_UNDER', () => [makeRepeat(4, [work({ s: 120 }, 95), work({ s: 60 }, 108)])]),
@@ -84,14 +84,14 @@ function cyclingShapes(brick: boolean): BuilderShape[] {
     shape('SPRINTS', () => [makeRepeat(6, [work({ s: 20 }, 170), easy({ s: 100 }, e)])]),
     shape('EASY', () => [easy({ s: 300 }, e)]),
     shape('FREE', () => [block('FREE', 'FREE', { s: 900 })]),
-    shape('RAMP_DOWN', () => [ramp('Ramp down', { s: 600 }, 70, 45)]),
+    shape('RAMP_DOWN', () => [ramp(DEFAULT_LABEL.COOLDOWN, { s: 600 }, 70, 45)]),
   ];
 }
 
 function runningShapes(): BuilderShape[] {
   const e = cooldownPercent('RUNNING');
   return [
-    shape('RAMP_UP', () => [ramp('Ramp up', { s: 600 }, warmupPercent('RUNNING'), 84)]),
+    shape('RAMP_UP', () => [ramp(DEFAULT_LABEL.WARMUP, { s: 600 }, warmupPercent('RUNNING'), 84)]),
     shape('STEADY', () => [block('STEADY', 'STEADY', { m: 5000 }, 86)]),
     shape('INTERVALS', () => [makeRepeat(6, [work({ m: 800 }, 103), easy({ s: 120 }, e)])]),
     shape('OVER_UNDER', () => [makeRepeat(3, [work({ s: 180 }, 95), work({ s: 60 }, 104)])]),
@@ -105,7 +105,7 @@ function runningShapes(): BuilderShape[] {
     shape('STRIDES', () => [makeRepeat(6, [work({ s: 20 }, 115), easy({ s: 60 }, e)])]),
     shape('EASY', () => [easy({ s: 600 }, e)]),
     shape('FREE', () => [block('FREE', 'FREE', { s: 1200 })]),
-    shape('RAMP_DOWN', () => [ramp('Ramp down', { s: 600 }, 84, e)]),
+    shape('RAMP_DOWN', () => [ramp(DEFAULT_LABEL.COOLDOWN, { s: 600 }, 84, e)]),
   ];
 }
 
@@ -113,7 +113,9 @@ function swimmingShapes(): BuilderShape[] {
   const e = cooldownPercent('SWIMMING');
   const w = warmupPercent('SWIMMING');
   return [
-    shape('RAMP_UP', () => [{ ...ramp('Ramp up', { m: 400 }, w, 88), strokeType: 'CHOICE' }]),
+    shape('RAMP_UP', () => [
+      { ...ramp(DEFAULT_LABEL.WARMUP, { m: 400 }, w, 88), strokeType: 'CHOICE' },
+    ]),
     shape('STEADY', () => [block('STEADY', 'STEADY', { m: 400 }, 88)]),
     shape('INTERVALS', () => [
       makeRepeat(8, [work({ m: 100 }, 100, { sendOffSeconds: 110 }), rest(15)]),
@@ -136,7 +138,9 @@ function swimmingShapes(): BuilderShape[] {
       }),
     ]),
     shape('REST', () => [rest(60)]),
-    shape('RAMP_DOWN', () => [{ ...ramp('Ramp down', { m: 200 }, 88, e), strokeType: 'CHOICE' }]),
+    shape('RAMP_DOWN', () => [
+      { ...ramp(DEFAULT_LABEL.COOLDOWN, { m: 200 }, 88, e), strokeType: 'CHOICE' },
+    ]),
   ];
 }
 

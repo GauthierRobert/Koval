@@ -20,10 +20,5 @@ export function getSessionsForDay(
       if (!s.scheduledAt) return false;
       return isSameDay(new Date(s.scheduledAt), day);
     })
-    .sort((a, b) => {
-      const aRecurring = !!a.recurringTemplateId;
-      const bRecurring = !!b.recurringTemplateId;
-      if (aRecurring !== bRecurring) return aRecurring ? -1 : 1;
-      return (a.scheduledAt ?? '').localeCompare(b.scheduledAt ?? '');
-    });
+    .sort((a, b) => (a.scheduledAt ?? '').localeCompare(b.scheduledAt ?? ''));
 }

@@ -3,6 +3,7 @@
 <nav
   class="ui-tabs coach-tabs"
   role="tablist"
+  [appActiveTabInView]="activeTab"
   [attr.aria-label]="'COACH_PAGE.ATHLETE_SECTIONS' | translate"
   (keydown)="onTabKeydown($event)"
 >
@@ -34,6 +35,7 @@
         [volume]="detail.volume$ | async"
         (navigateWeek)="detail.navigateWeek($event)"
         (assignWorkout)="assignWorkout.emit($event)"
+        (openWorkout)="openWorkout.emit($event)"
         (openSession)="openSessionAnalysis($event)"
         (seeAllSessions)="tabChange.emit('history')"
       />

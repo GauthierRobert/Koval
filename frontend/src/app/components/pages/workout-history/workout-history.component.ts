@@ -13,7 +13,16 @@ import { AsyncPipe } from '@angular/common';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { combineLatest, forkJoin, of } from 'rxjs';
-import { debounceTime, map, skip, switchMap, take } from 'rxjs/operators';
+import {
+  debounceTime,
+  delay,
+  distinctUntilChanged,
+  filter,
+  map,
+  skip,
+  switchMap,
+  take,
+} from 'rxjs/operators';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 import { ResponsiveService } from '../../../services/responsive.service';
 import { HistoryService, SavedSession } from '../../../services/history.service';
@@ -22,6 +31,7 @@ import { CsvExportService } from '../../../services/csv-export.service';
 import { AuthService } from '../../../services/auth.service';
 import { StravaSyncService } from '../../../services/strava-sync.service';
 import { goalDate, RaceGoalService } from '../../../services/race-goal.service';
+import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { SessionAnalysisComponent } from '../session-analysis/session-analysis.component';
 import { SessionActionKind } from '../session-analysis/session-action-panel/session-action-panel.component';
 import { SessionPickerModalComponent } from '../../shared/session-picker-modal/session-picker-modal.component';
@@ -71,6 +81,7 @@ function sameDayCandidates(anchor: SavedSession, all: SavedSession[]): SavedSess
     AsyncPipe,
     TranslatePipe,
     SessionAnalysisComponent,
+    EmptyStateComponent,
     SessionPickerModalComponent,
     HistoryListHeaderComponent,
     HistoryActivityListComponent,
@@ -126,6 +137,14 @@ export class WorkoutHistoryComponent implements OnInit {
   private readonly sessionIdParam$ = this.route.paramMap.pipe(map((p) => p.get('sessionId')));
   readonly isListView$ = this.sessionIdParam$.pipe(map((id) => !id));
 
+  /** The activity in the URL could not be opened (deleted, or a wrong link). */
+  readonly missing$ = this.sessionIdParam$.pipe(
+    switchMap((id) =>
+      // The first value is what was selected before; a later null is the failed request.
+      id ? this.selected$.pipe(map((selected, i) => i > 0 && !selected)) : of(false),
+    ),
+  );
+
   /** Sessions sharing a groupId with the selected one (chronological), for the analysis switcher. */
   readonly linkedSessions$ = combineLatest([this.selected$, this.sessions$]).pipe(
     map(([sel, all]) => {
@@ -171,6 +190,22 @@ export class WorkoutHistoryComponent implements OnInit {
           this.router.navigate(['/history', sessions[0].id], { replaceUrl: true });
         }
       });
+
+    // Activities come eight weeks at a time: when the filters match none of them but older ones
+    // exist, keep looking back instead of showing an empty list. A failed request leaves the
+    // window where it was, which ends the search.
+    this.historyState$
+      .pipe(
+        filter(
+          (s) => !s.loading && s.hasMore && s.sessions.length === 0 && hasAnyFilter(s.filters),
+        ),
+        distinctUntilChanged(
+          (a, b) => a.oldestWindowStart === b.oldestWindowStart && a.filters === b.filters,
+        ),
+        delay(0),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => this.historyService.loadOlderHistory());
 
     // Push filter changes server-side, debounced so typing a number is one request.
     // The first (empty) value is skipped: the service already loaded the unfiltered window.

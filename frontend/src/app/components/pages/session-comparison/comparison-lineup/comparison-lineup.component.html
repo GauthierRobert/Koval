@@ -4,7 +4,12 @@
       <div class="card-top">
         <span class="letter" aria-hidden="true">{{ card.letter }}</span>
         @if (card.isReference) {
-          <span class="ui-tag ref-tag">{{ 'SESSION_COMPARE.REFERENCE' | translate }}</span>
+          <span class="ui-tag ref-tag ref-tag--full">{{
+            'SESSION_COMPARE.REFERENCE' | translate
+          }}</span>
+          <span class="ui-tag ref-tag ref-tag--short" aria-hidden="true">{{
+            'SESSION_COMPARE.REFERENCE_SHORT' | translate
+          }}</span>
         }
         <span class="spacer"></span>
         <div class="card-actions">
@@ -49,17 +54,6 @@
           <li>{{ stat }}</li>
         }
       </ul>
-    </li>
-  }
-  @if (canAdd()) {
-    <li class="card-item add-item">
-      <button type="button" class="add-btn" (click)="add.emit()">
-        <span class="add-icon" aria-hidden="true">+</span>
-        <span class="add-label">{{ 'SESSION_COMPARE.ADD_SESSION' | translate }}</span>
-        <span class="add-hint">{{
-          'SESSION_COMPARE.ADD_SESSION_HINT' | translate: { count: 4 - cards().length }
-        }}</span>
-      </button>
     </li>
   }
 </ul>

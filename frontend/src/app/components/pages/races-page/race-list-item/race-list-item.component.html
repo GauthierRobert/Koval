@@ -56,7 +56,11 @@
       </span>
     }
     @if (inGoals()) {
-      <span class="ui-tag ui-tag--accent">{{ 'RACES.TAG_IN_GOALS' | translate }}</span>
+      <!-- Phones: the flag alone, so the race name keeps the room. -->
+      <span class="ui-tag ui-tag--accent item__goal">
+        <svg appIcon="flag" width="12" height="12" aria-hidden="true"></svg>
+        <span class="item__goal-text">{{ 'RACES.TAG_IN_GOALS' | translate }}</span>
+      </span>
     }
   </span>
 </button>

@@ -64,11 +64,17 @@ export class WorkoutSheetSummaryComponent implements OnChanges {
           },
         ]
       : [];
-    const mainTime: SummaryStat = {
-      value: formatMinutes(s.mainSeconds),
-      labelKey: 'WORKOUT_SHEET.STAT_MAIN_SET',
-      estimated: false,
-    };
+    // Without a warm-up or cool-down it would repeat the duration.
+    const mainTime: SummaryStat[] =
+      s.mainSeconds < s.totalSeconds
+        ? [
+            {
+              value: formatMinutes(s.mainSeconds),
+              labelKey: 'WORKOUT_SHEET.STAT_MAIN_SET',
+              estimated: false,
+            },
+          ]
+        : [];
 
     if (s.sport === 'SWIMMING') {
       this.stats = [
@@ -95,7 +101,7 @@ export class WorkoutSheetSummaryComponent implements OnChanges {
         s.heroMode === 'DISTANCE'
           ? [distance, { ...duration, estimated: true }]
           : [duration, distance];
-      this.stats = [...pair.filter((p) => p.value && p.value !== '0 m'), ...tss, mainTime];
+      this.stats = [...pair.filter((p) => p.value && p.value !== '0 m'), ...tss, ...mainTime];
     } else if (s.sport === 'BRICK') {
       this.stats = [
         duration,
@@ -110,7 +116,7 @@ export class WorkoutSheetSummaryComponent implements OnChanges {
         })),
       ];
     } else {
-      this.stats = [duration, ...tss, ...intensity, mainTime];
+      this.stats = [duration, ...tss, ...intensity, ...mainTime];
     }
     this.stats = this.stats.slice(0, 4);
   }

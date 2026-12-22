@@ -88,6 +88,12 @@ Shared blocks live in `styles/_patterns.scss` (prefix `ui-`). Use them before wr
 | Status / category | `.ui-tag` (`--accent`, `--success`, `--danger`, `--info`) |
 | Optional details | `<details class="ui-fold">` |
 | More than 2 actions | `.ui-menu` in a CDK overlay |
+| Unsaved changes on a page | `.ui-save-bar` + `__text`, undo, one primary "Save"; `.ui-save-bar--done` confirms. Text the user typed also needs `confirmLeaveGuard` on the route |
+| Nothing to show | `<app-empty-state>`; `[level]="2"` when it stands alone under the page title, `[bare]="true"` inside a panel |
+
+Dates and times: `utils/date.utils.ts` (`formatTimeOfDay`, `formatDayTime`, `formatWeekRange`) or the pipes `timeOfDay`, `dayTime`, `weekRange` (`components/shared/format/when.pipes.ts`). Never a hand-written pattern such as `'MMM d, HH:mm'`: the order and the 12/24 h clock follow the language.
+
+Text in a status, sport or block colour: `var(--accent-text)`, `var(--success-text)`…, or `color-mix(in srgb, <colour> var(--text-tint-mix), var(--text-tint-target))`. The raw colour is for fills and fails AA in the light themes.
 
 ## Card Design
 

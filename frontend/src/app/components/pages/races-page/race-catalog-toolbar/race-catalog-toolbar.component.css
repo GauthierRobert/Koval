@@ -106,7 +106,6 @@
 
 @media (max-width: 768px) {
   .search input,
-  .country select,
   .filters-btn {
     min-height: 44px;
   }
@@ -120,23 +119,5 @@
   .sport > svg,
   .sport > app-sport-icon {
     display: none;
-  }
-
-  .toolbar {
-    flex-wrap: wrap;
-  }
-
-  .search {
-    flex-basis: 100%;
-  }
-
-  .country {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .country select {
-    width: 100%;
-    max-width: none;
   }
 }

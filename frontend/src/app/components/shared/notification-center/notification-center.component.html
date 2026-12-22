@@ -52,7 +52,7 @@
                     }
                   </span>
                   <span class="notif-body">{{ n.body }}</span>
-                  <span class="notif-time">{{ n.createdAt | date: timeFormat(n.createdAt) }}</span>
+                  <span class="notif-time">{{ when(n.createdAt) }}</span>
                 </span>
               </button>
               <button

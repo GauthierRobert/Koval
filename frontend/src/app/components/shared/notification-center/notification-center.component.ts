@@ -15,6 +15,8 @@ import {
   NotificationCenterService,
   PersistedNotification,
 } from '../../../services/notification-center.service';
+import { formatDayTime, formatTimeOfDay, isToday } from '../../../utils/date.utils';
+import { notificationTarget } from '../../../utils/notification-target';
 import { CloseOnEscapeDirective } from '../close-on-escape/close-on-escape.directive';
 import { EmptyStateComponent } from '../empty-state/empty-state.component';
 import { IconComponent } from '../icon/icon.component';
@@ -57,39 +59,21 @@ export class NotificationCenterComponent implements OnInit {
   }
 
   /** Today: the time is enough; before that, the day matters more. */
-  timeFormat(createdAt: string): string {
-    const sameDay = new Date(createdAt).toDateString() === new Date().toDateString();
-    return sameDay ? 'shortTime' : 'MMM d, HH:mm';
+  when(createdAt: string): string {
+    return isToday(new Date(createdAt)) ? formatTimeOfDay(createdAt) : formatDayTime(createdAt);
   }
 
   onClick(n: PersistedNotification): void {
     if (!n.read) {
       this.center.markRead(n.id);
     }
-    this.navigateForNotification(n);
+    const target = notificationTarget(n.type, n.data);
+    if (!target) return;
+    this.router.navigate(target.commands, { queryParams: target.queryParams });
+    this.closed.emit();
   }
 
   onDelete(id: string): void {
     this.center.delete(id);
-  }
-
-  private navigateForNotification(n: PersistedNotification): void {
-    const data = n.data ?? {};
-    const type = n.type ?? data['type'];
-    if ((type === 'sessionImported' || type === 'SESSION_IMPORTED') && data['sessionId']) {
-      this.router.navigate(['/history', data['sessionId']]);
-    } else if ((type === 'workoutAssigned' || type === 'TRAINING_ASSIGNED') && data['trainingId']) {
-      this.router.navigate(['/dashboard']);
-    } else if (type === 'WORKOUT_FEEDBACK') {
-      this.router.navigate(
-        ['/coach'],
-        data['athleteId'] ? { queryParams: { athleteId: data['athleteId'] } } : {},
-      );
-    } else if ((type === 'clubSessionCreated' || type === 'SESSION_CREATED') && data['clubId']) {
-      this.router.navigate(['/clubs', data['clubId']]);
-    } else if (data['clubId']) {
-      this.router.navigate(['/clubs', data['clubId']]);
-    }
-    this.closed.emit();
   }
 }

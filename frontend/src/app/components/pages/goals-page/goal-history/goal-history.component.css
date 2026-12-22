@@ -86,4 +86,8 @@
   .past__open {
     padding: var(--space-sm);
   }
+
+  .past__name {
+    white-space: normal;
+  }
 }

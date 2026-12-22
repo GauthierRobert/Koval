@@ -19,7 +19,7 @@ import { DurationEstimationService } from '../../../../services/duration-estimat
 import { ResponsiveService } from '../../../../services/responsive.service';
 import { ZoneSystem } from '../../../../services/zone';
 import { intensityValueFromUser } from '../workout-visualization.utils';
-import { getBlockColor as sharedGetBlockColor } from '../../block-helpers/block-helpers';
+import { getBlockColor as sharedGetBlockColor, withRamps } from '../../block-helpers/block-helpers';
 import { SwimMetaChipsComponent } from '../../swim-meta/swim-meta-chips.component';
 import { SetMarkComponent } from '../set-mark/set-mark.component';
 import { SetMark, computeSetMarks } from '../set-brackets.util';
@@ -35,7 +35,7 @@ import { pauseBarIntensities } from '../workout-visualization.utils';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class WorkoutChartBarComponent implements AfterViewInit, OnDestroy {
-  @Input() blocks: WorkoutBlock[] = [];
+  @Input({ transform: withRamps }) blocks: WorkoutBlock[] = [];
   @Input() displayUnit: 'PERCENT' | 'ABSOLUTE' = 'PERCENT';
   @Input() ftp = 0;
   @Input() sportType = '';
@@ -299,7 +299,8 @@ export class WorkoutChartBarComponent implements AfterViewInit, OnDestroy {
 
     if (this.displayUnit === 'ABSOLUTE') {
       if (block.type === 'RAMP') {
-        return `${this.calculateIntensityValue(start)}–${this.calculateIntensityValue(end)}`;
+        const from = this.calculateIntensityValue(start).split(' ')[0];
+        return `${from}–${this.calculateIntensityValue(end)}`;
       }
       return this.calculateIntensityValue(target);
     }
@@ -311,7 +312,9 @@ export class WorkoutChartBarComponent implements AfterViewInit, OnDestroy {
   isNarrowBlock(block: WorkoutBlock): boolean {
     // Mobile viewports get a stricter threshold: narrower blocks are unreadable in
     // absolute pixels, so a 5–9% bar on a 400px chart can't fit a horizontal label.
-    const threshold = this.isMobile() ? 9 : 5;
+    // A ramp's label holds two values: it needs about twice the room.
+    const ramp = block.type === 'RAMP' ? 2 : 1;
+    const threshold = (this.isMobile() ? 9 : 5) * ramp;
     return block.type === 'PAUSE' || this.getBlockWidth(block) < threshold;
   }
 

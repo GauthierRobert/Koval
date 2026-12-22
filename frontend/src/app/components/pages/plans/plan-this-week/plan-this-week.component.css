@@ -1,0 +1,41 @@
+:host {
+  display: block;
+}
+
+.now {
+  gap: var(--space-md);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
+}
+
+.label {
+  margin-left: var(--space-xs);
+  font-size: var(--text-base);
+  font-weight: var(--weight-regular);
+  color: var(--text-muted);
+}
+
+.is-past .ui-row__title {
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+}
+
+.done,
+.missed {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.done {
+  color: var(--success-text);
+}
+
+.missed {
+  color: var(--danger-text);
+}

@@ -30,6 +30,8 @@
       </button>
       @if (completeFailed()) {
         <p class="modal-hint" role="status">{{ 'RACES.AI_COMPLETE_NOTHING_FOUND' | translate }}</p>
+      } @else if (!needsDetails()) {
+        <p class="modal-hint">{{ 'RACES.AI_COMPLETE_HINT' | translate }}</p>
       }
     </div>
 
@@ -112,36 +114,18 @@
       <fieldset class="modal-field modal-field--full">
         <legend>{{ 'RACES.EDIT_SPLITS' | translate }}</legend>
         <div class="split__row">
-          <label>
-            <span>{{ 'RACES.EDIT_FIELD_SWIM' | translate }}</span>
-            <input
-              name="swimDistanceM"
-              type="number"
-              min="0"
-              inputmode="numeric"
-              [(ngModel)]="form.swimDistanceM"
-            />
-          </label>
-          <label>
-            <span>{{ 'RACES.EDIT_FIELD_BIKE' | translate }}</span>
-            <input
-              name="bikeDistanceM"
-              type="number"
-              min="0"
-              inputmode="numeric"
-              [(ngModel)]="form.bikeDistanceM"
-            />
-          </label>
-          <label>
-            <span>{{ 'RACES.EDIT_FIELD_RUN' | translate }}</span>
-            <input
-              name="runDistanceM"
-              type="number"
-              min="0"
-              inputmode="numeric"
-              [(ngModel)]="form.runDistanceM"
-            />
-          </label>
+          @for (leg of legs(); track leg.field) {
+            <label>
+              <span>{{ leg.label | translate }}</span>
+              <input
+                [name]="leg.field"
+                type="number"
+                min="0"
+                inputmode="numeric"
+                [(ngModel)]="form[leg.field]"
+              />
+            </label>
+          }
           <label>
             <span>{{ 'RACES.EDIT_FIELD_ELEVATION' | translate }}</span>
             <input

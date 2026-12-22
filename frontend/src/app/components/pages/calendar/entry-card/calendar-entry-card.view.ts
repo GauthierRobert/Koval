@@ -1,8 +1,9 @@
 import { CalendarClubSession } from '../../../../services/calendar.service';
 import { ScheduledWorkout } from '../../../../services/coach.service';
 import { SYNC_PROVIDER_NAMES, SyncProviderId } from '../../../../services/workout-sync.service';
-import { SavedSession } from '../../../../services/history.service';
+import { SavedSession, sessionMovingSeconds } from '../../../../services/history.service';
 import { UiIconName } from '../../../shared/icon/ui-icon.shapes';
+import { formatTimeOfDay } from '../../../../utils/date.utils';
 import { CalendarEntry, formatDurationShort } from '../calendar.utils';
 
 /** What the card tells at a glance. Each state maps to one tag (or none) and one surface. */
@@ -57,6 +58,8 @@ export interface CardView {
   /** The recorded activity this card can link to a plan or club session. */
   session: SavedSession | null;
   clubSession: CalendarClubSession | null;
+  /** The athlete can still join or leave the club session: it is on and has not started. */
+  rsvp: boolean;
   draggable: boolean;
   menu: CardMenuItem[];
 }
@@ -121,6 +124,7 @@ function base(state: CardState): Omit<CardView, 'sport' | 'title' | 'duration' |
     removable: null,
     session: null,
     clubSession: null,
+    rsvp: false,
     draggable: false,
     menu: [],
   };
@@ -190,12 +194,15 @@ function clubView(cs: CalendarClubSession, linked: SavedSession | undefined): Ca
     ...base(state),
     sport: cs.sport ?? 'CYCLING',
     title: cs.title,
-    time: cs.scheduledAt?.slice(11, 16) || null,
-    duration: linked ? formatDurationShort(linked.totalDuration) : formatDurationShort(minutes),
+    time: formatTimeOfDay(cs.scheduledAt) || null,
+    duration: linked
+      ? formatDurationShort(sessionMovingSeconds(linked))
+      : formatDurationShort(minutes),
     tss: linked ? tss(linked.tss) : null,
     clubName: cs.clubName,
-    participants: participantsLabel(cs),
+    participants: cs.cancelled ? null : participantsLabel(cs),
     clubSession: cs,
+    rsvp: !cs.cancelled && new Date(cs.scheduledAt).getTime() > Date.now(),
   };
 }
 
@@ -206,7 +213,7 @@ function ratio(actual: number | undefined, planned: number | undefined): number 
 /** How much of the plan was done: duration first (every sport has one), TSS as fallback. */
 function compliance(entry: Extract<CalendarEntry, { kind: 'fused' }>): number | null {
   return (
-    ratio(entry.session.totalDuration, entry.scheduled.totalDurationSeconds) ??
+    ratio(sessionMovingSeconds(entry.session), entry.scheduled.totalDurationSeconds) ??
     ratio(entry.session.tss, entry.scheduled.tss)
   );
 }
@@ -227,7 +234,7 @@ export function buildCardView(
       const planned = scheduledView(entry.scheduled, past, []);
       return {
         ...planned,
-        duration: formatDurationShort(entry.session.totalDuration),
+        duration: formatDurationShort(sessionMovingSeconds(entry.session)),
         tss: tss(entry.session.tss),
         planned: { duration: planned.duration, tss: planned.tss },
         compliance: compliance(entry),
@@ -238,7 +245,7 @@ export function buildCardView(
         ...base('recorded'),
         sport: entry.session.sportType,
         title: entry.session.title,
-        duration: formatDurationShort(entry.session.totalDuration),
+        duration: formatDurationShort(sessionMovingSeconds(entry.session)),
         tss: tss(entry.session.tss),
         session: entry.session,
         menu: [

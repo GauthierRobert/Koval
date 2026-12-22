@@ -4,7 +4,7 @@
     @let weekCount = countWeekSessions(filtered);
 
     <app-sessions-toolbar
-      [weekLabel]="formatWeekRange()"
+      [weekLabel]="calendarWeekStart() | weekRange"
       [sessionCount]="weekCount"
       [isCurrentWeek]="isCurrentWeek()"
       [canCreateSingle]="canCreateSingle"
@@ -12,47 +12,16 @@
       (prevWeek)="prevWeek()"
       (nextWeek)="nextWeek()"
       (goToday)="goToday()"
-      (create)="startCreate($event)"
+      (create)="editor.create($event)"
     />
 
     <div class="week-bar">
-      <div
-        class="day-strip"
-        role="group"
-        [attr.aria-label]="'CLUB_SESSIONS.DAY_FILTER_ARIA' | translate"
-      >
-        @for (day of calendarDays(); track day.toISOString()) {
-          @let count = getSessionsForDay(filtered, day).length;
-          <button
-            type="button"
-            class="day-cell"
-            [class.is-selected]="isSelectedDay(day)"
-            [class.is-today]="isToday(day)"
-            [class.is-empty]="count === 0"
-            [class.is-past]="isPastDay(day)"
-            [attr.aria-pressed]="isSelectedDay(day)"
-            (click)="selectDay(day)"
-          >
-            <span class="day-cell__weekday">{{ day | date: 'EEE' }}</span>
-            <span class="day-cell__num">{{ day.getDate() }}</span>
-            <span class="day-cell__dots" aria-hidden="true">
-              @for (s of getSessionsForDay(filtered, day).slice(0, 4); track s.id) {
-                <span
-                  class="dot"
-                  [class.dot--cancelled]="s.cancelled"
-                  [style.background]="dotColor(s)"
-                ></span>
-              }
-            </span>
-            <span class="sr-only">{{
-              (count === 1
-                ? 'CLUB_SESSIONS.WEEK_SESSION_COUNT_ONE'
-                : 'CLUB_SESSIONS.WEEK_SESSION_COUNT'
-              ) | translate: { count }
-            }}</span>
-          </button>
-        }
-      </div>
+      <app-day-strip
+        [days]="calendarDays()"
+        [sessions]="filtered"
+        [selected]="selectedDay()"
+        (selectedChange)="selectedDay.set($event)"
+      />
       @if (hasOtherGroupSessions(sessions)) {
         <label class="other-groups">
           <input
@@ -76,7 +45,7 @@
         }
       </div>
     } @else if (days.length > 0) {
-      @let agenda = splitAgenda(days);
+      @let agenda = splitAgenda(days, !selectedDay() && isCurrentWeek());
       <div class="agenda">
         @for (group of agenda.current; track group.day.toISOString()) {
           <ng-container
@@ -114,7 +83,7 @@
         "
       >
         @if (canCreateSingle) {
-          <button type="button" class="btn-ghost-neutral" (click)="startCreate('single')">
+          <button type="button" class="btn-ghost-neutral" (click)="editor.create('single')">
             {{ 'CLUB_SESSIONS.BTN_SCHEDULE_SESSION' | translate }}
           </button>
         }
@@ -126,8 +95,7 @@
 <ng-template #dayTpl let-group>
   <section class="agenda-day" [attr.aria-labelledby]="'day-' + dayId(group.day)">
     <h3 class="agenda-day__label" [id]="'day-' + dayId(group.day)">
-      <span class="agenda-day__name">{{ group.day | date: 'EEEE' }}</span>
-      <span class="agenda-day__date">{{ group.day | date: 'd MMM' }}</span>
+      {{ dayHeader(group.day) }}
       @if (isToday(group.day)) {
         <span class="ui-tag ui-tag--accent">{{ 'CLUB_SESSIONS.NAV_TODAY' | translate }}</span>
       }
@@ -143,14 +111,14 @@
             [clubId]="club.id"
             [isCoach]="isCoach"
             [canCreate]="canEditSession(session)"
+            [busy]="participation.busyId() === session.id"
             (join)="joinSession($event)"
-            (leave)="cancelParticipation($event)"
-            (edit)="openEditForm($event)"
-            (cancelSession)="openCancelSessionModal($event)"
+            (leave)="leaveSession($event)"
+            (edit)="editor.edit($event)"
+            (cancelSession)="cancelDialogs.open($event)"
             (duplicateSession)="duplicateSession($event)"
             (linkTraining)="onAiCreateForSession($event)"
             (unlinkTraining)="unlinkTraining($event.session, $event.glt)"
-            (toggleDetail)="toggleSessionDetail($event)"
             (navigateToTraining)="navigateToTraining($event)"
             (downloadGpx)="downloadGpx($event)"
             (shareGpx)="shareGpx($event)"
@@ -161,7 +129,7 @@
       <p class="agenda-day__empty">
         {{ 'CLUB_SESSIONS.EMPTY_NO_SESSIONS_DAY' | translate }}
         @if (canCreateSingle) {
-          <button type="button" class="link-btn" (click)="startCreate('single')">
+          <button type="button" class="link-btn" (click)="editor.create('single')">
             {{ 'CLUB_SESSIONS.BTN_SCHEDULE_SESSION' | translate }}
           </button>
         }
@@ -170,101 +138,14 @@
   </section>
 </ng-template>
 
-<app-create-single-session-modal
-  [isOpen]="isCreateSingleModalOpen()"
-  [isSaving]="isSavingSession()"
+<app-session-editor
+  #editor
+  [clubId]="club.id"
   [clubGroups]="clubGroups()"
   [coachMembers]="coachMembers()"
-  [sports]="sports"
-  (closed)="closeCreateSingle()"
-  (saved)="onCreateSingleSaved($event)"
+  [canCreateRecurring]="canCreateRecurring"
+  (saved)="onSessionSaved($event)"
+  (changed)="loadCalendarSessions()"
 />
 
-<app-create-recurring-template-modal
-  [isOpen]="isCreateRecurringModalOpen()"
-  [isSaving]="isSavingSession()"
-  [clubGroups]="clubGroups()"
-  [coachMembers]="coachMembers()"
-  [sports]="sports"
-  [daysOfWeek]="daysOfWeek"
-  (closed)="closeCreateRecurring()"
-  (saved)="onCreateRecurringSaved($event)"
-/>
-
-@if (showEditRecurringChoice) {
-  <app-modal-shell
-    #editChoiceModal
-    size="sm"
-    data-testid="recurring-edit-dialog"
-    [title]="'CLUB_SESSIONS.RECURRING_EDIT_DIALOG_TITLE' | translate"
-    (closed)="closeEditRecurringChoice()"
-  >
-    <div class="modal-stack">
-      <p class="choice-intro">{{ 'CLUB_SESSIONS.RECURRING_EDIT_PART_OF_SERIES' | translate }}</p>
-      <div class="choice-list">
-        <button
-          type="button"
-          class="modal-option choice"
-          (click)="editThisSessionOnly()"
-          data-testid="btn-edit-this-only"
-        >
-          <span class="choice__title">{{
-            'CLUB_SESSIONS.RECURRING_EDIT_THIS_ONLY' | translate
-          }}</span>
-          <span class="choice__hint">{{
-            'CLUB_SESSIONS.RECURRING_EDIT_THIS_ONLY_HINT' | translate
-          }}</span>
-        </button>
-        <button
-          type="button"
-          class="modal-option choice"
-          (click)="editEntireTemplate()"
-          data-testid="btn-edit-all-future"
-        >
-          <span class="choice__title">{{
-            'CLUB_SESSIONS.RECURRING_EDIT_ALL_FUTURE' | translate
-          }}</span>
-          <span class="choice__hint">{{
-            'CLUB_SESSIONS.RECURRING_EDIT_ALL_FUTURE_HINT' | translate
-          }}</span>
-        </button>
-      </div>
-    </div>
-    <div modal-footer>
-      <button type="button" class="btn-ghost-neutral" (click)="editChoiceModal.dismiss()">
-        {{ 'CLUB_SESSIONS.RECURRING_CANCEL_GO_BACK' | translate }}
-      </button>
-    </div>
-  </app-modal-shell>
-}
-
-<app-session-form-modal
-  [isOpen]="isEditModalOpen()"
-  [isSaving]="isSavingSession()"
-  [editingSession]="editingSession()"
-  [editAllFutureMode]="editAllFutureMode()"
-  [clubGroups]="clubGroups()"
-  [coachMembers]="coachMembers()"
-  [sports]="sports"
-  (closed)="closeEditForm()"
-  (saved)="onEditFormSaved($event)"
-/>
-
-<app-cancel-session-dialogs
-  [showCancelRecurringChoice]="showCancelRecurringChoice()"
-  [showCancelConfirm]="showCancelConfirm()"
-  [cancelMode]="cancelMode()"
-  [cancelTargetSession]="cancelTargetSession()"
-  [showDeleteConfirm]="showDeleteConfirm()"
-  [deleteMode]="deleteMode()"
-  [deleteTargetSession]="deleteTargetSession()"
-  (cancelThisOnly)="cancelThisOnly()"
-  (cancelAllFuture)="cancelAllFuture()"
-  (closeCancelRecurringChoice)="closeCancelRecurringChoice()"
-  (closeCancelConfirm)="closeCancelSessionModal()"
-  (confirmCancel)="confirmCancelSession($event)"
-  (requestDeleteSingle)="requestDeleteSingle()"
-  (requestDeleteSeries)="requestDeleteSeries()"
-  (confirmDelete)="confirmDeleteSession()"
-  (closeDeleteConfirm)="closeDeleteConfirm()"
-/>
+<app-cancel-session-dialogs #cancelDialogs [clubId]="club.id" (changed)="loadCalendarSessions()" />

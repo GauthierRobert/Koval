@@ -69,6 +69,7 @@
         (viewChange)="setView($event)"
         (startPlaceChange)="setStart($event)"
         (freeRide)="startFreeRide()"
+        (ride)="loadRide($event)"
         (start)="start(state)"
         (cancelled)="cancelSetup()"
         (openDevices)="openDevices()"
@@ -108,6 +109,7 @@
   @if (state.finalSummary) {
     <app-session-summary
       [summary]="state.finalSummary"
+      [plannedSeconds]="plannedSeconds(state)"
       [saveStatus]="state.saveStatus"
       [gameRecap]="shownRecap()"
       (retrySave)="retrySave()"

@@ -38,6 +38,15 @@
       }
     </div>
 
+    @if (restored()) {
+      <p class="ai-restored" data-testid="plan-ai-restored">
+        {{ 'PLAN_AI.RESTORED' | translate }}
+        <button type="button" class="ui-panel__link" (click)="startOver()">
+          {{ 'PLAN_AI.START_OVER' | translate }}
+        </button>
+      </p>
+    }
+
     <h3 class="ai-step-title">
       {{ 'PLAN_AI.STEP_' + step().toUpperCase() + '_TITLE' | translate }}
     </h3>

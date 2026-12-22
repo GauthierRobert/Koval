@@ -30,19 +30,18 @@
 
 .membership-row__text {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-sm);
+  gap: 2px var(--space-sm);
   min-width: 0;
 }
 
 .membership-row__name {
   min-width: 0;
-  overflow: hidden;
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);
   color: var(--text-color);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .membership-row__name.is-muted {

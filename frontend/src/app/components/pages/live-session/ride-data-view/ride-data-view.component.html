@@ -16,11 +16,20 @@
           role="group"
           [attr.aria-label]="'LIVE_SESSION.VIEW_LABEL' | translate"
         >
-          <button type="button" (click)="showGame.emit()">
+          <button
+            type="button"
+            [attr.aria-label]="'LIVE_SESSION.VIEW_GRANDMA' | translate"
+            (click)="showGame.emit()"
+          >
             <svg appIcon="grandma" width="16" height="16" aria-hidden="true"></svg>
             <span class="seg-label">{{ 'LIVE_SESSION.VIEW_GRANDMA' | translate }}</span>
           </button>
-          <button type="button" class="active" aria-pressed="true">
+          <button
+            type="button"
+            class="active"
+            aria-pressed="true"
+            [attr.aria-label]="'LIVE_SESSION.VIEW_DATA' | translate"
+          >
             <svg appIcon="bar-chart" width="16" height="16" aria-hidden="true"></svg>
             <span class="seg-label">{{ 'LIVE_SESSION.VIEW_DATA' | translate }}</span>
           </button>

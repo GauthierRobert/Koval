@@ -1,8 +1,6 @@
 import { PmcDataPoint } from '../../../services/metrics.service';
 import { toDateKey } from '../../../utils/date.utils';
-
-/** Training-stress-balance bands used across the dashboard. */
-export type FormState = 'fresh' | 'neutral' | 'productive' | 'stressed';
+import { FormZone, formZone } from '../../../utils/form-zone.util';
 
 export interface FormSnapshot {
   ctl: number | null;
@@ -13,29 +11,7 @@ export interface FormSnapshot {
   atlDelta: number | null;
   /** Week-over-week fitness change, in % of the current fitness. */
   rampPct: number | null;
-  state: FormState | null;
-}
-
-export const FORM_LABEL_KEYS: Record<FormState, string> = {
-  fresh: 'DASHBOARD.KPI_FORM_FRESH',
-  neutral: 'DASHBOARD.KPI_FORM_NEUTRAL',
-  productive: 'DASHBOARD.KPI_FORM_PRODUCTIVE',
-  stressed: 'DASHBOARD.KPI_FORM_STRESSED',
-};
-
-export const FORM_ADVICE_KEYS: Record<FormState, string> = {
-  fresh: 'DASHBOARD.READINESS_ADVICE_FRESH',
-  neutral: 'DASHBOARD.READINESS_ADVICE_NEUTRAL',
-  productive: 'DASHBOARD.READINESS_ADVICE_PRODUCTIVE',
-  stressed: 'DASHBOARD.READINESS_ADVICE_STRESSED',
-};
-
-export function formState(tsb: number | null | undefined): FormState | null {
-  if (tsb == null) return null;
-  if (tsb > 5) return 'fresh';
-  if (tsb < -10) return 'stressed';
-  if (tsb < 0) return 'productive';
-  return 'neutral';
+  state: FormZone | null;
 }
 
 function measured(pmc: PmcDataPoint[]): PmcDataPoint[] {
@@ -65,6 +41,6 @@ export function formSnapshot(pmc: PmcDataPoint[], todayKey: string): FormSnapsho
     ctlDelta,
     atlDelta: delta(real, 'atl'),
     rampPct: ctlDelta != null && base && base > 0 ? (ctlDelta / base) * 100 : null,
-    state: formState(point?.tsb),
+    state: point?.tsb == null ? null : formZone(point.tsb),
   };
 }

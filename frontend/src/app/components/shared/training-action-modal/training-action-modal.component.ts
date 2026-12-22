@@ -209,8 +209,8 @@ export class TrainingActionModalComponent implements OnChanges {
     }
     if (changes['isOpen'] && this.isOpen) {
       this.resetState();
-      // Most people schedule something they already built: open on "Select existing"
-      // whenever the library has workouts (AI creation stays one tab away).
+      // Most people schedule something they already built: open on the library, which says what to
+      // do when it is empty. A club session without a library starts on AI creation instead.
       this.trainingService
         .loadAllTrainings({ refresh: true })
         .pipe(take(1))
@@ -364,7 +364,7 @@ export class TrainingActionModalComponent implements OnChanges {
   }
 
   private resetState(): void {
-    this.tab.set('ai');
+    this.tab.set(this.mode === 'session' ? 'ai' : 'select');
     this.prompt.set('');
     this.selectedSport = 'CYCLING';
     this.sport$.next('CYCLING');

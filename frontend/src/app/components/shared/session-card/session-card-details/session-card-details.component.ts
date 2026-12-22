@@ -43,10 +43,10 @@ export class SessionCardDetailsComponent implements OnChanges {
   @Input() currentUserId: string | null = null;
   @Input() isCoach = false;
 
-  @Output() linkTraining = new EventEmitter<Event>();
-  @Output() unlinkTraining = new EventEmitter<{ glt: GroupLinkedTraining; event: Event }>();
-  @Output() navigateToTraining = new EventEmitter<{ trainingId: string; event: Event }>();
-  @Output() downloadGpx = new EventEmitter<Event>();
+  @Output() linkTraining = new EventEmitter<void>();
+  @Output() unlinkTraining = new EventEmitter<GroupLinkedTraining>();
+  @Output() navigateToTraining = new EventEmitter<string>();
+  @Output() downloadGpx = new EventEmitter<void>();
 
   get cancelled(): boolean {
     return !!this.session.cancelled;
@@ -93,8 +93,11 @@ export class SessionCardDetailsComponent implements OnChanges {
     return this.session.meetingPointLat != null && this.session.meetingPointLon != null;
   }
 
-  get meetingPointMapUrl(): string {
-    return `https://www.google.com/maps?q=${this.session.meetingPointLat},${this.session.meetingPointLon}`;
+  /** The exact point when the organiser picked one, else a search for the place's name. */
+  get mapUrl(): string {
+    const { meetingPointLat, meetingPointLon, location } = this.session;
+    const query = this.hasMeetingPoint ? `${meetingPointLat},${meetingPointLon}` : (location ?? '');
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
   }
 
   /** Coaches can attach one workout per group (or one for everybody). */

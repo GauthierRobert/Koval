@@ -18,12 +18,9 @@
         <li>{{ 'PLANS.FROM_DATE' | translate: { date: (p.startDate | date: 'mediumDate') } }}</li>
       }
     </ul>
-    @if (p.description) {
-      <p class="page-subtitle description">{{ p.description }}</p>
-    }
   </div>
   <div class="page-header__actions">
-    @if (p.status === 'DRAFT' || p.status === 'PAUSED') {
+    @if (owner() && (p.status === 'DRAFT' || p.status === 'PAUSED')) {
       <button
         type="button"
         class="btn-primary"
@@ -32,68 +29,68 @@
       >
         {{ (p.status === 'DRAFT' ? 'PLANS.BTN_ACTIVATE' : 'PLANS.BTN_RESUME') | translate }}
       </button>
-    } @else if (p.status === 'ACTIVE') {
-      <a class="btn-primary" routerLink="/calendar">
-        <svg appIcon="calendar" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
-        {{ 'PLANS.BTN_CALENDAR' | translate }}
-      </a>
+    } @else if (p.status === 'ACTIVE' && next()) {
+      <button type="button" class="btn-primary" data-testid="plan-next" (click)="run('next')">
+        {{ (next() === 'today' ? 'PLANS.BTN_TODAY' : 'PLANS.BTN_NEXT') | translate }}
+      </button>
     }
-    <button
-      type="button"
-      class="btn-ghost-neutral more"
-      aria-haspopup="menu"
-      [attr.aria-expanded]="menuOpen()"
-      [attr.aria-label]="'PLANS.MORE_ACTIONS' | translate"
-      [title]="'PLANS.MORE_ACTIONS' | translate"
-      data-testid="plan-more"
-      cdkOverlayOrigin
-      #origin="cdkOverlayOrigin"
-      (click)="menuOpen.set(!menuOpen())"
-    >
-      <svg appIcon="more" width="18" height="18" aria-hidden="true"></svg>
-    </button>
+    @if (owner()) {
+      <button
+        type="button"
+        class="btn-ghost-neutral more"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="menuOpen()"
+        [attr.aria-label]="'PLANS.MORE_ACTIONS' | translate"
+        [title]="'PLANS.MORE_ACTIONS' | translate"
+        data-testid="plan-more"
+        cdkOverlayOrigin
+        #origin="cdkOverlayOrigin"
+        (click)="menuOpen.set(!menuOpen())"
+      >
+        <svg appIcon="more" width="18" height="18" aria-hidden="true"></svg>
+      </button>
+      <ng-template
+        cdkConnectedOverlay
+        [cdkConnectedOverlayOrigin]="origin"
+        [cdkConnectedOverlayOpen]="menuOpen()"
+        [cdkConnectedOverlayPositions]="positions"
+        [cdkConnectedOverlayViewportMargin]="12"
+        [cdkConnectedOverlayPush]="true"
+        (overlayOutsideClick)="onOutsideClick($event, origin.elementRef.nativeElement)"
+        (overlayKeydown)="$event.key === 'Escape' && menuOpen.set(false)"
+        (detach)="menuOpen.set(false)"
+      >
+        <div class="ui-menu" role="menu">
+          @if (editable()) {
+            <button type="button" class="ui-menu__item" role="menuitem" (click)="run('edit')">
+              <svg appIcon="edit" aria-hidden="true"></svg>
+              {{ 'PLANS.EDIT_DETAILS' | translate }}
+            </button>
+          }
+          @if (p.status === 'ACTIVE') {
+            <button type="button" class="ui-menu__item" role="menuitem" (click)="run('pause')">
+              <svg appIcon="clock" aria-hidden="true"></svg>
+              {{ 'PLANS.BTN_PAUSE' | translate }}
+            </button>
+            <button type="button" class="ui-menu__item" role="menuitem" (click)="run('complete')">
+              <svg appIcon="check" aria-hidden="true"></svg>
+              {{ 'PLANS.BTN_COMPLETE' | translate }}
+            </button>
+          }
+          @if (editable()) {
+            <div class="ui-menu__sep" role="separator"></div>
+          }
+          <button
+            type="button"
+            class="ui-menu__item ui-menu__item--danger"
+            role="menuitem"
+            (click)="run('delete')"
+          >
+            <svg appIcon="trash" aria-hidden="true"></svg>
+            {{ 'PLANS.CONFIRM_DELETE_TITLE' | translate }}
+          </button>
+        </div>
+      </ng-template>
+    }
   </div>
 </header>
-
-<ng-template
-  cdkConnectedOverlay
-  [cdkConnectedOverlayOrigin]="origin"
-  [cdkConnectedOverlayOpen]="menuOpen()"
-  [cdkConnectedOverlayPositions]="positions"
-  [cdkConnectedOverlayViewportMargin]="12"
-  [cdkConnectedOverlayPush]="true"
-  (overlayOutsideClick)="onOutsideClick($event, origin.elementRef.nativeElement)"
-  (overlayKeydown)="$event.key === 'Escape' && menuOpen.set(false)"
-  (detach)="menuOpen.set(false)"
->
-  <div class="ui-menu" role="menu">
-    @if (editable()) {
-      <button type="button" class="ui-menu__item" role="menuitem" (click)="run('edit')">
-        <svg appIcon="edit" aria-hidden="true"></svg>
-        {{ 'PLANS.EDIT_DETAILS' | translate }}
-      </button>
-    }
-    @if (p.status === 'ACTIVE') {
-      <button type="button" class="ui-menu__item" role="menuitem" (click)="run('pause')">
-        <svg appIcon="clock" aria-hidden="true"></svg>
-        {{ 'PLANS.BTN_PAUSE' | translate }}
-      </button>
-      <button type="button" class="ui-menu__item" role="menuitem" (click)="run('complete')">
-        <svg appIcon="check" aria-hidden="true"></svg>
-        {{ 'PLANS.BTN_COMPLETE' | translate }}
-      </button>
-    }
-    @if (editable()) {
-      <div class="ui-menu__sep" role="separator"></div>
-    }
-    <button
-      type="button"
-      class="ui-menu__item ui-menu__item--danger"
-      role="menuitem"
-      (click)="run('delete')"
-    >
-      <svg appIcon="trash" aria-hidden="true"></svg>
-      {{ 'PLANS.CONFIRM_DELETE_TITLE' | translate }}
-    </button>
-  </div>
-</ng-template>

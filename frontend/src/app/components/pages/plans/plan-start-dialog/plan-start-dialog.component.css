@@ -1,0 +1,52 @@
+.intro,
+.span {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+  color: var(--text-muted);
+}
+
+.span {
+  color: var(--text-color);
+}
+
+.before {
+  display: block;
+}
+
+.athlete-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  max-height: 240px;
+  overflow-y: auto;
+  padding: var(--space-xs);
+  background: var(--surface-elevated);
+  border-radius: var(--radius-md);
+}
+
+.athlete {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: 44px;
+  padding: 0 var(--space-sm);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--text-color);
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.athlete:hover {
+  background: var(--surface-hover);
+}
+
+.athlete input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent-color);
+  cursor: pointer;
+}

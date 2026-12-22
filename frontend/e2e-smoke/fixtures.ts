@@ -8,9 +8,10 @@ const MOCK_API = process.env['MOCK_API_URL'] ?? 'http://localhost:8080';
 const APP_API = process.env['APP_API_URL'] ?? MOCK_API;
 const isApiCall = (url: string) => url.startsWith(MOCK_API) || url.startsWith(APP_API);
 
-/** Reset the mock API to the populated (default) or brand-new account. */
-export async function resetMockApi(opts: { empty?: boolean } = {}): Promise<void> {
-  const res = await fetch(`${MOCK_API}/__mock/reset?empty=${!!opts.empty}`, { method: 'POST' });
+/** Reset the mock API to the populated (default), rich (mock-api/rich.mjs) or brand-new account. */
+export async function resetMockApi(opts: { empty?: boolean; rich?: boolean } = {}): Promise<void> {
+  const query = `empty=${!!opts.empty}&rich=${!!opts.rich}`;
+  const res = await fetch(`${MOCK_API}/__mock/reset?${query}`, { method: 'POST' });
   if (!res.ok) throw new Error(`mock reset failed: ${res.status}`);
 }
 

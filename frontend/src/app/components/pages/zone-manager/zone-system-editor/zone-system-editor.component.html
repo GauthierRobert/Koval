@@ -158,8 +158,8 @@
   </section>
 
   @if (dirty) {
-    <div class="save-bar" role="status" data-testid="zones-save-bar">
-      <span class="save-text">{{
+    <div class="ui-save-bar" role="status" data-testid="zones-save-bar">
+      <span class="ui-save-bar__text" [class.is-long]="!valid">{{
         (valid ? 'ZONE_MANAGER.UNSAVED' : 'ZONE_MANAGER.UNSAVED_INVALID') | translate
       }}</span>
       <button type="button" class="btn-ghost-neutral" (click)="revert()">
@@ -178,7 +178,7 @@
       </button>
     </div>
   } @else if (saveState() === 'saved') {
-    <p class="save-bar save-bar--done" role="status">
+    <p class="ui-save-bar ui-save-bar--done" role="status">
       <svg appIcon="check" width="16" height="16" aria-hidden="true"></svg>
       {{ 'ZONE_MANAGER.BTN_SAVED' | translate }}
     </p>

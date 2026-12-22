@@ -41,7 +41,7 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-semibold);
   line-height: 1;
-  color: var(--set-color);
+  color: var(--text-muted);
   z-index: 1;
 }
 

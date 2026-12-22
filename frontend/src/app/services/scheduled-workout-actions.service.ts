@@ -1,13 +1,21 @@
 import { formatDate } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
-import { from, Observable, Subject } from 'rxjs';
-import { filter, map, switchMap, tap } from 'rxjs/operators';
+import { defer, from, Observable, of, Subject } from 'rxjs';
+import { filter, map, switchMap, take, tap } from 'rxjs/operators';
 import { ConfirmDialogService } from '../components/shared/confirm-dialog/confirm-dialog.service';
 import { angularLocaleFor } from '../utils/locale.util';
 import { CalendarService } from './calendar.service';
 import { ScheduledWorkout } from './coach.service';
-import { ErrorToastService } from './error-toast.service';
+import { ErrorToastService, ToastAction } from './error-toast.service';
+
+/** How long "Undo" stays on screen after a skip, which is sent to the server only then. */
+const SKIP_UNDO_MS = 8000;
+
+interface PendingSkip {
+  timer: ReturnType<typeof setTimeout>;
+  undo: ToastAction;
+}
 
 /** The answer to a status change lacks the training's title and numbers: keep the known ones. */
 function withStatus(workout: ScheduledWorkout, updated: ScheduledWorkout): ScheduledWorkout {
@@ -35,22 +43,57 @@ export class ScheduledWorkoutActionsService {
   /** Emits after every edit that succeeded, an undo included. */
   readonly changed$ = this.changedSubject.asObservable();
 
+  /** Skips still in their undo window, by workout id. */
+  private readonly pendingSkips = new Map<string, PendingSkip>();
+
+  constructor() {
+    // The app may not come back from the background: send what is still waiting.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') this.sendPendingSkips();
+    });
+    window.addEventListener('pagehide', () => this.sendPendingSkips());
+  }
+
   notifyChanged(): void {
     this.changedSubject.next();
   }
 
   complete(workout: ScheduledWorkout): Observable<ScheduledWorkout> {
-    return this.calendar.markCompleted(workout.id).pipe(
+    return defer(() => {
+      this.dropPendingSkip(workout.id);
+      return this.calendar.markCompleted(workout.id);
+    }).pipe(
       map((done) => withStatus(workout, done)),
       tap(() => this.notifyChanged()),
     );
   }
 
+  /**
+   * Skips the workout and offers to take it back. The server cannot turn a skipped workout back
+   * into a planned one, so the skip is only sent once "Undo" is gone; until then
+   * {@link withPendingSkips} shows it as skipped.
+   */
   skip(workout: ScheduledWorkout): Observable<ScheduledWorkout> {
-    return this.calendar.markSkipped(workout.id).pipe(
-      map((skipped) => withStatus(workout, skipped)),
-      tap(() => this.notifyChanged()),
-    );
+    return defer(() => {
+      this.dropPendingSkip(workout.id);
+      const undo: ToastAction = {
+        label: this.text('CALENDAR.UNDO'),
+        onClick: () => {
+          if (this.dropPendingSkip(workout.id)) this.notifyChanged();
+        },
+      };
+      const timer = setTimeout(() => this.sendSkip(workout.id), SKIP_UNDO_MS);
+      this.pendingSkips.set(workout.id, { timer, undo });
+      this.notifyChanged();
+      this.toast.showWithAction(this.text('CALENDAR.SKIPPED'), undo, 'info', SKIP_UNDO_MS);
+      return of<ScheduledWorkout>({ ...workout, status: 'SKIPPED' });
+    });
+  }
+
+  /** A schedule as loaded from the server, with the skips it does not know about yet. */
+  withPendingSkips(schedule: ScheduledWorkout[]): ScheduledWorkout[] {
+    if (!this.pendingSkips.size) return schedule;
+    return schedule.map((w) => (this.pendingSkips.has(w.id) ? { ...w, status: 'SKIPPED' } : w));
   }
 
   /** Moves the workout and offers to take it back: a drag easily lands on the wrong day. */
@@ -72,13 +115,15 @@ export class ScheduledWorkoutActionsService {
   /** Plans the same training again on `dateKey`; the original stays where it is. */
   copy(workout: ScheduledWorkout, dateKey: string): Observable<ScheduledWorkout> {
     return this.calendar.scheduleWorkout(workout.trainingId, dateKey, workout.notes).pipe(
-      tap(() => {
+      tap((copied) => {
         this.notifyChanged();
-        this.toast.show(
-          this.text('CALENDAR.COPIED_TO', { date: this.day(dateKey) }),
-          'success',
-          3000,
-        );
+        this.toast.showWithAction(this.text('CALENDAR.COPIED_TO', { date: this.day(dateKey) }), {
+          label: this.text('CALENDAR.UNDO'),
+          onClick: () =>
+            this.calendar
+              .deleteScheduledWorkout(copied.id)
+              .subscribe({ next: () => this.notifyChanged(), error: () => undefined }),
+        });
       }),
     );
   }
@@ -97,9 +142,38 @@ export class ScheduledWorkoutActionsService {
       }),
     ).pipe(
       filter((confirmed) => confirmed),
-      switchMap(() => this.calendar.deleteScheduledWorkout(workout.id)),
+      switchMap(() => {
+        this.dropPendingSkip(workout.id);
+        return this.calendar.deleteScheduledWorkout(workout.id);
+      }),
       tap(() => this.notifyChanged()),
     );
+  }
+
+  private sendPendingSkips(): void {
+    for (const id of [...this.pendingSkips.keys()]) this.sendSkip(id);
+  }
+
+  private sendSkip(id: string): void {
+    if (!this.dropPendingSkip(id)) return;
+    this.calendar.markSkipped(id).subscribe({
+      // Either way the screen shows what the server holds; errors are toasted by the interceptor.
+      next: () => this.notifyChanged(),
+      error: () => this.notifyChanged(),
+    });
+  }
+
+  /** Ends the undo window, its toast included; false when there was none. */
+  private dropPendingSkip(id: string): boolean {
+    const pending = this.pendingSkips.get(id);
+    if (!pending) return false;
+    clearTimeout(pending.timer);
+    this.pendingSkips.delete(id);
+    this.toast.toasts$.pipe(take(1)).subscribe((toasts) => {
+      const shown = toasts.find((t) => t.action === pending.undo);
+      if (shown) this.toast.dismiss(shown.id);
+    });
+    return true;
   }
 
   private text(key: string, params?: Record<string, string>): string {

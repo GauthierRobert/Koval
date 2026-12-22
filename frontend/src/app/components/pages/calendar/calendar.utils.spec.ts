@@ -198,7 +198,7 @@ describe('buildCardView', () => {
       false,
     );
     expect(waiting.state).toBe('waitlist');
-    expect(waiting.time).toBe('18:00');
+    expect(waiting.time).toMatch(/^6:00\sPM$/);
   });
 });
 
@@ -211,24 +211,18 @@ describe('formatDurationShort', () => {
 });
 
 describe('periodTitle', () => {
-  const format = (date: Date, pattern: string): string =>
-    ({
-      d: `${date.getDate()}`,
-      'MMM d': `Dec ${date.getDate()}`,
-      'd MMM': `${date.getDate()} déc.`,
-    })[pattern] ?? 'décembre';
+  const format = (): string => 'décembre';
   const range = (mode: 'week' | 'month') => ({
     mode,
     periodStart: new Date(2026, 11, 21),
     periodEnd: new Date(2026, 11, 27),
   });
 
-  it('writes the week in the order of the language', () => {
-    expect(periodTitle(range('week'), format, 'en-US')).toBe('Dec 21 – 27');
-    expect(periodTitle(range('week'), format, 'fr-FR')).toBe('21 – 27 déc.');
+  it('shows the days of a week', () => {
+    expect(periodTitle(range('week'), format)).toBe('Dec 21 – 27');
   });
 
   it('starts the month with a capital', () => {
-    expect(periodTitle(range('month'), format, 'fr-FR')).toBe('Décembre');
+    expect(periodTitle(range('month'), format)).toBe('Décembre');
   });
 });

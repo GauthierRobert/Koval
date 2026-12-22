@@ -1,5 +1,13 @@
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+} from '@angular/core';
+import { TranslatePipe } from '@ngx-translate/core';
+import { elementWidth } from '../../pages/session-analysis/analysis/use-width';
 import { AlignmentHistoryPoint, alignmentZone } from '../../../models/alignment.model';
 import { uiLocale } from '../../../utils/locale.util';
 
@@ -12,6 +20,7 @@ interface PlottedPoint {
 }
 
 interface ChartVm {
+  width: number;
   points: PlottedPoint[];
   linePath: string;
   bandY: number;
@@ -23,32 +32,35 @@ interface ChartVm {
 
 /**
  * Line/scatter of plan-alignment percentage over time. The 90–110% on-target band is shaded green;
- * points outside it are red, inside green. Pure SVG so it scales responsively and stays accessible.
+ * points outside it are red, inside green. Drawn at its real width, so the labels stay readable on a phone.
  */
 @Component({
   selector: 'app-alignment-evolution-chart',
   standalone: true,
-  imports: [CommonModule],
+  imports: [TranslatePipe],
   templateUrl: './alignment-evolution-chart.component.html',
   styleUrl: './alignment-evolution-chart.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AlignmentEvolutionChartComponent {
-  readonly W = 760;
-  readonly H = 260;
-  private readonly padL = 38;
-  private readonly padR = 14;
+  readonly H = 240;
+  readonly padL = 44;
+  private readonly padR = 10;
   private readonly padT = 14;
   private readonly padB = 28;
 
-  vm: ChartVm | null = null;
+  readonly points = input.required<AlignmentHistoryPoint[]>();
 
-  @Input({ required: true }) set points(value: AlignmentHistoryPoint[]) {
-    this.vm = value && value.length > 0 ? this.build(value) : null;
-  }
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly width = elementWidth(() => this.host);
+  readonly vm = computed<ChartVm | null>(() => {
+    const data = this.points();
+    const width = this.width();
+    return width > 0 && data?.length ? this.build(data, width) : null;
+  });
 
-  private build(data: AlignmentHistoryPoint[]): ChartVm {
-    const plotW = this.W - this.padL - this.padR;
+  private build(data: AlignmentHistoryPoint[], width: number): ChartVm {
+    const plotW = width - this.padL - this.padR;
     const plotH = this.H - this.padT - this.padB;
 
     const scores = data.map((d) => d.effectiveScore);
@@ -74,6 +86,7 @@ export class AlignmentEvolutionChartComponent {
       .sort((a, b) => a - b);
 
     return {
+      width,
       points,
       linePath,
       bandY: y(110),

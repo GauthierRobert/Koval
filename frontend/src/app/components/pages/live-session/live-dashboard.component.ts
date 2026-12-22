@@ -34,6 +34,7 @@ import type { RideOutcome } from './grandma-game/ride-progress';
 import { loadPreferences, savePreferences } from './grandma-game/game-preferences';
 import type { RouteStart } from './grandma-game/maps/world/world-starts';
 import { RidePip, startDemoRide } from './ride-pip';
+import type { RideChoice } from './ride-choices/ride-choices.component';
 import { RideControlBarComponent } from './ride-control-bar/ride-control-bar.component';
 import { RideDataViewComponent } from './ride-data-view/ride-data-view.component';
 import { RideGameActionsComponent } from './ride-game-actions/ride-game-actions.component';
@@ -146,6 +147,12 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
     return isFreeRide(state.training);
   }
 
+  /** Length of the whole workout, 0 for a free ride (it has no end). */
+  plannedSeconds(state: ActiveSessionState): number {
+    if (isFreeRide(state.training)) return 0;
+    return state.flatBlocks.reduce((sum, b) => sum + (b.durationSeconds || 0), 0);
+  }
+
   /** The workout block being ridden as a stretch of the game's road; null on a free ride. */
   stage(state: ActiveSessionState): RideStage | null {
     if (isFreeRide(state.training)) return null;
@@ -182,6 +189,11 @@ export class LiveDashboardComponent implements OnInit, OnDestroy {
     this.execution.startWorkout(
       freeRideTraining(this.translate.instant('LIVE_SESSION.FREE_RIDE_TITLE')),
     );
+  }
+
+  /** Loads a planned ride (riding it completes the planned workout) or one of the library. */
+  loadRide({ training, scheduledWorkoutId }: RideChoice): void {
+    this.execution.startWorkout(training, scheduledWorkoutId);
   }
 
   onGameReady(ready: boolean): void {

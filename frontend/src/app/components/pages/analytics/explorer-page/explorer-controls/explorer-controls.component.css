@@ -73,14 +73,70 @@
   color: var(--accent-text);
 }
 
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px var(--space-md);
+}
+
+.filters-toggle {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .types,
-  .metrics {
+  .metrics,
+  .filters {
     flex: 1 1 100%;
   }
 
   .races {
     flex: 1 1 140px;
+  }
+
+  .filters:not(.is-open) {
+    display: none;
+  }
+
+  .filters-toggle {
+    display: inline-flex;
+    max-width: 100%;
+    margin-block: calc(-1 * var(--space-xs));
+  }
+
+  .filters-summary {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* The select says what it is; its label stays for screen readers. */
+  .metrics:not(.is-scatter) .metric > span {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
+/* Two selects side by side cut the metric names: stack the axes, the swap button beside them. */
+@media (max-width: 480px) {
+  .is-scatter {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .is-scatter .metric {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    align-items: center;
+    grid-column: 1;
+  }
+
+  .is-scatter .swap {
+    grid-area: 1 / 2 / span 2;
   }
 }
 

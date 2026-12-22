@@ -96,16 +96,16 @@
       </div>
     }
 
-    @if (v.clubSession) {
+    @if (v.participants) {
       <div class="card-club">
         <span class="card-people">
           <svg appIcon="users" width="13" height="12" aria-hidden="true"></svg>
           {{ v.participants }}
           @if (v.state === 'waitlist') {
-            · #{{ v.clubSession.waitingListPosition }}
+            · #{{ v.clubSession?.waitingListPosition }}
           }
         </span>
-        @if (v.state !== 'cancelled') {
+        @if (v.rsvp) {
           <button
             type="button"
             class="card-rsvp"
@@ -126,9 +126,9 @@
           </button>
         }
       </div>
-      @if (v.clubSession.cancelled && v.clubSession.cancellationReason) {
-        <p class="card-note">{{ v.clubSession.cancellationReason }}</p>
-      }
+    }
+    @if (v.state === 'cancelled' && v.clubSession?.cancellationReason; as reason) {
+      <p class="card-note">{{ reason }}</p>
     }
 
     @if (v.workout || v.menu.length) {

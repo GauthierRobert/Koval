@@ -3,6 +3,8 @@
   <app-training-history
     class="library-panel"
     [wide]="!!isList"
+    [failed]="libraryFailed()"
+    (retry)="loadLibrary()"
     (createWithAi)="showAiModal = true"
     (importWorkouts)="showImportModal = true"
   />
@@ -36,11 +38,28 @@
           </div>
           <div class="skeleton skeleton-block detail-skeleton__chart" aria-hidden="true"></div>
         </div>
+      } @else if (openFailed()) {
+        <h1 class="sr-only">{{ 'WORKOUT_SELECTION.PANEL_TITLE' | translate }}</h1>
+        <app-empty-state
+          class="not-found"
+          glyph="workout"
+          [level]="2"
+          [title]="'WORKOUT_SELECTION.OPEN_FAILED_TITLE' | translate"
+          [caption]="'WORKOUT_SELECTION.LOAD_FAILED_HINT' | translate"
+        >
+          <button type="button" class="btn-primary" (click)="retryOpen()">
+            {{ 'WORKOUT_SELECTION.RETRY' | translate }}
+          </button>
+          <a class="btn-ghost-neutral" routerLink="/trainings">
+            {{ 'WORKOUT_SELECTION.BACK_TO_LIBRARY' | translate }}
+          </a>
+        </app-empty-state>
       } @else {
         <h1 class="sr-only">{{ 'WORKOUT_SELECTION.PANEL_TITLE' | translate }}</h1>
         <app-empty-state
           class="not-found"
           glyph="workout"
+          [level]="2"
           [title]="'WORKOUT_SELECTION.NOT_FOUND_TITLE' | translate"
           [caption]="'WORKOUT_SELECTION.NOT_FOUND_HINT' | translate"
         >

@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   EventEmitter,
+  inject,
   Input,
   OnChanges,
   Output,
@@ -9,7 +10,8 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { RpeScaleComponent } from '../../session-analysis/session-hero/rpe-scale.component';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 
 export type ManualSportType = 'CYCLING' | 'RUNNING' | 'SWIMMING';
@@ -41,7 +43,7 @@ export interface ManualSessionInput {
 @Component({
   selector: 'app-manual-session-modal',
   standalone: true,
-  imports: [FormsModule, TranslatePipe, ModalShellComponent],
+  imports: [FormsModule, TranslatePipe, ModalShellComponent, RpeScaleComponent],
   templateUrl: './manual-session-modal.component.html',
   styleUrl: './manual-session-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,6 +53,7 @@ export class ManualSessionModalComponent implements OnChanges {
   @Output() closed = new EventEmitter<void>();
   @Output() create = new EventEmitter<ManualSessionInput>();
 
+  private readonly translate = inject(TranslateService);
   readonly sports = SPORTS;
 
   title = '';
@@ -125,7 +128,7 @@ export class ManualSessionModalComponent implements OnChanges {
       completedAt: this.completedAt.length === 16 ? `${this.completedAt}:00` : this.completedAt,
       totalDurationSeconds: this.durationSeconds,
       totalDistance: this.distanceKm != null ? this.distanceKm * 1000 : null,
-      avgPower: this.avgPower,
+      avgPower: this.sportType === 'CYCLING' ? this.avgPower : null,
       avgHR: this.avgHR,
       avgCadence: this.avgCadence,
       rpe: this.rpe,
@@ -134,9 +137,7 @@ export class ManualSessionModalComponent implements OnChanges {
   }
 
   private defaultTitle(): string {
-    const label =
-      this.sportType === 'CYCLING' ? 'Ride' : this.sportType === 'RUNNING' ? 'Run' : 'Swim';
-    return `Manual ${label}`;
+    return this.translate.instant(`WORKOUT_HISTORY.MANUAL_DEFAULT_${this.sportType}`);
   }
 
   /** Parent calls this to surface a backend error and re-enable the submit button. */

@@ -5,7 +5,7 @@
   grid-template-columns: 320px minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas:
-    'roster head'
+    'head head'
     'roster main';
   height: var(--app-content-height);
   color: var(--text-color);
@@ -34,6 +34,9 @@
   grid-area: roster;
   display: flex;
   flex-direction: column;
+  /* As tall as its athletes; long rosters scroll inside. */
+  align-self: start;
+  max-height: calc(100% - 2 * var(--page-padding));
   min-height: 0;
   margin: var(--page-padding) 0 var(--page-padding) var(--page-padding);
   background: var(--card-bg);
@@ -59,7 +62,8 @@
 
 /* ── Main content: same frame as .page ──────────────── */
 
-.coach.has-selection .coach-main {
+.coach.has-selection .coach-main,
+.coach.has-selection .coach-roster {
   grid-row: 1 / -1;
 }
 
@@ -96,6 +100,7 @@
 
   /* The roster is the page on phones: no card frame. */
   .coach-roster {
+    max-height: none;
     margin: 0;
     background: none;
     border-radius: 0;
@@ -107,6 +112,10 @@
 
   .coach-main {
     overflow: visible;
+  }
+
+  .coach-head .page-subtitle {
+    display: none;
   }
 
   /* Without an open athlete: one of roster / week. With one: only the athlete. */

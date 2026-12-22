@@ -132,4 +132,9 @@
   .ctrl--export {
     display: none;
   }
+
+  /* "Aujourd'hui", the view switch and the filter fit on one row. */
+  .stepper .ctrl:not(.ctrl--icon) {
+    padding: 0 var(--space-sm);
+  }
 }

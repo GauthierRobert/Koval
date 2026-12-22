@@ -1,9 +1,15 @@
 import { CalendarClubSession } from '../../../services/calendar.service';
 import { ScheduledWorkout } from '../../../services/coach.service';
-import { SavedSession } from '../../../services/history.service';
+import { SavedSession, sessionMovingSeconds } from '../../../services/history.service';
 import { RaceGoal } from '../../../services/race-goal.service';
 import { TrainingPlan } from '../../../models/plan.model';
-import { DAYS_IN_WEEK, getMonday, MS_PER_DAY, toDateKey } from '../../../utils/date.utils';
+import {
+  DAYS_IN_WEEK,
+  formatWeekRange,
+  getMonday,
+  MS_PER_DAY,
+  toDateKey,
+} from '../../../utils/date.utils';
 
 export { toDateKey } from '../../../utils/date.utils';
 
@@ -299,7 +305,7 @@ function addEntry(acc: LoadSummary, e: CalendarEntry): void {
     acc.plannedTss += sw.tss ?? 0;
     if (e.kind === 'fused') {
       acc.doneCount++;
-      acc.doneSec += e.session.totalDuration ?? 0;
+      acc.doneSec += sessionMovingSeconds(e.session) ?? 0;
       acc.doneTss += e.session.tss ?? 0;
     } else if (sw.status === 'COMPLETED') {
       acc.doneCount++;
@@ -311,7 +317,7 @@ function addEntry(acc: LoadSummary, e: CalendarEntry): void {
   const session = e.kind === 'standalone' ? e.session : e.linkedSession;
   if (session) {
     acc.doneCount++;
-    acc.doneSec += session.totalDuration ?? 0;
+    acc.doneSec += sessionMovingSeconds(session) ?? 0;
     acc.doneTss += session.tss ?? 0;
   }
 }
@@ -449,16 +455,8 @@ export function entryDone(e: CalendarEntry): boolean {
 export function periodTitle(
   range: Pick<CalendarRange, 'mode' | 'periodStart' | 'periodEnd'>,
   format: (date: Date, pattern: string) => string,
-  locale: string,
 ): string {
-  const { mode, periodStart: start, periodEnd: end } = range;
-  if (mode !== 'week') {
-    const month = format(start, 'MMMM');
-    return month.charAt(0).toUpperCase() + month.slice(1);
-  }
-  const sameMonth = start.getMonth() === end.getMonth();
-  if (locale.startsWith('fr')) {
-    return `${format(start, sameMonth ? 'd' : 'd MMM')} – ${format(end, 'd MMM')}`;
-  }
-  return `${format(start, 'MMM d')} – ${format(end, sameMonth ? 'd' : 'MMM d')}`;
+  if (range.mode === 'week') return formatWeekRange(range.periodStart, range.periodEnd);
+  const month = format(range.periodStart, 'MMMM');
+  return month.charAt(0).toUpperCase() + month.slice(1);
 }

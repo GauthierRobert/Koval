@@ -17,7 +17,7 @@
         <span class="row-info">
           <span class="row-title">{{ anchor.title }}</span>
           <span class="row-meta">
-            {{ formatHourMinute(anchor.date) }} · {{ formatTime(anchor.totalDuration) }}
+            {{ formatTimeOfDay(anchor.date) }} · {{ duration(anchor) }}
           </span>
         </span>
         <span class="anchor-pin">{{ 'WORKOUT_HISTORY.LINK_DIALOG_GROUP_HEADER' | translate }}</span>
@@ -56,7 +56,7 @@
                   <span class="row-info">
                     <span class="row-title">{{ c.title }}</span>
                     <span class="row-meta">
-                      {{ formatHourMinute(c.date) }} · {{ formatTime(c.totalDuration) }}
+                      {{ formatTimeOfDay(c.date) }} · {{ duration(c) }}
                     </span>
                   </span>
                 </button>

@@ -5,9 +5,44 @@ export interface AnalysisSection {
   id: AnalysisSectionId;
   /** i18n key of the section heading. */
   labelKey: string;
+  /** i18n key of the question the section answers. */
+  askKey: string;
   /** Optional count shown next to the heading (laps, climbs). */
-  count?: number | null;
+  count: number | null;
 }
+
+/** What the session recorded, as far as the sections are concerned. */
+export interface SectionData {
+  records: number;
+  laps: number;
+  autoSegments: number;
+  /** A ride with power. */
+  power: boolean;
+  /** Decoupling or cadence could be computed. */
+  endurance: boolean;
+  climbs: number;
+}
+
+/** Sections open at first on a phone; the others show their title and what they answer. */
+export const OPEN_ON_PHONE: readonly AnalysisSectionId[] = ['overview', 'intervals'];
 
 /** DOM id of a section, for scrolling to it and labelling it. */
 export const sectionElementId = (id: AnalysisSectionId) => `analysis-section-${id}`;
+
+const section = (id: AnalysisSectionId, count: number | null = null): AnalysisSection => ({
+  id,
+  labelKey: `ANALYSIS.SECTION_${id.toUpperCase()}`,
+  askKey: `ANALYSIS.SECTION_${id.toUpperCase()}_ASK`,
+  count,
+});
+
+/** Only the sections that have something to show for this session, in page order. */
+export function analysisSections(d: SectionData): AnalysisSection[] {
+  const out: AnalysisSection[] = [];
+  if (d.records) out.push(section('overview'));
+  if (d.laps || d.autoSegments) out.push(section('intervals', d.laps || null));
+  if (d.power) out.push(section('power'));
+  if (d.endurance) out.push(section('endurance'));
+  if (d.climbs) out.push(section('terrain', d.climbs));
+  return out;
+}

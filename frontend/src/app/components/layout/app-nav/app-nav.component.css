@@ -337,8 +337,8 @@
   height: 16px;
   padding: 0 var(--space-xs);
   border-radius: var(--radius-pill);
-  background: var(--danger-color);
-  color: white; /* fixed: always on the red badge */
+  background: var(--danger-solid);
+  color: var(--on-danger-color);
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
   line-height: 16px;

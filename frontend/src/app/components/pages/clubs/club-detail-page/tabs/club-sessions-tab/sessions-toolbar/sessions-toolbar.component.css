@@ -93,6 +93,11 @@
     height: 40px;
   }
 
+  /* Already there: the room goes to the week's name. */
+  .week-nav__today:disabled {
+    display: none;
+  }
+
   .new-btn {
     width: 40px;
     height: 40px;

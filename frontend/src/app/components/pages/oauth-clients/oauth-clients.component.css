@@ -26,3 +26,14 @@
 .status-pill--on .status-dot {
   background: var(--success-color);
 }
+
+.ask-title {
+  margin: 0;
+}
+
+.ask-text {
+  margin: var(--space-xs) 0 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+  color: var(--text-muted);
+}

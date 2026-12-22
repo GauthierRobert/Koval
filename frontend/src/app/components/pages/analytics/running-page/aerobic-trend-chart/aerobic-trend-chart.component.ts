@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
 import { TranslatePipe } from '@ngx-translate/core';
 import { AerobicTrend } from '../../../../../services/running-analytics.service';
 import { byWeek, formatDay, formatPace, paceOf } from '../running.utils';
+import { formatFixed } from '../../../../shared/format/format.utils';
 
 const H = 280;
 const DAY_MS = 86_400_000;
@@ -69,13 +70,13 @@ export class AerobicTrendChartComponent {
           : '',
       grid: [1, 2, 3].map((i) => {
         const v = yMin + ((yMax - yMin) * i) / 4;
-        return { value: v.toFixed(2), y: y(v), top: (y(v) / H) * 100 };
+        return { value: formatFixed(v, 2), y: y(v), top: (y(v) / H) * 100 };
       }),
       dots: runs.map((r) => ({
         id: r.sessionId,
         left: x(r.date) / 10,
         top: (y(r.efficiency!) / H) * 100,
-        title: `${formatDay(r.date)} · ${r.efficiency!.toFixed(2)} · ${formatPace(paceOf(r.speedMps ?? 0))}/km @ ${r.avgHeartRate} bpm`,
+        title: `${formatDay(r.date)} · ${formatFixed(r.efficiency!, 2)} · ${formatPace(paceOf(r.speedMps ?? 0))}/km @ ${r.avgHeartRate} bpm`,
       })),
       ticks,
     };

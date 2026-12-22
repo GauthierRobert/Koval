@@ -14,6 +14,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { catchError, distinctUntilChanged, map, switchMap } from 'rxjs/operators';
+import { CalendarClubSession } from '../../../../services/calendar.service';
 import { ScheduledWorkout } from '../../../../services/coach.service';
 import { sessionMovingSeconds } from '../../../../services/history.service';
 import { ScheduledWorkoutActionsService } from '../../../../services/scheduled-workout-actions.service';
@@ -22,7 +23,8 @@ import { Training } from '../../../../models/training.model';
 import { sportMeta } from '../../../../models/sport.registry';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { WorkoutChartBarComponent } from '../../../shared/workout-visualization/workout-chart-bar/workout-chart-bar.component';
-import { formatTrainingDuration } from '../../../shared/format/format.utils';
+import { formatTimeOfDay } from '../../../../utils/date.utils';
+import { formatDurationShort } from '../../calendar/calendar.utils';
 import { formatDistance } from '../../calendar/calendar-totals.util';
 import { FocusState, FocusView } from './focus.utils';
 
@@ -31,6 +33,8 @@ import { IconComponent } from '../../../shared/icon/icon.component';
 interface FocusStat {
   labelKey: string;
   value: string;
+  /** Stands in for the label on phones, where the figures share one line. */
+  unit?: string;
   /** What was planned, next to what was done. */
   planned?: string;
 }
@@ -92,7 +96,7 @@ export class DashboardFocusCardComponent {
       tss: main.tss ? String(Math.round(main.tss)) : '',
     };
     const factor = session?.intensityFactor ?? this.plannedIntensity(main);
-    const time = session ? formatTrainingDuration(sessionMovingSeconds(session)) : planned.time;
+    const time = session ? formatDurationShort(sessionMovingSeconds(session)) : planned.time;
     const tss = session?.tss ? String(Math.round(session.tss)) : planned.tss;
     return [
       { labelKey: 'DASHBOARD.RAIL_DURATION', value: time, planned: session ? planned.time : '' },
@@ -100,8 +104,13 @@ export class DashboardFocusCardComponent {
         labelKey: 'DASHBOARD.STATS_DISTANCE',
         value: formatDistance(session?.totalDistance ?? main.estimatedDistance, main.sportType),
       },
-      { labelKey: 'DASHBOARD.RAIL_TSS', value: tss, planned: session?.tss ? planned.tss : '' },
-      { labelKey: 'DASHBOARD.RAIL_IF', value: factor ? factor.toFixed(2) : '' },
+      {
+        labelKey: 'DASHBOARD.RAIL_TSS',
+        value: tss,
+        unit: 'TSS',
+        planned: session?.tss ? planned.tss : '',
+      },
+      { labelKey: 'DASHBOARD.RAIL_IF', value: factor ? factor.toFixed(2) : '', unit: 'IF' },
     ].filter((stat) => !!stat.value);
   });
 
@@ -135,9 +144,18 @@ export class DashboardFocusCardComponent {
   }
 
   duration(w: ScheduledWorkout): string {
-    return w.totalDurationSeconds
-      ? formatTrainingDuration(w.totalDurationSeconds)
-      : w.duration || '—';
+    return w.totalDurationSeconds ? formatDurationShort(w.totalDurationSeconds) : w.duration || '—';
+  }
+
+  /** "6:00 PM · Brussels Riders · Place Flagey". */
+  clubWhen(session: CalendarClubSession, withPlace = false): string {
+    return [
+      formatTimeOfDay(session.scheduledAt),
+      session.clubName,
+      withPlace ? session.location : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
   }
 
   private plannedIntensity(w: ScheduledWorkout): number | null {

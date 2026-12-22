@@ -1,206 +1,116 @@
 @if (plan$ | async; as plan) {
+  @let schedule = (schedule$ | async) ?? [];
   <div class="page plan-detail">
     @if (!editingMeta) {
       <app-plan-header
         [plan]="plan"
+        [owner]="isOwner(plan)"
         [editable]="isEditable(plan)"
-        (action)="onHeaderAction(plan, $event)"
+        [next]="nextKind(schedule)"
+        (action)="onHeaderAction(plan, $event, schedule)"
       />
     } @else {
-      <!-- Inline metadata editing -->
-      <div class="meta-edit-form ui-panel">
-        <div class="form-row">
-          <label for="plan-edit-title">{{ 'PLANS.FIELD_TITLE' | translate }}</label>
-          <input id="plan-edit-title" type="text" [(ngModel)]="editTitle" class="form-input" />
-        </div>
-        <div class="form-row">
-          <label for="plan-edit-description">{{ 'PLANS.FIELD_DESCRIPTION' | translate }}</label>
-          <textarea
-            id="plan-edit-description"
-            [(ngModel)]="editDescription"
-            rows="2"
-            class="form-input"
-          ></textarea>
-        </div>
-        <div class="form-actions">
-          <button type="button" class="btn-ghost-neutral" (click)="editingMeta = false">
-            {{ 'COMMON.CANCEL' | translate }}
-          </button>
-          <button
-            type="button"
-            class="btn-primary"
-            (click)="saveMetaEdit(plan)"
-            [disabled]="!editTitle.trim()"
-          >
-            {{ 'PLANS.SAVE' | translate }}
-          </button>
-        </div>
-      </div>
+      <app-plan-meta-form
+        [plan]="plan"
+        (saved)="saveMeta(plan, $event)"
+        (closed)="editingMeta = false"
+      />
     }
 
     @if (trainingMap$ | async; as trainingMap) {
       @let totals = planTotals(plan, trainingMap);
-      @let editable = isEditable(plan);
-
+      @let analytics = analytics$ | async;
       @let timing = plan.status === 'DRAFT' ? null : timingOf(plan);
+      @let running = plan.status === 'ACTIVE' && timing?.state === 'running';
+      @let stoppedWeek = plan.status === 'PAUSED' ? pausedWeek(plan, analytics) : 1;
+      @let focusWeek = running ? timing!.week : stoppedWeek;
+      @let progress = shownProgress(plan, progress$ | async);
 
-      @if (nextStep(plan, totals.workouts, timing); as next) {
+      @if (nextStep(plan, totals.workouts, timing, stoppedWeek); as next) {
         <aside class="ui-callout" [class.ui-callout--accent]="plan.status === 'DRAFT'">
           <svg appIcon="calendar" width="18" height="18" stroke-width="2" aria-hidden="true"></svg>
           <div class="ui-callout__body">
             <p class="ui-callout__title">{{ next.title | translate: next.params }}</p>
             <p>{{ next.text | translate: next.params }}</p>
+            @if (plan.status === 'ACTIVE' && timing?.state === 'over' && isOwner(plan)) {
+              <button
+                type="button"
+                class="btn-primary finish"
+                (click)="confirmStatus(plan, 'complete')"
+              >
+                {{ 'PLANS.BTN_COMPLETE' | translate }}
+              </button>
+            }
           </div>
         </aside>
+      }
+
+      @if (running) {
+        <app-plan-this-week
+          [plan]="plan"
+          [timing]="timing"
+          [schedule]="schedule"
+          (opened)="openedWorkout.set($event)"
+        >
+          @if (progress) {
+            <app-plan-progress [progress]="progress" />
+          }
+        </app-plan-this-week>
+      } @else if (progress && plan.status !== 'COMPLETED') {
+        <app-plan-progress [progress]="progress" />
+      }
+
+      @if (plan.status === 'COMPLETED' && analytics) {
+        <app-plan-analytics-panel [analytics]="analytics">
+          @if (progress) {
+            <app-plan-progress [progress]="progress" />
+          }
+        </app-plan-analytics-panel>
       }
 
       <app-plan-overview
         [plan]="plan"
         [totals]="totals"
-        [timing]="timing"
-        [progress]="plan.status === 'DRAFT' ? null : (progress$ | async)"
-        (weekSelected)="scrollToWeek($event)"
+        [markedWeek]="running || plan.status === 'PAUSED' ? focusWeek : null"
+        (weekSelected)="weeks?.show($event)"
       />
 
-      <div class="weeks-timeline" cdkDropListGroup>
-        @for (week of plan.weeks; track week.weekNumber; let last = $last) {
-          <app-plan-week-row
-            [week]="week"
-            [trainingMap]="trainingMap"
-            [startDate]="plan.startDate"
-            [editable]="editable"
-            [isCurrent]="timing?.state === 'running' && timing?.week === week.weekNumber"
-            [canRemove]="plan.weeks.length > 1"
-            [isLast]="last"
-            [maxTss]="totals.maxTss"
-            (addWorkout)="openWorkoutPickerForAdd(plan, week, $event)"
-            (editWorkout)="openWorkoutPickerForEdit(plan, week, $event)"
-            (removeWorkout)="onWorkoutRemoved(plan, $event)"
-            (moved)="onWorkoutMoved(plan, $event)"
-            (action)="onWeekAction(plan, week, $event)"
-            (metaChange)="onWeekMeta(plan, week, $event)"
-          />
-        }
-      </div>
-
-      @if (editable) {
-        <button
-          type="button"
-          class="btn-ghost-neutral add-week"
-          (click)="addWeek(plan)"
-          data-testid="add-week"
-        >
-          <svg appIcon="plus" width="16" height="16" stroke-width="2" aria-hidden="true"></svg>
-          {{ 'PLANS.ADD_WEEK' | translate }}
-        </button>
-      }
-
-      @if (analytics$ | async; as analytics) {
-        @if (plan.status === 'ACTIVE' || plan.status === 'COMPLETED') {
-          <app-plan-analytics-panel [analytics]="analytics" />
-        }
-      }
-
-      <app-workout-picker-modal
-        [isOpen]="pickerOpen"
-        [weekNumber]="pickerWeekNumber"
-        [dayOfWeek]="pickerDayOfWeek"
+      <app-plan-weeks
+        [plan]="plan"
         [trainings]="(trainings$ | async) ?? []"
-        [currentTrainingId]="pickerCurrentTrainingId"
-        [currentNotes]="pickerCurrentNotes"
-        (confirmed)="onPickerConfirmed(plan, $event)"
-        (closed)="pickerOpen = false"
+        [schedule]="schedule"
+        [focusWeek]="focusWeek"
+        [running]="running"
+        [editable]="isEditable(plan)"
+        (edited)="save(plan, $event)"
+        (opened)="openWorkout($event)"
       />
+
+      @if (plan.status === 'ACTIVE' && analytics && timing && timing.state !== 'upcoming') {
+        <app-plan-analytics-panel
+          [analytics]="analytics"
+          [runningWeek]="running ? timing.week : null"
+        />
+      }
+
+      @if (startDialogOpen()) {
+        <app-plan-start-dialog
+          [plan]="plan"
+          [stoppedWeek]="stoppedWeek"
+          [athletes]="(athletes$ | async) ?? []"
+          (confirmed)="activate(plan, $event)"
+          (closed)="startDialogOpen.set(false)"
+        />
+      }
     }
   </div>
 
-  <!-- Activation dialog -->
-  @if (confirmAction === 'activate') {
-    <app-modal-shell
-      #activateModal
-      [title]="
-        (plan.status === 'PAUSED' ? 'PLANS.BTN_RESUME' : 'PLANS.ACTIVATE_DIALOG_TITLE') | translate
-      "
-      [subtitle]="plan.title"
-      (closed)="closeConfirm()"
-    >
-      <div class="modal-stack">
-        <p class="confirm-text">{{ 'PLANS.ACTIVATE_DIALOG_BODY' | translate }}</p>
-        <div class="modal-field">
-          <label for="plan-activation-start">{{
-            'PLANS.ACTIVATE_DIALOG_START_DATE' | translate
-          }}</label>
-          <input
-            id="plan-activation-start"
-            type="date"
-            cdkFocusInitial
-            [(ngModel)]="activationStartDate"
-          />
-        </div>
-        @let athletes = (athletes$ | async) ?? [];
-        @if (isCoach && athletes.length) {
-          <fieldset class="modal-field">
-            <legend>{{ 'PLANS.ACTIVATE_DIALOG_ATHLETES' | translate }}</legend>
-            <div class="athlete-picker">
-              @for (athlete of athletes; track athlete.id) {
-                <label class="athlete-checkbox">
-                  <input
-                    type="checkbox"
-                    [checked]="isAthleteSelected(athlete.id)"
-                    (change)="toggleAthlete(athlete.id)"
-                  />
-                  <span>{{ athlete.displayName || athlete.alias }}</span>
-                </label>
-              }
-            </div>
-          </fieldset>
-        }
-      </div>
-      <div modal-footer>
-        <button type="button" class="btn-ghost-neutral" (click)="activateModal.dismiss()">
-          {{ 'COMMON.CANCEL' | translate }}
-        </button>
-        <button
-          type="button"
-          class="btn-primary"
-          (click)="executeConfirmedAction(plan)"
-          [disabled]="!activationStartDate"
-        >
-          {{
-            (plan.status === 'PAUSED' ? 'PLANS.BTN_RESUME' : 'PLANS.ACTIVATE_DIALOG_BTN')
-              | translate
-          }}
-        </button>
-      </div>
-    </app-modal-shell>
-  }
-
-  <!-- Status confirmation (delete / pause / complete) -->
-  @if (confirmAction && confirmAction !== 'activate') {
-    @let confirmKey = confirmAction.toUpperCase();
-    <app-modal-shell
-      #confirmModal
-      size="sm"
-      role="alertdialog"
-      [title]="'PLANS.CONFIRM_' + confirmKey + '_TITLE' | translate"
-      [subtitle]="plan.title"
-      (closed)="closeConfirm()"
-    >
-      <p class="confirm-text">{{ 'PLANS.CONFIRM_' + confirmKey + '_BODY' | translate }}</p>
-      <div modal-footer>
-        <button type="button" class="btn-ghost-neutral" (click)="confirmModal.dismiss()">
-          {{ 'COMMON.CANCEL' | translate }}
-        </button>
-        <button
-          type="button"
-          [class]="confirmAction === 'delete' ? 'btn-danger' : 'btn-primary'"
-          cdkFocusInitial
-          (click)="executeConfirmedAction(plan)"
-        >
-          {{ 'PLANS.CONFIRM_' + confirmKey + '_BTN' | translate }}
-        </button>
-      </div>
-    </app-modal-shell>
+  @defer (when openedWorkout()) {
+    <app-workout-detail-modal
+      [workout]="openedWorkout()"
+      (closed)="openedWorkout.set(null)"
+      (started)="openedWorkout.set(null)"
+    />
   }
 } @else if (planLoading$ | async) {
   <div class="page plan-detail" aria-busy="true">

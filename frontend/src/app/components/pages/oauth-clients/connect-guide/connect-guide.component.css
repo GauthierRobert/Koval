@@ -12,12 +12,8 @@
   flex-wrap: wrap;
 }
 
-.connect-head .section-label {
-  margin: 0;
-}
-
 .card-lead {
-  margin: var(--space-sm) 0 0;
+  margin: 0;
   font-size: var(--text-sm);
   color: var(--text-muted);
   line-height: 1.5;
@@ -123,66 +119,9 @@
   min-height: var(--touch-target-min);
 }
 
-.prompts {
-  margin-top: var(--space-sm);
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
-}
-
-.prompt-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-sm);
-  max-width: 100%;
-  min-height: var(--touch-target-min, 32px);
-  padding: var(--space-xs) var(--space-md);
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
-  background: var(--overlay-5);
-  color: var(--text-color);
-  font-size: var(--text-xs);
-  text-align: left;
-  cursor: pointer;
-  transition:
-    border-color var(--transition-fast),
-    transform var(--transition-fast);
-}
-
-.prompt-chip:hover {
-  border-color: var(--accent-border);
-  transform: translateY(-1px);
-}
-
-.prompt-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.prompt-icon {
-  flex-shrink: 0;
-  color: var(--text-dim);
-}
-
-.prompt-icon--done {
-  color: var(--success-text);
-}
-
 @media (max-width: 768px) {
   .connect-head {
     flex-direction: column;
-  }
-
-  /* The whole question shows: it is what gets copied. */
-  .prompt-chip {
-    border-radius: var(--radius-lg);
-    padding-block: var(--space-sm);
-  }
-
-  .prompt-text {
-    white-space: normal;
   }
 
   .snippet {

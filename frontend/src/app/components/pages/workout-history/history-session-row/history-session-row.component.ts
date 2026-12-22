@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
 import { TranslatePipe } from '@ngx-translate/core';
-import { SavedSession } from '../../../../services/history.service';
+import { SavedSession, sessionMovingSeconds } from '../../../../services/history.service';
 import { alignmentZone, effectiveAlignmentScore } from '../../../../models/alignment.model';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { SessionActionKind } from '../../session-analysis/session-action-panel/session-action-panel.component';
@@ -54,7 +54,7 @@ export class HistorySessionRowComponent {
   menuOpen = false;
 
   readonly date = computed(() => formatRowDate(this.session().date));
-  readonly duration = computed(() => formatShortDuration(this.session().totalDuration));
+  readonly duration = computed(() => formatShortDuration(sessionMovingSeconds(this.session())));
   readonly distance = computed(() => formatDistanceKm(this.session().totalDistance));
   readonly tss = computed(() => sessionTss(this.session()));
   readonly alignment = computed(() => {

@@ -1,10 +1,19 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { TrainingService } from '../../../services/training.service';
+import { pageShowsNotFound } from '../../../interceptors/error.interceptor';
 import { Training } from '../../../models/training.model';
-import { Observable, of } from 'rxjs';
+import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
 import { catchError, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { WorkoutVisualizationComponent } from '../../shared/workout-visualization/workout-visualization.component';
@@ -45,20 +54,21 @@ export class WorkoutSelectionComponent implements OnInit {
   showAiModal = false;
   showImportModal = false;
 
+  /** The library could not be loaded: say so instead of "no workouts yet". */
+  readonly libraryFailed = signal(false);
+  /** The open workout could not be loaded, for another reason than being gone. */
+  readonly openFailed = signal(false);
+  private readonly reopen$ = new BehaviorSubject<void>(undefined);
+
   /**
    * The detail is driven by the `:id` URL segment; the device back button returns to the list.
    * Undefined while the workout loads, null when none is selected (or it failed to load).
    */
-  selectedTraining$: Observable<Training | null | undefined> = this.route.paramMap.pipe(
-    map((p) => p.get('id')),
-    switchMap((id) =>
-      id
-        ? this.trainingService.getTrainingById(id).pipe(
-            catchError(() => of(null)),
-            startWith(undefined),
-          )
-        : of(null),
-    ),
+  selectedTraining$: Observable<Training | null | undefined> = combineLatest([
+    this.route.paramMap.pipe(map((p) => p.get('id'))),
+    this.reopen$,
+  ]).pipe(
+    switchMap(([id]) => (id ? this.open(id) : of(null))),
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
@@ -66,7 +76,7 @@ export class WorkoutSelectionComponent implements OnInit {
   isListView$: Observable<boolean> = this.route.paramMap.pipe(map((p) => !p.has('id')));
 
   ngOnInit(): void {
-    this.trainingService.loadTrainings();
+    this.loadLibrary();
     this.trainingService.loadReceivedTrainings();
 
     // Keep the service-level selectedTraining in sync with the route param.
@@ -75,6 +85,31 @@ export class WorkoutSelectionComponent implements OnInit {
     this.selectedTraining$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((t) => {
       if (t !== undefined) this.trainingService.selectTraining(t);
     });
+  }
+
+  loadLibrary(): void {
+    this.libraryFailed.set(false);
+    this.trainingService
+      .loadTrainings()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ error: () => this.libraryFailed.set(true) });
+  }
+
+  private open(id: string): Observable<Training | null | undefined> {
+    this.openFailed.set(false);
+    return this.trainingService.getTrainingById(id, pageShowsNotFound()).pipe(
+      catchError((err: HttpErrorResponse) => {
+        this.openFailed.set(![403, 404].includes(err.status));
+        return of(null);
+      }),
+      startWith(undefined),
+    );
+  }
+
+  /** The connection may be back: load the workout, and the library next to it, again. */
+  retryOpen(): void {
+    this.reopen$.next();
+    if (this.libraryFailed()) this.loadLibrary();
   }
 
   onAiCreated(_result: { success: boolean; content?: string }): void {

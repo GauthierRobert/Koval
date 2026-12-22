@@ -1,82 +1,40 @@
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { toObservable } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '@ngx-translate/core';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  inject,
-  Input,
-  OnChanges,
-  SimpleChanges,
-} from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { BehaviorSubject, Observable, of } from 'rxjs';
-import { catchError, map, startWith, switchMap } from 'rxjs/operators';
+import { of } from 'rxjs';
+import { catchError, startWith, switchMap } from 'rxjs/operators';
+import { AiAnalysis } from '../../../models/ai-analysis.model';
 import { AiAnalysisService } from '../../../services/ai-analysis.service';
-import { AiAnalysis, Provenance } from '../../../models/ai-analysis.model';
+import { DayTimePipe } from '../format/when.pipes';
 
-interface FeedItem {
-  id: string;
-  summary: string;
-  body: string;
-  highlights?: string[] | null;
-  provenance: Provenance;
-  createdAt: string;
-}
+/** From this length the text is folded under its summary and highlights. */
+const LONG_BODY = 280;
 
-interface PanelState {
-  items: FeedItem[];
-  loading: boolean;
-  error: boolean;
-}
-
+/**
+ * What the athlete's (or coach's) connected AI assistant wrote about a session. Most sessions
+ * have nothing, so it takes no room while loading, when empty or when loading fails.
+ */
 @Component({
   selector: 'app-ai-feedback-panel',
   standalone: true,
-  imports: [TranslatePipe, CommonModule],
+  imports: [AsyncPipe, DayTimePipe, TranslatePipe],
   templateUrl: './ai-feedback-panel.component.html',
   styleUrl: './ai-feedback-panel.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AiFeedbackPanelComponent implements OnChanges {
-  private analysisService = inject(AiAnalysisService);
+export class AiFeedbackPanelComponent {
+  private readonly analyses = inject(AiAnalysisService);
 
-  @Input({ required: true }) sessionId!: string;
+  readonly sessionId = input.required<string>();
+  readonly longBody = LONG_BODY;
 
-  private refresh$ = new BehaviorSubject<void>(undefined);
-
-  state$: Observable<PanelState> = this.refresh$.pipe(switchMap(() => this.load()));
-
-  private load(): Observable<PanelState> {
-    if (!this.sessionId) {
-      return of({ items: [], loading: false, error: false });
-    }
-    return this.analysisService.listForSession$(this.sessionId).pipe(
-      map((analyses) => this.toItems(analyses)),
-      map((items) => ({ items, loading: false, error: false })),
-      startWith<PanelState>({ items: [], loading: true, error: false }),
-      catchError(() => of<PanelState>({ items: [], loading: false, error: true })),
-    );
-  }
-
-  private toItems(analyses: AiAnalysis[]): FeedItem[] {
-    return analyses.map((x) => ({
-      id: x.id,
-      summary: x.summary,
-      body: x.body,
-      highlights: x.highlights,
-      provenance: x.provenance,
-      createdAt: x.createdAt,
-    }));
-  }
-
-  ngOnChanges(_changes: SimpleChanges): void {
-    this.refresh$.next();
-  }
-
-  isMcpSourced(item: FeedItem): boolean {
-    return item.provenance?.source === 'mcp';
-  }
-
-  trackById(_index: number, item: FeedItem): string {
-    return item.id;
-  }
+  readonly items$ = toObservable(this.sessionId).pipe(
+    switchMap((id) =>
+      (id ? this.analyses.listForSession$(id) : of<AiAnalysis[]>([])).pipe(
+        startWith<AiAnalysis[]>([]),
+        catchError(() => of<AiAnalysis[]>([])),
+      ),
+    ),
+  );
 }

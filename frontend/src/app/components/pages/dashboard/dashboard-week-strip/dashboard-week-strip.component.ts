@@ -11,7 +11,7 @@ import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ScheduledWorkout } from '../../../../services/coach.service';
 import { sportMeta } from '../../../../models/sport.registry';
-import { formatTrainingDuration } from '../../../shared/format/format.utils';
+import { formatDurationShort } from '../../calendar/calendar.utils';
 import { WeekItem, WeekView } from './week-strip.utils';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
@@ -44,7 +44,7 @@ export class DashboardWeekStripComponent {
   }
 
   duration(seconds: number): string {
-    return formatTrainingDuration(seconds);
+    return formatDurationShort(seconds) || '0m';
   }
 
   open(item: WeekItem): void {

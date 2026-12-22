@@ -494,17 +494,21 @@ a:where(:not(.btn-primary)) {
     display: none;
   }
 
+  .sec-head {
+    margin-bottom: var(--space-xl);
+  }
+
   .hero__row {
     margin-top: var(--space-xl);
   }
 
   .hero__profile {
-    margin-top: 56px;
+    margin-top: 40px;
   }
 
   .section,
   .band {
-    padding-block: 80px;
+    padding-block: 56px;
   }
 
   .fit__row dd {

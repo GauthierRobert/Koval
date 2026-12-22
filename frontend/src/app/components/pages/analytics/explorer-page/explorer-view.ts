@@ -4,6 +4,7 @@ import {
   ExplorerResponse,
   ExplorerSport,
   RaceFilter,
+  SavedChart,
 } from '../../../../services/performance-analytics.service';
 import { formatMetric, metricDef, MetricDef, METRICS } from './explorer-metrics';
 import {
@@ -22,6 +23,7 @@ import {
   scatterGeometry,
   trendGeometry,
 } from './explorer-geometry';
+import { formatFixed } from '../../../shared/format/format.utils';
 
 /** What the athlete picked in the explorer. */
 export interface ExplorerConfig {
@@ -41,6 +43,22 @@ export const DEFAULT_CONFIG: ExplorerConfig = {
   rangeDays: 365,
   raceFilter: 'ALL',
 };
+
+/** The saved chart that shows exactly this config, so it is marked open and not saved twice. */
+export function savedAs(charts: SavedChart[], config: ExplorerConfig): SavedChart | null {
+  const sports = (list: ExplorerSport[] | null) => [...(list ?? [])].sort().join();
+  return (
+    charts.find(
+      (c) =>
+        c.chartType === config.chartType &&
+        c.metric === config.metric &&
+        (c.chartType !== 'SCATTER' || c.xMetric === config.xMetric) &&
+        c.rangeDays === config.rangeDays &&
+        (c.raceFilter ?? 'ALL') === config.raceFilter &&
+        sports(c.sports) === sports(config.sports),
+    ) ?? null
+  );
+}
 
 export interface Headline {
   key: string;
@@ -70,7 +88,6 @@ export interface ExplorerView {
 }
 
 const fmt = (def: MetricDef) => (v: number) => formatMetric(def, v);
-const round1 = (v: number) => Math.round(v * 10) / 10;
 
 /** Everything the explorer page shows for a data set and a config. Pure. */
 export function buildExplorerView(
@@ -100,7 +117,7 @@ export function buildExplorerView(
       headline: fit
         ? {
             key: `EXPLORER.HEADLINE_CORRELATION_${correlationStrength(fit.r)}`,
-            params: { r: fit.r.toFixed(2), count: pts.length },
+            params: { r: formatFixed(fit.r, 2), count: pts.length },
           }
         : null,
       summary: summaryView(
@@ -122,7 +139,7 @@ export function buildExplorerView(
     return {
       ...base,
       plotted: pts.length,
-      geometry: distributionGeometry(histogram(values), (v) => v.toFixed(y.decimals)),
+      geometry: distributionGeometry(histogram(values), (v) => formatFixed(v, y.decimals), y.unit),
       headline: summary
         ? {
             key: 'EXPLORER.HEADLINE_DISTRIBUTION',
@@ -149,7 +166,7 @@ export function buildExplorerView(
                 : change > 0
                   ? 'EXPLORER.HEADLINE_TREND_UP'
                   : 'EXPLORER.HEADLINE_TREND_DOWN',
-            params: { pct: Math.abs(round1(change)), count: pts.length },
+            params: { pct: formatFixed(Math.abs(change), 1), count: pts.length },
           },
     summary,
   };

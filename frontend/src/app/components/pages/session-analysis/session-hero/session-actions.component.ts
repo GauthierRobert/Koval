@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output, OutputEmitterRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, output, OutputEmitterRef } from '@angular/core';
 import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
 import { TranslatePipe } from '@ngx-translate/core';
 import { IconComponent } from '../../../shared/icon/icon.component';
@@ -60,6 +60,10 @@ const POSITIONS: ConnectedPosition[] = [
           <svg appIcon="columns" aria-hidden="true"></svg>
           {{ 'ANALYSIS.HERO.COMPARE_MENU' | translate }}
         </button>
+        <button type="button" role="menuitem" class="ui-menu__item" (click)="run(planLinkClicked)">
+          <svg appIcon="calendar-check" aria-hidden="true"></svg>
+          {{ 'WORKOUT_HISTORY.BTN_LINK_TO_PLAN' | translate }}
+        </button>
         <button type="button" role="menuitem" class="ui-menu__item" (click)="run(linkClicked)">
           <svg appIcon="link" aria-hidden="true"></svg>
           {{ 'ANALYSIS.HERO.LINK' | translate }}
@@ -68,19 +72,17 @@ const POSITIONS: ConnectedPosition[] = [
           <svg appIcon="download" aria-hidden="true"></svg>
           {{ 'ANALYSIS.HERO.DOWNLOAD' | translate }}
         </button>
-        @if (canDelete()) {
-          <div class="ui-menu__sep" role="separator"></div>
-          <button
-            type="button"
-            role="menuitem"
-            class="ui-menu__item ui-menu__item--danger"
-            data-testid="session-delete-btn"
-            (click)="run(deleteClicked)"
-          >
-            <svg appIcon="trash" aria-hidden="true"></svg>
-            {{ 'ANALYSIS.HERO.DELETE' | translate }}
-          </button>
-        }
+        <div class="ui-menu__sep" role="separator"></div>
+        <button
+          type="button"
+          role="menuitem"
+          class="ui-menu__item ui-menu__item--danger"
+          data-testid="session-delete-btn"
+          (click)="run(deleteClicked)"
+        >
+          <svg appIcon="trash" aria-hidden="true"></svg>
+          {{ 'ANALYSIS.HERO.DELETE' | translate }}
+        </button>
       </div>
     </ng-template>
   `,
@@ -128,10 +130,9 @@ const POSITIONS: ConnectedPosition[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SessionActionsComponent {
-  /** Hidden in the coach's view of an athlete. */
-  readonly canDelete = input(true);
-
   readonly compareClicked = output<void>();
+  /** Link to a planned workout. */
+  readonly planLinkClicked = output<void>();
   readonly linkClicked = output<void>();
   readonly downloadClicked = output<void>();
   readonly deleteClicked = output<void>();

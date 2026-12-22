@@ -11,7 +11,11 @@
       <div class="history-table">
         <div class="hist-header">
           <span>{{ 'COACH_DASHBOARD.HISTORY_COL_DATE' | translate }}</span>
-          <span>{{ 'COACH_DASHBOARD.HISTORY_COL_SPORT' | translate }}</span>
+          <span
+            ><span class="sr-only">{{
+              'COACH_DASHBOARD.HISTORY_COL_SPORT' | translate
+            }}</span></span
+          >
           <span>{{ 'COACH_DASHBOARD.HISTORY_COL_TITLE' | translate }}</span>
           <span>{{ 'COACH_DASHBOARD.HISTORY_COL_DUR' | translate }}</span>
           <span>{{ 'COACH_DASHBOARD.HISTORY_COL_PWR' | translate }}</span>
@@ -31,7 +35,7 @@
             <span class="mono">{{ s.completedAt | date: 'd MMM' }}</span>
             <span><app-sport-icon [sport]="$any(s.sportType)" [size]="12" /></span>
             <span class="hist-title">{{ s.title }}</span>
-            <span>{{ formatSessionDur(s.totalDurationSeconds) }}</span>
+            <span>{{ duration(s) }}</span>
             <span>{{ s.avgPower ? (s.avgPower | number: '1.0-0') + ' W' : '–' }}</span>
             <span>{{ s.tss | number: '1.0-0' }}</span>
             <span>{{ s.intensityFactor | number: '1.2-2' }}</span>

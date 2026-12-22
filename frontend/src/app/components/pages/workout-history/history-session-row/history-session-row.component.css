@@ -114,8 +114,8 @@
   display: inline;
 }
 
-.row__meta > * + *::before {
-  margin-right: 6px;
+.row__meta > *:not(:last-child)::after {
+  margin: 0 6px;
 }
 
 .row__side {

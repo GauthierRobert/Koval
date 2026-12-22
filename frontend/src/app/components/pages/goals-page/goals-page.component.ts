@@ -3,8 +3,8 @@ import { AsyncPipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest, filter, map, switchMap } from 'rxjs';
-import { RaceGoal, RaceGoalService } from '../../../services/race-goal.service';
+import { BehaviorSubject, combineLatest, filter, map, shareReplay, switchMap } from 'rxjs';
+import { goalDate, RaceGoal, RaceGoalService } from '../../../services/race-goal.service';
 import { Race, RaceService } from '../../../services/race.service';
 import { PlanService } from '../../../services/plan.service';
 import { SegmentedComponent, SegmentedOption } from '../../shared/segmented/segmented.component';
@@ -21,6 +21,7 @@ import {
 import { GoalFocusCardComponent } from './goal-focus-card/goal-focus-card.component';
 import { GoalListComponent } from './goal-list/goal-list.component';
 import { GoalHistoryComponent } from './goal-history/goal-history.component';
+import { GoalDetailModalComponent } from './goal-detail-modal/goal-detail-modal.component';
 import { GoalFormModalComponent } from './goal-form-modal/goal-form-modal.component';
 import { GoalSeasonComponent } from './goal-season/goal-season.component';
 
@@ -49,6 +50,7 @@ const VIEW_STORAGE_KEY = 'koval.goals.view';
     GoalFocusCardComponent,
     GoalListComponent,
     GoalHistoryComponent,
+    GoalDetailModalComponent,
     GoalFormModalComponent,
     GoalSeasonComponent,
   ],
@@ -73,12 +75,27 @@ export class GoalsPageComponent implements OnInit {
   readonly view$ = new BehaviorSubject<GoalsView>(this.readStoredView());
   readonly form$ = new BehaviorSubject<GoalFormState | null>(null);
 
-  readonly vm$ = combineLatest([
-    this.raceGoalService.goals$.pipe(map((goals) => buildGoalViews(goals))),
-    this.priorityFilter$,
-    this.view$,
-    inject(PlanService).plans$,
-  ]).pipe(
+  /** Goal open over the page: picked in the list, or just created. */
+  readonly opened$ = new BehaviorSubject<{ id: string; justSaved: boolean } | null>(null);
+
+  private readonly plans$ = inject(PlanService).plans$;
+  private readonly views$ = this.raceGoalService.goals$.pipe(
+    map((goals) => buildGoalViews(goals)),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+  readonly hasMainGoal$ = this.views$.pipe(
+    map((views) => views.some((v) => v.upcoming && v.goal.priority === 'A')),
+  );
+  readonly detail$ = combineLatest([this.opened$, this.views$, this.plans$]).pipe(
+    map(([opened, views, plans]) => {
+      const view = opened && views.find((v) => v.goal.id === opened.id);
+      return view
+        ? { view, planId: planForGoal(view.goal, plans), justSaved: opened.justSaved }
+        : null;
+    }),
+  );
+
+  readonly vm$ = combineLatest([this.views$, this.priorityFilter$, this.view$, this.plans$]).pipe(
     map(([views, priority, view, plans]) => {
       const primary = views.find((v) => v.isPrimary) ?? null;
       const upcoming = views.filter((v) => v.upcoming);
@@ -119,7 +136,20 @@ export class GoalsPageComponent implements OnInit {
     this.form$.next({ goal: null, race: null });
   }
 
+  /** A goal without a date goes straight to its form: the date is what it lacks. */
+  open(goal: RaceGoal): void {
+    if (goalDate(goal)) this.opened$.next({ id: goal.id, justSaved: false });
+    else this.openEdit(goal);
+  }
+
+  /** The saved goal opens with its next step, instead of disappearing into the list. */
+  onSaved(goal: RaceGoal): void {
+    this.form$.next(null);
+    this.opened$.next({ id: goal.id, justSaved: true });
+  }
+
   openEdit(goal: RaceGoal): void {
+    this.opened$.next(null);
     this.form$.next({ goal, race: goal.race ?? null });
   }
 

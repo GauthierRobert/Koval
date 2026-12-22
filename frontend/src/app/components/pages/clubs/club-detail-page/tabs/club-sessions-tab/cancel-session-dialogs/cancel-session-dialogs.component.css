@@ -22,10 +22,19 @@ textarea {
 }
 
 /* Secondary, rarer way out: delete instead of cancel. */
-.cd-alt {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  padding-top: var(--space-md);
+.cd-delete {
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--danger-text);
+  cursor: pointer;
+}
+
+.cd-delete:hover {
+  text-decoration: underline;
 }

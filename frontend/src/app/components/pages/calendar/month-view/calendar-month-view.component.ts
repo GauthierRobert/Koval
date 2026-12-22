@@ -1,4 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -49,6 +60,9 @@ export class CalendarMonthViewComponent {
   readonly action = output<CalendarAction>();
   readonly daySelected = output<string>();
 
+  private readonly agenda = viewChild<ElementRef<HTMLElement>>('agenda');
+  private readonly injector = inject(Injector);
+
   readonly drag = inject(CalendarDragState);
   readonly trackEntry = entryTrackKey;
   readonly formatDuration = formatDurationShort;
@@ -58,6 +72,14 @@ export class CalendarMonthViewComponent {
 
   /** Weekday labels taken from the first row, so they follow the UI locale. */
   readonly weekdays = computed(() => this.rows()[0]?.days.map((d) => d.day.date) ?? []);
+
+  /** Brings the day's entries into view: on small phones they start below the grid's fold. */
+  selectDay(dateKey: string): void {
+    this.daySelected.emit(dateKey);
+    afterNextRender(() => this.agenda()?.nativeElement.scrollIntoView?.({ block: 'nearest' }), {
+      injector: this.injector,
+    });
+  }
 
   onDrop(dateKey: string, event: DragEvent): void {
     const move = this.drag.drop(dateKey, event);

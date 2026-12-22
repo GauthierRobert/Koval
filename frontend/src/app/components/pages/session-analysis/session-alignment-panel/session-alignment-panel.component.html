@@ -41,7 +41,14 @@
           (coachScore !== null ? 'ALIGNMENT.EDIT_COACH_BTN' : 'ALIGNMENT.SET_COACH_BTN') | translate
         }}
       } @else {
-        {{ (athleteScore !== null ? 'ALIGNMENT.EDIT_BTN' : 'ALIGNMENT.RATE_BTN') | translate }}
+        {{
+          (athleteScore !== null
+            ? 'ALIGNMENT.EDIT_BTN'
+            : effectiveScore === null
+              ? 'ALIGNMENT.RATE_FIRST_BTN'
+              : 'ALIGNMENT.RATE_BTN'
+          ) | translate
+        }}
       }
     </button>
   </div>

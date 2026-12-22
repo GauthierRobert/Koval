@@ -461,6 +461,7 @@
 }
 
 // ── Inline meta list: "24 members · Brussels · Public" ─────────
+// The separator follows each item, so a wrapped list never opens a line with "·".
 .ui-meta {
   display: flex;
   flex-wrap: wrap;
@@ -478,9 +479,9 @@
     gap: 4px;
   }
 
-  > * + *::before {
+  > *:not(:last-child)::after {
     content: '·';
-    margin: 0 2px 0 6px;
+    margin: 0 6px 0 2px;
     color: var(--text-dim);
   }
 }
@@ -658,6 +659,42 @@ label.ui-row {
   color: var(--text-muted);
 }
 
+// ── Save bar: unsaved changes on a page that saves on demand ───
+// Sticks to the bottom of the scroll area while there is something to save, then confirms.
+// <div class="ui-save-bar" role="status">
+//   <span class="ui-save-bar__text">You have unsaved changes.</span>
+//   <button class="btn-ghost-neutral">Undo</button><button class="btn-primary">Save</button>
+// </div>
+// <p class="ui-save-bar ui-save-bar--done" role="status">Saved</p>
+.ui-save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: 12px var(--space-md);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--card-radius);
+  background: color-mix(in oklch, var(--accent-color) 8%, var(--surface-color));
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-base);
+}
+
+.ui-save-bar__text {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.ui-save-bar--done {
+  align-self: center;
+  border-color: var(--success-border);
+  background: color-mix(in oklch, var(--success-color) 10%, var(--surface-color));
+  color: var(--success-text);
+}
+
 // ── Popup menu (CDK overlay content) ───────────────────────────
 // <div class="ui-menu" role="menu"><button class="ui-menu__item" role="menuitem"><svg/>Label</button>…
 .ui-menu {
@@ -666,6 +703,10 @@ label.ui-row {
   gap: 2px;
   min-width: 200px;
   max-width: min(320px, calc(100vw - 24px));
+  // Long menus (a member with many groups) scroll instead of leaving the screen.
+  max-height: min(420px, 70vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--space-xs);
   background: var(--surface-color);
   border: 1px solid var(--glass-border);

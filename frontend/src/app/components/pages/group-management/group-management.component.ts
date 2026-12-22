@@ -7,10 +7,10 @@ import {
   signal,
 } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, combineLatest, forkJoin, Observable } from 'rxjs';
-import { map, switchMap } from 'rxjs/operators';
+import { BehaviorSubject, combineLatest, concat, forkJoin, Observable } from 'rxjs';
+import { finalize, map, switchMap, tap } from 'rxjs/operators';
 import { Group, GroupService } from '../../../services/group.service';
 import { CoachService, InviteCode } from '../../../services/coach.service';
 import { User } from '../../../services/auth.service';
@@ -20,6 +20,7 @@ import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog
 import { EmptyStateComponent } from '../../shared/empty-state/empty-state.component';
 import { IconComponent } from '../../shared/icon/icon.component';
 import { GroupCardComponent, GroupView } from './group-card/group-card.component';
+import { GroupAthletesModalComponent } from './group-athletes-modal/group-athletes-modal.component';
 import {
   GroupFormModalComponent,
   GroupFormValue,
@@ -32,6 +33,7 @@ import {
   imports: [
     AsyncPipe,
     EmptyStateComponent,
+    GroupAthletesModalComponent,
     GroupCardComponent,
     GroupFormModalComponent,
     IconComponent,
@@ -63,12 +65,32 @@ export class GroupManagementComponent implements OnInit {
   ]).pipe(
     map(
       ([groups, athletes, codes]) =>
-        groups?.map((group) => ({
+        this.newestFirst(groups)?.map((group) => ({
           ...group,
           groupAthletes: athletes.filter((a) => a.groups?.includes(group.name)),
           inviteCode: codes.find((c) => c.groupIds.includes(group.id) && c.active)?.code,
         })) ?? null,
     ),
+  );
+
+  /** Groups made during this visit, last one first: they lead the page. */
+  private createdIds: string[] = [];
+
+  /** The group athletes are being added to, or null. */
+  readonly addingTo = signal<string | null>(null);
+  readonly addTarget$ = combineLatest([
+    this.groupData$,
+    this.athletes$,
+    toObservable(this.addingTo),
+  ]).pipe(
+    map(([groups, athletes, id]) => {
+      const group = groups?.find((g) => g.id === id);
+      if (!group) return null;
+      const members = new Set(group.groupAthletes.map((a) => a.id));
+      const candidates = athletes.filter((a) => !members.has(a.id));
+      const placesLeft = group.maxAthletes > 0 ? group.maxAthletes - members.size : null;
+      return candidates.length > 0 ? { group, candidates, placesLeft } : null;
+    }),
   );
 
   /** The form dialog: creating, renaming that group, or closed. */
@@ -111,9 +133,21 @@ export class GroupManagementComponent implements OnInit {
       .createGroup(name, maxAthletes)
       .pipe(
         // Every group gets an invite code, so its link can be shared right away.
-        switchMap((created) => this.coachService.generateInviteCode([created.id], maxAthletes)),
+        tap((created) => (this.createdIds = [created.id, ...this.createdIds])),
+        switchMap((created) =>
+          this.coachService
+            .generateInviteCode([created.id], maxAthletes)
+            .pipe(map(() => created.id)),
+        ),
       )
-      .subscribe({ next: () => this.closeForm(), error: () => this.closeForm() });
+      .subscribe({
+        next: (id) => {
+          this.closeForm();
+          // An empty group is no use yet: go straight to who is in it.
+          this.addingTo.set(id);
+        },
+        error: () => this.closeForm(),
+      });
   }
 
   renameGroup(group: Group, name: string): void {
@@ -131,16 +165,47 @@ export class GroupManagementComponent implements OnInit {
     this.loadGroups();
   }
 
-  addAthlete(athlete: User, group: Group): void {
-    this.coachService
-      .addAthleteGroup(athlete.id, group.name)
-      .subscribe({ next: () => this.loadGroups(), error: () => undefined });
+  addAthletes(athletes: User[], group: Group): void {
+    this.saving.set(true);
+    // One at a time: they all change the same group.
+    concat(...athletes.map((a) => this.coachService.addAthleteGroup(a.id, group.name)))
+      .pipe(
+        // Even when one of them fails, show who did get in.
+        finalize(() => {
+          this.saving.set(false);
+          this.addingTo.set(null);
+          this.loadGroups();
+        }),
+      )
+      .subscribe({ error: () => undefined });
   }
 
   removeAthlete(athlete: User, group: Group): void {
-    this.coachService
-      .removeAthleteGroup(athlete.id, group.name)
-      .subscribe({ next: () => this.loadGroups(), error: () => undefined });
+    this.coachService.removeAthleteGroup(athlete.id, group.name).subscribe({
+      next: () => {
+        this.loadGroups();
+        this.toasts.showWithAction(
+          this.translate.instant('GROUP_MANAGEMENT.REMOVED_TOAST', {
+            name: athlete.displayName || athlete.alias,
+            group: group.name,
+          }),
+          {
+            label: this.translate.instant('CALENDAR.UNDO'),
+            onClick: () => this.addAthletes([athlete], group),
+          },
+        );
+      },
+      error: () => undefined,
+    });
+  }
+
+  private newestFirst(groups: Group[] | null): Group[] | null {
+    if (!groups) return null;
+    const rank = (g: Group) => {
+      const i = this.createdIds.indexOf(g.id);
+      return i < 0 ? this.createdIds.length : i;
+    };
+    return [...groups].sort((a, b) => rank(a) - rank(b));
   }
 
   async deleteGroup(group: Group): Promise<void> {

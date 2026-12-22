@@ -81,7 +81,7 @@ import { PlanAiAnswers, PlanAiStep } from '../plan-ai.model';
         </button>
       </div>
     </dl>
-    <p class="modal-notice modal-notice--info">{{ 'PLAN_AI.REVIEW_NOTE' | translate }}</p>
+    <p class="modal-notice">{{ 'PLAN_AI.REVIEW_NOTE' | translate }}</p>
   `,
   styles: `
     .review {

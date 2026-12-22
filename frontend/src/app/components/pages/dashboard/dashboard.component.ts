@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { AsyncPipe, DatePipe } from '@angular/common';
+import { AsyncPipe } from '@angular/common';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Observable, combineLatest, of } from 'rxjs';
@@ -13,6 +13,7 @@ import { CoachService, ScheduledWorkout } from '../../../services/coach.service'
 import { RaceGoal, RaceGoalService } from '../../../services/race-goal.service';
 import { AnalyticsService, VolumeEntry } from '../../../services/analytics.service';
 import { dateOffsetKey, getMonday, toDateKey } from '../../../utils/date.utils';
+import { DayTimePipe } from '../../shared/format/when.pipes';
 import { WorkoutDetailModalComponent } from '../../shared/workout-detail-modal/workout-detail-modal.component';
 import { DashboardHeaderComponent } from './dashboard-header/dashboard-header.component';
 import { DashboardFocusCardComponent } from './dashboard-focus-card/dashboard-focus-card.component';
@@ -50,7 +51,7 @@ function firstLoadDone(loading$: Observable<boolean>): Observable<boolean> {
   imports: [
     IconComponent,
     AsyncPipe,
-    DatePipe,
+    DayTimePipe,
     TranslatePipe,
     WorkoutDetailModalComponent,
     DashboardHeaderComponent,
@@ -95,9 +96,10 @@ export class DashboardComponent {
     // Loaded again after a workout is done, skipped, moved or removed, here or in its dialog.
     switchMap(() => this.workoutActions.changed$.pipe(startWith(undefined))),
     switchMap(() =>
-      this.calendarService
-        .getMySchedule(toDateKey(getMonday(this.today)), dateOffsetKey(14))
-        .pipe(catchError(() => of([] as ScheduledWorkout[]))),
+      this.calendarService.getMySchedule(toDateKey(getMonday(this.today)), dateOffsetKey(14)).pipe(
+        map((schedule) => this.workoutActions.withPendingSkips(schedule)),
+        catchError(() => of([] as ScheduledWorkout[])),
+      ),
     ),
     startWith(null),
     shareReplay({ bufferSize: 1, refCount: true }),

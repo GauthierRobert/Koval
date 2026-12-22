@@ -1,5 +1,6 @@
 import { uiLocale } from '../../../../utils/locale.util';
 import { ChartPoint, HistogramBin, linearFit, LinearFit, rollingAverage } from './explorer-stats';
+import { formatFixed } from '../../../shared/format/format.utils';
 
 /** Height of the SVG viewBox; its width is 1000. */
 export const PLOT_H = 320;
@@ -25,6 +26,8 @@ export interface Dot {
 }
 
 export interface Bar {
+  /** Sessions in this range. */
+  count: number;
   x: number;
   y: number;
   width: number;
@@ -80,7 +83,7 @@ function gridLines(lo: number, hi: number, step: number, decimals: number): Grid
   const y = yScale(lo, hi);
   const out: GridLine[] = [];
   for (let v = lo; v <= hi + step / 1000; v += step) {
-    out.push({ y: y(v), top: (y(v) / PLOT_H) * 100, label: v.toFixed(decimals) });
+    out.push({ y: y(v), top: (y(v) / PLOT_H) * 100, label: formatFixed(v, decimals) });
   }
   return out;
 }
@@ -162,7 +165,7 @@ export function scatterGeometry(
   const sy = yScale(ya.lo, ya.hi);
   const ticks: Tick[] = [];
   for (let v = xa.lo; v <= xa.hi + xa.step / 1000; v += xa.step) {
-    ticks.push({ pct: sx(v) / 10, label: v.toFixed(xa.decimals) });
+    ticks.push({ pct: sx(v) / 10, label: formatFixed(v, xa.decimals) });
   }
   return {
     grid: gridLines(ya.lo, ya.hi, ya.step, ya.decimals),
@@ -183,6 +186,7 @@ export function scatterGeometry(
 export function distributionGeometry(
   bins: HistogramBin[],
   format: (v: number) => string,
+  unit = '',
 ): PlotGeometry {
   if (!bins.length) return { grid: [], ticks: [], dots: [], bars: [], linePath: '', fitPath: '' };
   const counts = valueAxis(
@@ -205,7 +209,8 @@ export function distributionGeometry(
       width: width - gap,
       y: sy(b.count),
       height: sy(0) - sy(b.count),
-      title: `${format(b.from)} – ${format(b.to)}: ${b.count}`,
+      title: `${format(b.from)} – ${format(b.to)}${unit ? ` ${unit}` : ''}`,
+      count: b.count,
     })),
     linePath: '',
     fitPath: '',

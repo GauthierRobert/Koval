@@ -168,8 +168,10 @@ export function dateLabelKey(preset: DatePreset): string {
 }
 
 export interface RaceFilterCriteria {
-  /** Free text, matched without case or accents ("liege" finds Liège). */
+  /** Free text, matched without case or accents ("liege" finds Liège), word by word. */
   query: string;
+  /** More words a race can be found by: its sport, distance and country as the user reads them. */
+  keywords?: (race: Race) => string;
   /** Null shows every sport / every country. */
   sport?: string | null;
   country?: string | null;
@@ -186,12 +188,28 @@ export function searchable(text: string): string {
     .toLowerCase();
 }
 
+/**
+ * Whether a text answers a search: it holds the whole phrase, or every word of it in any order
+ * ("half marathon belgium"). Words match from their first letter; a number must match whole, so
+ * "10 km" does not find 100 km.
+ */
+export function matchesSearch(text: string, query: string): boolean {
+  const words = searchable(query).trim().split(/\s+/).filter(Boolean);
+  const haystack = searchable(text);
+  if (haystack.includes(words.join(' '))) return true;
+  return words.every((word) => {
+    const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const end = /\d$/.test(word) ? '(?!\\d)' : '';
+    return new RegExp(`(^|[^a-z0-9])${escaped}${end}`).test(haystack);
+  });
+}
+
 export function applyRaceFilters(
   races: Race[],
   criteria: RaceFilterCriteria,
   now = new Date(),
 ): Race[] {
-  const query = searchable(criteria.query.trim());
+  const query = criteria.query.trim();
   const sport = criteria.sport?.toUpperCase();
   const today = new Date(now);
   today.setHours(0, 0, 0, 0);
@@ -208,8 +226,8 @@ export function applyRaceFilters(
     if (criteria.verified === 'verified' && !r.verified) return false;
     if (criteria.verified === 'community' && r.verified) return false;
     if (query) {
-      const haystack = searchable([r.title, r.location, r.country, r.distance].join(' '));
-      if (!haystack.includes(query)) return false;
+      const text = [r.title, r.location, r.country, r.distance, criteria.keywords?.(r)].join(' ');
+      if (!matchesSearch(text, query)) return false;
     }
     if (!r.scheduledDate) return false;
     const t = new Date(r.scheduledDate + 'T00:00:00').getTime();

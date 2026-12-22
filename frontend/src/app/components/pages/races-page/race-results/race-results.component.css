@@ -10,29 +10,6 @@
   min-width: 0;
 }
 
-.list__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-sm);
-  min-height: 32px;
-}
-
-.list__count {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-sm);
-  margin: 0;
-  font-size: var(--text-base);
-  color: var(--text-muted);
-}
-
-.list__count strong {
-  font-weight: var(--weight-semibold);
-  color: var(--text-color);
-}
-
 .list__skeleton-item {
   display: flex;
   align-items: center;

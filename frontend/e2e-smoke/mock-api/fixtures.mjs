@@ -4,12 +4,12 @@
  */
 const DAY = 86400e3;
 
-function isoDate(offsetDays) {
+export function isoDate(offsetDays) {
   const d = new Date();
   d.setHours(12, 0, 0, 0);
   return new Date(d.getTime() + offsetDays * DAY).toISOString().slice(0, 10);
 }
-function isoDateTime(offsetDays, hour = 7) {
+export function isoDateTime(offsetDays, hour = 7) {
   const d = new Date();
   d.setHours(hour, 0, 0, 0);
   return new Date(d.getTime() + offsetDays * DAY).toISOString();
@@ -24,7 +24,7 @@ function rng(seed) {
   };
 }
 
-const TRAININGS = [
+export const TRAININGS = [
   {
     id: 't-sweet-spot',
     title: 'Sweet spot 3x12',
@@ -184,7 +184,7 @@ const TRAININGS = [
   },
 ];
 
-function buildSessions(seed = 7) {
+export function buildSessions(seed = 7) {
   const rand = rng(seed);
   const sessions = [];
   const kinds = [
@@ -224,7 +224,7 @@ function buildSessions(seed = 7) {
   return sessions;
 }
 
-function buildPmc(sessions) {
+export function buildPmc(sessions) {
   const byDay = new Map();
   for (const s of sessions) {
     const day = String(s.completedAt).slice(0, 10);
@@ -587,9 +587,10 @@ export function buildFixtures({ empty = false, role = 'COACH' } = {}) {
     notifications: [
       {
         id: 'n-1',
-        type: 'WORKOUT_ASSIGNED',
+        type: 'TRAINING_ASSIGNED',
         title: 'New workout assigned',
         body: 'Your coach assigned "Sweet spot 3x12".',
+        data: { type: 'TRAINING_ASSIGNED', trainingId: 't-1', scheduledDate: isoDate(0) },
         read: false,
         createdAt: isoDateTime(0, 8),
       },

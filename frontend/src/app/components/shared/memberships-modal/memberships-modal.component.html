@@ -103,28 +103,30 @@
     }
   </section>
 
-  <!-- Coach training groups -->
-  <section class="modal-section">
-    <h3 class="modal-section-title">{{ 'MEMBERSHIPS.SECTION_TRAINING_GROUPS' | translate }}</h3>
-    @let groups = (coachGroups$ | async) ?? [];
-    @if (groups.length > 0) {
-      <ul class="ui-list">
-        @for (group of groups; track group.id) {
-          <li class="membership-row">
-            <span class="membership-row__name">{{ group.name }}</span>
-            <button
-              type="button"
-              class="btn-ghost-danger membership-row__action"
-              [attr.aria-label]="('MEMBERSHIPS.BTN_LEAVE' | translate) + ' ' + group.name"
-              (click)="leaveCoachGroup(group.id, group.name)"
-            >
-              {{ 'MEMBERSHIPS.BTN_LEAVE' | translate }}
-            </button>
-          </li>
-        }
-      </ul>
-    } @else {
-      <p class="membership-empty">{{ 'MEMBERSHIPS.EMPTY_NO_TRAINING_GROUPS' | translate }}</p>
-    }
-  </section>
+  <!-- Groups of the user's coach -->
+  @let groups = (coachGroups$ | async) ?? [];
+  @if (groups.length > 0 || !isCoach) {
+    <section class="modal-section">
+      <h3 class="modal-section-title">{{ 'MEMBERSHIPS.SECTION_TRAINING_GROUPS' | translate }}</h3>
+      @if (groups.length > 0) {
+        <ul class="ui-list">
+          @for (group of groups; track group.id) {
+            <li class="membership-row">
+              <span class="membership-row__name">{{ group.name }}</span>
+              <button
+                type="button"
+                class="btn-ghost-danger membership-row__action"
+                [attr.aria-label]="('MEMBERSHIPS.BTN_LEAVE' | translate) + ' ' + group.name"
+                (click)="leaveCoachGroup(group.id, group.name)"
+              >
+                {{ 'MEMBERSHIPS.BTN_LEAVE' | translate }}
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="membership-empty">{{ 'MEMBERSHIPS.EMPTY_NO_TRAINING_GROUPS' | translate }}</p>
+      }
+    </section>
+  }
 </app-modal-shell>

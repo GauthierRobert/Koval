@@ -119,19 +119,6 @@ export function groupByMonth(views: GoalView[]): GoalMonthGroup[] {
   return [...groups.filter((g) => g.key !== 'tbd'), ...groups.filter((g) => g.key === 'tbd')];
 }
 
-/**
- * Share of the preparation already behind the athlete, from the day the goal was set to race
- * day (0–100). Null when either date is unknown or the window is empty.
- */
-export function preparationProgress(view: GoalView, today = new Date()): number | null {
-  const created = parseGoalDate(view.goal.createdAt);
-  if (!created || !view.date) return null;
-  const total = daysBetween(created, view.date);
-  if (total <= 0) return null;
-  const elapsed = daysBetween(created, today);
-  return Math.max(0, Math.min(100, Math.round((elapsed / total) * 100)));
-}
-
 export interface SeasonMonth {
   key: string;
   date: Date;

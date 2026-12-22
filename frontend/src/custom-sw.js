@@ -39,12 +39,21 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const data = event.notification.data || {};
   let url = '/';
+  /* Same routes as src/app/utils/notification-target.ts. */
   if (data.type === 'SESSION_IMPORTED' && data.sessionId) {
     url = '/history/' + data.sessionId;
+  } else if (data.type === 'WORKOUT_REMINDER') {
+    url = '/dashboard';
   } else if (data.type === 'TRAINING_ASSIGNED') {
     url = '/calendar';
+  } else if (data.type === 'PLAN_ACTIVATED') {
+    url = data.planId ? '/plans/' + data.planId : '/plans';
+  } else if (data.type === 'WORKOUT_COMPLETED' || data.type === 'WORKOUT_FEEDBACK') {
+    url = data.athleteId ? '/coach?athleteId=' + data.athleteId : '/coach';
+  } else if (data.type === 'COACH_INVITE' && data.inviteCode) {
+    url = '/join/' + encodeURIComponent(data.inviteCode);
   } else if (data.clubId) {
-    url = '/clubs/' + data.clubId;
+    url = '/clubs/' + data.clubId + ((data.type || '').startsWith('CLUB_') ? '/feed' : '');
   }
 
   event.waitUntil(

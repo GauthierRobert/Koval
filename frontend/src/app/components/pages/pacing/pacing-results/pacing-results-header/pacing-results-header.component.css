@@ -36,6 +36,17 @@
   gap: var(--space-sm);
 }
 
+@media (max-width: 768px) {
+  :host {
+    display: contents;
+  }
+
+  /* What the plan was built from is checked last: after the plan and the map. */
+  .facts {
+    order: 4;
+  }
+}
+
 @media print {
   .actions,
   .tools {

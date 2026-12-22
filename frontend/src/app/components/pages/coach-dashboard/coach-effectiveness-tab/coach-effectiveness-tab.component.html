@@ -21,7 +21,7 @@
         />
       } @else {
         <section class="ui-panel eff-summary">
-          <h2 class="section-label">{{ 'EFFECTIVENESS.SUMMARY_TITLE' | translate }}</h2>
+          <h2 class="ui-head__title">{{ 'EFFECTIVENESS.SUMMARY_TITLE' | translate }}</h2>
           <p class="summary-text">{{ report.summary }}</p>
           <div class="summary-meta">
             <span
@@ -40,7 +40,7 @@
         </section>
 
         <section class="ui-panel eff-gains">
-          <h2 class="section-label">{{ 'EFFECTIVENESS.GAINS_TITLE' | translate }}</h2>
+          <h2 class="ui-head__title">{{ 'EFFECTIVENESS.GAINS_TITLE' | translate }}</h2>
           <div class="gains-grid">
             @for (d of reportedDurations; track trackDuration($index, d)) {
               <div class="gain-cell">
@@ -68,7 +68,7 @@
         </section>
 
         <section class="ui-panel eff-ranking">
-          <h2 class="section-label">{{ 'EFFECTIVENESS.RANKING_TITLE' | translate }}</h2>
+          <h2 class="ui-head__title">{{ 'EFFECTIVENESS.RANKING_TITLE' | translate }}</h2>
           <div class="ranking-head">
             <span>#</span>
             <span>{{ 'EFFECTIVENESS.COL_FAMILY' | translate }}</span>

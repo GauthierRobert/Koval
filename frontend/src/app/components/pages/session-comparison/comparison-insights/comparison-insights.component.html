@@ -1,54 +1,16 @@
-<section class="insights ui-panel" aria-labelledby="cmp-insights-title">
-  <header class="head">
-    <h2 id="cmp-insights-title" class="section-label head-title">
-      {{ 'SESSION_COMPARE.INSIGHTS_TITLE' | translate }}
-    </h2>
-    <p class="head-sub">{{ 'SESSION_COMPARE.INSIGHTS_SUB' | translate }}</p>
+<section class="ui-panel" aria-labelledby="cmp-insights-title">
+  <header class="ui-panel__head">
+    <div class="ui-head__text">
+      <h2 id="cmp-insights-title" class="ui-head__title">
+        {{ 'SESSION_COMPARE.INSIGHTS_TITLE' | translate }}
+      </h2>
+      <p class="ui-head__sub">{{ 'SESSION_COMPARE.INSIGHTS_SUB' | translate }}</p>
+    </div>
   </header>
   @if (insights().length) {
     <ul class="list">
       @for (insight of insights(); track $index) {
-        <li class="item" [attr.data-tone]="insight.tone">
-          <span class="icon" aria-hidden="true">
-            @switch (insight.icon) {
-              @case ('load') {
-                <svg
-                  appIcon="bar-chart"
-                  width="16"
-                  height="16"
-                  stroke-width="2"
-                  aria-hidden="true"
-                ></svg>
-              }
-              @case ('heart') {
-                <svg
-                  appIcon="heart"
-                  width="16"
-                  height="16"
-                  stroke-width="2"
-                  aria-hidden="true"
-                ></svg>
-              }
-              @case ('time') {
-                <svg
-                  appIcon="clock"
-                  width="16"
-                  height="16"
-                  stroke-width="2"
-                  aria-hidden="true"
-                ></svg>
-              }
-              @case ('bolt') {
-                <svg
-                  appIcon="bolt"
-                  width="16"
-                  height="16"
-                  stroke-width="2"
-                  aria-hidden="true"
-                ></svg>
-              }
-            }
-          </span>
+        <li class="item">
           <span class="letter" [style.--series]="insight.subject.color" aria-hidden="true">{{
             insight.subject.letter
           }}</span>

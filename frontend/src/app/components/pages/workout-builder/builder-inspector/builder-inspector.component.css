@@ -12,8 +12,14 @@
   gap: var(--space-sm);
 }
 
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
 .done {
-  align-self: flex-end;
+  margin-left: auto;
 }
 
 .extras {

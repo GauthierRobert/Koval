@@ -65,6 +65,8 @@
 
   // Light variant — fresh sheets, mid-afternoon nap
   &[data-theme='light'] {
+    // Text in the accent or a status colour: dark enough to read on this pack's light surfaces.
+    --text-tint-mix: 46%;
     --primary-color: oklch(0.7 0.13 300);
     --accent-color: oklch(0.7 0.13 300);
     --accent-glow: oklch(0.7 0.13 300 / 0.25);
@@ -83,7 +85,7 @@
 
     --text-color: #231d33;
     --text-muted: #574e6e;
-    --text-dim: #6c6384;
+    --text-dim: #665d7e;
 
     --border-color: rgba(80, 60, 120, 0.1);
     --border-color-strong: rgba(80, 60, 120, 0.2);

@@ -1,8 +1,8 @@
 <div class="overview">
   <app-comparison-insights [insights]="insights()" />
 
-  <section aria-labelledby="cmp-metrics-title">
-    <header class="ui-head">
+  <section class="ui-panel" aria-labelledby="cmp-metrics-title">
+    <header class="ui-panel__head">
       <div class="ui-head__text">
         <h2 id="cmp-metrics-title" class="ui-head__title">
           {{ 'SESSION_COMPARE.METRICS_TITLE' | translate }}
@@ -11,23 +11,23 @@
       </div>
     </header>
 
-    <div class="metric-grid">
-      @for (row of rows(); track row.key) {
-        <article class="metric-card ui-panel">
-          <header class="metric-head">
-            <h3 class="section-label metric-title">{{ row.labelKey | translate }}</h3>
-            @if (row.hintKey) {
-              <p class="metric-hint">{{ row.hintKey | translate }}</p>
+    @if (rows().length) {
+      <app-comparison-table [rows]="rows()" />
+      @if (hints().length) {
+        <details class="ui-fold">
+          <summary>{{ 'ANALYSIS.HERO.TERMS' | translate }}</summary>
+          <dl class="hints">
+            @for (row of hints(); track row.key) {
+              <div>
+                <dt>{{ row.labelKey | translate }}</dt>
+                <dd>{{ row.hintKey! | translate }}</dd>
+              </div>
             }
-          </header>
-          <app-comparison-bars [items]="row.items" [unit]="row.unit" />
-        </article>
-      } @empty {
-        <div class="empty-state">
-          <span aria-hidden="true">📊</span>
-          <span>{{ 'SESSION_COMPARE.METRICS_EMPTY' | translate }}</span>
-        </div>
+          </dl>
+        </details>
       }
-    </div>
+    } @else {
+      <p class="none">{{ 'SESSION_COMPARE.METRICS_EMPTY' | translate }}</p>
+    }
   </section>
 </div>

@@ -84,10 +84,22 @@
   --transition-base: 0.16s ease-out;
   --transition-slow: 0.28s ease-out;
 
-  // Cobbles, with the flag along the left edge
+  // Cobbles, with the flag along the left edge (narrower on a phone, where the page margin is thin)
+  --flag-band: 4px;
+
+  @media (max-width: 768px) {
+    --flag-band: 2px;
+  }
+
   body::before {
     background:
-      linear-gradient(90deg, #1a1a1a 0 4px, #fdda24 4px 8px, #ef3340 8px 12px, transparent 12px),
+      linear-gradient(
+        90deg,
+        #1a1a1a 0 var(--flag-band),
+        #fdda24 var(--flag-band) calc(2 * var(--flag-band)),
+        #ef3340 calc(2 * var(--flag-band)) calc(3 * var(--flag-band)),
+        transparent calc(3 * var(--flag-band))
+      ),
       radial-gradient(ellipse 22px 14px at 50% 50%, var(--cobble) 0 70%, transparent 72%) 0 0 / 52px
         34px,
       radial-gradient(ellipse 22px 14px at 50% 50%, var(--cobble) 0 70%, transparent 72%) 26px
@@ -98,6 +110,9 @@
 
   // Light variant — grey Flemish sky
   &[data-theme='light'] {
+    // Text in the accent or a status colour: dark enough to read on this pack's light surfaces.
+    --accent-text: color-mix(in srgb, var(--accent-color) 46%, black);
+    --text-tint-mix: 50%;
     --cobble: rgba(60, 55, 45, 0.05);
     --primary-color: #f5cc00;
     --accent-color: #f5cc00;

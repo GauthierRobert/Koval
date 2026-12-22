@@ -117,3 +117,28 @@ tr.is-self td {
 .link--accent {
   color: var(--accent-text);
 }
+
+@media (max-width: 768px) {
+  th,
+  td {
+    padding-inline: var(--space-sm);
+  }
+
+  .col-athlete {
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* The table scrolls sideways; the actions do not. */
+  .col-actions {
+    position: sticky;
+    right: 0;
+    padding: 0 var(--space-xs);
+    background: var(--surface-color);
+  }
+
+  tr.is-self .col-actions {
+    background: color-mix(in srgb, var(--accent-color) 12%, var(--surface-color));
+  }
+}

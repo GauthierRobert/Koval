@@ -72,45 +72,12 @@
 .group {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
   height: 22px;
-  padding: 0 var(--space-xs) 0 var(--space-sm);
+  padding: 0 var(--space-sm);
   border-radius: var(--radius-pill);
   background: var(--overlay-5);
   font-weight: var(--weight-medium);
   color: var(--text-muted);
-}
-
-.group-remove {
-  width: 18px;
-  height: 18px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: none;
-  border-radius: var(--radius-circle);
-  background: none;
-  color: var(--text-dim);
-  cursor: pointer;
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.group-remove:hover {
-  background: var(--danger-subtle);
-  color: var(--danger-text);
-}
-
-@media (hover: hover) {
-  .group-remove {
-    opacity: 0;
-  }
-  .group:hover .group-remove,
-  .group-remove:focus-visible {
-    opacity: 1;
-  }
 }
 
 .actions {
@@ -243,12 +210,17 @@
   color: var(--text-muted);
 }
 
-.form-tag[data-state='fresh'] {
+.form-tag[data-zone='fresh'] {
   background: var(--success-subtle);
   color: var(--success-text);
 }
 
-.form-tag[data-state='tired'] {
+.form-tag[data-zone='productive'] {
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+}
+
+.form-tag[data-zone='overreaching'] {
   background: var(--danger-subtle);
   color: var(--danger-text);
 }
@@ -302,23 +274,17 @@
     flex: 1 0 100%;
   }
 
+  /* Form, FTP and the week; fitness and fatigue are one tab away. */
   .kpis {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 0;
   }
 
   .kpi {
-    grid-column: span 2;
     padding: var(--space-sm);
   }
 
-  /* Two rows: fitness, fatigue, form / FTP, week */
-  .kpi:nth-child(4),
-  .kpi:nth-child(5) {
-    grid-column: span 3;
-    border-top: 1px solid var(--overlay-5);
-  }
-
-  .kpi:nth-child(4) {
+  .kpi:nth-child(3) {
     border-left: none;
   }
 

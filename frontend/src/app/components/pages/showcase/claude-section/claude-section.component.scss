@@ -341,8 +341,10 @@ code {
     gap: var(--space-xs);
   }
 
-  .transcript__calls {
-    margin-left: 0;
+  // The names of the tools Claude calls only make the page longer on a phone.
+  .transcript__calls,
+  .shot code {
+    display: none;
   }
 
   .shots__row {
@@ -370,8 +372,7 @@ code {
     gap: var(--space-xs);
 
     .caps__tools {
-      grid-column: 1;
-      margin-top: var(--space-xs);
+      display: none;
     }
   }
 

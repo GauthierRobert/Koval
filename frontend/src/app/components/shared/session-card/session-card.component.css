@@ -38,13 +38,8 @@
   grid-template-columns: 84px minmax(0, 1fr) minmax(150px, auto) auto minmax(116px, auto);
   align-items: center;
   gap: var(--space-md);
+  position: relative;
   padding: var(--space-md);
-  cursor: pointer;
-}
-
-.sc-row:focus-visible {
-  outline-offset: -2px;
-  border-radius: var(--radius-lg);
 }
 
 .sc-time {
@@ -95,6 +90,44 @@
   text-overflow: ellipsis;
 }
 
+.sc-toggle {
+  overflow: hidden;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The whole row opens the session; its other buttons sit above this layer. */
+.sc-toggle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+
+.sc-toggle:focus-visible {
+  outline: none;
+}
+
+.sc-toggle:focus-visible::after {
+  outline: 2px solid var(--accent-color);
+  outline-offset: -2px;
+}
+
+.sc-tools,
+.sc-actions button {
+  position: relative;
+  z-index: 1;
+}
+
 .sc-recurring {
   flex-shrink: 0;
   color: var(--text-dim);
@@ -119,11 +152,6 @@
   text-overflow: ellipsis;
 }
 
-.sc-meta > .sc-meta__clip::before {
-  display: inline;
-  margin-right: var(--space-xs);
-}
-
 .sc-sport {
   color: var(--text-muted);
 }
@@ -142,17 +170,9 @@
   max-width: 100%;
   padding: 2px var(--space-sm);
   background: var(--overlay-5);
-  border: none;
   border-radius: var(--radius-sm);
-  font: inherit;
   font-size: var(--text-sm);
   color: var(--text-color);
-  cursor: pointer;
-  transition: background var(--transition-fast);
-}
-
-.sc-linked:hover {
-  background: var(--overlay-10);
 }
 
 .sc-linked svg {
@@ -192,6 +212,10 @@
 
 .sc-avatars {
   display: inline-flex;
+}
+
+.sc-avatars + .sc-count__icon {
+  display: none;
 }
 
 .sc-avatar {
@@ -264,11 +288,10 @@
 /* ── Responsive ──────────────────────────────────────── */
 @media (max-width: 768px) {
   .sc-row {
-    position: relative;
     grid-template-columns: 64px minmax(0, 1fr) auto;
     grid-template-areas:
       'time main main'
-      'time attend actions';
+      'attend attend actions';
     row-gap: var(--space-sm);
     padding: var(--space-sm) var(--space-md);
     column-gap: var(--space-sm);
@@ -294,6 +317,11 @@
     display: none !important;
   }
 
+  /* The organiser is hidden here: no separator before nothing. */
+  .sc-meta > li:has(+ .sc-meta__by)::after {
+    content: none;
+  }
+
   /* The menu button sits on the title line, in the corner: keep the title clear of it. */
   .sc-tools {
     position: absolute;
@@ -307,8 +335,16 @@
 
   .sc-attend {
     grid-area: attend;
-    flex-wrap: wrap;
     justify-content: flex-start;
+  }
+
+  /* Faces are in the details; the count keeps the line with the button. */
+  .sc-avatars {
+    display: none;
+  }
+
+  .sc-avatars + .sc-count__icon {
+    display: block;
   }
 
   .sc-actions {
@@ -316,7 +352,7 @@
   }
 
   .sc-actions .small {
-    min-height: 36px;
+    min-height: 40px;
   }
 
   .sc-details {

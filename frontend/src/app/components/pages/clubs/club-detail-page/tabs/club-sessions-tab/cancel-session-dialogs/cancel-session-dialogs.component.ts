@@ -1,45 +1,76 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ClubTrainingSession } from '../../../../../../../services/club.service';
+import { ClubSessionService } from '../../../../../../../services/club-session.service';
+import { DayTimePipe } from '../../../../../../shared/format/when.pipes';
 import { ModalShellComponent } from '../../../../../../shared/modal-shell/modal-shell.component';
+import { confirmSessionCancellation, confirmSessionDeletion } from '../club-sessions-tab.helpers';
 
+/**
+ * Cancelling a club session, in one dialog: this week or the whole weekly series, why, and the
+ * rarer "delete" way out (with its own confirmation). Opened with {@link open}; `changed` fires
+ * once the server has done it.
+ */
 @Component({
   selector: 'app-cancel-session-dialogs',
   standalone: true,
-  imports: [FormsModule, ModalShellComponent, TranslatePipe],
+  imports: [DayTimePipe, FormsModule, ModalShellComponent, TranslatePipe],
   templateUrl: './cancel-session-dialogs.component.html',
   styleUrl: './cancel-session-dialogs.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CancelSessionDialogsComponent {
-  @Input() showCancelRecurringChoice = false;
-  @Input() showCancelConfirm = false;
-  @Input() cancelMode: 'single' | 'all' = 'single';
-  @Input() cancelTargetSession: ClubTrainingSession | null = null;
-  @Input() showDeleteConfirm = false;
-  @Input() deleteMode: 'single' | 'series' = 'single';
-  @Input() deleteTargetSession: ClubTrainingSession | null = null;
+  private readonly sessionService = inject(ClubSessionService);
 
-  @Output() cancelThisOnly = new EventEmitter<void>();
-  @Output() cancelAllFuture = new EventEmitter<void>();
-  @Output() closeCancelRecurringChoice = new EventEmitter<void>();
-  @Output() closeCancelConfirm = new EventEmitter<void>();
-  @Output() confirmCancel = new EventEmitter<string>();
-  @Output() requestDeleteSingle = new EventEmitter<void>();
-  @Output() requestDeleteSeries = new EventEmitter<void>();
-  @Output() confirmDelete = new EventEmitter<void>();
-  @Output() closeDeleteConfirm = new EventEmitter<void>();
+  readonly clubId = input.required<string>();
+  readonly changed = output<void>();
 
-  cancelReason = '';
+  readonly target = signal<ClubTrainingSession | null>(null);
+  readonly step = signal<'cancel' | 'delete'>('cancel');
+  readonly scope = signal<'single' | 'series'>('single');
+  readonly busy = signal(false);
+  reason = '';
 
-  onConfirmCancel(): void {
-    this.confirmCancel.emit(this.cancelReason);
-    this.cancelReason = '';
+  open(session: ClubTrainingSession): void {
+    this.reason = '';
+    this.busy.set(false);
+    this.scope.set('single');
+    // Already cancelled: the only thing left to do is remove it from the agenda.
+    this.step.set(session.cancelled ? 'delete' : 'cancel');
+    this.target.set(session);
   }
 
-  onCloseCancelConfirm(): void {
-    this.cancelReason = '';
-    this.closeCancelConfirm.emit();
+  close(): void {
+    this.target.set(null);
   }
+
+  confirmCancel(session: ClubTrainingSession): void {
+    this.busy.set(true);
+    confirmSessionCancellation(
+      this.sessionService,
+      this.clubId(),
+      session,
+      this.scope(),
+      this.reason,
+      this.callbacks,
+    );
+  }
+
+  confirmDelete(session: ClubTrainingSession): void {
+    this.busy.set(true);
+    confirmSessionDeletion(
+      this.sessionService,
+      this.clubId(),
+      session,
+      this.scope(),
+      this.callbacks,
+    );
+  }
+
+  private readonly callbacks = {
+    reload: () => this.changed.emit(),
+    onClose: () => this.close(),
+    onError: () => this.busy.set(false),
+  };
 }

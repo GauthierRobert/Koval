@@ -49,7 +49,7 @@
       }
 
       @if (!selectedRace()) {
-        <ng-container [ngTemplateOutlet]="raceFields" />
+        <ng-container [ngTemplateOutlet]="nameField" />
       }
 
       @if (!selectedRace()?.scheduledDate) {
@@ -66,6 +66,10 @@
             'GOALS.FIELD_TARGET_DATE_HINT' | translate
           }}</small>
         </div>
+      }
+
+      @if (!selectedRace()) {
+        <ng-container [ngTemplateOutlet]="raceFields" />
       }
 
       <fieldset class="modal-field modal-field--full">
@@ -117,12 +121,13 @@
         <details class="ui-fold modal-field--full race-fields">
           <summary>{{ 'GOALS.RACE_FIELDS' | translate }}</summary>
           <div class="modal-form">
+            <ng-container [ngTemplateOutlet]="nameField" />
             <ng-container [ngTemplateOutlet]="raceFields" />
           </div>
         </details>
       }
 
-      <ng-template #raceFields>
+      <ng-template #nameField>
         <div class="modal-field modal-field--full">
           <label for="goal-title">{{ 'GOALS.FIELD_RACE_NAME_LABEL' | translate }}</label>
           <input
@@ -135,7 +140,9 @@
             [placeholder]="'GOALS.FIELD_RACE_NAME_PLACEHOLDER' | translate"
           />
         </div>
+      </ng-template>
 
+      <ng-template #raceFields>
         <fieldset class="modal-field modal-field--full">
           <legend>{{ 'GOALS.FIELD_SPORT_LABEL' | translate }}</legend>
           <div class="sport-options">
@@ -178,21 +185,27 @@
 
   @if (step() === 'details') {
     <div modal-footer>
-      @if (!isEditing() && !selectedRace()) {
-        <button type="button" class="btn-ghost-neutral" (click)="backToSearch()">
-          {{ 'GOALS.BTN_BACK_TO_SEARCH' | translate }}
-        </button>
-        <span class="modal-footer-spacer"></span>
-      }
       @if (isEditing()) {
         <button type="button" class="btn-ghost-danger" [disabled]="saving" (click)="remove()">
           {{ 'GOALS.BTN_DELETE_TITLE' | translate }}
         </button>
         <span class="modal-footer-spacer"></span>
       }
-      <button type="button" class="btn-ghost-neutral" [disabled]="saving" (click)="modal.dismiss()">
-        {{ 'GOALS.BTN_CANCEL' | translate }}
-      </button>
+      @if (!isEditing() && !selectedRace()) {
+        <button type="button" class="btn-ghost-neutral" (click)="backToSearch()">
+          {{ 'GOALS.BTN_BACK_TO_SEARCH' | translate }}
+        </button>
+        <span class="modal-footer-spacer"></span>
+      } @else {
+        <button
+          type="button"
+          class="btn-ghost-neutral"
+          [disabled]="saving"
+          (click)="modal.dismiss()"
+        >
+          {{ 'GOALS.BTN_CANCEL' | translate }}
+        </button>
+      }
       <button
         type="submit"
         form="goal-form"

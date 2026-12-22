@@ -24,6 +24,7 @@ import { uiLocale } from '../../../../utils/locale.util';
 import { volumeSummary } from './volume-summary';
 import { formatPeriodLabel } from '../../analytics/volume-page/period-label';
 import { IntensityDistributionComponent } from '../../analytics/volume-page/intensity-distribution/intensity-distribution.component';
+import { formatFixed } from '../../../shared/format/format.utils';
 
 /**
  * Volume and intensity section of the Form page (formerly its own page, /analytics/volume):
@@ -119,7 +120,7 @@ export class TrainingVolumeComponent implements OnInit {
   }
 
   formatDistance(meters: number): string {
-    if (meters >= 1000) return `${(meters / 1000).toFixed(1)} km`;
+    if (meters >= 1000) return `${formatFixed(meters / 1000, 1)} km`;
     return `${Math.round(meters)} m`;
   }
 }

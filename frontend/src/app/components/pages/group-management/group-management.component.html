@@ -52,7 +52,7 @@
           (shareInvite)="copyInvite(group)"
           (rename)="formGroup.set(group)"
           (delete)="deleteGroup(group)"
-          (athleteAdd)="addAthlete($event, group)"
+          (addAthletes)="addingTo.set(group.id)"
           (athleteRemove)="removeAthlete($event, group)"
         />
       }
@@ -66,6 +66,17 @@
     [saving]="saving()"
     (closed)="formGroup.set(null)"
     (save)="target === 'new' ? createGroup($event) : renameGroup(target, $event.name)"
+  />
+}
+
+@if (addTarget$ | async; as target) {
+  <app-group-athletes-modal
+    [groupName]="target.group.name"
+    [candidates]="target.candidates"
+    [placesLeft]="target.placesLeft"
+    [saving]="saving()"
+    (closed)="addingTo.set(null)"
+    (add)="addAthletes($event, target.group)"
   />
 }
 

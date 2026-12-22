@@ -53,8 +53,14 @@
   line-height: 1.1;
 }
 
-.big.fresh {
-  color: var(--fitness);
+.big[data-zone='fresh'] {
+  color: var(--success-text);
+}
+.big[data-zone='productive'] {
+  color: var(--accent-text);
+}
+.big[data-zone='overreaching'] {
+  color: var(--danger-text);
 }
 
 .small {

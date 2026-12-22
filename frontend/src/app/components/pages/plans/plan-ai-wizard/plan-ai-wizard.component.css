@@ -20,6 +20,17 @@
   background: color-mix(in srgb, var(--accent-color) 55%, transparent);
 }
 
+.ai-restored {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space-sm);
+  margin: 0 0 var(--space-sm);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
 .ai-step-title {
   margin: 0 0 var(--space-md);
   font-size: var(--text-lg);

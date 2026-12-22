@@ -55,7 +55,9 @@ export interface SavedSession extends SessionSummary {
 }
 
 /** Moving duration in seconds, falling back to elapsed total when moving time is unknown. */
-export function sessionMovingSeconds(s: SavedSession): number {
+export function sessionMovingSeconds(
+  s: Pick<SavedSession, 'movingTime' | 'totalDuration'>,
+): number {
   return s.movingTime && s.movingTime > 0 ? s.movingTime : s.totalDuration;
 }
 

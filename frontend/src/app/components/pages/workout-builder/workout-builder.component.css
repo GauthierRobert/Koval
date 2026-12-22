@@ -147,8 +147,22 @@
   }
 
   /* An open block editor gets the room; "Done" brings the shapes back. */
-  .deck-panel.is-editing {
+  .deck-panel.is-editing,
+  .is-text .deck-panel {
     display: none;
+  }
+
+  /* Typing: the text comes first, its graph right under it. */
+  .is-text .blocks {
+    order: -1;
+  }
+
+  .is-text .graph-dock {
+    position: static;
+  }
+
+  .builder-page:has(.is-text) {
+    padding-bottom: var(--page-padding);
   }
 }
 

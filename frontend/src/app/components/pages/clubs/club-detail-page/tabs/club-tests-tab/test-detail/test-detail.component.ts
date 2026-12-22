@@ -10,6 +10,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -34,11 +35,12 @@ import { uiLocale } from '../../../../../../../utils/locale.util';
 import { AuthService } from '../../../../../../../services/auth.service';
 import { ClubService } from '../../../../../../../services/club.service';
 import { TranslateService } from '@ngx-translate/core';
-import { sportLabelKey, targetLabelKey, unitLabelKey } from '../test-display.utils';
+import { NewPeriodModalComponent } from '../new-period-modal/new-period-modal.component';
+import { TestProtocolComponent } from '../test-protocol/test-protocol.component';
+import { MENU_BELOW_END } from '../../../../../../../utils/menu-positions.util';
 import { toDateKey } from '../../../../../../../utils/date.utils';
-import { map, Observable } from 'rxjs';
+import { finalize, map, Observable } from 'rxjs';
 
-import { readableFormula } from '../test-form-modal/test-form.utils';
 import { IconComponent } from '../../../../../../shared/icon/icon.component';
 
 @Component({
@@ -46,8 +48,13 @@ import { IconComponent } from '../../../../../../shared/icon/icon.component';
   standalone: true,
   imports: [
     IconComponent,
+    CdkMenu,
+    CdkMenuItem,
+    CdkMenuTrigger,
     CommonModule,
     FormsModule,
+    NewPeriodModalComponent,
+    TestProtocolComponent,
     TranslatePipe,
     TestFormModalComponent,
     ResultEntryModalComponent,
@@ -83,14 +90,15 @@ export class TestDetailComponent implements OnChanges {
   );
 
   readonly locale = uiLocale();
-  readonly readableFormula = readableFormula;
   readonly showEditModal = signal(false);
   readonly showResultModal = signal(false);
   readonly showApplyModal = signal(false);
   readonly resultModalResult = signal<ClubTestResult | null>(null);
   readonly resultModalRecordingFor = signal<string | null>(null);
   readonly applyModalResult = signal<ClubTestResult | null>(null);
-  readonly newIterationLabel = signal('');
+  readonly showNewPeriod = signal(false);
+  readonly startingPeriod = signal(false);
+  readonly menuPositions = MENU_BELOW_END;
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['testId']) {
@@ -104,22 +112,21 @@ export class TestDetailComponent implements OnChanges {
     this.testService.selectIteration(this.club.id, this.testId, iterationId || null);
   }
 
-  startNewIteration(): void {
-    const label = this.newIterationLabel().trim();
-    if (!label) return;
+  startNewIteration(label: string): void {
     const req: CreateIterationRequest = {
       label,
       startDate: toDateKey(new Date()),
       endDate: null,
       closeCurrent: true,
     };
+    this.startingPeriod.set(true);
     this.testService
       .startIteration(this.club.id, this.testId, req)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => this.newIterationLabel.set(''),
-        error: () => undefined,
-      });
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.startingPeriod.set(false)),
+      )
+      .subscribe({ next: () => this.showNewPeriod.set(false), error: () => undefined });
   }
 
   async closeIteration(iteration: ClubTestIteration): Promise<void> {
@@ -140,12 +147,6 @@ export class TestDetailComponent implements OnChanges {
   openRecordOwn(): void {
     this.resultModalResult.set(null);
     this.resultModalRecordingFor.set(null);
-    this.showResultModal.set(true);
-  }
-
-  openRecordFor(athleteId: string): void {
-    this.resultModalResult.set(null);
-    this.resultModalRecordingFor.set(athleteId);
     this.showResultModal.set(true);
   }
 
@@ -209,16 +210,6 @@ export class TestDetailComponent implements OnChanges {
   }
 
   // HTTP errors in the handlers above are surfaced by the error interceptor.
-
-  sportLabelKey(s: string): string {
-    return sportLabelKey(s);
-  }
-  unitLabelKey(u: string): string {
-    return unitLabelKey(u);
-  }
-  targetLabelKey(t: string): string {
-    return targetLabelKey(t);
-  }
 
   ownResult(results: ClubTestResult[], currentUserId: string | null): ClubTestResult | undefined {
     if (!currentUserId) return undefined;

@@ -185,6 +185,11 @@ button.row:hover {
 }
 
 @media (max-width: 600px) {
+  /* Too thin to tap: a picture here, the rows are the controls. */
+  .profile-bar {
+    pointer-events: none;
+  }
+
   .row,
   .list.with-distance .row {
     grid-template-columns: 20px minmax(0, 1fr) auto;

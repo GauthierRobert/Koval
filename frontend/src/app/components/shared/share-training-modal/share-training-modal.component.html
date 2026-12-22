@@ -8,23 +8,27 @@
     (closed)="close()"
   >
     <div class="modal-stack">
-      <div class="modal-field">
-        <label for="share-training-select">{{ 'SHARE_TRAINING.LABEL_TRAINING' | translate }}</label>
-        <select
-          id="share-training-select"
-          name="training"
-          cdkFocusInitial
-          [(ngModel)]="selectedTrainingId"
-          (ngModelChange)="onTrainingSelected()"
-        >
-          <option value="" disabled>
-            {{ 'SHARE_TRAINING.SELECT_TRAINING_PLACEHOLDER' | translate }}
-          </option>
-          @for (t of trainings$ | async; track t.id) {
-            <option [value]="t.id">{{ t.title }}</option>
-          }
-        </select>
-      </div>
+      @if (choose) {
+        <div class="modal-field">
+          <label for="share-training-select">{{
+            'SHARE_TRAINING.LABEL_TRAINING' | translate
+          }}</label>
+          <select
+            id="share-training-select"
+            name="training"
+            cdkFocusInitial
+            [(ngModel)]="selectedTrainingId"
+            (ngModelChange)="onTrainingSelected()"
+          >
+            <option value="" disabled>
+              {{ 'SHARE_TRAINING.SELECT_TRAINING_PLACEHOLDER' | translate }}
+            </option>
+            @for (t of trainings$ | async; track t.id) {
+              <option [value]="t.id">{{ t.title }}</option>
+            }
+          </select>
+        </div>
+      }
 
       @if (activeTraining()) {
         <div class="modal-field">
@@ -58,7 +62,7 @@
       <button
         type="button"
         class="btn-primary"
-        [disabled]="saving() || !activeTraining()"
+        [disabled]="saving() || !activeTraining() || !availableTags.length"
         (click)="save()"
       >
         @if (saving()) {

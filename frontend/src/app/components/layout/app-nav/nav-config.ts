@@ -125,7 +125,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     route: '/history',
     icon: 'history',
     group: 'training',
-    keywords: 'activities completed fit strava',
+    keywords: 'activities completed fit',
   },
   {
     id: 'goals',
@@ -255,6 +255,14 @@ export const ACCOUNT_ITEMS: readonly NavItem[] = [
     group: 'main',
     keywords: 'ai assistants mcp claude connector oauth',
   },
+];
+
+/**
+ * Pages reached only from the command palette and from links inside other pages (the metric
+ * explorer is linked from Form, Power and Running), to keep the sidebar short. The public
+ * presentation (`/discover`) is for visitors: a signed-in user only finds it by searching.
+ */
+export const PALETTE_ITEMS: readonly NavItem[] = [
   {
     id: 'discover',
     labelKey: 'NAV.DISCOVER',
@@ -263,13 +271,6 @@ export const ACCOUNT_ITEMS: readonly NavItem[] = [
     group: 'community',
     keywords: 'features about tour',
   },
-];
-
-/**
- * Pages reached only from the command palette and from links inside other pages (the metric
- * explorer is linked from Form, Power and Running), to keep the sidebar short.
- */
-export const PALETTE_ITEMS: readonly NavItem[] = [
   {
     id: 'explorer',
     labelKey: 'NAV.EXPLORER',

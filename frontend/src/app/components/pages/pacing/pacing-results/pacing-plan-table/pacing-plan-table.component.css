@@ -130,6 +130,11 @@ tbody tr.highlighted {
 }
 
 @media (max-width: 480px) {
+  th,
+  td {
+    padding-inline: 4px;
+  }
+
   .section-cell {
     flex-direction: column;
     align-items: flex-start;
@@ -145,9 +150,9 @@ tbody tr.highlighted {
 }
 
 .wind-head {
-  color: var(--danger-color);
+  color: var(--danger-text);
 }
 
 .wind-tail {
-  color: var(--success-color);
+  color: var(--success-text);
 }

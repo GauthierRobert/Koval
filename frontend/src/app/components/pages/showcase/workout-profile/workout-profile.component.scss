@@ -299,6 +299,11 @@
 }
 
 @media (max-width: 768px) {
+  // The text version of the workout is a wall of code on a phone.
+  .profile__notation {
+    display: none;
+  }
+
   // Set labels need more width than a phone has; the brackets alone still show the structure.
   .profile__bracket span {
     display: none;

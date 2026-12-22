@@ -66,11 +66,10 @@
         type="button"
         class="btn-ghost-neutral small"
         data-testid="group-add-athlete-btn"
-        [cdkMenuTriggerFor]="addMenu"
-        [cdkMenuPosition]="menuPositions"
+        (click)="addAthletes.emit()"
       >
         <svg appIcon="plus" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>
-        {{ 'GROUP_MANAGEMENT.ADD_ATHLETE' | translate }}
+        {{ 'GROUP_MANAGEMENT.ADD_ATHLETES' | translate }}
       </button>
     }
     @if (g.inviteCode) {
@@ -114,20 +113,5 @@
       <svg appIcon="trash" aria-hidden="true"></svg>
       {{ 'GROUP_MANAGEMENT.MENU_DELETE' | translate }}
     </button>
-  </div>
-</ng-template>
-
-<ng-template #addMenu>
-  <div class="ui-menu add-menu" cdkMenu>
-    @for (athlete of candidates(); track athlete.id) {
-      <button
-        type="button"
-        class="ui-menu__item"
-        cdkMenuItem
-        (cdkMenuItemTriggered)="athleteAdd.emit(athlete)"
-      >
-        {{ athlete.displayName || athlete.alias }}
-      </button>
-    }
   </div>
 </ng-template>

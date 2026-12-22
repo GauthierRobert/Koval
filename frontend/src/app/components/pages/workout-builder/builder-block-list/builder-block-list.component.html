@@ -1,6 +1,6 @@
 @if (vm$ | async; as vm) {
   <div class="list glass" #zone>
-    @if (!vm.rows.length && !vm.placing) {
+    @if (!vm.rows.length) {
       <div class="empty">
         <strong>{{ 'WORKOUT_BUILDER.EMPTY_TITLE' | translate }}</strong>
         <div class="templates">
@@ -40,11 +40,6 @@
       @for (r of vm.rows; track $index; let i = $index) {
         @if (vm.dropAt === i) {
           <div class="drop-line" data-testid="builder-drop-line"></div>
-        }
-        @if (vm.placing) {
-          <button type="button" class="slot" (click)="place(i)" data-testid="builder-slot">
-            {{ 'WORKOUT_BUILDER.PLACE_HERE' | translate }}
-          </button>
         }
         <div class="item" cdkDrag cdkDragLockAxis="y" data-testid="builder-item">
           <span
@@ -180,16 +175,6 @@
       }
       @if (vm.dropAt === vm.rows.length) {
         <div class="drop-line" data-testid="builder-drop-line"></div>
-      }
-      @if (vm.placing) {
-        <button
-          type="button"
-          class="slot"
-          (click)="place(vm.rows.length)"
-          data-testid="builder-slot"
-        >
-          {{ 'WORKOUT_BUILDER.PLACE_HERE' | translate }}
-        </button>
       }
     </div>
   </div>

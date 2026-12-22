@@ -32,11 +32,8 @@
               @if (b.race.scheduledDate) {
                 <li>{{ b.race.scheduledDate | date: 'fullDate' : undefined : locale() }}</li>
               }
-              @if (b.race.location || b.race.country) {
-                <li>
-                  {{ b.race.location }}{{ b.race.location && b.race.country ? ', ' : ''
-                  }}{{ b.race.country }}
-                </li>
+              @if (placeName(b.race.location, b.race.country); as place) {
+                <li>{{ place }}</li>
               }
               @if (b.race.distance) {
                 <li>{{ b.race.distance }}</li>
@@ -96,10 +93,17 @@
     } @else {
       <div class="error" role="alert">
         <h1 class="error__title">{{ 'RACE_BRIEFING.ERROR_TITLE' | translate }}</h1>
-        <p>{{ 'RACE_BRIEFING.ERROR_HINT' | translate }}</p>
-        <a class="btn-primary" routerLink="/races">{{
-          'RACE_BRIEFING.BTN_ALL_RACES' | translate
-        }}</a>
+        @if (s.retry) {
+          <p>{{ 'RACE_BRIEFING.ERROR_RETRY_HINT' | translate }}</p>
+          <button type="button" class="btn-primary" (click)="retry()">
+            {{ 'JOIN.BTN_RETRY' | translate }}
+          </button>
+        } @else {
+          <p>{{ 'RACE_BRIEFING.ERROR_HINT' | translate }}</p>
+          <a class="btn-primary" routerLink="/races">{{
+            'RACE_BRIEFING.BTN_ALL_RACES' | translate
+          }}</a>
+        }
       </div>
     }
   } @else {

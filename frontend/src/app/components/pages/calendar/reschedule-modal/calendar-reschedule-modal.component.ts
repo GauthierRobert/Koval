@@ -6,7 +6,8 @@ import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.com
 import { buildRange, CalendarDay, shiftAnchor } from '../calendar.utils';
 
 /**
- * Moves a planned workout: pick a day of this week or the next (or any date), then confirm.
+ * Moves a planned workout: one tap on a day of this week or the next does it (the toast has
+ * "Undo"); any other date is picked, then confirmed.
  * (On desktop the quicker path is dragging the card to another day.)
  */
 @Component({
@@ -15,7 +16,6 @@ import { buildRange, CalendarDay, shiftAnchor } from '../calendar.utils';
   imports: [DatePipe, TranslatePipe, ModalShellComponent],
   template: `
     <app-modal-shell
-      #modal
       [title]="labels().title | translate"
       [subtitle]="
         (workout().trainingTitle ||
@@ -36,11 +36,10 @@ import { buildRange, CalendarDay, shiftAnchor } from '../calendar.utils';
               class="move-day"
               [class.is-today]="day.isToday"
               [class.is-past]="day.isPast"
-              [attr.aria-pressed]="day.key === target()"
               [attr.aria-current]="isCurrent ? 'date' : null"
               [attr.aria-label]="day.date | date: 'fullDate'"
               [disabled]="isCurrent && mode() === 'move'"
-              (click)="target.set(day.key)"
+              (click)="picked.emit(day.key)"
             >
               <span class="move-dow">{{ day.date | date: 'EEE' }}</span>
               <span class="move-num">{{ day.date | date: 'd' }}</span>
@@ -49,24 +48,26 @@ import { buildRange, CalendarDay, shiftAnchor } from '../calendar.utils';
         </div>
         <label class="modal-field">
           <span>{{ 'CALENDAR.MOVE_OTHER_DATE' | translate }}</span>
-          <input
-            type="date"
-            data-testid="move-date-input"
-            class="reschedule-date-input"
-            [value]="target() ?? workout().scheduledDate"
-            (change)="onDate($any($event.target).value)"
-          />
+          <div class="move-other">
+            <input
+              type="date"
+              data-testid="move-date-input"
+              class="reschedule-date-input"
+              [value]="target() ?? workout().scheduledDate"
+              (change)="onDate($any($event.target).value)"
+            />
+            <button
+              type="button"
+              class="btn-ghost-neutral"
+              data-testid="move-confirm"
+              [disabled]="!target()"
+              (click)="confirm()"
+            >
+              {{ labels().confirm | translate }}
+            </button>
+          </div>
         </label>
         <p class="modal-hint desktop-only">{{ labels().tip | translate }}</p>
-      </div>
-
-      <div modal-footer>
-        <button type="button" class="btn-ghost-neutral" (click)="modal.dismiss()">
-          {{ 'COMMON.CANCEL' | translate }}
-        </button>
-        <button type="button" class="btn-primary" [disabled]="!target()" (click)="confirm()">
-          {{ labels().confirm | translate }}
-        </button>
       </div>
     </app-modal-shell>
   `,
@@ -96,9 +97,13 @@ import { buildRange, CalendarDay, shiftAnchor } from '../calendar.utils';
     .move-day:hover:not(:disabled) {
       background: var(--overlay-8);
     }
-    .move-day[aria-pressed='true'] {
-      background: var(--accent-subtle);
-      border-color: var(--accent-border);
+    .move-other {
+      display: flex;
+      gap: var(--space-sm);
+    }
+    .move-other input {
+      flex: 1;
+      min-width: 0;
     }
     .move-day:disabled {
       color: var(--text-dim);
@@ -130,7 +135,7 @@ export class CalendarRescheduleModalComponent {
   readonly picked = output<string>();
   readonly closed = output<void>();
 
-  /** The day the workout will move (or be copied) to, once the user picked one. */
+  /** The other date typed or picked, waiting for its button. */
   readonly target = signal<string | null>(null);
 
   readonly labels = computed(() =>

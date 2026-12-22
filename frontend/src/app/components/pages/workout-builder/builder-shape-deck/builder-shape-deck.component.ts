@@ -1,14 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
-import { combineLatest, map } from 'rxjs';
+import { map } from 'rxjs';
 import { BuilderDeckService } from '../builder-deck.service';
 import { BuilderUnitsService } from '../builder-units.service';
 import { ShapeKey, shapeIcon, shapesFor } from '../model/builder-shapes';
 
 /**
- * The shapes a workout is built from. Drag one onto the list or the graph, or tap it to hold it
- * and tap a slot. A side panel on desktop, a dock above the tab bar on phones.
+ * The shapes a workout is built from. Tap one to add it at the end, or drag it onto the list or
+ * the graph. A side panel on desktop, a dock above the tab bar on phones.
  */
 @Component({
   selector: 'app-builder-shape-deck',
@@ -22,24 +22,23 @@ export class BuilderShapeDeckComponent {
   private deck = inject(BuilderDeckService);
   private units = inject(BuilderUnitsService);
 
-  /** With no list to place into (text mode), a tap adds the shape at the end. */
-  @Input() tapAppends = false;
-
   readonly drag$ = this.deck.drag$;
+  /** Name of the shape just added, announced to screen readers. */
+  readonly added$ = this.deck.appended$.pipe(map(nameKey));
 
-  readonly vm$ = combineLatest([this.units.units$, this.deck.held$]).pipe(
-    map(([units, held]) => {
+  readonly vm$ = this.units.units$.pipe(
+    map((units) => {
       const leg = units.legAt(-1);
       const tiles = shapesFor(units.sport).map((s) => {
         const icon = shapeIcon(s.make(), units.secondsOf);
         return {
           key: s.key,
+          nameKey: nameKey(s.key),
           d: icon.d,
           color: icon.pct == null ? 'var(--text-dim)' : units.colorOf(icon.pct, leg),
-          held: s.key === held,
         };
       });
-      return { held, tiles, byKey: new Map(tiles.map((t) => [t.key, t])) };
+      return { tiles, byKey: new Map(tiles.map((t) => [t.key, t])) };
     }),
   );
 
@@ -48,11 +47,13 @@ export class BuilderShapeDeckComponent {
   }
 
   tap(key: ShapeKey): void {
-    if (this.tapAppends) this.deck.place(key, Number.MAX_SAFE_INTEGER);
-    else this.deck.toggle(key);
+    this.deck.tap(key);
   }
+}
 
-  cancel(): void {
-    this.deck.clear();
-  }
+/** The ramps open and close a workout: they are offered as its warm-up and cool-down. */
+function nameKey(key: ShapeKey): string {
+  if (key === 'RAMP_UP') return 'WORKOUT_BUILDER.SHAPES.WARMUP';
+  if (key === 'RAMP_DOWN') return 'WORKOUT_BUILDER.SHAPES.COOLDOWN';
+  return `WORKOUT_BUILDER.SHAPES.${key}`;
 }

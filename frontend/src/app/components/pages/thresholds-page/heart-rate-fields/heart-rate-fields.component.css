@@ -2,16 +2,16 @@
   display: block;
 }
 
-/* The panel's gap already separates the folds. */
+/* A row among the other folds of the panel. */
 .ui-fold {
-  padding-top: 0;
+  padding-block: var(--space-xs);
 }
 
 .hr-body {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
-  margin-top: var(--space-sm);
+  padding-block: var(--space-sm);
 }
 
 .hr-help {

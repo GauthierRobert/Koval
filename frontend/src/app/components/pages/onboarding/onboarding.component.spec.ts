@@ -23,10 +23,12 @@ describe('OnboardingComponent', () => {
     return TestBed.runInInjectionContext(() => new OnboardingComponent());
   }
 
-  /** An athlete who does none of the three sports yet, up to the end. */
+  /** A runner who knows their pace, up to the end. */
   function finish(component: OnboardingComponent): void {
+    component.toggleSport('functionalThresholdPace');
     component.next();
-    for (let i = 0; i < 3; i++) component.useStartingValue();
+    component.setValue(300);
+    component.next();
     component.cguAccepted.set(true);
     component.next();
   }
@@ -39,18 +41,45 @@ describe('OnboardingComponent', () => {
 
   afterEach(() => localStorage.clear());
 
-  it('gives a sport the athlete does not do a starting value, marked as estimated', () => {
+  it('asks only about the sports the athlete trains', () => {
+    const component = create();
+    component.toggleSport('functionalThresholdPace');
+
+    expect(component.steps()).toEqual(['role', 'functionalThresholdPace', 'finish']);
+  });
+
+  it('gives the other sports a starting value, since the API needs the three', () => {
+    finish(create());
+
+    expect(completeOnboarding).toHaveBeenCalledWith(
+      expect.objectContaining({
+        functionalThresholdPace: 300,
+        ftp: THRESHOLD_SPECS.ftp.presets.BEGINNER,
+        criticalSwimSpeed: THRESHOLD_SPECS.criticalSwimSpeed.presets.BEGINNER,
+      }),
+    );
+  });
+
+  it('needs a sport from an athlete, not from a coach', () => {
     const component = create();
     component.next();
-    component.useStartingValue();
+    expect(component.step()).toBe('role');
+    expect(component.attempted()).toBe(true);
 
-    expect(component.values().ftp).toBe(THRESHOLD_SPECS.ftp.presets.BEGINNER);
-    expect(component.estimated().has('ftp')).toBe(true);
-    expect(component.step()).toBe('functionalThresholdPace');
+    component.setRole('COACH');
+    component.next();
+    expect(component.step()).toBe('finish');
+
+    component.cguAccepted.set(true);
+    component.next();
+    expect(completeOnboarding).toHaveBeenCalledWith(
+      expect.objectContaining({ role: 'COACH', ftp: undefined }),
+    );
   });
 
   it('drops the estimated mark once the athlete types a value', () => {
     const component = create();
+    component.toggleSport('ftp');
     component.next();
     component.setValue(200, true);
     component.setValue(250);

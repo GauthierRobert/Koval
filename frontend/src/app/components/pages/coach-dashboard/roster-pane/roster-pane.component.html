@@ -144,15 +144,14 @@
                 }
               </span>
               @if (c && c.planned > 0) {
-                <span
-                  class="row-week"
-                  [title]="
-                    'COACH_ROSTER.WEEK_STATUS'
-                      | translate: { done: c.completed, planned: c.planned }
-                  "
-                >
-                  <span class="row-week-count">{{ c.completed }}/{{ c.planned }}</span>
-                  <app-compliance-ring [percent]="c.compliancePercent" />
+                @let p = progress(c);
+                <span class="row-week" [title]="p.key | translate: p.params">
+                  @if (c.due > 0) {
+                    <span class="row-week-count">{{ c.completed }}/{{ c.due }}</span>
+                    <app-compliance-ring [percent]="c.compliancePercent" />
+                  } @else {
+                    {{ p.key | translate: p.params }}
+                  }
                 </span>
               } @else if (c) {
                 <span

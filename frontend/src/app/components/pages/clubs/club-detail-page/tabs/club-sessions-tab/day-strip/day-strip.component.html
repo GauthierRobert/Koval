@@ -1,0 +1,31 @@
+<div class="day-strip" role="group" [attr.aria-label]="'CLUB_SESSIONS.DAY_FILTER_ARIA' | translate">
+  @for (day of days(); track day.toISOString()) {
+    @let count = sessionsOf(sessions(), day).length;
+    <button
+      type="button"
+      class="day-cell"
+      [class.is-selected]="isSelected(day)"
+      [class.is-today]="isToday(day)"
+      [class.is-empty]="count === 0"
+      [class.is-past]="isPast(day)"
+      [attr.aria-pressed]="isSelected(day)"
+      (click)="toggle(day)"
+    >
+      <span class="day-cell__weekday">{{ day | date: 'EEE' }}</span>
+      <span class="day-cell__num">{{ day.getDate() }}</span>
+      <span class="day-cell__dots" aria-hidden="true">
+        @for (s of sessionsOf(sessions(), day).slice(0, 4); track s.id) {
+          <span
+            class="dot"
+            [class.dot--cancelled]="s.cancelled"
+            [style.background]="dotColor(s)"
+          ></span>
+        }
+      </span>
+      <span class="sr-only">{{
+        (count === 1 ? 'CLUB_SESSIONS.WEEK_SESSION_COUNT_ONE' : 'CLUB_SESSIONS.WEEK_SESSION_COUNT')
+          | translate: { count }
+      }}</span>
+    </button>
+  }
+</div>

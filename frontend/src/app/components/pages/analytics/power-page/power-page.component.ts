@@ -6,6 +6,7 @@ import { BehaviorSubject, combineLatest, Observable, of } from 'rxjs';
 import { catchError, map, shareReplay, startWith, switchMap } from 'rxjs/operators';
 import {
   AnalyticsService,
+  DURATION_LABELS,
   PowerRecord,
   PowerRecordsResult,
 } from '../../../../services/analytics.service';
@@ -35,7 +36,13 @@ import {
   PeriodDays,
   periodRange,
 } from '../period-picker/period';
-import { ComparePeriod, compareRange } from './power-compare.util';
+import {
+  COMPARE_KEYS,
+  compareList,
+  ComparePeriod,
+  compareRange,
+} from '../compare-select/compare-period';
+import { CompareSelectComponent } from '../compare-select/compare-select.component';
 import { PowerTrendsComponent } from './power-trends/power-trends.component';
 import { ExplorerLinkComponent } from '../explorer-link/explorer-link.component';
 
@@ -65,6 +72,7 @@ const formatDay = (date: string | null | undefined) =>
     EmptyStateComponent,
     SegmentedComponent,
     PeriodPickerComponent,
+    CompareSelectComponent,
     AsyncPipe,
     RouterLink,
     TranslatePipe,
@@ -86,12 +94,6 @@ export class PowerPageComponent {
   readonly units: SegmentedOption<Unit>[] = [
     { value: 'W', label: 'POWER.UNIT_WATTS' },
     { value: 'WKG', label: 'W/kg' },
-  ];
-
-  readonly compareModes: { id: ComparePeriod; key: string }[] = [
-    { id: 'NONE', key: 'POWER.COMPARE_NONE' },
-    { id: 'PREVIOUS', key: 'POWER.COMPARE_PREVIOUS' },
-    { id: 'LAST_YEAR', key: 'POWER.COMPARE_LAST_YEAR' },
   ];
 
   private readonly period$ = new BehaviorSubject<PeriodDays>(42);
@@ -175,7 +177,7 @@ export class PowerPageComponent {
         period,
         compare,
         compareMode,
-        compareKey: this.compareModes.find((m) => m.id === compareMode)!.key,
+        compareKey: COMPARE_KEYS[compareMode],
         rows,
         periodId,
         periodKey: PERIOD_LAST_KEYS[periodId],
@@ -187,7 +189,9 @@ export class PowerPageComponent {
         selected: all.some((r) => r.durationSeconds === selected)
           ? selected
           : all[all.length - 1].durationSeconds,
-        headline: this.headline(rows, period.length > 0),
+        headline:
+          this.compareHeadline(compareMode, compare, period) ??
+          this.headline(rows, period.length > 0),
         suggestion,
         criticalPower: fitCriticalPower(all),
         fri: fatigueResistance(all),
@@ -199,8 +203,8 @@ export class PowerPageComponent {
     this.period$.next(p);
   }
 
-  selectCompare(mode: string): void {
-    this.compare$.next(mode as ComparePeriod);
+  selectCompare(mode: ComparePeriod): void {
+    this.compare$.next(mode);
   }
 
   selectUnit(u: Unit): void {
@@ -209,6 +213,23 @@ export class PowerPageComponent {
 
   selectDuration(d: number): void {
     this.selected$.next(d);
+  }
+
+  /** Stronger or weaker than the compared period, in watts; null without one to compare with. */
+  private compareHeadline(
+    mode: ComparePeriod,
+    before: PowerRecord[],
+    now: PowerRecord[],
+  ): { key: string; params: Record<string, unknown> }[] | null {
+    if (mode === 'NONE' || !now.length) return null;
+    const list = compareList(
+      before,
+      now,
+      (d) => DURATION_LABELS[d] ?? `${d}s`,
+      (r) => `${Math.round(r.watts)}`,
+      ' W',
+    );
+    return list ? [{ key: `POWER.HEADLINE_VS_${mode}`, params: { list } }] : null;
   }
 
   /** A translation key and its params summing up the period against the all-time bests. */

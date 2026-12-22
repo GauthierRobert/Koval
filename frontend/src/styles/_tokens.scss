@@ -347,9 +347,10 @@
 // their pack file using `&[data-theme='light']`.
 // ═══════════════════════════════════════════════════════════════
 [data-theme='light'] {
-  --accent-text: color-mix(in srgb, var(--accent-color) 62%, black);
-  --text-tint-mix: 62%;
+  --accent-text: color-mix(in srgb, var(--accent-color) 58%, black);
+  --text-tint-mix: 56%;
   --text-tint-target: black;
+  --info-text: color-mix(in srgb, var(--info-color) 80%, black);
   --ai-color-strong: #4f46e5;
   /* Translucent mid-grey text reads too faint on white: keep it at AA. */
   --text-45: rgba(var(--text-channel), 0.6);

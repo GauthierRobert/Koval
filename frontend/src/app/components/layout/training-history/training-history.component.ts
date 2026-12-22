@@ -76,6 +76,10 @@ export class TrainingHistoryComponent {
   /** The library is the whole page (no workout open): labelled controls and a grid of cards. */
   @Input() @HostBinding('class.wide') wide = false;
 
+  /** The library could not be loaded. */
+  @Input() failed = false;
+  @Output() retry = new EventEmitter<void>();
+
   /** "Create with AI" lives in the page (it owns the modal). */
   @Output() createWithAi = new EventEmitter<void>();
   /** Opens the "import workouts from text" dialog. */

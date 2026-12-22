@@ -70,7 +70,9 @@ export class RideDataViewComponent {
     return targetUnit(sport, known);
   }
 
-  get match(): TargetMatch {
+  /** Paused, the power says nothing about the target: no colour. */
+  get match(): TargetMatch | null {
+    if (this.state.isPaused) return null;
     return targetMatch(this.metrics.power, this.state.targetWatts);
   }
 

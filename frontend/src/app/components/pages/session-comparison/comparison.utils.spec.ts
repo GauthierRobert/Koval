@@ -132,9 +132,9 @@ describe('buildInsights', () => {
     expect(insights.map((i) => i.key)).toEqual([
       'SESSION_COMPARE.INSIGHT_DURATION_LONGER',
       'SESSION_COMPARE.INSIGHT_EFFICIENCY_SAME',
-      'SESSION_COMPARE.INSIGHT_BEST_EFFORT',
+      'SESSION_COMPARE.INSIGHT_BEST_EFFORTS',
     ]);
-    expect(insights[2].params).toMatchObject({ session: 'B', value: '320' });
+    expect(insights[2].params).toEqual({ session: 'B', efforts: '5 min (320 W)' });
   });
 });
 

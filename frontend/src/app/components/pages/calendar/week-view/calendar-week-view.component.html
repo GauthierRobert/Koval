@@ -1,4 +1,4 @@
-<app-calendar-day-strip [days]="days()" (pick)="scrollToDay($event)" (step)="step.emit($event)" />
+<app-calendar-day-strip [days]="days()" (pick)="scrollToDay($event)" (step)="onStep($event)" />
 
 <div class="week" [class.is-dragging]="!!drag.dragged()">
   @for (d of days(); track d.day.key) {
@@ -20,6 +20,7 @@
         <span class="day-num" [attr.aria-current]="d.day.isToday ? 'date' : null">{{
           d.day.date | date: 'd'
         }}</span>
+        <span class="day-month">{{ d.day.date | date: 'MMM' }}</span>
         @if (d.loadTss) {
           <span class="day-load" [title]="'CALENDAR.DAY_LOAD_HINT' | translate"
             >{{ d.loadTss }} <abbr>TSS</abbr></span

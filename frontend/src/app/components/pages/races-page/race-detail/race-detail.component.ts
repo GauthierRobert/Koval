@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Race } from '../../../../services/race.service';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
+import { countryName } from '../country-name';
 import { uiLocale } from '../../../../utils/locale.util';
 import {
   canSimulate,
@@ -21,6 +22,9 @@ import {
 } from '../races-page.utils';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
+
+/** Closer to the race, a new plan no longer helps: its briefing does. */
+const MIN_PLAN_DAYS = 14;
 
 export interface GpxEvent {
   race: Race;
@@ -46,6 +50,8 @@ export class RaceDetailComponent {
   /** False while only the light catalog entry is known: distances and files are loading. */
   readonly complete = input(true);
   readonly canEdit = input(false);
+  /** False when the surface around it (the sheet on phones) already shows name, date and place. */
+  readonly heading = input(true);
   /** Uploads in progress, keyed `<raceId>_<discipline>`. */
   readonly uploading = input<Record<string, boolean>>({});
 
@@ -63,6 +69,13 @@ export class RaceDetailComponent {
 
   readonly date = computed(() => raceDate(this.race().scheduledDate));
   readonly days = computed(() => daysUntil(this.race().scheduledDate));
+  /** What to do next: make it a goal, train for it, then get ready for the day. */
+  readonly step = computed<'goal' | 'plan' | 'briefing'>(() => {
+    if (!this.goalId()) return 'goal';
+    const days = this.days();
+    return days !== null && days >= MIN_PLAN_DAYS ? 'plan' : 'briefing';
+  });
+  readonly country = computed(() => countryName(this.race().country ?? ''));
   readonly icon = computed(() => raceSportIcon(this.race().sport));
   readonly disciplines = computed(() => getGpxDisciplines(this.race()));
   readonly totalKm = computed(() => totalDistanceKm(this.race()));

@@ -8,6 +8,7 @@ import {
   RouteCoordinate,
 } from '../../../services/pacing.service';
 import { GpxCourse } from './gpx-course.util';
+import { formatFixed } from '../../shared/format/format.utils';
 
 export function needsSwim(discipline: string): boolean {
   return discipline === 'SWIM' || discipline === 'TRIATHLON';
@@ -60,7 +61,7 @@ export function fatigueResistanceHint(context: PacingContext | null): HintKey {
   if (context?.fatigueResistanceSource === 'FRI' && context.fri != null) {
     return {
       key: 'PACING.HINT_FATIGUE_FROM_FRI',
-      params: { fri: context.fri.toFixed(2) },
+      params: { fri: formatFixed(context.fri, 2) },
     };
   }
   return { key: 'PACING.HINT_FATIGUE_DEFAULT' };

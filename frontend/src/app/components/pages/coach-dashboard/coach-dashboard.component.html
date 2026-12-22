@@ -95,6 +95,7 @@
           [activeTab]="activeTab"
           (tabChange)="setTab($event)"
           (assignWorkout)="assignWorkout($event)"
+          (openWorkout)="openedWorkout.set($event)"
           (viewFullPmc)="viewAthletePmc(selected.id)"
         />
       </div>
@@ -120,6 +121,8 @@
         <app-coach-compliance-overview
           (selectAthlete)="selectAthleteById($event)"
           (messageAthlete)="messageAthleteById($event)"
+          (assignTo)="assignToAthlete($event)"
+          (openWorkout)="openedWorkout.set($event)"
         />
       </div>
     }
@@ -130,12 +133,25 @@
   [isOpen]="isScheduleModalOpen"
   mode="coach-assign"
   [preselectedDate]="assignDate"
+  [preselectedTrainingId]="assignTrainingId"
   [preselectedAthletes]="
     bulkAssignAthletes.length > 0 ? bulkAssignAthletes : selected ? [selected] : undefined
   "
-  (closed)="isScheduleModalOpen = false"
+  (closed)="closeSchedule()"
   (completed)="onScheduled()"
 />
+
+@if (openedWorkout(); as workout) {
+  <app-coach-workout-modal
+    [workout]="workout"
+    [athleteName]="athleteName(workout.athleteId)"
+    (closed)="openedWorkout.set(null)"
+    (replace)="replaceWorkout(workout)"
+    (planAgain)="planAgain(workout)"
+    (messageAthlete)="messageFromWorkout(workout)"
+    (openSession)="openWorkoutSession(workout, $event)"
+  />
+}
 
 <app-copy-week-modal
   [isOpen]="isCopyWeekOpen"

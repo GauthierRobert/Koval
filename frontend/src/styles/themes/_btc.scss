@@ -106,6 +106,8 @@
 
   // Light variant — the white training top, same band.
   &[data-theme='light'] {
+    // Text in the accent or a status colour: dark enough to read on this pack's light surfaces.
+    --text-tint-mix: 50%;
     --btc-band: #{btc-band(0.28)};
 
     --bg-color: #f6f6f4;

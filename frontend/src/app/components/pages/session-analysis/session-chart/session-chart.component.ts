@@ -104,6 +104,7 @@ export class SessionChartComponent {
   readonly overlapped = pinOverlapped(
     () => this.pinRef(),
     () => this.restRef(),
+    () => !!this.selection(),
   );
   /** Visible x window; null = whole session. */
   readonly view = signal<[number, number] | null>(null);

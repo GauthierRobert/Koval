@@ -1,12 +1,15 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
   ElementRef,
   inject,
+  Injector,
   output,
   ViewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AsyncPipe } from '@angular/common';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -45,8 +48,8 @@ const TEMPLATE_TYPE: Record<string, TrainingType> = {
 };
 
 /**
- * The block list. Tapping a row opens its editor in place; shapes from the deck are dropped (or
- * placed through the slots) between rows; the grip reorders blocks.
+ * The block list. Tapping a row opens its editor in place; shapes from the deck are dropped
+ * between rows or added at the end; the grip reorders blocks.
  */
 @Component({
   selector: 'app-builder-block-list',
@@ -69,6 +72,8 @@ export class BuilderBlockListComponent {
   private deck = inject(BuilderDeckService);
   private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);
+  private injector = inject(Injector);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private unregister?: () => void;
 
@@ -83,6 +88,15 @@ export class BuilderBlockListComponent {
 
   constructor() {
     this.destroyRef.onDestroy(() => this.unregister?.());
+    this.deck.appended$
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => afterNextRender(() => this.showLast(), { injector: this.injector }));
+  }
+
+  /** A shape added at the end may be below the screen: bring it into view. */
+  private showLast(): void {
+    const items = this.host.nativeElement.querySelectorAll('.item');
+    items[items.length - 1]?.scrollIntoView({ block: 'nearest' });
   }
 
   /** Asks the page to switch to the text editor. */
@@ -92,16 +106,14 @@ export class BuilderBlockListComponent {
     this.state.blocks$,
     this.state.selectionPath$,
     this.units.units$,
-    this.deck.held$,
     this.deck.drag$.pipe(
       map((d) => d?.index ?? null),
       distinctUntilChanged(),
     ),
   ]).pipe(
-    map(([blocks, selection, units, held, dropAt]) => ({
+    map(([blocks, selection, units, dropAt]) => ({
       rows: buildRows(blocks, selection, units),
       templates: blocks.length ? [] : templateViews(units),
-      placing: !!held,
       dropAt,
     })),
   );
@@ -133,11 +145,6 @@ export class BuilderBlockListComponent {
 
   addStep(index: number): void {
     this.state.addStep(index);
-  }
-
-  /** Put the shape held in the deck at this position. */
-  place(index: number): void {
-    this.deck.placeHeld(index);
   }
 
   /** Reorder with the grip. */

@@ -1,4 +1,4 @@
-import { SavedSession } from '../../../services/history.service';
+import { SavedSession, sessionMovingSeconds } from '../../../services/history.service';
 import { CalendarEntry, formatDurationShort } from './calendar.utils';
 
 /** Planned versus done volume of one sport over a set of calendar entries. */
@@ -30,7 +30,7 @@ function emptyTotals(sport: string): SportTotals {
 }
 
 function addDone(t: SportTotals, s: SavedSession): void {
-  t.doneSec += s.totalDuration ?? 0;
+  t.doneSec += sessionMovingSeconds(s) ?? 0;
   t.doneTss += s.tss ?? 0;
   t.doneDistance += s.totalDistance ?? 0;
 }

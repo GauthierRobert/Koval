@@ -22,7 +22,7 @@
           <button
             type="button"
             class="cell-tap"
-            (click)="daySelected.emit(d.day.key)"
+            (click)="selectDay(d.day.key)"
             [attr.aria-label]="d.day.date | date: 'fullDate'"
             [attr.aria-pressed]="selected()?.day?.key === d.day.key"
           ></button>
@@ -118,7 +118,7 @@
 </div>
 
 @if (selected(); as d) {
-  <section class="agenda" [attr.aria-label]="d.day.date | date: 'fullDate'">
+  <section #agenda class="agenda" [attr.aria-label]="d.day.date | date: 'fullDate'">
     <header class="agenda-head">
       <h2>{{ d.day.date | date: 'EEEE d MMMM' }}</h2>
       <button

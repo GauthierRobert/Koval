@@ -56,6 +56,10 @@ export class GoalFormModalComponent implements OnInit {
 
   readonly goal = input<RaceGoal | null>(null);
   readonly race = input<Race | null>(null);
+  /** Another race is already the main goal: a new one starts as a target race. */
+  readonly hasMainGoal = input(false);
+  /** A goal the athlete can now act on: just created, or just given its date. */
+  readonly saved = output<RaceGoal>();
   readonly closed = output<void>();
 
   readonly sports = GOAL_SPORTS;
@@ -78,9 +82,10 @@ export class GoalFormModalComponent implements OnInit {
       this.form = { ...goal };
       this.selectedRace.set(goal.race ?? null);
       this.step.set('details');
-    } else if (this.race()) {
-      this.selectRace(this.race()!, false);
+      return;
     }
+    if (this.hasMainGoal()) this.form.priority = 'B';
+    if (this.race()) this.selectRace(this.race()!, false);
   }
 
   readonly titleKey = computed(() => {
@@ -136,9 +141,12 @@ export class GoalFormModalComponent implements OnInit {
       ? this.raceGoalService.updateGoal(goal.id, payload)
       : this.raceGoalService.createGoal(payload);
     request$.subscribe({
-      next: () => {
+      next: (saved) => {
         this.saving$.next(false);
-        this.closed.emit();
+        // A new goal, or one that just got its date, has a next step to show.
+        const dated = !!goal && !goal.targetDate && !goal.race?.scheduledDate && saved.targetDate;
+        if (!goal || dated) this.saved.emit(saved);
+        else this.closed.emit();
       },
       error: () => this.saving$.next(false),
     });

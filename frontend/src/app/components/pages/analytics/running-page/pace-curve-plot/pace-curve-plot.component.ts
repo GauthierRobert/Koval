@@ -31,13 +31,17 @@ export class PaceCurvePlotComponent {
   readonly criticalSpeed = input<number | null>(null);
   readonly selected = input<number | null>(null);
   readonly periodLabel = input('');
+  /** An earlier period's bests drawn for comparison (empty draws nothing). */
+  readonly compare = input<PaceRecord[]>([]);
+  readonly compareLabel = input('');
   readonly selectDuration = output<number>();
 
   readonly geometry = computed(() => {
     const all = this.allTime();
     const per = this.period();
+    const cmp = this.compare();
     const cs = this.criticalSpeed();
-    const speeds = [...all, ...per].map((r) => r.speedMps).concat(cs ? [cs] : []);
+    const speeds = [...all, ...per, ...cmp].map((r) => r.speedMps).concat(cs ? [cs] : []);
     const top = Math.max(...speeds, 1);
     const bottom = Math.min(...speeds, top);
     const pad = Math.max(0.15, (top - bottom) * 0.12);
@@ -58,10 +62,12 @@ export class PaceCurvePlotComponent {
     });
     const sel = this.selected();
     const selAll = all.find((r) => r.durationSeconds === sel);
+    const selCmp = cmp.find((r) => r.durationSeconds === sel);
     const selPer = per.find((r) => r.durationSeconds === sel);
     const selX = sel ? xOf(sel) / 10 : null;
     return {
       allPath: path(all),
+      comparePath: path(cmp),
       periodPath: perPath,
       periodArea:
         per.length > 1
@@ -80,6 +86,7 @@ export class PaceCurvePlotComponent {
               perTop: selPer ? (y(selPer.speedMps) / H) * 100 : null,
               label: durationLabel(sel!),
               best: `${formatPace(selAll.paceSecondsPerKm)}/km`,
+              compare: selCmp ? `${formatPace(selCmp.paceSecondsPerKm)}/km` : null,
               period: selPer ? `${formatPace(selPer.paceSecondsPerKm)}/km` : '—',
               // Flip early: the default 20 min selection sits right of centre and phones are narrow.
               flip: selX > 45,

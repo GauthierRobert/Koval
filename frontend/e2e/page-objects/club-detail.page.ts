@@ -246,7 +246,7 @@ export class ClubDetailPage {
   }
 
   getCancelRecurringDialog() {
-    return this.page.locator('[data-testid="recurring-cancel-dialog"]');
+    return this.page.locator('[data-testid="cancel-confirm-modal"]');
   }
 
   getCancelThisOnlyBtn() {

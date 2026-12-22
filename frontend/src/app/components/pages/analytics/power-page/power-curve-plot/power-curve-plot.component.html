@@ -55,6 +55,9 @@
         <span class="mono"
           ><strong>{{ s.period }}</strong> / {{ 'POWER.BEST_SHORT' | translate }} {{ s.best }}</span
         >
+        @if (s.compare) {
+          <span class="mono tooltip-compare">{{ compareLabel() }}: {{ s.compare }}</span>
+        }
       </div>
     }
   </div>

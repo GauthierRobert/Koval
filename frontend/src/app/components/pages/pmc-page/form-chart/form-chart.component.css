@@ -66,14 +66,6 @@
   font-weight: var(--weight-semibold);
 }
 
-/* Two lines on a phone: the plot must not jump when a day is read. */
-@media (max-width: 640px) {
-  .readout {
-    min-height: 40px;
-    align-content: flex-start;
-  }
-}
-
 .readout-hint,
 .readout-planned {
   color: var(--text-muted);
@@ -162,17 +154,22 @@ svg {
 }
 
 .band-fresh {
-  fill: color-mix(in oklch, var(--fitness) 9%, transparent);
+  fill: color-mix(in oklch, var(--success-color) 9%, transparent);
 }
 .band-productive {
-  fill: color-mix(in oklch, var(--success-color) 9%, transparent);
+  fill: color-mix(in oklch, var(--accent-color) 9%, transparent);
 }
 .band-over {
   fill: color-mix(in oklch, var(--danger-color) 11%, transparent);
 }
 
+.lines {
+  padding-top: var(--headroom);
+}
+
 .grid-label {
   position: absolute;
+  top: calc(var(--headroom) + (100% - var(--headroom)) * var(--share));
   right: calc(100% + 8px);
   transform: translateY(-50%);
   font-size: var(--text-xs);
@@ -247,4 +244,40 @@ svg {
 
 .tick:first-child {
   transform: none;
+}
+
+/* Phones: one line of keys and reading, then the plot, so the lines show on the first screen. */
+@media (max-width: 640px) {
+  .readout {
+    gap: var(--space-xs) var(--space-sm);
+    align-content: flex-start;
+  }
+
+  .is-reading .legend {
+    display: none;
+  }
+
+  /* The same three keys sit on the numbers of the card right above. */
+  .legend .legend-line {
+    display: none;
+  }
+
+  .chart-head {
+    margin-bottom: 0;
+  }
+
+  .lines svg {
+    height: 210px;
+  }
+
+  .form-band svg {
+    height: 90px;
+  }
+}
+
+/* Narrowest phones: a day reads on two lines, kept free so the plot does not jump. */
+@media (max-width: 360px) {
+  .readout {
+    min-height: 40px;
+  }
 }

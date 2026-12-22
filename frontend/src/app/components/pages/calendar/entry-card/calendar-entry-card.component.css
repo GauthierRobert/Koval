@@ -130,6 +130,8 @@
 }
 
 .card-time {
+  flex: none;
+  white-space: nowrap;
   font-weight: var(--weight-semibold);
   color: var(--text-color);
   font-variant-numeric: tabular-nums;
@@ -227,7 +229,7 @@
 
 .card-meta abbr {
   text-decoration: none;
-  color: var(--text-dim);
+  color: var(--text-muted);
 }
 
 .card[data-state='done'] .card-num,
@@ -510,7 +512,25 @@
   }
 
   .card-rsvp {
-    height: 36px;
+    height: 44px;
     padding: 0 var(--space-md);
+  }
+
+  /* Club sessions: who is coming and Join sit beside the text, not on a row of their own. */
+  .workout-card:has(.card-club) {
+    padding-right: 168px;
+  }
+
+  .workout-card:has(.card-club):not(:has(.card-rsvp)) {
+    padding-right: 64px;
+  }
+
+  .card-club {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    max-width: 150px;
+    margin: 0;
+    transform: translateY(-50%);
   }
 }

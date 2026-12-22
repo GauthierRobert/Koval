@@ -9,6 +9,7 @@ import { CoachService } from '../../../services/coach.service';
 import { goalDate, RaceGoal, RaceGoalService } from '../../../services/race-goal.service';
 import { ChartPanelSkeletonComponent } from '../../shared/skeleton/chart-panel-skeleton/chart-panel-skeleton.component';
 import { toDateKey } from '../../../utils/date.utils';
+import { formZone } from '../../../utils/form-zone.util';
 import { uiLocale } from '../../../utils/locale.util';
 import { FormChartComponent } from './form-chart/form-chart.component';
 import { FormStatusComponent } from './form-status/form-status.component';
@@ -73,11 +74,6 @@ export class PmcPageComponent {
   private raceGoalService = inject(RaceGoalService);
 
   readonly athleteId = inject(ActivatedRoute).snapshot.queryParamMap.get('athleteId');
-  readonly todayLabel = new Date().toLocaleDateString(uiLocale(), {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
 
   readonly sports: SegmentedOption<PmcSport>[] = PMC_SPORTS.map(({ sport, key }) => ({
     value: sport,
@@ -146,6 +142,13 @@ export class PmcPageComponent {
         markers,
         story: fitnessStory(visible),
         projection,
+        raceOutlook:
+          projection && plannedDays
+            ? {
+                key: `FORM.STORY_RACE_${formZone(projection.point.tsb).toUpperCase()}`,
+                date: projection.date,
+              }
+            : null,
         peak:
           plannedDays && peakAt && peakAt.tsb > 0
             ? (predicted.find((p) => p.date === peakAt.date) ?? null)

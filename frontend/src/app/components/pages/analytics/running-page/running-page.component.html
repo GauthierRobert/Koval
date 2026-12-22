@@ -43,6 +43,7 @@
                 {{ h.key | translate: h.params }}
               </p>
             }
+            <app-compare-select [value]="vm.compareMode" (valueChange)="selectCompare($event)" />
             <app-pace-curve-plot
               class="curve"
               [allTime]="pace.allTime"
@@ -50,6 +51,8 @@
               [criticalSpeed]="pace.criticalSpeed?.speedMps ?? null"
               [selected]="vm.selected"
               [periodLabel]="vm.periodKey | translate"
+              [compare]="vm.compare"
+              [compareLabel]="vm.compareKey | translate"
               (selectDuration)="selectDuration($event)"
             />
           </div>

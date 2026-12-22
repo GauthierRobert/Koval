@@ -95,18 +95,26 @@
         </div>
       </fieldset>
 
+      <app-rpe-scale
+        class="modal-field--full"
+        [value]="rpe"
+        (valueChange)="rpe = rpe === $event ? null : $event"
+      />
+
       <div class="trio modal-field--full">
-        <label class="modal-field">
-          <span>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_AVG_POWER' | translate }}</span>
-          <input
-            type="number"
-            min="0"
-            inputmode="numeric"
-            [(ngModel)]="avgPower"
-            name="avgPower"
-            placeholder="W"
-          />
-        </label>
+        @if (sportType === 'CYCLING') {
+          <label class="modal-field">
+            <span>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_AVG_POWER' | translate }}</span>
+            <input
+              type="number"
+              min="0"
+              inputmode="numeric"
+              [(ngModel)]="avgPower"
+              name="avgPower"
+              placeholder="W"
+            />
+          </label>
+        }
         <label class="modal-field">
           <span>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_AVG_HR' | translate }}</span>
           <input
@@ -130,19 +138,6 @@
           />
         </label>
       </div>
-
-      <label class="modal-field">
-        <span>{{ 'WORKOUT_HISTORY.MANUAL_FIELD_RPE' | translate }}</span>
-        <input
-          type="number"
-          min="1"
-          max="10"
-          inputmode="numeric"
-          [(ngModel)]="rpe"
-          name="rpe"
-          placeholder="1–10"
-        />
-      </label>
 
       @if (formError()) {
         <p class="modal-notice modal-notice--danger modal-field--full" role="alert">

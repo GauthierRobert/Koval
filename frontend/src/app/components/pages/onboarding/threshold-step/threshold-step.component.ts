@@ -40,8 +40,6 @@ export class ThresholdStepComponent {
   readonly estimated = input(false);
   readonly valueChange = output<number | null>();
   readonly estimate = output<number>();
-  /** The athlete does not do this sport. */
-  readonly notMySport = output<void>();
 
   /** The "I don't know" estimator, opened on demand and closed again on the next sport. */
   readonly helpOpen = linkedSignal({ source: () => this.spec().key, computation: () => false });

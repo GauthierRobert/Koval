@@ -173,6 +173,21 @@
   border-radius: var(--radius-md);
   background: color-mix(in oklch, var(--status-color) 9%, transparent);
   min-width: 0;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+
+.workout:hover {
+  background: color-mix(in oklch, var(--status-color) 16%, transparent);
+}
+
+.workout:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 1px;
 }
 
 .workout[data-status='completed'] {
@@ -308,6 +323,22 @@
 /* ── Phones: one row per day ────────────────────────── */
 
 @media (max-width: 768px) {
+  /* Title and week share the line. */
+  .board-head {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs) var(--space-sm);
+  }
+
+  .board-title {
+    display: contents;
+  }
+
+  .board-sub {
+    order: 1;
+    flex-basis: 100%;
+  }
+
   .days {
     grid-template-columns: 1fr;
     gap: var(--space-xs);

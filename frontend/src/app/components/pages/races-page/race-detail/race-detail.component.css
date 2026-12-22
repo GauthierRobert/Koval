@@ -54,10 +54,6 @@
   text-transform: uppercase;
 }
 
-.countdown {
-  font-size: var(--text-sm);
-}
-
 /* ── Actions ────────────────────────────────────────────── */
 .actions {
   display: flex;
@@ -134,6 +130,13 @@
   font-weight: var(--weight-semibold);
 }
 
+.leg__side {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--space-sm);
+}
+
 .leg__loops {
   display: inline-flex;
   align-items: center;
@@ -174,6 +177,7 @@
 
 .link {
   display: inline-flex;
+  min-height: var(--touch-target-min);
   align-items: center;
   gap: var(--space-xs);
   align-self: flex-start;
@@ -213,7 +217,16 @@
     justify-content: center;
   }
 
+  /* Too narrow for the name and the file controls: these go under the name, together. */
   .leg {
     flex-wrap: wrap;
+  }
+
+  .leg__body {
+    flex-basis: 130px;
+  }
+
+  .leg__side {
+    margin-left: auto;
   }
 }

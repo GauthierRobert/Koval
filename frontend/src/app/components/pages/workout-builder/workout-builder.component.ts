@@ -38,7 +38,7 @@ import { buildSegments } from './model/builder-view';
 type Mode = 'BLOCKS' | 'TEXT';
 
 /**
- * Workout builder. Shapes from the deck are dragged (or tapped, then placed) into the list; tapping
+ * Workout builder. Shapes from the deck are dragged into the list (or tapped, which adds them at the end); tapping
  * a block opens its editor inside the row, where every change applies at once. Blocks can also be
  * typed as notation in the Text
  * tab. Ctrl+Z / Ctrl+Shift+Z undo and redo, Ctrl+S saves, Delete removes the selected block, and
@@ -73,7 +73,6 @@ export class WorkoutBuilderComponent implements OnInit {
   private state = inject(BuilderStateService);
   private units = inject(BuilderUnitsService);
   private shell = inject(ShellUiService);
-  private deck = inject(BuilderDeckService);
 
   mode: Mode = 'BLOCKS';
   isEditing = false;
@@ -152,7 +151,6 @@ export class WorkoutBuilderComponent implements OnInit {
 
   setMode(mode: Mode): void {
     this.mode = mode;
-    this.deck.clear();
   }
 
   select(path: { index: number; child: number } | null): void {
@@ -240,8 +238,7 @@ export class WorkoutBuilderComponent implements OnInit {
     }
     if (inField) return;
     const sel = this.state.snapshot.selection;
-    if (key === 'escape' && this.deck.current) this.deck.clear();
-    else if (key === 'escape' && sel) this.state.select(null);
+    if (key === 'escape' && sel) this.state.select(null);
     else if ((key === 'delete' || key === 'backspace') && sel) {
       event.preventDefault();
       this.state.remove(sel);

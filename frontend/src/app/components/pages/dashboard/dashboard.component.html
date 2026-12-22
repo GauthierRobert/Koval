@@ -22,7 +22,7 @@
             <span class="reminder-info">
               <span class="reminder-title">{{ r.title }}</span>
               <span class="reminder-meta mono">
-                {{ r.scheduledDate | date: 'EEE, MMM d · HH:mm' }} —
+                {{ r.scheduledDate | dayTime }} —
                 {{ 'DASHBOARD.REMINDER_NO_TRAINING_LINKED' | translate }}
               </span>
             </span>
@@ -52,12 +52,13 @@
         <app-dashboard-card-skeleton class="dash-wide" variant="focus" />
       }
       <div class="dash-narrow dash-column">
+        <!-- First thing to answer in the morning; readiness only takes reading. -->
+        <app-dashboard-checkin [todayKey]="todayKey" />
         @if (vm.form; as form) {
           <app-dashboard-readiness-card [form]="form" />
         } @else {
           <app-dashboard-card-skeleton variant="readiness" />
         }
-        <app-dashboard-checkin [todayKey]="todayKey" />
       </div>
     </div>
 

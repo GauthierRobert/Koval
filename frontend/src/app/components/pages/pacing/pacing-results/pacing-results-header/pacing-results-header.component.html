@@ -51,16 +51,54 @@
   <button type="button" class="btn-ghost-neutral" (click)="editInputs.emit()">
     {{ 'PACING.RESULTS.EDIT_INPUTS' | translate }}
   </button>
-  <button type="button" class="btn-ghost-neutral" (click)="newPlan.emit()">
+  <button type="button" class="btn-ghost-neutral desktop-only" (click)="newPlan.emit()">
     {{ 'PACING.RESULTS.NEW_PLAN' | translate }}
   </button>
-  <button type="button" class="btn-ghost-neutral" [disabled]="busy()" (click)="exportCsv.emit()">
+  <button
+    type="button"
+    class="btn-ghost-neutral desktop-only"
+    [disabled]="busy()"
+    (click)="exportCsv.emit()"
+  >
     {{ 'PACING.RESULTS.EXPORT_CSV' | translate }}
   </button>
-  <button type="button" class="btn-ghost-neutral" (click)="print.emit()">
+  <button type="button" class="btn-ghost-neutral desktop-only" (click)="print.emit()">
     {{ 'PACING.RESULTS.PRINT' | translate }}
   </button>
+  <button
+    type="button"
+    class="btn-icon mobile-only"
+    data-testid="pacing-more"
+    [cdkMenuTriggerFor]="moreMenu"
+    [cdkMenuPosition]="menuPositions"
+    [attr.aria-label]="'PACING.RESULTS.MORE_ACTIONS' | translate"
+  >
+    <svg appIcon="more" width="16" height="16" aria-hidden="true"></svg>
+  </button>
 </div>
+
+<ng-template #moreMenu>
+  <div class="ui-menu" cdkMenu>
+    <button type="button" class="ui-menu__item" cdkMenuItem (cdkMenuItemTriggered)="newPlan.emit()">
+      <svg appIcon="plus" aria-hidden="true"></svg>
+      {{ 'PACING.RESULTS.NEW_PLAN' | translate }}
+    </button>
+    <button
+      type="button"
+      class="ui-menu__item"
+      cdkMenuItem
+      [cdkMenuItemDisabled]="busy()"
+      (cdkMenuItemTriggered)="exportCsv.emit()"
+    >
+      <svg appIcon="download" aria-hidden="true"></svg>
+      {{ 'PACING.RESULTS.EXPORT_CSV' | translate }}
+    </button>
+    <button type="button" class="ui-menu__item" cdkMenuItem (cdkMenuItemTriggered)="print.emit()">
+      <svg appIcon="printer" aria-hidden="true"></svg>
+      {{ 'PACING.RESULTS.PRINT' | translate }}
+    </button>
+  </div>
+</ng-template>
 
 @if (facts().length) {
   <div class="facts" data-testid="pacing-inputs">

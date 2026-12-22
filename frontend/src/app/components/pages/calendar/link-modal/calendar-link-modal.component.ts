@@ -14,6 +14,7 @@ import { map, Observable, shareReplay, switchMap, tap } from 'rxjs';
 import { CalendarService } from '../../../../services/calendar.service';
 import { isOpenStatus } from '../../../../services/coach.service';
 import { SavedSession } from '../../../../services/history.service';
+import { DayTimePipe } from '../../../shared/format/when.pipes';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
 import { toDateKey } from '../calendar.utils';
@@ -55,7 +56,14 @@ export function obviousMatch(list: Candidate[], session: SavedSession): Candidat
 @Component({
   selector: 'app-calendar-link-modal',
   standalone: true,
-  imports: [AsyncPipe, DatePipe, TranslatePipe, ModalShellComponent, SportIconComponent],
+  imports: [
+    AsyncPipe,
+    DatePipe,
+    DayTimePipe,
+    TranslatePipe,
+    ModalShellComponent,
+    SportIconComponent,
+  ],
   templateUrl: './calendar-link-modal.component.html',
   styleUrl: './calendar-link-modal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

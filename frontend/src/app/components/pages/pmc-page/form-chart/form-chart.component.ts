@@ -14,6 +14,7 @@ import { DecimalPipe } from '@angular/common';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PmcDataPoint } from '../../../../services/metrics.service';
 import { uiLocale } from '../../../../utils/locale.util';
+import { isTouchScreen } from '../../../../utils/pointer.util';
 import { ChartMarker, placeMarkers } from './marker-lanes';
 
 const W = 1000;
@@ -45,6 +46,9 @@ export class FormChartComponent {
   readonly points = input.required<PmcDataPoint[]>();
   readonly markers = input<ChartMarker[]>([]);
 
+  /** What to do to read a day: a finger taps, a mouse points. */
+  readonly hintKey = isTouchScreen() ? 'FORM.TAP_HINT' : 'FORM.HOVER_HINT';
+
   readonly hover = signal<number | null>(null);
 
   readonly geometry = computed(() => {
@@ -52,7 +56,8 @@ export class FormChartComponent {
     const n = pts.length;
     const x = (k: number) => (n > 1 ? (k / (n - 1)) * W : W / 2);
     const peak = Math.max(40, ...pts.map((p) => Math.max(p.ctl, p.atl)));
-    const yMax = Math.ceil((peak * 1.1) / 20) * 20;
+    // Room to the next 10, so a phone does not lose a quarter of the plot to an empty band.
+    const yMax = Math.ceil((peak * 1.05) / 10) * 10;
     const y = (v: number) => LINE_H - 10 - (v / yMax) * (LINE_H - 20);
     const firstPredicted = pts.findIndex((p) => p.predicted);
     const today = firstPredicted < 0 ? n - 1 : firstPredicted - 1;
@@ -72,7 +77,8 @@ export class FormChartComponent {
         })
         .join('');
     const split = today < 0 ? 0 : today + 1;
-    const gridValues = [0.25, 0.5, 0.75].map((f) => Math.round(yMax * f));
+    const step = yMax > 160 ? 50 : yMax > 80 ? 25 : 20;
+    const gridValues = [1, 2, 3, 4, 5, 6].map((k) => k * step).filter((v) => v < yMax);
     return {
       ctlPast: line('ctl', 0, split),
       ctlFuture: today >= 0 ? line('ctl', today, n) : '',
@@ -80,7 +86,7 @@ export class FormChartComponent {
       atlFuture: today >= 0 ? line('atl', today, n) : '',
       formPast: bars(0, split),
       formFuture: bars(split, n),
-      grid: gridValues.map((v) => ({ value: v, y: y(v) })),
+      grid: gridValues.map((v) => ({ value: v, y: y(v), share: y(v) / LINE_H })),
       futureX: today >= 0 && today < n - 1 ? x(today) : null,
       todayPct: today >= 0 && today < n - 1 ? pct(today, n) : null,
       bands: {

@@ -76,11 +76,18 @@ test.describe('pacing plan', () => {
       await expect(plot.getByRole('status')).toContainText('W');
     }
 
+    // On phones the map comes after the plan and loads once scrolled to
+    await page.locator('.map-box').scrollIntoViewIfNeeded();
     await expect(page.locator('app-route-map .leaflet-container')).toBeVisible();
     await expectNoHorizontalOverflow(page);
 
     // Back to the form
-    await page.getByRole('button', { name: 'New pacing plan' }).click();
+    if (isMobile) {
+      await page.getByTestId('pacing-more').click();
+      await page.getByRole('menuitem', { name: 'New pacing plan' }).click();
+    } else {
+      await page.getByRole('button', { name: 'New pacing plan' }).click();
+    }
     await expect(page.getByRole('button', { name: 'Generate pacing plan' })).toBeVisible();
     expect(problems.errors).toEqual([]);
   });
@@ -98,7 +105,9 @@ test.describe('pacing plan', () => {
 
     const generate = page.getByRole('button', { name: 'Generate pacing plan' });
     await expect(generate).toBeDisabled();
-    await expect(page.getByText('Upload the Bike GPX + Run GPX to generate a pacing plan')).toBeVisible();
+    await expect(
+      page.getByText('Upload the Bike GPX + Run GPX to generate a pacing plan'),
+    ).toBeVisible();
 
     // Shared from Drive / Messages: no extension, generic MIME type.
     await bikeInput.setInputFiles({

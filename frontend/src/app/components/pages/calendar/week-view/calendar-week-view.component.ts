@@ -68,6 +68,16 @@ export class CalendarWeekViewComponent {
     });
   }
 
+  /** From the strip while it is stuck to the top: the new week starts under it, not mid-way. */
+  onStep(direction: -1 | 1): void {
+    const host = this.host.nativeElement;
+    const scroller = host.closest('.page');
+    const stuck =
+      !!scroller && host.getBoundingClientRect().top < scroller.getBoundingClientRect().top;
+    this.step.emit(direction);
+    if (stuck) this.scrollTo('.day-column', 'auto');
+  }
+
   onDrop(dateKey: string, event: DragEvent): void {
     const move = this.drag.drop(dateKey, event);
     if (move) this.action.emit(move);
@@ -75,12 +85,16 @@ export class CalendarWeekViewComponent {
 
   /** Phones only: on larger screens the whole week is already in view. */
   scrollToDay(dateKey: string, behavior: ScrollBehavior = 'smooth'): void {
+    this.scrollTo(`[data-day="${dateKey}"]`, behavior);
+  }
+
+  private scrollTo(selector: string, behavior: ScrollBehavior): void {
     if (typeof window.matchMedia !== 'function' || !window.matchMedia(PHONE).matches) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     afterNextRender(
       () =>
         this.host.nativeElement
-          .querySelector(`[data-day="${dateKey}"]`)
+          .querySelector(selector)
           ?.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : behavior }),
       { injector: this.injector },
     );

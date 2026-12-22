@@ -73,6 +73,7 @@ describe('CalendarService', () => {
         id: 's1',
         title: 'Ride',
         totalDurationSeconds: 3600,
+        movingTimeSeconds: 3420,
         avgPower: 200,
         avgHR: 140,
         avgCadence: 88,
@@ -85,6 +86,7 @@ describe('CalendarService', () => {
 
     const [session] = await result;
     expect(session.totalDuration).toBe(3600);
+    expect(session.movingTime).toBe(3420);
     expect(session.avgSpeed).toBe(0);
     expect(session.blockSummaries).toEqual([]);
     expect(session.date).toBeInstanceOf(Date);

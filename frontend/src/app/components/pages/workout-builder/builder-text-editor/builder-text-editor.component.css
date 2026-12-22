@@ -31,7 +31,8 @@ textarea.invalid {
 }
 
 .error {
-  color: var(--danger-color);
+  font-size: var(--text-sm);
+  color: var(--danger-text);
 }
 
 .warn {

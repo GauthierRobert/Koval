@@ -11,8 +11,9 @@ import {
 import { TranslatePipe } from '@ngx-translate/core';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { SportIconComponent } from '../../../shared/sport-icon/sport-icon.component';
-import { SavedSession } from '../../../../services/history.service';
-import { formatTimeText } from '../../../shared/format/format.utils';
+import { SavedSession, sessionMovingSeconds } from '../../../../services/history.service';
+import { formatTimeOfDay } from '../../../../utils/date.utils';
+import { formatShortDuration } from '../history-list.utils';
 
 import { IconComponent } from '../../../shared/icon/icon.component';
 
@@ -47,6 +48,7 @@ export class LinkSessionsModalComponent implements OnChanges {
 
   readonly selected = signal<ReadonlySet<string>>(new Set());
   readonly submitting = signal(false);
+  readonly formatTimeOfDay = formatTimeOfDay;
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['open'] && this.open) {
@@ -76,12 +78,8 @@ export class LinkSessionsModalComponent implements OnChanges {
     this.selected.set(next);
   }
 
-  formatTime(seconds: number): string {
-    return formatTimeText(seconds);
-  }
-
-  formatHourMinute(date: Date | string): string {
-    return new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  duration(session: SavedSession): string {
+    return formatShortDuration(sessionMovingSeconds(session));
   }
 
   /** Sessions in the previous group that the user has un-checked. */

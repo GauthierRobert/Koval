@@ -2,32 +2,43 @@ import { ChangeDetectionStrategy, Component, inject, output } from '@angular/cor
 import { AsyncPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
+import { map } from 'rxjs/operators';
+import { HistoryService } from '../../../../services/history.service';
+import { toDateKey } from '../../../../utils/date.utils';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
 import { AdvancedFilterKey, HistoryFiltersStore } from '../history-filters.store';
 
-/** Local YYYY-MM-DD for a date input. */
-function isoDay(d: Date): string {
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${m}-${day}`;
+/** The first day `months` calendar months ago, or the last one of that month (`end`). */
+function monthDay(monthsAgo: number, end = false): string {
+  const now = new Date();
+  return toDateKey(
+    new Date(now.getFullYear(), now.getMonth() - monthsAgo + (end ? 1 : 0), end ? 0 : 1),
+  );
 }
 
 export interface DatePreset {
   labelKey: string;
   from: () => string;
+  /** Last day; none = up to today. */
+  to?: () => string;
 }
 
 export const DATE_PRESETS: DatePreset[] = [
   {
     labelKey: 'WORKOUT_HISTORY.FILTER_LAST_4_WEEKS',
-    from: () => isoDay(new Date(Date.now() - 27 * 86_400_000)),
+    from: () => toDateKey(new Date(Date.now() - 27 * 86_400_000)),
+  },
+  {
+    labelKey: 'WORKOUT_HISTORY.FILTER_LAST_MONTH',
+    from: () => monthDay(1),
+    to: () => monthDay(1, true),
   },
   {
     labelKey: 'WORKOUT_HISTORY.FILTER_LAST_3_MONTHS',
     from: () => {
       const d = new Date();
       d.setMonth(d.getMonth() - 3);
-      return isoDay(d);
+      return toDateKey(d);
     },
   },
   {
@@ -50,13 +61,18 @@ export class HistoryFiltersDialogComponent {
   readonly closed = output<void>();
   readonly presets = DATE_PRESETS;
 
+  /** What the list shows with these filters; null while it loads. More may exist on the server. */
+  readonly found$ = inject(HistoryService).historyState$.pipe(
+    map((s) => (s.loading ? null : { count: s.sessions.length, more: s.hasMore })),
+  );
+
   isPreset(preset: DatePreset, from: string, to: string): boolean {
-    return !to && from === preset.from();
+    return from === preset.from() && to === (preset.to?.() ?? '');
   }
 
   applyPreset(preset: DatePreset, active: boolean): void {
     this.store.set('from', active ? '' : preset.from());
-    this.store.set('to', '');
+    this.store.set('to', active ? '' : (preset.to?.() ?? ''));
   }
 
   setText(key: 'from' | 'to', value: string): void {

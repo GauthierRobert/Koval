@@ -21,8 +21,9 @@ import {
   SessionPickerModalComponent,
 } from '../../shared/session-picker-modal/session-picker-modal.component';
 import { SportIconComponent } from '../../shared/sport-icon/sport-icon.component';
+import { HistoryService } from '../../../services/history.service';
 import { uiLocale } from '../../../utils/locale.util';
-import { MAX_COMPARED_SESSIONS } from './comparison.utils';
+import { MAX_COMPARED_SESSIONS, withMovingTime } from './comparison.utils';
 import { hasPowerCurves } from './comparison-blocks.utils';
 import { ComparisonLineupComponent } from './comparison-lineup/comparison-lineup.component';
 import { ComparisonOverviewComponent } from './comparison-overview/comparison-overview.component';
@@ -83,6 +84,9 @@ export class SessionComparisonPageComponent {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private service = inject(SessionComparisonService);
+  private history = inject(HistoryService);
+
+  readonly maxSessions = MAX_COMPARED_SESSIONS;
 
   private retry$ = new BehaviorSubject<void>(undefined);
   readonly pickerAnchor$ = new BehaviorSubject<ComparePickerAnchor | null>(null);
@@ -102,7 +106,11 @@ export class SessionComparisonPageComponent {
   private state$: Observable<PageState> = combineLatest([this.ids$, this.retry$]).pipe(
     switchMap(([ids]) => {
       if (ids.length < 2) return of<PageState>({ status: 'invalid' });
-      return this.service.compare(ids).pipe(
+      return combineLatest([this.service.compare(ids), this.history.historySessions$]).pipe(
+        map(([report, loaded]) => ({
+          ...report,
+          sessions: withMovingTime(report.sessions, loaded),
+        })),
         map((report): PageState => ({
           status: 'ready',
           report,

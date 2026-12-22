@@ -2,15 +2,31 @@
 <section class="week-row" [class.current-week]="isCurrent" [attr.data-week]="week.weekNumber">
   <header class="week-header">
     @if (!editingMeta) {
-      <div class="week-title">
+      <button
+        type="button"
+        class="week-title"
+        [attr.aria-expanded]="open"
+        [attr.data-testid]="'week-toggle-' + week.weekNumber"
+        (click)="toggled.emit()"
+      >
+        <svg
+          class="week-chevron"
+          appIcon="chevron-down"
+          width="16"
+          height="16"
+          stroke-width="2"
+          aria-hidden="true"
+        ></svg>
         <span class="week-number">{{ 'PLANS.WEEK' | translate }} {{ week.weekNumber }}</span>
         @if (week.label) {
           <span class="week-label">{{ week.label }}</span>
         }
         @if (isCurrent) {
           <span class="ui-tag ui-tag--accent current-badge">{{ 'PLANS.CURRENT' | translate }}</span>
+        } @else if (isStopped) {
+          <span class="ui-tag">{{ 'PLANS.WEEK_STOPPED' | translate }}</span>
         }
-      </div>
+      </button>
 
       <div
         class="week-load"
@@ -27,7 +43,14 @@
         "
       >
         <span class="load-text">
-          {{ totals.workouts }} {{ 'PLANS.ANALYTICS_WORKOUTS' | translate }}
+          @if (finished; as f) {
+            <span class="load-done">{{ 'PLANS.WEEK_FINISHED' | translate: f }}</span>
+          } @else {
+            {{
+              (totals.workouts === 1 ? 'PLANS.WORKOUT_COUNT_ONE' : 'PLANS.WORKOUT_COUNT')
+                | translate: { count: totals.workouts }
+            }}
+          }
           @if (totals.durationSeconds) {
             · {{ formatDuration(totals.durationSeconds) }}
           }
@@ -132,94 +155,128 @@
     }
   </header>
 
-  <div class="week-days">
-    @for (day of DAYS; track day) {
-      @let planDay = dayOf(day);
-      <div class="day-slot" [class.has-workout]="planDay?.trainingIds?.length">
-        <div class="day-head">
-          <span class="day-label">{{ 'NOTATION_IMPORT.DAYS.' + day | translate }}</span>
-          <span class="day-date">{{ dateOf(day) }}</span>
-        </div>
-        <div
-          class="day-workouts"
-          cdkDropList
-          [cdkDropListData]="dropData(day)"
-          [cdkDropListDisabled]="!editable"
-          (cdkDropListDropped)="onDrop($event)"
-        >
-          @for (tid of planDay?.trainingIds ?? []; track tid; let i = $index) {
-            @let t = training(tid);
-            <div
-              class="workout-card"
-              cdkDrag
-              [cdkDragData]="slot(day, i)"
-              [style.--type-color]="typeColor(t)"
-            >
-              <button
-                type="button"
-                class="workout-main"
-                [disabled]="!editable"
-                (click)="editWorkout.emit(slot(day, i))"
-                [title]="t?.title ?? ''"
+  @if (open) {
+    <div class="week-days">
+      @for (day of DAYS; track day) {
+        @let planDay = dayOf(day);
+        <div class="day-slot" [class.has-workout]="planDay?.trainingIds?.length">
+          <div class="day-head">
+            <span class="day-label">{{ 'NOTATION_IMPORT.DAYS.' + day | translate }}</span>
+            <span class="day-date">{{ dateOf(day) }}</span>
+          </div>
+          <div
+            class="day-workouts"
+            cdkDropList
+            [cdkDropListData]="dropData(day)"
+            [cdkDropListDisabled]="!editable"
+            (cdkDropListDropped)="onDrop($event)"
+          >
+            @for (tid of planDay?.trainingIds ?? []; track tid; let i = $index) {
+              @let t = training(tid);
+              @let cal = entry(planDay, tid);
+              @let state = status(cal);
+              <div
+                class="workout-card"
+                cdkDrag
+                [cdkDragData]="slot(day, i)"
+                [style.--type-color]="typeColor(t)"
+                [attr.data-status]="state"
               >
-                <span class="workout-title">
-                  @if (t) {
-                    <app-sport-icon [sport]="t.sportType" [size]="12" />
-                  }
-                  {{ t?.title ?? ('PLANS.UNKNOWN_TRAINING' | translate) }}
-                </span>
-                @if (t) {
-                  <span class="workout-meta">
-                    {{ formatDuration(t.estimatedDurationSeconds) }}
-                    @if (t.estimatedTss) {
-                      · {{ t.estimatedTss }} TSS
-                    }
-                  </span>
-                }
-              </button>
-              @if (editable) {
                 <button
                   type="button"
-                  class="workout-remove"
-                  (click)="removeWorkout.emit(slot(day, i))"
-                  [attr.aria-label]="'PLANS.REMOVE_WORKOUT' | translate"
-                  [title]="'PLANS.REMOVE_WORKOUT' | translate"
+                  class="workout-main"
+                  [disabled]="!t && !cal"
+                  (click)="opened.emit({ trainingId: tid, scheduled: cal })"
+                  [title]="t?.title ?? ''"
                 >
-                  <svg
-                    appIcon="close"
-                    width="12"
-                    height="12"
-                    stroke-width="2.4"
-                    aria-hidden="true"
-                  ></svg>
+                  <span class="workout-title">
+                    @if (t) {
+                      <app-sport-icon [sport]="t.sportType" [size]="12" />
+                    }
+                    <span class="workout-name">{{
+                      t?.title ?? ('PLANS.UNKNOWN_TRAINING' | translate)
+                    }}</span>
+                  </span>
+                  <span class="workout-meta">
+                    @if (state) {
+                      <span class="workout-status">
+                        @if (state === 'COMPLETED') {
+                          <svg appIcon="check" width="12" height="12" aria-hidden="true"></svg>
+                        }
+                        {{ 'CALENDAR_WEEK.STATUS_' + state | translate }}
+                      </span>
+                      ·
+                    }
+                    {{ formatDuration(t?.estimatedDurationSeconds) }}
+                    @if (t?.estimatedTss) {
+                      · {{ t!.estimatedTss }} TSS
+                    }
+                  </span>
                 </button>
+                @if (editable) {
+                  <button
+                    type="button"
+                    class="workout-more"
+                    data-testid="plan-workout-menu"
+                    [cdkMenuTriggerFor]="workoutMenu"
+                    [cdkMenuPosition]="menuPositions"
+                    [attr.aria-label]="
+                      'PLANS.WORKOUT_ACTIONS'
+                        | translate: { title: t?.title ?? ('PLANS.UNKNOWN_TRAINING' | translate) }
+                    "
+                  >
+                    <svg appIcon="more-vertical" width="16" height="16" aria-hidden="true"></svg>
+                  </button>
+                  <ng-template #workoutMenu>
+                    <div class="ui-menu" cdkMenu>
+                      <button
+                        type="button"
+                        class="ui-menu__item"
+                        cdkMenuItem
+                        (cdkMenuItemTriggered)="editWorkout.emit(slot(day, i))"
+                      >
+                        <svg appIcon="repeat" aria-hidden="true"></svg>
+                        {{ 'PLANS.CHANGE_WORKOUT' | translate }}
+                      </button>
+                      <button
+                        type="button"
+                        class="ui-menu__item ui-menu__item--danger"
+                        cdkMenuItem
+                        (cdkMenuItemTriggered)="removeWorkout.emit(slot(day, i))"
+                      >
+                        <svg appIcon="trash" aria-hidden="true"></svg>
+                        {{ 'PLANS.REMOVE_WORKOUT' | translate }}
+                      </button>
+                    </div>
+                  </ng-template>
+                }
+              </div>
+            }
+          </div>
+          @if (planDay?.notes) {
+            <div class="day-notes">{{ planDay!.notes }}</div>
+          }
+          @if (editable) {
+            <button
+              type="button"
+              class="day-add"
+              (click)="addWorkout.emit(day)"
+              [attr.aria-label]="
+                ('PLANS.ADD_WORKOUT_TO' | translate) +
+                ' ' +
+                ('NOTATION_IMPORT.DAYS.' + day | translate)
+              "
+            >
+              <svg appIcon="plus" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>
+              @if (!planDay?.trainingIds?.length) {
+                <span class="day-add-text">{{ 'PLANS.ADD_WORKOUT' | translate }}</span>
               }
-            </div>
+            </button>
+          } @else if (!planDay?.trainingIds?.length) {
+            <div class="day-rest">{{ 'PLANS.REST' | translate }}</div>
           }
         </div>
-        @if (planDay?.notes) {
-          <div class="day-notes">{{ planDay!.notes }}</div>
-        }
-        @if (editable) {
-          <button
-            type="button"
-            class="day-add"
-            (click)="addWorkout.emit(day)"
-            [attr.aria-label]="
-              ('PLANS.ADD_WORKOUT_TO' | translate) +
-              ' ' +
-              ('NOTATION_IMPORT.DAYS.' + day | translate)
-            "
-          >
-            <svg appIcon="plus" width="14" height="14" stroke-width="2" aria-hidden="true"></svg>
-            @if (!planDay?.trainingIds?.length) {
-              <span class="day-add-text">{{ 'PLANS.ADD_WORKOUT' | translate }}</span>
-            }
-          </button>
-        } @else if (!planDay?.trainingIds?.length) {
-          <div class="day-rest">{{ 'PLANS.REST' | translate }}</div>
-        }
-      </div>
-    }
-  </div>
+      }
+    </div>
+  }
 </section>

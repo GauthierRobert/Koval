@@ -19,13 +19,13 @@ import {
 import { SportIconComponent } from '../sport-icon/sport-icon.component';
 import { SessionCardDetailsComponent } from './session-card-details/session-card-details.component';
 import { MENU_BELOW_END } from '../../../utils/menu-positions.util';
-import { uiLocale } from '../../../utils/locale.util';
+import { TimeOfDayPipe } from '../format/when.pipes';
 
 import { IconComponent } from '../icon/icon.component';
 
 /**
  * One club session as an agenda row: time, identity, attendance and the join/leave action.
- * Clicking the row (or the chevron) expands description, workout, attendees and route.
+ * Clicking the row expands the meeting point, description, attendees, workout and route.
  */
 @Component({
   selector: 'app-session-card',
@@ -36,6 +36,7 @@ import { IconComponent } from '../icon/icon.component';
     CdkMenu,
     CdkMenuItem,
     CdkMenuTrigger,
+    TimeOfDayPipe,
     TranslatePipe,
     SportIconComponent,
     SessionCardDetailsComponent,
@@ -52,6 +53,8 @@ export class SessionCardComponent {
   @Input() clubId = '';
   @Input() isCoach = false;
   @Input() canCreate = false;
+  /** Joining or leaving is on its way to the server. */
+  @Input() busy = false;
 
   @Output() join = new EventEmitter<ClubTrainingSession>();
   @Output() leave = new EventEmitter<ClubTrainingSession>();
@@ -157,14 +160,6 @@ export class SessionCardComponent {
 
   // --- Display ---
 
-  formatTime(): string {
-    if (!this.session.scheduledAt) return '—';
-    return new Date(this.session.scheduledAt).toLocaleTimeString(uiLocale(), {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  }
-
   formatDuration(): string {
     const m = this.session.durationMinutes;
     if (!m) return '';
@@ -206,39 +201,5 @@ export class SessionCardComponent {
   toggleExpanded(): void {
     this.expanded = !this.expanded;
     this.toggleDetail.emit(this.session);
-  }
-
-  private stop(event: Event): void {
-    event.stopPropagation();
-  }
-
-  onJoin(event: Event): void {
-    this.stop(event);
-    this.join.emit(this.session);
-  }
-
-  onLeave(event: Event): void {
-    this.stop(event);
-    this.leave.emit(this.session);
-  }
-
-  onLinkTraining(event: Event): void {
-    this.stop(event);
-    this.linkTraining.emit(this.session);
-  }
-
-  onUnlinkTraining(glt: GroupLinkedTraining, event: Event): void {
-    this.stop(event);
-    this.unlinkTraining.emit({ session: this.session, glt });
-  }
-
-  onNavigateToTraining(trainingId: string, event: Event): void {
-    this.stop(event);
-    this.navigateToTraining.emit(trainingId);
-  }
-
-  onDownloadGpx(event: Event): void {
-    this.stop(event);
-    this.downloadGpx.emit(this.session);
   }
 }

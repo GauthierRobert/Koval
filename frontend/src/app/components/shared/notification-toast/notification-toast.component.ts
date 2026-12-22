@@ -14,6 +14,7 @@ import { Router } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { NotificationService } from '../../../services/notification.service';
 import { ClubSessionService } from '../../../services/club-session.service';
+import { notificationTarget } from '../../../utils/notification-target';
 import { IconComponent } from '../icon/icon.component';
 import type { MessagePayload } from 'firebase/messaging';
 
@@ -161,26 +162,8 @@ export class NotificationToastComponent implements OnInit, OnDestroy {
 
   onToastClick(): void {
     this.visible.set(false);
-    const data = this.data();
-    const type = data['type'];
-    if (type === 'SESSION_IMPORTED' && data['sessionId']) {
-      this.router.navigate(['/history', data['sessionId']]);
-    } else if (type === 'TRAINING_ASSIGNED') {
-      this.router.navigate(['/calendar']);
-    } else if (type === 'WORKOUT_FEEDBACK') {
-      const athleteId = data['athleteId'];
-      this.router.navigate(['/coach'], athleteId ? { queryParams: { athleteId } } : {});
-    } else if (
-      type === 'SESSION_CREATED' ||
-      type === 'WAITING_LIST_PROMOTED' ||
-      type === 'SESSION_CANCELLED' ||
-      type === 'CHAT_MESSAGE'
-    ) {
-      const clubId = data['clubId'];
-      if (clubId) {
-        this.router.navigate(['/clubs', clubId]);
-      }
-    }
+    const target = notificationTarget(this.data()['type'], this.data());
+    if (target) this.router.navigate(target.commands, { queryParams: target.queryParams });
   }
 
   /** Enter on the toast itself opens it; Enter on an inner button is left to that button. */

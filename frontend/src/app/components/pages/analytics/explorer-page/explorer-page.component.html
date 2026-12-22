@@ -18,7 +18,8 @@
 
   @if (vm) {
     <app-explorer-saved-charts
-      [charts]="(savedCharts$ | async) ?? []"
+      [charts]="vm.charts"
+      [openId]="vm.openChart?.id ?? null"
       (apply)="applySaved($event)"
       (remove)="deleteChart($event)"
     />
@@ -51,31 +52,24 @@
 
       <section class="ui-panel" [attr.aria-label]="vm.suggestedName">
         @if (view.geometry; as g) {
-          <div class="ui-panel__head">
-            <p class="headline" data-testid="explorer-headline">
-              @if (view.headline; as h) {
-                {{
-                  h.key
-                    | translate
-                      : {
-                          pct: h.params['pct'],
-                          count: h.params['count'],
-                          r: h.params['r'],
-                          median: h.params['median'],
-                          metric: (view.y.labelKey | translate),
-                          other: ((view.x ?? view.y).labelKey | translate),
-                        }
-                }}
-              } @else {
-                {{ view.y.labelKey | translate }}
-              }
-            </p>
-            <app-explorer-save-chart
-              [suggestedName]="vm.suggestedName"
-              [saving]="(saving$ | async) ?? false"
-              (save)="saveChart($event)"
-            />
-          </div>
+          <p class="headline" data-testid="explorer-headline">
+            @if (view.headline; as h) {
+              {{
+                h.key
+                  | translate
+                    : {
+                        pct: h.params['pct'],
+                        count: h.params['count'],
+                        r: h.params['r'],
+                        median: h.params['median'],
+                        metric: (view.y.labelKey | translate),
+                        other: ((view.x ?? view.y).labelKey | translate),
+                      }
+              }}
+            } @else {
+              {{ view.y.labelKey | translate }}
+            }
+          </p>
           <app-explorer-chart
             [type]="vm.config.chartType"
             [geometry]="g"
@@ -103,9 +97,24 @@
               }
             </dl>
           }
-          <p class="ui-meta plotted">
-            {{ 'EXPLORER.PLOTTED' | translate: { plotted: view.plotted, filtered: view.filtered } }}
-          </p>
+          <div class="ui-panel__head">
+            <p class="ui-meta plotted">
+              {{
+                'EXPLORER.PLOTTED' | translate: { plotted: view.plotted, filtered: view.filtered }
+              }}
+            </p>
+            @if (!vm.openChart) {
+              <app-explorer-save-chart
+                [suggestedName]="vm.suggestedName"
+                [saving]="(saving$ | async) ?? false"
+                (save)="saveChart($event)"
+              />
+            } @else {
+              <span class="ui-tag ui-tag--success" role="status">{{
+                'EXPLORER.SAVED' | translate
+              }}</span>
+            }
+          </div>
         } @else {
           <app-empty-state
             data-testid="explorer-no-points"

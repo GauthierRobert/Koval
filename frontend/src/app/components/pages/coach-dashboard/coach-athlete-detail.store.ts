@@ -158,7 +158,7 @@ export class CoachAthleteDetailStore {
     });
   }
 
-  openSession(session: SessionData): void {
+  openSession(session: Pick<SessionData, 'id'>): void {
     this.coachService.getSessionById(session.id).subscribe({
       // The backend returns the richer RawSessionDetail shape; the typed
       // SessionData is the lean read-model. Routing through `unknown` is the

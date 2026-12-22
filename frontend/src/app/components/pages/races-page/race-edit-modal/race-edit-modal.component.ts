@@ -13,7 +13,19 @@ import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Race, RaceService } from '../../../../services/race.service';
 import { ModalShellComponent } from '../../../shared/modal-shell/modal-shell.component';
-import { buildEditFormFromRace, DISTANCE_PRESETS_BY_SPORT } from '../races-page.utils';
+import {
+  buildEditFormFromRace,
+  DISTANCE_PRESETS_BY_SPORT,
+  getGpxDisciplines,
+} from '../races-page.utils';
+
+type LegField = 'swimDistanceM' | 'bikeDistanceM' | 'runDistanceM';
+
+const LEGS: Record<string, { field: LegField; label: string }> = {
+  swim: { field: 'swimDistanceM', label: 'RACES.EDIT_FIELD_SWIM' },
+  bike: { field: 'bikeDistanceM', label: 'RACES.EDIT_FIELD_BIKE' },
+  run: { field: 'runDistanceM', label: 'RACES.EDIT_FIELD_RUN' },
+};
 
 /** Edit a race the user created. Saves through the API and hands back the updated race. */
 @Component({
@@ -42,6 +54,14 @@ export class RaceEditModalComponent implements OnInit {
   readonly completing = signal(false);
   readonly completeFailed = signal(false);
   form: Partial<Race> = {};
+
+  /** Only the disciplines of the chosen sport; all three when it is not a known one. */
+  legs(): { field: LegField; label: string }[] {
+    const sport = this.form.sport?.toUpperCase();
+    return !sport || sport === 'OTHER'
+      ? Object.values(LEGS)
+      : getGpxDisciplines({ sport } as Race).map((d) => LEGS[d]);
+  }
 
   ngOnInit(): void {
     this.form = buildEditFormFromRace(this.race());

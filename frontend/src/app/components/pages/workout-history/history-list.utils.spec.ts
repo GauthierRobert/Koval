@@ -24,7 +24,8 @@ describe('history list utils', () => {
   it('formats short durations', () => {
     expect(formatShortDuration(2440)).toBe('40m');
     expect(formatShortDuration(4200)).toBe('1h 10m');
-    expect(formatShortDuration(7200)).toBe('2h');
+    expect(formatShortDuration(3900)).toBe('1h 05m');
+    expect(formatShortDuration(7200)).toBe('2h 00m');
     expect(formatShortDuration(null)).toBe('0m');
   });
 
