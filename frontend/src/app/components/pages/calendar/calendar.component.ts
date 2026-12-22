@@ -191,6 +191,8 @@ export class CalendarComponent {
         return this.complete(action.workout);
       case 'skip':
         return this.send(this.workoutActions.skip(action.workout));
+      case 'unskip':
+        return this.send(this.workoutActions.unskip(action.workout));
       case 'delete':
         return this.send(this.workoutActions.remove(action.workout));
       case 'reschedule':

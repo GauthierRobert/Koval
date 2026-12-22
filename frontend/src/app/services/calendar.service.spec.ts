@@ -54,6 +54,8 @@ describe('CalendarService', () => {
     expect(http.expectOne(`${scheduleUrl}/w1/complete`).request.method).toBe('POST');
     service.markSkipped('w1').subscribe();
     expect(http.expectOne(`${scheduleUrl}/w1/skip`).request.method).toBe('POST');
+    service.unskip('w1').subscribe();
+    expect(http.expectOne(`${scheduleUrl}/w1/unskip`).request.method).toBe('POST');
     service.deleteScheduledWorkout('w1').subscribe();
     expect(http.expectOne(`${scheduleUrl}/w1`).request.method).toBe('DELETE');
   });

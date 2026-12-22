@@ -57,6 +57,16 @@ describe('buildCardView', () => {
     expect(view.compliance).toBe(100);
   });
 
+  it('offers to plan a skipped workout again, and only a skipped one', () => {
+    const offered = (status: ScheduledWorkout['status']) =>
+      buildCardView({ kind: 'scheduled', scheduled: scheduled({ status }) }, true)
+        .menu.map((item) => item.id)
+        .includes('unskip');
+    expect(offered('SKIPPED')).toBe(true);
+    expect(offered('PENDING')).toBe(false);
+    expect(offered('COMPLETED')).toBe(false);
+  });
+
   it('offers to join a club session only until it starts', () => {
     const at = (offsetMs: number): CalendarEntry => ({
       kind: 'club-session',

@@ -38,6 +38,7 @@
           [disabled]="!!busy()"
           [inLibrary]="state.status !== 'missing'"
           (skip)="markSkipped()"
+          (unskip)="unskip()"
           (library)="openInLibrary(workout)"
           (failed)="actionError.set($event)"
           (leave)="close()"

@@ -20,7 +20,15 @@ export type CardState =
   | 'cancelled';
 
 export type CardMenuId =
-  'complete' | 'skip' | 'reschedule' | 'send' | 'copy' | 'delete' | 'link-plan' | 'link-club';
+  | 'complete'
+  | 'skip'
+  | 'unskip'
+  | 'reschedule'
+  | 'send'
+  | 'copy'
+  | 'delete'
+  | 'link-plan'
+  | 'link-club';
 
 export interface CardMenuItem {
   id: CardMenuId;
@@ -94,6 +102,13 @@ const MENU_COMPLETE: CardMenuItem = {
   labelKey: 'CALENDAR.ACTION_COMPLETE',
   icon: 'check',
   testId: 'btn-complete-skipped',
+};
+
+const MENU_UNSKIP: CardMenuItem = {
+  id: 'unskip',
+  labelKey: 'CALENDAR.ACTION_UNSKIP',
+  icon: 'calendar',
+  testId: 'btn-unskip',
 };
 
 const PENDING_MENU: CardMenuItem[] = [
@@ -173,7 +188,7 @@ function scheduledView(sw: ScheduledWorkout, past: boolean, sendTo: SyncProvider
           MENU_COPY,
           MENU_DELETE,
         ]
-      : [...(state === 'skipped' ? [MENU_COMPLETE] : []), MENU_COPY, MENU_DELETE],
+      : [...(state === 'skipped' ? [MENU_UNSKIP, MENU_COMPLETE] : []), MENU_COPY, MENU_DELETE],
   };
 }
 

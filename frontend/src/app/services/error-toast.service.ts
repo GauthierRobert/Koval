@@ -8,6 +8,8 @@ export interface ToastAction {
   onClick: () => void;
   /** The action takes back what was just done: Ctrl+Z / ⌘Z runs it too. */
   undo?: boolean;
+  /** Id of what the action changes: see {@link ErrorToastService.dismissUndo}. */
+  subject?: string;
 }
 
 export interface Toast {
@@ -62,8 +64,8 @@ export class ErrorToastService {
     if (held !== this.heldSubject.value) this.heldSubject.next(held);
   }
 
-  /** Runs now, or once nobody is on the toasts any more: "Undo" must work as long as it shows. */
-  whenReleased(run: () => void): void {
+  /** Runs now, or once nobody is on the toasts any more. */
+  private whenReleased(run: () => void): void {
     this.heldSubject.pipe(first((held) => !held)).subscribe(run);
   }
 
@@ -78,6 +80,14 @@ export class ErrorToastService {
   dismissMessage(message: string): void {
     const kept = this.toastsSubject.value.filter((t) => t.action || t.message !== message);
     if (kept.length !== this.toastsSubject.value.length) this.toastsSubject.next(kept);
+  }
+
+  /** `subject` changed again or is gone: what an earlier toast offers to undo is out of date. */
+  dismissUndo(subject: string): void {
+    const kept = this.toastsSubject.value.filter((t) => t.action?.subject !== subject);
+    if (kept.length === this.toastsSubject.value.length) return;
+    this.toastsSubject.next(kept);
+    if (!kept.length) this.hold(false);
   }
 
   /** Ctrl+Z: takes back the last thing a toast on screen still offers to undo. */

@@ -104,11 +104,7 @@ export class DashboardComponent {
     () => this.calendarService.getMySchedule(toDateKey(getMonday(this.today)), dateOffsetKey(14)),
     // Loaded again after a workout is done, skipped, moved or removed, here or in its dialog.
     this.workoutActions.changed$,
-  ).pipe(
-    // Even when that refresh failed, a workout just skipped reads as skipped.
-    map((state) => mapLoaded(state, (list) => this.workoutActions.withPendingSkips(list))),
-    shareReplay({ bufferSize: 1, refCount: true }),
-  );
+  ).pipe(shareReplay({ bufferSize: 1, refCount: true }));
 
   /** Today's club sessions: the workout card does not wait for them. */
   private readonly clubSessions$ = this.load(() =>

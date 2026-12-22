@@ -111,22 +111,9 @@ export class CalendarService {
     return this.http.post<ScheduledWorkout>(`${this.apiUrl}/${scheduledWorkoutId}/skip`, {});
   }
 
-  /**
-   * {@link markSkipped} in a request that outlives the page (tab closed, signed out) and speaks
-   * for the account `token` belongs to, whoever is signed in by then. False when it failed.
-   */
-  async markSkippedAs(token: string, scheduledWorkoutId: string): Promise<boolean> {
-    try {
-      const response = await fetch(`${this.apiUrl}/${scheduledWorkoutId}/skip`, {
-        method: 'POST',
-        keepalive: true,
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: '{}',
-      });
-      return response.ok;
-    } catch {
-      return false;
-    }
+  /** Takes back a skip: the workout is planned again, or missed when it is overdue. */
+  unskip(scheduledWorkoutId: string): Observable<ScheduledWorkout> {
+    return this.http.post<ScheduledWorkout>(`${this.apiUrl}/${scheduledWorkoutId}/unskip`, {});
   }
 
   /** The athlete's feedback on one of their workouts (feeling 1–5, RPE 1–10, comment). */

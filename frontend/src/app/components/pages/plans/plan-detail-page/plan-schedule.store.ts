@@ -57,8 +57,7 @@ export class PlanScheduleStore {
     const from = created && created < plan.startDate ? created : plan.startDate;
     return this.calendar.getMySchedule(from, planEnd(plan.startDate, plan.weeks.length)).pipe(
       map((all) => {
-        const entries = this.workoutActions
-          .withPendingSkips(all)
+        const entries = all
           .filter((w) => w.planId === plan.id)
           .sort((a, b) => a.scheduledDate.localeCompare(b.scheduledDate));
         return (this.last = { planId: plan.id, entries, failed: false });

@@ -91,6 +91,7 @@ export class CalendarEntryCardComponent {
           this.action.emit({ type: 'send', workout, providerId: item.providerId });
         }
         break;
+      case 'unskip':
       case 'complete':
       case 'delete':
       case 'copy':

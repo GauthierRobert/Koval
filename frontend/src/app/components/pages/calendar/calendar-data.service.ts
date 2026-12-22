@@ -13,7 +13,6 @@ import {
 import { AuthService } from '../../../services/auth.service';
 import { CalendarService } from '../../../services/calendar.service';
 import { ClubGroup, ClubService } from '../../../services/club.service';
-import { ScheduledWorkoutActionsService } from '../../../services/scheduled-workout-actions.service';
 import {
   buildFilterOptions,
   CalendarData,
@@ -30,7 +29,6 @@ export class CalendarDataService {
   private readonly calendarService = inject(CalendarService);
   private readonly clubService = inject(ClubService);
   private readonly user$ = inject(AuthService).user$;
-  private readonly workoutActions = inject(ScheduledWorkoutActionsService);
   private readonly reload$ = new BehaviorSubject<void>(undefined);
   /** What the page shows, and for whom. */
   private shown: { userId: string; data: CalendarData } | null = null;
@@ -111,7 +109,7 @@ export class CalendarDataService {
     }).pipe(
       map(({ schedule, sessions, clubSessions }) => ({
         window,
-        schedule: this.workoutActions.withPendingSkips(schedule ?? []),
+        schedule: schedule ?? [],
         sessions: sessions ?? [],
         clubSessions: clubSessions ?? [],
         failed: [

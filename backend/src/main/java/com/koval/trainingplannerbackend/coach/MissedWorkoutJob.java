@@ -74,7 +74,7 @@ public class MissedWorkoutJob {
         if (!athleteIds.isEmpty()) {
             Map<String, String> zones = timeZonesOf(athleteIds);
             Map<LocalDate, List<String>> byCutoff = athleteIds.stream().collect(Collectors.groupingBy(
-                    id -> now.atZone(UserTimeZones.resolve(zones.get(id))).toLocalDate().minusDays(1)));
+                    id -> cutoff(now, zones.get(id))));
             for (Map.Entry<LocalDate, List<String>> group : byCutoff.entrySet()) {
                 if (!group.getKey().isAfter(globalCutoff)) continue;
                 updated += markMissed(pending().and("athleteId").in(group.getValue())
@@ -83,6 +83,11 @@ public class MissedWorkoutJob {
         }
         log.info("MissedWorkoutJob: marked {} scheduled workouts as MISSED", updated);
         return updated;
+    }
+
+    /** A PENDING workout dated before this day is overdue for an athlete living in {@code timeZone}. */
+    static LocalDate cutoff(Instant now, String timeZone) {
+        return now.atZone(UserTimeZones.resolve(timeZone)).toLocalDate().minusDays(1);
     }
 
     private static Criteria pending() {

@@ -233,6 +233,33 @@ test.describe('calendar', () => {
     expect(problems.errors).toEqual([]);
   });
 
+  test('a skip is saved at once, and can be taken back later', async ({ page, problems }) => {
+    await page.goto('/calendar');
+    const card = page.locator('.workout-card', { hasText: 'Tempo run' });
+    const choose = async (item: string) => {
+      await card.hover();
+      await card.locator('[data-testid="btn-card-menu"]').click();
+      await page.locator(`[data-testid="${item}"]`).click();
+    };
+    await choose('btn-skip');
+    await expect(card).toHaveAttribute('data-state', 'skipped');
+    await page.reload();
+    await expect(card).toHaveAttribute('data-state', 'skipped');
+    await choose('btn-unskip');
+    await expect(card).not.toHaveAttribute('data-state', 'skipped');
+
+    // The same from the workout itself, by keyboard: it stays open, ready to be moved.
+    await choose('btn-skip');
+    await expect(card).toHaveAttribute('data-state', 'skipped');
+    await card.locator('.card-hit').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByTestId('detail-unskip').press('Enter');
+    await expect(dialog.getByTestId('detail-skip')).toBeVisible();
+    await expect(dialog.getByTestId('detail-unskip')).toHaveCount(0);
+    await expect(dialog.locator(':focus')).toHaveCount(1);
+    expect(problems.errors).toEqual([]);
+  });
+
   test('removing a workout asks first', async ({ page, problems }) => {
     await page.goto('/calendar');
     const card = page.locator('.workout-card', { hasText: 'Tempo run' });

@@ -39,6 +39,8 @@ import { DETAIL_LOADING, WorkoutDetailLoader } from './workout-detail.loader';
 import { displayStatus, scheduledDayLabel } from './workout-detail.utils';
 import { WorkoutSyncActionsComponent } from './workout-sync-actions/workout-sync-actions.component';
 
+type StatusChange = 'complete' | 'skip' | 'unskip';
+
 @Component({
   selector: 'app-workout-detail-modal',
   standalone: true,
@@ -81,7 +83,7 @@ export class WorkoutDetailModalComponent {
 
   workout$ = new BehaviorSubject<ScheduledWorkout | null>(null);
   /** Status change in flight: locks the actions and the dialog until it answers. */
-  readonly busy = signal<'complete' | 'skip' | null>(null);
+  readonly busy = signal<StatusChange | null>(null);
   /** Why the last action did not work. */
   readonly actionError = signal<unknown>(null);
   /** Feedback typed or picked and not saved yet. */
@@ -172,6 +174,11 @@ export class WorkoutDetailModalComponent {
     this.changeStatus('skip', (w) => this.actions.skip(w));
   }
 
+  /** Stays open: the workout can be started, moved or marked as done again. */
+  unskip(): void {
+    this.changeStatus('unskip', (w) => this.actions.unskip(w));
+  }
+
   statusOf(workout: ScheduledWorkout): ScheduleStatus {
     return displayStatus(workout);
   }
@@ -191,7 +198,7 @@ export class WorkoutDetailModalComponent {
   }
 
   private changeStatus(
-    kind: 'complete' | 'skip',
+    kind: StatusChange,
     request: (workout: ScheduledWorkout) => Observable<ScheduledWorkout>,
   ): void {
     const workout = this.workout$.value;
@@ -204,6 +211,7 @@ export class WorkoutDetailModalComponent {
         next: (updated) => {
           this.busy.set(null);
           this.workout$.next(updated);
+          if (kind === 'unskip') return;
           const writing = this.feedbackForm()?.dirty();
           if (!writing && (kind === 'skip' || !this.canGiveFeedback(updated))) this.close();
         },

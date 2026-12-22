@@ -91,6 +91,12 @@ Shared blocks live in `styles/_patterns.scss` (prefix `ui-`). Use them before wr
 | Unsaved changes on a page | `.ui-save-bar` + `__text`, undo, one primary "Save"; `.ui-save-bar--done` confirms. Text the user typed also needs `confirmLeaveGuard` on the route |
 | Nothing to show | `<app-empty-state>`; `[level]="2"` when it stands alone under the page title, `[bare]="true"` inside a panel |
 | A load failed | `<app-load-error (retry)="load()">` (same `level`/`bare`): never the empty state, never an endless skeleton. `utils/loadable.util.ts` keeps `phase$` (loading, failed, ready) for you |
+| One line of a panel failed | `<app-load-error line>`; the request takes `context: pageShowsFailure()` (`error.interceptor.ts`) so no toast repeats it |
+| A figure with a sign | `{{ n \| signed }}` / `formatSigned()`: "+5", "−3" with the real minus sign |
+| A new route | `title: 'PAGE_TITLES.…'` (a translation key): browser tab, and announced when the page opens |
+| A list or buttons that change when used (Join → Leave, a deleted row, greyed out while saving) | `appKeepFocus` on their container, so the keyboard focus is not lost. Dialogs give the focus back themselves (`returnFocus()`) |
+| Taking something back | `ErrorToastService.showWithAction(…, { undo: true })`: Ctrl/⌘+Z works too |
+| Leaving the page after a dialog closed and a request answered | `await modals.whenSettled()` (`ModalStackService`) before navigating; `ConfirmDialogService.ask()` already does |
 | How long something lasts | `{{ seconds \| duration }}` / `formatDuration()`: "45 min", "1h 05m", "2h". No local formatter; recordings keep the clock (`formatTimeHMS`), intervals their own notation |
 | A sport's colour | `sportColor(sport)` / `var(--sport-*)`, `sportCanvasColor()` on a canvas: same in every pack, never a success/danger/accent colour |
 | A dialog opened by the user | `@defer (on immediate)` with `@error { <app-open-failed> }`: a bare `@defer` waits for an idle browser and the tap seems dead |

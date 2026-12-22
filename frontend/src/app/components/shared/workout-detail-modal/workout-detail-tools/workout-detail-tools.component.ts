@@ -14,18 +14,19 @@ import { Observable, tap } from 'rxjs';
 import { isOpenStatus, ScheduledWorkout } from '../../../../services/coach.service';
 import { ScheduledWorkoutActionsService } from '../../../../services/scheduled-workout-actions.service';
 import { CalendarRescheduleModalComponent } from '../../../pages/calendar/reschedule-modal/calendar-reschedule-modal.component';
+import { KeepFocusDirective } from '../../keep-focus/keep-focus.directive';
 import { IconComponent } from '../../icon/icon.component';
 
 /**
- * The secondary things to do with a planned workout, one row under its title: move it, skip it,
- * open it in the library, take it off the calendar.
+ * The secondary things to do with a planned workout, one row under its title: move it, skip it
+ * or take the skip back, open it in the library, take it off the calendar.
  */
 @Component({
   selector: 'app-workout-detail-tools',
   standalone: true,
-  imports: [CalendarRescheduleModalComponent, IconComponent, TranslatePipe],
+  imports: [CalendarRescheduleModalComponent, IconComponent, KeepFocusDirective, TranslatePipe],
   template: `
-    <div class="tools">
+    <div class="tools" appKeepFocus>
       @if (open()) {
         <button
           type="button"
@@ -46,6 +47,17 @@ import { IconComponent } from '../../icon/icon.component';
         >
           <svg appIcon="skip-forward" width="18" height="18" aria-hidden="true"></svg>
           {{ 'WORKOUT_DETAIL.BTN_SKIP' | translate }}
+        </button>
+      } @else if (workout().status === 'SKIPPED') {
+        <button
+          type="button"
+          class="tool"
+          data-testid="detail-unskip"
+          [disabled]="disabled()"
+          (click)="unskip.emit()"
+        >
+          <svg appIcon="calendar" width="18" height="18" aria-hidden="true"></svg>
+          {{ 'CALENDAR.ACTION_UNSKIP' | translate }}
         </button>
       }
       @if (inLibrary()) {
@@ -141,6 +153,7 @@ export class WorkoutDetailToolsComponent {
   /** False once the workout was deleted from the library. */
   readonly inLibrary = input(true);
   readonly skip = output<void>();
+  readonly unskip = output<void>();
   readonly library = output<void>();
   /** Removing did not work; the reason is for the dialog to show. */
   readonly failed = output<unknown>();

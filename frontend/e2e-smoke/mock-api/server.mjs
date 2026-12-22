@@ -542,6 +542,13 @@ route('POST', '/api/schedule', (req) => {
   state.schedule.push(sw);
   return sw;
 });
+route('POST', '/api/schedule/:id/unskip', (req) => {
+  const sw = state.schedule.find((s) => s.id === req.params.id);
+  // Like the backend: missed once its date is before yesterday.
+  const yesterday = new Date(Date.now() - 86400e3).toISOString().slice(0, 10);
+  if (sw) sw.status = sw.scheduledDate < yesterday ? 'MISSED' : 'PENDING';
+  return sw;
+});
 for (const action of ['complete', 'skip']) {
   route('POST', `/api/schedule/:id/${action}`, (req) => {
     const sw = state.schedule.find((s) => s.id === req.params.id);

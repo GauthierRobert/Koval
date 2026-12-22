@@ -858,6 +858,7 @@ export function richRoute(state, method, pathname, { query, body }, helpers) {
     }
     if (m[2] === 'complete') sw.status = 'COMPLETED';
     else if (m[2] === 'skip') sw.status = 'SKIPPED';
+    else if (m[2] === 'unskip') sw.status = 'PENDING';
     else if (m[2] === 'reschedule')
       Object.assign(sw, { scheduledDate: body.scheduledDate ?? body.newDate, status: 'PENDING' });
     else return undefined;

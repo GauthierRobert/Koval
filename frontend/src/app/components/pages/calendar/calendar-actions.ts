@@ -9,7 +9,10 @@ import { CalendarEntry } from './calendar.utils';
 export type CalendarAction =
   | { type: 'open'; entry: CalendarEntry }
   | { type: 'add'; dateKey: string }
-  | { type: 'complete' | 'skip' | 'delete' | 'reschedule' | 'copy'; workout: ScheduledWorkout }
+  | {
+      type: 'complete' | 'skip' | 'unskip' | 'delete' | 'reschedule' | 'copy';
+      workout: ScheduledWorkout;
+    }
   | { type: 'move' | 'duplicate'; workout: ScheduledWorkout; dateKey: string }
   | { type: 'send'; workout: ScheduledWorkout; providerId: SyncProviderId }
   | { type: 'link-plan' | 'link-club'; session: SavedSession }
