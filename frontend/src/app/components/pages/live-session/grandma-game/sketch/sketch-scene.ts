@@ -26,6 +26,7 @@ import {
 } from './sketch-quality';
 import { OUTFIT } from './sketch-riders';
 import { RideState } from './sketch-world';
+import type { RidePicture } from '../ride3d/ride-picture';
 
 /**
  * The first frame should be there long before this (the preparation keeps to its budget):
@@ -50,7 +51,7 @@ export interface SceneOptions {
   perf?: boolean;
 }
 
-export class SketchScene {
+export class SketchScene implements RidePicture {
   /** False when the browser cannot draw at all: the game falls back to its map. */
   shown = true;
   activeQuality: QualityLevel | null = null;

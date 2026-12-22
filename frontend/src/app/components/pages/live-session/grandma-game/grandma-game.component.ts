@@ -36,9 +36,9 @@ import { RideCourse } from './ride-course';
 import { RideMarkers } from './ride-markers';
 import { RideNarration } from './ride-narration';
 import type { RideOutcome } from './ride-progress';
+import { RideScene } from './ride3d/ride-scene';
 import { watchBattery } from './sketch/power-source';
 import { rideReport } from './sketch/ride-report';
-import { SketchScene } from './sketch/sketch-scene';
 import { GameHudComponent } from './ui/game-hud/game-hud.component';
 import { GameMenuComponent } from './ui/game-menu/game-menu.component';
 import { JunctionCardComponent } from './ui/junction-card/junction-card.component';
@@ -49,7 +49,7 @@ import { RideSideStackComponent } from './ui/side-stack/side-stack.component';
 import { trackHeight } from './ui/track-height';
 
 /**
- * "Ride with grandma": a ride drawn in pen and watercolour, driven by the home-trainer's
+ * "Ride with grandma": a ride through a painted world, driven by the home-trainer's
  * live power. Grandma stays beside you while you hold the workout target, rolls ahead and
  * waits when you fade, and lights her rockets to follow you when you overdo it.
  */
@@ -113,7 +113,7 @@ export class GrandmaGameComponent implements OnInit, OnChanges, OnDestroy {
 
   private readonly audio = new GameAudio();
   // The scene reports changes of its own fields (loading, shown, quality) through this.
-  readonly view = new SketchScene(
+  readonly view = new RideScene(
     () =>
       this.ngZone.run(() => {
         this.cdr.markForCheck();

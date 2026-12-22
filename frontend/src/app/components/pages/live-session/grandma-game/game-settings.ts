@@ -10,7 +10,8 @@ import {
   QualityPreference,
 } from './sketch/sketch-quality';
 import type { OutfitId } from './engine/outfits';
-import type { SceneOptions, SketchScene } from './sketch/sketch-scene';
+import type { RidePicture } from './ride3d/ride-picture';
+import type { SceneOptions } from './sketch/sketch-scene';
 import { SEASONS, Season, seasonOf } from './sketch/sketch-seasons';
 
 /** Frames a second while the workout is paused: the world stands still, spare the battery. */
@@ -36,7 +37,7 @@ export class GameSettings {
 
   /** `rebuild` redraws the scene from scratch (another quality tier needs it). */
   constructor(
-    private readonly view: SketchScene,
+    private readonly view: RidePicture,
     private readonly audio: GameAudio,
     private readonly rebuild: () => void,
   ) {
