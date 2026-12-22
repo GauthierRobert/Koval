@@ -226,10 +226,10 @@ func _tuft(blades: int, wide: float, rng: RandomNumberGenerator, parts: int) -> 
 func _plant(rng: RandomNumberGenerator) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var put := func(p: Vector3, head: float, out := Vector3.ZERO) -> void:
+	var put := func(p: Vector3, head: float, out := Vector3.ZERO, far := 0.0) -> void:
 		st.set_normal(out) # how the head opens
 		st.set_color(Color(head, 0, 0))
-		st.set_uv(Vector2(0, clampf(p.y, 0, 1)))
+		st.set_uv(Vector2(far, clampf(p.y, 0, 1)))
 		st.add_vertex(p)
 	for i in 7:
 		var a := i * 2.4 + rng.randf() * 0.5
@@ -252,12 +252,12 @@ func _plant(rng: RandomNumberGenerator) -> ArrayMesh:
 		var top := o * rng.randf_range(0.12, 0.34) + Vector3.UP * rng.randf_range(0.78, 1.10)
 		for q: Vector3 in [o * 0.05 - side, o * 0.05 + side, top]:
 			put.call(q, 0.0)
-		for s in 5: # a loose head of small petals
+		for s in 5: # five petals: from the heart to the notch between two, out to the tip, back
 			var b := s * TAU / 5.0
-			var e := Vector3(cos(b), 0, sin(b))
-			var f := Vector3(cos(b + 1.12), 0, sin(b + 1.12))
-			for q: Vector3 in [Vector3.DOWN, e, f]:
-				put.call(top, 1.0, q)
+			for q: Array in [[0.0, 0.62, 0.62, 1.0], [0.62, 1.0, 1.26, 0.62]]:
+				put.call(top, 1.0, Vector3.DOWN)
+				for k in 2:
+					put.call(top, 1.0, Vector3(cos(b + q[k * 2]), 0, sin(b + q[k * 2])), q[k * 2 + 1])
 	return st.commit()
 
 
@@ -752,13 +752,25 @@ func _grow(trees: Dictionary, things: Dictionary, kind: String, x: float, z: flo
 	if not Flora.has(kind):
 		_thing(things, kind, x, z, sc, rng.randf() * TAU, rng.randi(), 0.0, Color(1, 1, 1, 0))
 		return
+	if _drowned(kind, x, z):
+		return
 	if not trees.has(kind):
 		trees[kind] = []
 	var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.88, 1.16), sc))
 	trees[kind].append([Transform3D(b, Vector3(x, land.height(x, z), z)), Flora.tint(kind, reg, rng.randf())])
 
 
+const AFLOAT := ["boat", "iceberg", "serac", "icearch", "lighthouse", "shipwreck", "coral", "coralarch", "jellyfish", "kelp"]
+
+
+## True where the lake or the river covers the ground: nothing is built or grows there.
+func _drowned(kind: String, x: float, z: float) -> bool:
+	return water.visible and not kind in AFLOAT and land.height(x, z) < water.position.y - 0.10
+
+
 func _thing(things: Dictionary, kind: String, x: float, z: float, sc: float, turn: float, pick: int, _lift: float, tint: Color) -> void:
+	if _drowned(kind, x, z):
+		return
 	var mesh := Props.of(kind, pick)
 	if mesh == null:
 		return

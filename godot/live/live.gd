@@ -43,6 +43,8 @@ var frame_ms := PackedFloat32Array()
 var last_us := 0
 var perf := false
 var second := [0.0, 0, 0.0, 0.0, 0.0] # time, frames, longest, work, longest work
+var hitches := 0.0 # long frames of the last second or so
+var rested := 0.0 # seconds since a pause: frames are slow there on purpose
 var slow := 0.0 # how far frames run late, smoothed (ms)
 var target_ms := 16.7
 var scale_3d := 1.0
@@ -52,6 +54,7 @@ var most_pixels := 1.6e6
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		opts[a.get_slice("=", 0).trim_prefix("--")] = a.get_slice("=", 1) if "=" in a else "1"
+	get_viewport().msaa_3d = Viewport.MSAA_8X # halves what still shimmers; given up first (see _pace)
 	if opts.has("ssaa"): # --ssaa=2: four times the pixels, to know what the picture ought to be
 		get_viewport().scaling_3d_scale = float(opts.ssaa)
 	if opts.has("free"):
@@ -156,6 +159,7 @@ func _take(m: Dictionary) -> void:
 
 
 func _capture(id: int) -> void:
+	rested = 0.0 # taking a picture holds a few frames up
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	_tell({"type": "capture", "id": id, "data": Marshalls.raw_to_base64(img.save_jpg_to_buffer(0.92))})
@@ -429,12 +433,19 @@ func _gantry() -> void:
 	banner.transform = Transform3D(Basis.looking_at(scene.road.dir(at), Vector3.UP), scene.road.at(at))
 
 
-## Holds the frame rate: when frames run late the picture is drawn a little smaller, then the
-## meadows a little thinner; both come back when there is time to spare.
+## Holds the frame rate: when frames run late edges are smoothed a little less (for the rest of the
+## ride), then the picture is drawn a little smaller, then the meadows a little thinner; both come back when there is time to spare.
 func _pace(delta: float) -> void:
 	if not web and not opts.has("pace"):
 		return
 	slow = lerpf(slow, delta * 1000.0 - target_ms, 0.03)
+	# Eight samples an edge where the machine has time for them: not in deep forest, and no more
+	# once a handful of frames have run long.
+	rested = 0.0 if state.is_empty() or bool(state.get("paused", false)) or target_ms > 40.0 else rested + delta
+	hitches = hitches * 0.985 + (1.0 if delta * 1000.0 > target_ms * 1.3 else 0.0) if rested > 1.5 else 0.0
+	if get_viewport().msaa_3d == Viewport.MSAA_8X and time > 1.5 and (hitches > 4.0 or scene.road.region(roundi(scene.road.country(dist))).wood > 0.7):
+		get_viewport().msaa_3d = Viewport.MSAA_4X
+		print("edges smoothed with 4 samples from here on")
 	var px := get_viewport().get_visible_rect().size * get_viewport().get_screen_transform().get_scale()
 	var most := minf(1.0, sqrt(most_pixels / maxf(px.x * px.y, 1.0)))
 	if time > 3.0 and Engine.get_process_frames() % 20 == 0:

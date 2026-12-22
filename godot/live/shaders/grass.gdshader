@@ -31,13 +31,16 @@ void vertex() {
 	if (plant > 0.5) {
 		// Plants: ferns and dock under the trees, flowers where the country has them, in drifts.
 		float drift = textureLod(noise_tex, root / 31.0 + 0.7, 0.0).g;
-		float flower = step(0.52, drift + (id - 0.5) * 0.35) * step(id, t0.z * mix(1.0, 0.45, smoothstep(9.0, 20.0, d))) * (1.0 - a.a);
+		float flower = step(0.52, drift + (id - 0.5) * 0.35) * step(id, t0.z * mix(1.0, 0.36, smoothstep(8.0, 20.0, d))) * (1.0 - a.a);
 		// Far heads are fewer and larger: a head never gets finer than the eye can hold.
 		open_k = COLOR.r * flower * (0.050 + 0.055 * smoothstep(4.0, 24.0, d));
 		float fern = clamp(step(0.25, a.a) + step(0.78, fract(id * 7.3)) * 0.8, 0.0, 1.0);
 		h *= mix(fern * 1.05, 1.25, flower);
 		vec3 leaf = mix(g.rgb * 0.62, mix(hue(8, w), g.rgb, 0.4) * 1.05, t);
 		vec3 petal = hue(13 + int(fract(drift * 3.0 + id * 0.6) * 2.99), w) * (0.85 + 0.3 * fract(id * 13.0));
+		// Far flowers sink into the meadow: a tint of it, not sparks on it.
+		petal = mix(petal, g.rgb * 1.25, 0.72 * smoothstep(8.0, 27.0, d));
+		leaf = mix(leaf, g.rgb, smoothstep(9.0, 26.0, d));
 		c = mix(leaf, mix(leaf, petal, COLOR.r), flower);
 		if (flower < 0.5 && COLOR.r > 0.5) { h = 0.0; }
 	} else {
@@ -56,9 +59,9 @@ void vertex() {
 	float broad = 1.5 * (1.0 + (1.0 - plant) * 1.1 * smoothstep(12.0, 42.0, d)); // no blade finer than a pixel
 	VERTEX = vec3(root.x, a.r, root.y) + rel * vec3(h * broad, h, h * broad);
 	if (plant > 0.5 && COLOR.r > 0.5) { // heads turn to the eye
-		float size = open_k * mix(1.0, 1.35, id);
+		float size = open_k * mix(1.05, 1.45, id) * UV.x;
 		VERTEX += INV_VIEW_MATRIX[0].xyz * NORMAL.x * size + (INV_VIEW_MATRIX[1].xyz * 0.82) * NORMAL.z * size;
-		if (NORMAL.y < -0.5) { c = mix(c, vec3(0.62, 0.40, 0.06), 0.40); }
+		if (NORMAL.y < -0.5) { c = mix(c, vec3(0.70, 0.42, 0.05), 0.45); }
 	}
 	VERTEX.xz += vec2(0.92, -0.39) * bend;
 	VERTEX.y -= bend * 0.35 * t;
@@ -66,7 +69,7 @@ void vertex() {
 	float sun = (1.0 - shaded(root)) * cloud_light(root, TIME);
 	// Light comes through the blades when looking towards the sun.
 	float through = pow(max(dot(normalize(VERTEX - CAMERA_POSITION_WORLD), SUN), 0.0), 3.0) * t * sun;
-	vec3 o3 = lit(c, sun * mix(0.35, 1.0, t)) + c * sun_colour * vec3(0.9, 1.0, 0.35) * through * 0.9;
+	vec3 o3 = lit(c, sun * mix(mix(0.35, 0.94, smoothstep(7.0, 24.0, d)), 1.0, t)) + c * sun_colour * vec3(0.9, 1.0, 0.35) * through * 0.9;
 	o3 += c * wind * t * sun * 0.5;
 	col = air(o3, VERTEX, CAMERA_POSITION_WORLD);
 }

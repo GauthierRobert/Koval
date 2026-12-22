@@ -62,7 +62,8 @@ official archive in `export_templates/4.8.stable`.
 One pass a surface, no Godot lights. Meadows are fixed sets of tufts wrapped around the camera in the
 vertex shader. Land, road and woods come a little each frame within a time budget. Shade is one
 picture from above, taken again every 14 m. Everything a ride will meet is drawn once behind the
-loading screen. If frames still run late, the picture shrinks a little, then the meadows thin.
+loading screen. If frames still run late, edges go from 8 samples to 4, then the picture shrinks a
+little, then the meadows thin.
 
 Nothing cut out of a picture may be finer than a pixel, or it blinks as you ride: far flowers grow, spokes
 turn into a haze at speed, far crowns and meadows become one mass. To measure it, film a stretch with

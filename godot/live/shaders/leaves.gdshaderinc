@@ -30,7 +30,7 @@ void vertex() {
 	float v = fract(r * 7.7);
 	tint *= mix(mix(vec3(0.84, 0.96, 0.90), vec3(1.18, 1.05, 0.78), v), vec3(1.0), pink);
 	vec3 eye = CAMERA_POSITION_WORLD;
-	grain = mix(0.55, 0.20, smoothstep(15.0, 80.0, distance(root, eye)));
+	grain = mix(0.52, 0.16, smoothstep(8.0, 48.0, distance(root, eye)));
 	float sun = cloud_light(root.xz, TIME) * mix(1.0 - 0.8 * shaded(root.xz), 1.0, up);
 	glow = tint * sun_colour * vec3(1.15, 1.10, 0.35) * pow(max(dot(normalize(VERTEX - eye), SUN), 0.0), 2.5) * sun * mix(0.4, 1.0, up);
 	base_k = (dot(n, SUN) * 0.60 + 0.30 * n.y + 0.08) * mix(0.70, 1.0, up) * mix(0.35, 1.0, sun);
