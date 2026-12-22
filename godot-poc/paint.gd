@@ -8,6 +8,7 @@ static var shadow: Texture2D
 static var noise: Texture2D
 static var leaf: Texture2D
 static var sky: Texture2D
+static var plan: Texture2D # the valley from straight above, for the little map
 static var shadow_img: Image
 
 
@@ -22,7 +23,7 @@ static func webp(name: String) -> Image:
 
 
 static func ready() -> bool:
-	for f: String in ["grid", "land", "shadow", "noise", "leaf", "sky"]:
+	for f: String in ["grid", "land", "shadow", "noise", "leaf", "sky", "plan", "world"]:
 		if not FileAccess.file_exists("res://baked/%s.bin" % f):
 			return false
 	return true
@@ -53,6 +54,8 @@ static func load_all() -> void:
 	shadow_img.convert(Image.FORMAT_R8)
 	shadow = mipped(shadow_img)
 	sky = ImageTexture.create_from_image(webp("sky"))
+	if FileAccess.file_exists("res://baked/plan.bin"):
+		plan = ImageTexture.create_from_image(webp("plan"))
 
 
 static func load_small() -> void:

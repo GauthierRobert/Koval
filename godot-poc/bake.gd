@@ -7,8 +7,13 @@ extends Node
 const TILE := 512
 
 
-func run() -> void:
+func run(world_only := false) -> void:
 	var t := Time.get_ticks_msec()
+	if world_only:
+		Paint.load_all()
+		await WorldMap.bake(self)
+		print("world ", Time.get_ticks_msec() - t, " ms")
+		return
 	DirAccess.make_dir_recursive_absolute("res://baked")
 	Course.compute()
 	print("grid ", Time.get_ticks_msec() - t, " ms")
@@ -33,6 +38,13 @@ func run() -> void:
 	var cast := await _shadows()
 	cast = await _draw("bake_shadow", Vector2i(4096, 4096), {"src": ImageTexture.create_from_image(cast), "grid_tex": grid}, Image.FORMAT_RGB8)
 	_save("shadow", cast.save_webp_to_buffer(true, 0.8))
+	Paint.load_all()
+	var plan := await _plan()
+	plan.resize(1024, 1024, Image.INTERPOLATE_LANCZOS)
+	plan = await _draw("bake_paint", Vector2i(1024, 1024), {"src": ImageTexture.create_from_image(plan), "radius": 2}, Image.FORMAT_RGB8)
+	_save("plan", plan.save_webp_to_buffer(true, 0.9))
+	print("plan ", Time.get_ticks_msec() - t, " ms")
+	await WorldMap.bake(self)
 	print("done ", Time.get_ticks_msec() - t, " ms")
 
 
@@ -78,27 +90,50 @@ func _draw(shader: String, size: Vector2i, params: Dictionary, format: Image.For
 
 ## Trees, houses and poles laid flat along the sun, seen from straight above.
 func _shadows() -> Image:
+	return await _photograph(func(into: Node) -> void:
+		var s := Scenery.new()
+		into.add_child(s)
+		s.build(true), Vector2i(4096, 4096), _from_above, Color.WHITE)
+
+
+## The valley itself from straight above, for the little map.
+func _plan() -> Image:
+	RenderingServer.global_shader_parameter_set("air_k", 0.0)
+	RenderingServer.global_shader_parameter_set("drift_k", 0.0)
+	var img := await _photograph(func(into: Node) -> void:
+		var s := Scenery.new()
+		into.add_child(s)
+		s.build(), Vector2i(2048, 2048), _from_above, Color.WHITE)
+	RenderingServer.global_shader_parameter_set("air_k", 1.0)
+	RenderingServer.global_shader_parameter_set("drift_k", 1.0)
+	return img
+
+
+func _from_above(cam: Camera3D) -> void:
+	cam.size = Course.WORLD
+	cam.position = Vector3(0, 400, 0)
+	cam.rotation = Vector3(-PI * 0.5, 0, 0)
+
+
+## Builds a scene of its own, takes one orthogonal picture of it and throws it away.
+func _photograph(build: Callable, size: Vector2i, aim: Callable, back: Color) -> Image:
 	var vp := SubViewport.new()
-	vp.size = Vector2i(4096, 4096)
+	vp.size = size
 	vp.own_world_3d = true
 	vp.msaa_3d = Viewport.MSAA_4X
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(vp)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color.WHITE
+	env.background_color = back
 	var cam := Camera3D.new()
 	cam.environment = env
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = Course.WORLD
 	cam.near = 1.0
-	cam.far = 900.0
-	cam.position = Vector3(0, 400, 0)
-	cam.rotation = Vector3(-PI * 0.5, 0, 0)
+	cam.far = 2400.0
+	aim.call(cam)
 	vp.add_child(cam)
-	var s := Scenery.new()
-	vp.add_child(s)
-	s.build(true)
+	build.call(vp)
 	for i in 6:
 		await RenderingServer.frame_post_draw
 	var img := vp.get_texture().get_image()

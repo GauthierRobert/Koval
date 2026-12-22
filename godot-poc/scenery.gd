@@ -156,7 +156,7 @@ func _lane() -> void:
 		for k in count + 1:
 			var d := (i + k) * Course.length / n
 			var s := fposmod(d / Course.length, 1.0)
-			var set_k := smoothstep(0.262, 0.268, s) * (1.0 - smoothstep(0.386, 0.392, s))
+			var set_k := smoothstep(0.232, 0.236, s) * (1.0 - smoothstep(0.313, 0.317, s))
 			for l: float in lats:
 				var p := Course.at(d, l)
 				p.y += 0.03 - 0.2 * smoothstep(1.9, 2.7, absf(l)) + 0.03 * (1.0 - absf(l) / 2.7)
@@ -362,6 +362,8 @@ func _leaf_tint(kind: int, rng: RandomNumberGenerator) -> Color:
 
 
 func plant(kind: int, x: float, z: float, scale_by: float, rng: RandomNumberGenerator) -> void:
+	if absf(Course.lane_distance(x, z)) < 3.4 or (kind != 5 and Vector2(x, z).distance_to(Course.GREAT_TREE) < 34.0):
+		return
 	var key := Vector3i(int(floor(x / CELL)), int(floor(z / CELL)), kind)
 	if not plants.has(key):
 		plants[key] = []
@@ -534,17 +536,17 @@ func _flowers() -> void:
 			var d := rng.randf_range(part.x, part.y) * Course.length
 			var lat := (2.5 + pow(rng.randf(), 1.7) * reach) * (-1.0 if rng.randf() < 0.5 else 1.0)
 			var p := Course.at(d, lat)
-			if Course.n2.get_noise_2d(p.x * 3.0, p.z * 3.0) < clump or Course.height(p.x, p.z) < Course.WATER + 0.7:
+			if not Course.clear(p, lat) or Course.n2.get_noise_2d(p.x * 3.0, p.z * 3.0) < clump or Course.height(p.x, p.z) < Course.WATER + 0.7:
 				continue
 			put.call(kind, p.x, p.z, tints[rng.randi() % tints.size()], rng.randf_range(0.8, 1.3))
-	spread.call(Course.MEADOW, 9000, 40.0, 0, ["d8432f", "e2553a", "cf3a34", "e2553a", "f6efe0"], -0.05)
+	spread.call(Course.MEADOW, 13000, 40.0, 0, ["d8432f", "e2553a", "cf3a34", "e2553a", "f6efe0"], -0.05)
 	spread.call(Course.MEADOW, 1500, 30.0, 3, ["7f8fd6", "93a0e0"], 0.0)
 	spread.call(Course.BLOSSOM, 4200, 26.0, 0, ["f7f2e6", "f7f2e6", "f3d667"], -0.05)
 	spread.call(Course.SHORE, 3600, 20.0, 0, ["f3d667", "f7f2e6", "efc24a"], 0.0)
 	spread.call(Course.SHORE, 1600, 16.0, 3, ["8a86d0", "c58ac4"], 0.0)
 	spread.call(Course.FOREST, 2600, 16.0, 3, ["7487d8", "8f9be6"], 0.02)
 	spread.call(Course.WHEAT, 3000, 14.0, 0, ["d8432f", "5f7fd0", "e2553a"], -0.05)
-	spread.call(Vector2(0.255, 0.4), 1100, 12.0, 0, ["f7f2e6", "e88aa2", "f3d667"], -0.1)
+	spread.call(Vector2(0.228, 0.325), 1100, 12.0, 0, ["f7f2e6", "e88aa2", "f3d667"], -0.1)
 	# Lavender in rows, and the first ears of the wheat.
 	for sg: float in [-1.0, 1.0]:
 		var lat := 5.5
@@ -552,17 +554,19 @@ func _flowers() -> void:
 			var d := (Course.LAVENDER.x + 0.002) * Course.length
 			while d < (Course.LAVENDER.y - 0.002) * Course.length:
 				var p := Course.at(d + rng.randf_range(-0.1, 0.1), sg * lat)
-				put.call(1, p.x, p.z, ["7a5fb8", "8a6cc6", "9a80d2"][rng.randi() % 3], rng.randf_range(1.15, 1.5))
+				if Course.clear(p, lat):
+					put.call(1, p.x, p.z, ["7a5fb8", "8a6cc6", "9a80d2"][rng.randi() % 3], rng.randf_range(1.15, 1.5))
 				d += 0.62
 			lat += 2.2
 	for i in 15000:
 		var d := rng.randf_range(Course.WHEAT.x, Course.WHEAT.y) * Course.length
 		var lat := (5.4 + pow(rng.randf(), 1.4) * 30.0) * (-1.0 if rng.randf() < 0.5 else 1.0)
-		var parcel := int(d / Course.length * 1950.0 / 62.0) % 3
+		var parcel := int(d / Course.length * 3000.0 / 62.0) % 3
 		if parcel == 2 and lat > 0.0:
 			continue
 		var p := Course.at(d, lat)
-		put.call(2, p.x, p.z, ["d9ad55", "e6c06a", "cf9c48"][rng.randi() % 3], rng.randf_range(0.9, 1.25))
+		if Course.clear(p, lat):
+			put.call(2, p.x, p.z, ["d9ad55", "e6c06a", "cf9c48"][rng.randi() % 3], rng.randf_range(0.9, 1.25))
 
 
 # --- Built things ---------------------------------------------------------------------------
@@ -663,7 +667,7 @@ func _village() -> void:
 		var d := (Course.VILLAGE.x + 0.004) * Course.length
 		while d < (Course.VILLAGE.y - 0.006) * Course.length:
 			var back := rng.randf_range(8.2, 9.8)
-			if sg > 0.0 and absf(d - 0.33 * Course.length) < 13.0:
+			if sg > 0.0 and absf(d - 0.275 * Course.length) < 13.0:
 				d += 4.0 # the church has its square
 				continue
 			_house(_prop(d), _stand(d, sg * back, rng.randf_range(-0.1, 0.1)), rng)
@@ -677,7 +681,7 @@ func _village() -> void:
 				plant(rng.randi() % 3, p.x, p.z, rng.randf_range(0.7, 1.0), rng)
 			d += rng.randf_range(11.0, 13.5)
 	# The church: a square tower with its clock, a steep blue roof.
-	var cd := 0.33 * Course.length
+	var cd := 0.275 * Course.length
 	var b := _prop(cd)
 	b.xf = _stand(cd, 12.0)
 	var stone := Paint.k("e6dac0")
@@ -708,7 +712,7 @@ func _roadside() -> void:
 	var pole := Paint.k("7d6452")
 	while d < Course.length - 20.0:
 		var s := d / Course.length
-		var ok := s < Course.VILLAGE.x - 0.13 or Course.within(s, Vector2(0.40, 0.55)) or s > 0.725
+		var ok := s < 0.12 or Course.within(s, Vector2(0.325, 0.47)) or s > 0.83
 		if ok:
 			var b := _prop(d)
 			var p := Course.at(d, -7.4)
@@ -736,7 +740,7 @@ func _roadside() -> void:
 		d += 36.0
 	# A rail fence by the meadow and the cherries, dry stone walls by the wheat and village ends.
 	var wood_c := Paint.k("a48a6c")
-	for part: Array in [[Vector2(0.03, 0.125), 1.0], [Vector2(0.14, 0.25), -1.0], [Vector2(0.41, 0.55), 1.0]]:
+	for part: Array in [[Vector2(0.02, 0.125), 1.0], [Vector2(0.14, 0.222), -1.0], [Vector2(0.335, 0.47), 1.0]]:
 		d = part[0].x * Course.length
 		var lat: float = part[1] * 3.5
 		var prev := Vector3.ZERO
@@ -750,7 +754,7 @@ func _roadside() -> void:
 					b.tube(prev + Vector3.UP * (h + rng.randf_range(-0.04, 0.04)), p + Vector3.UP * h, 0.035, 0.035, wood_c, 5)
 			prev = p
 			d += 2.4
-	for part: Array in [[Vector2(0.725, 0.845), -1.0], [Vector2(0.262, 0.272), 1.0], [Vector2(0.387, 0.398), -1.0]]:
+	for part: Array in [[Vector2(0.62, 0.70), -1.0], [Vector2(0.71, 0.79), 1.0], [Vector2(0.228, 0.234), 1.0], [Vector2(0.314, 0.324), -1.0]]:
 		d = part[0].x * Course.length
 		while d < part[0].y * Course.length:
 			var b := _prop(d)
@@ -759,7 +763,7 @@ func _roadside() -> void:
 				b.box(Vector3(rng.randf_range(-0.05, 0.05), 0.12 + lay * 0.3, 0), Vector3(rng.randf_range(0.55, 0.75), 0.31, rng.randf_range(0.34, 0.46)), Paint.k(["a89c8a", "958a7c", "b8ab95", "8a8578"][rng.randi() % 4]))
 			d += 0.62
 	# A jetty and its boat on the lake.
-	var jd := 0.475 * Course.length
+	var jd := 0.40 * Course.length
 	var jb := _prop(jd)
 	var plank := Paint.k("a5876a")
 	var at := Course.at(jd, 14.0)
@@ -781,8 +785,8 @@ func _roadside() -> void:
 
 
 func _windmills() -> void:
-	for place: Array in [[0.745, -62.0, 1.0], [0.80, -88.0, 1.25], [0.845, -58.0, 0.9]]:
-		var xf := _stand(place[0] * Course.length, place[1])
+	for place: Array in [[Vector2(-22, -324), 0.5, 1.0], [Vector2(82, -328), -0.7, 1.15], [Vector2(178, -368), 0.2, 0.9]]:
+		var xf := Transform3D(Basis(Vector3.UP, place[1] + PI), Course.ground(place[0].x, place[0].y))
 		xf.basis = xf.basis.scaled(Vector3.ONE * place[2])
 		var b := Builder.new()
 		b.xf = xf
@@ -831,8 +835,7 @@ func _great_tree() -> void:
 	# The valley's heart, seen from everywhere: a tree as tall as a hill, a cabin in its fork.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 8
-	var d := 0.79 * Course.length
-	var xf := _stand(d, 74.0)
+	var xf := Transform3D(Basis(Vector3.UP, 0.6), Course.ground(Course.GREAT_TREE.x, Course.GREAT_TREE.y))
 	var b := Builder.new()
 	b.xf = xf
 	var bark := Paint.k("6a5343")

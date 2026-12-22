@@ -7,17 +7,28 @@ extends Node3D
 ## Options (after `--`): --bake paints baked/ again; --frames=N rides N frames, prints frame
 ## times and quits; --at=0.3 starts at that share of the lap; --cam=chase|side|front|high|low
 ## keeps one camera; --shots=dir saves a tour of the lap; --shot=file saves the last frame;
+## --try plays the interface with real key and mouse events and checks what happens; --map measures
+## with the map open; --ui=dir saves every screen of the interface; --found=N opens the notebook with N stamps;
 ## --lap spreads one whole lap over those N frames; --free lifts the
 ## 60 frames a second cap (to see what a frame really costs); --nohud.
 
 const CAMS := ["chase", "side", "front", "low", "high"]
-const TOUR := [[0.03, "chase"], [0.075, "side"], [0.17, "chase"], [0.21, "low"], [0.30, "chase"], [0.325, "front"], [0.44, "chase"], [0.47, "side"], [0.50, "high"], [0.62, "chase"], [0.76, "chase"], [0.80, "side"], [0.91, "chase"], [0.95, "front"]]
+const TOUR := [[0.03, "chase"], [0.085, "high"], [0.155, "chase"], [0.19, "low"], [0.25, "chase"], [0.285, "front"], [0.36, "chase"], [0.40, "side"], [0.44, "high"], [0.52, "chase"], [0.635, "chase"], [0.685, "high"], [0.735, "high"], [0.79, "side"], [0.87, "chase"], [0.95, "front"]]
 
 var scenery: Scenery
 var you: Rider
 var her: Rider
 var cam: Camera3D
 var hud: Hud
+var map: MapScreen
+var title: Menu
+var pause: Menu
+var cover: ColorRect
+var mode := "ride" # title, ride, map, pause
+var map_back := "ride" # where closing the map leads
+var meadows: Array[Node3D] = [] # hidden from the map, where no blade shows
+var road_pose := Transform3D.IDENTITY
+var road_fov := 55.0
 var fields: Array = [] # [material, span] of each ring of grass
 var drift: ShaderMaterial
 var sky: MeshInstance3D
@@ -30,6 +41,7 @@ var cam_kind := "chase"
 var cam_fixed := false
 var cam_left := 24.0
 var look := Vector3.ZERO
+var eye := Vector3.ZERO
 var snap := true
 var warmed := false
 
@@ -47,7 +59,7 @@ func _ready() -> void:
 	if opts.has("bake") or not Paint.ready():
 		var b := Bake.new()
 		add_child(b)
-		await b.run()
+		await b.run(opts.get("bake", "") == "world")
 		b.queue_free()
 		if opts.has("bake"):
 			get_tree().quit()
@@ -67,11 +79,20 @@ func _ready() -> void:
 	add_child(her)
 	her.setup(true)
 	her.turn = 1.3
+	Ui.ready()
+	await Ui.portraits(self)
+	Places.read()
+	if opts.has("found") or opts.has("shots") or opts.has("ui") or opts.has("try") or opts.has("frames"):
+		Places.keep = false
+		Places.found.clear()
+		for i in int(opts.get("found", "5")):
+			Places.found[Places.ALL[i].stamp] = true
 	hud = Hud.new()
 	hud.visible = not opts.has("nohud")
 	var layer := CanvasLayer.new()
 	layer.add_child(hud)
 	add_child(layer)
+	_screens(layer)
 	dist = float(opts.get("at", "0.03")) * Course.length
 	if opts.has("cam"):
 		cam_kind = opts["cam"]
@@ -81,18 +102,100 @@ func _ready() -> void:
 	cam.far = 6000.0
 	add_child(cam)
 	cam.make_current()
+	map.cam = cam
 	print("loaded in %d ms, lap %.0f m" % [Time.get_ticks_msec() - t, Course.length])
 	if not OS.has_feature("movie"):
 		await _warm_up()
 	if opts.has("shots"):
 		_tour(opts["shots"])
+	elif opts.has("film"):
+		_film()
+	elif opts.has("try"):
+		_try()
+	elif opts.has("map"):
+		_to("map")
+	elif opts.has("ui"):
+		_ui_tour(opts["ui"])
+	elif not opts.has("frames") and not opts.has("at") and not OS.has_feature("movie"):
+		_to("title")
+
+
+func _screens(layer: CanvasLayer) -> void:
+	map = MapScreen.new()
+	layer.add_child(map)
+	map.setup(scenery)
+	map.leave.connect(func() -> void:
+		map.close()
+		if map_back == "title":
+			_to("title"))
+	map.travel.connect(func(share: float) -> void:
+		dist = share * Course.length
+		hud.place = -1
+		cam_kind = "chase"
+		cam_left = 26.0
+		snap = true
+		map_back = "ride"
+		map.close())
+	title = Menu.new()
+	layer.add_child(title)
+	title.setup("En route\navec Mamie", "Prototype Godot. Les données de la séance sont simulées.", [["ride", "Partir en balade"], ["map", "Ouvrir la carte"], ["quit", "Quitter"]], true)
+	pause = Menu.new()
+	layer.add_child(pause)
+	pause.setup("Pause", "Mamie souffle un peu. Elle dit que non.", [["resume", "Reprendre"], ["map", "Ouvrir la carte"], ["title", "Retour à l'accueil"], ["quit", "Quitter"]], false)
+	for m: Menu in [title, pause]:
+		m.chosen.connect(_choose)
+	cover = ColorRect.new()
+	cover.color = Ui.INK
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover.draw.connect(func() -> void:
+		var s := cover.get_viewport_rect().size
+		Ui.text(cover, Vector2(0, s.y * 0.52), "Mamie gonfle les pneus…", 34, Ui.WHITE, Ui.serif, HORIZONTAL_ALIGNMENT_CENTER, s.x))
+	cover.visible = false
+	layer.add_child(cover)
+
+
+func _choose(what: String) -> void:
+	match what:
+		"ride":
+			hud.clock = 0.0
+			cam_kind = "chase"
+			cam_left = 26.0
+			snap = true
+			_to("ride")
+		"resume":
+			_to("ride")
+		"map":
+			map_back = mode if mode == "title" else "ride"
+			_to("map")
+		"title":
+			_to("title")
+		"quit":
+			get_tree().quit()
+
+
+func _to(what: String) -> void:
+	mode = what
+	title.visible = false
+	pause.visible = false
+	match what:
+		"title":
+			title.open()
+		"pause":
+			pause.open()
+		"map":
+			map.open()
+	if what == "title":
+		cam_kind = "title"
+		cam_left = 1e9
+		if not Course.within(fposmod(dist / Course.length, 1.0), Vector2(0.34, 0.44)):
+			dist = 0.345 * Course.length
+		snap = true
 
 
 ## Shows every part of the lap once behind the title, so that no material or mesh is met for the
 ## first time during the ride (each first meeting would cost a long frame).
 func _warm_up() -> void:
-	var title := Title.new()
-	hud.get_parent().add_child(title)
+	cover.visible = true
 	var from := dist
 	var kind := cam_kind
 	for i in 72:
@@ -100,15 +203,29 @@ func _warm_up() -> void:
 		cam_kind = CAMS[i % CAMS.size()]
 		snap = true
 		await get_tree().process_frame
+	for i in 10: # and both pages of the map
+		if i == 0:
+			map.open()
+		map.lift = 1.0
+		map.page = "valley" if i < 5 else "world"
+		await get_tree().process_frame
+	map.close(true)
+	await get_tree().process_frame
 	dist = from
 	cam_kind = kind
 	snap = true
 	time = 0.0
 	warmed = true
-	if opts.has("shots"):
-		title.queue_free()
+	hud.awake = true
+	hud.clock = 0.0
+	hud.card_t = 99.0
+	hud.place = Places.here(fposmod(dist / Course.length, 1.0))
+	if opts.has("shots") or opts.has("ui"):
+		cover.visible = false
 	else:
-		title.leave()
+		var t := create_tween()
+		t.tween_property(cover, "modulate:a", 0.0, 0.8)
+		t.tween_callback(cover.hide)
 
 
 func _environment() -> void:
@@ -189,6 +306,7 @@ func _grass() -> void:
 		mi.multimesh = mm
 		mi.material_override = mat
 		add_child(mi)
+		meadows.append(mi)
 		fields.append([mat, ring[0]])
 
 
@@ -217,6 +335,10 @@ func _process(delta: float) -> void:
 	if cam == null:
 		return
 	delta = minf(delta, 0.05)
+	if mode == "pause":
+		hud.visible = false
+		_measure()
+		return
 	time += delta
 	# A gentle race: you slow on climbs, she plays with the distance between you.
 	var slope := Course.dir(dist).y
@@ -228,6 +350,17 @@ func _process(delta: float) -> void:
 	you.pose(delta, speed, clampf(speed / 5.4, 1.0, 1.7), time)
 	her.pose(delta, speed, clampf(speed / 6.4, 0.85, 1.4), time)
 	_camera(delta)
+	if map.visible:
+		map.you_at = dist
+		map.her_at = dist + gap
+		road_pose = cam.global_transform
+		road_fov = cam.fov
+		if map.step(delta, road_pose, road_fov) and mode == "map":
+			mode = "ride"
+	var up := map.visible and map.lift > 0.35
+	for g in meadows:
+		g.visible = not up
+	hud.visible = warmed and mode == "ride" and not map.visible and not opts.has("nohud")
 	var f := -cam.global_basis.z
 	var flat := Vector2(f.x, f.z).normalized()
 	var here := Vector2(cam.position.x, cam.position.z)
@@ -235,13 +368,14 @@ func _process(delta: float) -> void:
 		g[0].set_shader_parameter("centre", here + flat * g[1] * 0.40)
 	sky.position = cam.position
 	var s := fposmod(dist / Course.length, 1.0)
-	var bloom := smoothstep(0.125, 0.14, s) * (1.0 - smoothstep(0.26, 0.275, s))
+	var bloom := smoothstep(0.125, 0.14, s) * (1.0 - smoothstep(0.225, 0.24, s))
 	drift.set_shader_parameter("centre", cam.position + f * 10.0)
 	drift.set_shader_parameter("amount", lerpf(0.10, 1.0, bloom))
 	drift.set_shader_parameter("petal", Paint.k("fff3d2").lerp(Paint.k("fbd3dd"), bloom))
 	for sails in scenery.spinning:
 		sails.rotate_object_local(Vector3.BACK, delta * 0.5)
-	hud.tell(delta, time, dist, speed, gap, slope)
+	if mode != "title":
+		hud.tell(delta, time, dist, speed, gap, slope)
 	_measure()
 
 
@@ -258,8 +392,12 @@ func _camera(delta: float) -> void:
 	var to := Vector3.ZERO
 	var fov := 55.0
 	var s := fposmod(mid / Course.length, 1.0)
-	var tight := Course.within(s, Vector2(0.255, 0.395)) or Course.within(s, Course.FOREST)
+	var tight := Course.within(s, Vector2(0.228, 0.32)) or Course.within(s, Course.FOREST)
 	match cam_kind:
+		"title": # the lake behind them, room for the words on the left
+			at = Course.at(mid + 1.7, -6.6) + Vector3.UP * 1.25
+			to = Course.at(mid + 3.3, 0.0) + Vector3.UP * 1.75
+			fov = 62.0
 		"side": # rolling beside them, the valley behind
 			at = Course.at(mid - 1.0, -4.3 if tight else -5.8) + Vector3.UP * 1.15
 			to = Course.at(mid + 1.0, 0.0) + Vector3.UP * 1.35
@@ -281,27 +419,47 @@ func _camera(delta: float) -> void:
 			to = Course.at(dist + 9.0, -0.1) + Vector3.UP * 1.45
 	at.y = maxf(at.y, Course.height(at.x, at.z) + 0.55)
 	if snap or opts.has("lap"):
-		cam.position = at
+		eye = at
 		look = to
 		snap = false
 	else:
-		cam.position = cam.position.lerp(at, 1.0 - exp(-delta * 9.0))
+		eye = eye.lerp(at, 1.0 - exp(-delta * 9.0))
 		look = look.lerp(to, 1.0 - exp(-delta * 6.0))
+	cam.position = eye
 	cam.fov = fov
 	cam.look_at(look)
 
 
-func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventKey and e.pressed and not e.echo:
-		match e.keycode:
-			KEY_C:
-				cam_fixed = true
-				cam_kind = CAMS[(CAMS.find(cam_kind) + 1) % CAMS.size()]
-				snap = true
-			KEY_H:
-				hud.visible = not hud.visible
-			KEY_ESCAPE:
-				get_tree().quit()
+func _input(e: InputEvent) -> void:
+	if not (e is InputEventKey and e.pressed) or cam == null or (cover.visible and cover.modulate.a > 0.5):
+		return
+	get_viewport().set_input_as_handled()
+	match mode:
+		"title":
+			title.key(e.keycode)
+		"pause":
+			if e.keycode == KEY_ESCAPE:
+				_to("ride")
+			else:
+				pause.key(e.keycode)
+		"map":
+			map.key(e.keycode)
+		"ride":
+			match e.keycode:
+				KEY_C:
+					cam_fixed = true
+					cam_kind = CAMS[(CAMS.find(cam_kind) + 1) % CAMS.size()]
+					snap = true
+				KEY_H:
+					if opts.has("nohud"):
+						opts.erase("nohud")
+					else:
+						opts["nohud"] = "1"
+				KEY_M, KEY_TAB:
+					map_back = "ride"
+					_to("map")
+				KEY_ESCAPE, KEY_P:
+					_to("pause")
 
 
 # --- Measures and pictures ------------------------------------------------------------------
@@ -324,7 +482,11 @@ func _measure() -> void:
 	var slow := 0
 	for v in s:
 		slow += 1 if v > 20.0 else 0
-	print("over 20 ms: %d" % slow)
+	var when := []
+	for i in frame_ms.size():
+		if i >= 10 and frame_ms[i] > 20.0:
+			when.append(i)
+	print("over 20 ms: %d %s" % [slow, when.slice(0, 12)])
 	print("frames %d  mean %.2f  p50 %.2f  p95 %.2f  p99 %.2f  max %.2f ms" % [s.size(), mean / s.size(), s[s.size() / 2], s[int(s.size() * 0.95)], s[int(s.size() * 0.99)], s[-1]])
 	print("draws %d  triangles %d" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 	if opts.has("shot"):
@@ -344,4 +506,145 @@ func _tour(dir: String) -> void:
 			await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%02d-%s.png" % [dir, i, cam_kind])
+	get_tree().quit()
+
+
+func _shoot(dir: String, name: String, frames: int) -> void:
+	for f in frames:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [dir, name])
+
+
+func _ui_tour(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	dist = 0.385 * Course.length
+	_to("title")
+	await _shoot(dir, "1-title", 90)
+	_choose("ride")
+	cam_fixed = true
+	hud.clock = 260.0
+	time = 7.0
+	dist = 0.522 * Course.length
+	hud.place = -1
+	snap = true
+	await _shoot(dir, "2-ride", 100)
+	await _shoot(dir, "3-ride", 420)
+	_to("pause")
+	await _shoot(dir, "4-pause", 60)
+	_to("map")
+	await _shoot(dir, "5a-lift", 40)
+	await _shoot(dir, "5-valley", 130)
+	map.pick_place(3)
+	await _shoot(dir, "6-place", 80)
+	map.pick_place(6)
+	await _shoot(dir, "7-unknown", 80)
+	map.turn_page("world")
+	map.region = -1
+	await _shoot(dir, "8-world", 90)
+	map.pick_region(13)
+	await _shoot(dir, "9-region", 90)
+	get_tree().quit()
+
+
+func _press(code: Key) -> void:
+	var e := InputEventKey.new()
+	e.keycode = code
+	e.pressed = true
+	Input.parse_input_event(e)
+	await get_tree().create_timer(0.1).timeout
+
+
+func _tap(at: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
+	for down: bool in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = button
+		e.pressed = down
+		e.position = get_viewport().get_screen_transform() * at
+		e.global_position = e.position
+		Input.parse_input_event(e)
+		await get_tree().process_frame
+	await get_tree().create_timer(0.1).timeout
+
+
+func _try() -> void:
+	var fails := [0]
+	var check := func(what: String, ok: bool) -> void:
+		print("  %s %s" % ["ok  " if ok else "FAIL", what])
+		fails[0] += 0 if ok else 1
+	_to("title")
+	await get_tree().create_timer(1.2).timeout
+	await _press(KEY_DOWN)
+	check.call("down picks the map in the title", title.at == 1)
+	await _press(KEY_ENTER)
+	check.call("enter opens the map", mode == "map" and map.visible)
+	await get_tree().create_timer(1.6).timeout
+	await _press(KEY_ESCAPE)
+	await get_tree().create_timer(1.0).timeout
+	check.call("escape goes back to the title", mode == "title" and title.visible and not map.visible)
+	await _tap(title._row(0).get_center())
+	check.call("a click starts the ride", mode == "ride" and hud.visible)
+	await _press(KEY_ESCAPE)
+	var still := dist
+	await get_tree().create_timer(0.4).timeout
+	check.call("escape pauses, and the ride stops", mode == "pause" and is_equal_approx(still, dist))
+	await _press(KEY_ESCAPE)
+	await _press(KEY_M)
+	await get_tree().create_timer(1.6).timeout
+	check.call("the ride goes on under the map", mode == "map" and dist > still)
+	await _tap(get_viewport().get_visible_rect().size * 0.5, MOUSE_BUTTON_WHEEL_UP)
+	check.call("the wheel comes closer", map.want_far < 1330.0)
+	await _tap(map._book_spot(3))
+	await get_tree().create_timer(1.0).timeout
+	check.call("a click on a stamp shows its place", map.place == 3)
+	await _press(KEY_TAB)
+	await get_tree().create_timer(0.8).timeout
+	check.call("tab turns to the world", map.page == "world")
+	await _tap(map._on_screen(WorldMap.by_id["volcano"].mid, 0.0))
+	check.call("a click picks a region", map.region >= 0 and WorldMap.regions[map.region].id == "volcano")
+	await _press(KEY_TAB)
+	await _tap(map._book_spot(1))
+	await get_tree().create_timer(1.0).timeout
+	await _tap(map._go_box().get_center())
+	await get_tree().create_timer(1.2).timeout
+	var s := fposmod(dist / Course.length, 1.0)
+	check.call("the button starts from that place", mode == "ride" and not map.visible and absf(s - Places.ALL[1].at) < 0.035)
+	map_back = "ride"
+	await _press(KEY_M)
+	await get_tree().create_timer(1.4).timeout
+	map.pick_place(7)
+	await _press(KEY_ENTER)
+	check.call("a place not found yet cannot be started from", mode == "map")
+	print("%d failed" % fails[0])
+	get_tree().quit()
+
+
+## For --write-movie: a few seconds of every screen.
+func _film() -> void:
+	Places.keep = false
+	Places.found.clear()
+	for i in 5:
+		Places.found[Places.ALL[i].stamp] = true
+	hud.awake = true
+	warmed = true
+	dist = 0.35 * Course.length
+	_to("title")
+	await get_tree().create_timer(2.6).timeout
+	_choose("ride")
+	cam_fixed = true
+	hud.clock = 240.0
+	time = 4.0
+	dist = 0.655 * Course.length
+	hud.place = -1
+	await get_tree().create_timer(5.0).timeout
+	_to("map")
+	await get_tree().create_timer(3.2).timeout
+	map.pick_place(3)
+	await get_tree().create_timer(2.0).timeout
+	map.turn_page("world")
+	await get_tree().create_timer(2.2).timeout
+	map.pick_region(15)
+	await get_tree().create_timer(2.4).timeout
+	map.pick_region(9)
+	await get_tree().create_timer(2.4).timeout
 	get_tree().quit()

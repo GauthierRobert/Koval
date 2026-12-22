@@ -2,6 +2,7 @@
 shader_type spatial;
 render_mode unshaded, world_vertex_coords, cull_disabled;
 #include "paint.gdshaderinc"
+uniform float cut = 0.42; // lower for trees drawn a few pixels tall (the world map)
 uniform sampler2D leaf_tex : filter_linear_mipmap, repeat_disable;
 varying vec3 dark;
 varying vec3 light;
@@ -29,7 +30,7 @@ void vertex() {
 }
 void fragment() {
 	vec4 t = texture(leaf_tex, UV);
-	if (t.a < 0.42) { discard; }
+	if (t.a < cut) { discard; }
 	float k = smoothstep(0.16, 0.36, base_k + (t.r - 0.5) * 0.42);
 	k += 0.35 * smoothstep(0.5, 0.72, base_k + (t.r - 0.5) * 0.5);
 	ALBEDO = to_screen(mix(dark, light, k * 0.8));
