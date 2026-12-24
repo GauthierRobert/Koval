@@ -76,19 +76,19 @@
   --info-hover: color-mix(in srgb, var(--info-color) 15%, transparent);
 
   // ── 2. Surfaces (dark by default) ────────────────────────────
-  --bg-color: #0e191d;
-  --surface-color: #1a2a30;
-  --surface-card: #16252a;
-  --surface-hover: rgba(214, 236, 240, 0.07);
-  --surface-elevated: rgba(214, 236, 240, 0.045);
-  --surface-raised: rgba(214, 236, 240, 0.03);
-  --sidebar-color: #0a1316;
-  --glass-bg: #16252a;
+  --bg-color: #0d1114;
+  --surface-color: #1d2226;
+  --surface-card: #171c1f;
+  --surface-hover: rgba(234, 242, 245, 0.07);
+  --surface-elevated: rgba(234, 242, 245, 0.045);
+  --surface-raised: rgba(234, 242, 245, 0.03);
+  --sidebar-color: #0b0e10;
+  --glass-bg: #171c1f;
 
-  --text-color: #edf3f2;
+  --text-color: #eef1f2;
   /* Muted/dim meet WCAG AA (4.5:1) on every dark surface while staying below --text-color. */
-  --text-muted: #a9bcbf;
-  --text-dim: #8aa0a4;
+  --text-muted: #a8b1b6;
+  --text-dim: #8c979d;
 
   // Generic monochrome stops (kept for legacy refs)
   --color-black: #000;
@@ -98,7 +98,7 @@
   --color-very-dark: #1e272e;
 
   // Overlay scale (themes pick the channel polarity)
-  --overlay-channel: 214, 236, 240;
+  --overlay-channel: 234, 242, 245;
   --overlay-3: rgba(var(--overlay-channel), 0.03);
   --overlay-5: rgba(var(--overlay-channel), 0.05);
   --overlay-8: rgba(var(--overlay-channel), 0.08);
@@ -108,9 +108,9 @@
   --overlay-20: rgba(var(--overlay-channel), 0.2);
   --overlay-25: rgba(var(--overlay-channel), 0.25);
   --overlay-30: rgba(var(--overlay-channel), 0.3);
-  --overlay-backdrop: rgba(4, 10, 12, 0.72);
+  --overlay-backdrop: rgba(5, 8, 10, 0.72);
 
-  --text-channel: 237, 243, 242;
+  --text-channel: 238, 241, 242;
   --text-30: rgba(var(--text-channel), 0.3);
   --text-35: rgba(var(--text-channel), 0.35);
   --text-40: rgba(var(--text-channel), 0.4);
@@ -129,8 +129,8 @@
   --border-width: 1px;
   --border-width-strong: 2px;
   --border-style: solid;
-  --border-color: rgba(214, 236, 240, 0.12);
-  --border-color-strong: rgba(214, 236, 240, 0.24);
+  --border-color: rgba(234, 242, 245, 0.12);
+  --border-color-strong: rgba(234, 242, 245, 0.24);
   --glass-border: var(--border-color);
 
   // Radius scale
@@ -215,11 +215,11 @@
   --touch-target-min: 44px;
 
   // ── 6. Shadow / Elevation ────────────────────────────────────
-  --shadow-sm: 0 1px 2px rgba(3, 10, 12, 0.35);
-  --shadow-md: 0 4px 14px rgba(3, 10, 12, 0.4);
-  --shadow-lg: 0 16px 40px rgba(3, 10, 12, 0.5);
+  --shadow-sm: 0 1px 2px rgba(4, 7, 9, 0.35);
+  --shadow-md: 0 4px 14px rgba(4, 7, 9, 0.4);
+  --shadow-lg: 0 16px 40px rgba(4, 7, 9, 0.5);
   --shadow-glass: none;
-  --shadow-elevated: 0 12px 36px rgba(3, 10, 12, 0.45);
+  --shadow-elevated: 0 12px 36px rgba(4, 7, 9, 0.45);
   --shadow-inner-light: none;
   --shadow-accent-glow: none;
 
@@ -290,8 +290,8 @@
 
   // Scrollbar
   --scrollbar-size: 8px;
-  --scrollbar-thumb: rgba(214, 236, 240, 0.16);
-  --scrollbar-thumb-hover: rgba(214, 236, 240, 0.28);
+  --scrollbar-thumb: rgba(234, 242, 245, 0.16);
+  --scrollbar-thumb-hover: rgba(234, 242, 245, 0.28);
 
   // Skeleton
   --skeleton-base: var(--overlay-8);
@@ -342,7 +342,7 @@
   --ai-border-strong: rgba(99, 102, 241, 0.45);
 
   // Hero panel (.ui-hero): the one dark, high-contrast surface of a page
-  --hero-bg: #14363f;
+  --hero-bg: #1c2b31;
 
   // "Productive" form: the accent, unless a pack's accent is red like "overreaching"
   --form-productive: var(--accent-color);
@@ -368,7 +368,7 @@
   --block-interval: #ff5d6c;
   --block-steady: #3fcf8e;
   --block-ramp: #f5b83d;
-  --block-free: #8aa0a4;
+  --block-free: #8c979d;
 
   // Chart colors
   --chart-tsb-positive: #4aa8e0;
@@ -414,26 +414,26 @@
   --text-45: rgba(var(--text-channel), 0.6);
   --text-50: rgba(var(--text-channel), 0.6);
   --text-55: rgba(var(--text-channel), 0.62);
-  --bg-color: #e9efef;
+  --bg-color: #f1f3f4;
   --surface-color: #ffffff;
   --surface-card: #ffffff;
-  --surface-hover: rgba(16, 48, 56, 0.05);
-  --surface-elevated: rgba(16, 48, 56, 0.035);
-  --surface-raised: rgba(16, 48, 56, 0.025);
-  --sidebar-color: #12303a;
+  --surface-hover: rgba(20, 34, 40, 0.05);
+  --surface-elevated: rgba(20, 34, 40, 0.035);
+  --surface-raised: rgba(20, 34, 40, 0.025);
+  --sidebar-color: #1a262b;
   --glass-bg: #ffffff;
 
-  --text-color: #10262d;
+  --text-color: #162025;
   /* Muted/dim meet WCAG AA (4.5:1) on every light surface while staying below --text-color. */
-  --text-muted: #445c64;
-  --text-dim: #4f666e;
+  --text-muted: #4a585f;
+  --text-dim: #566369;
 
-  --border-color: rgba(16, 48, 56, 0.13);
-  --border-color-strong: rgba(16, 48, 56, 0.26);
+  --border-color: rgba(20, 34, 40, 0.13);
+  --border-color-strong: rgba(20, 34, 40, 0.26);
 
-  --overlay-channel: 16, 48, 56;
-  --text-channel: 16, 38, 45;
-  --overlay-backdrop: rgba(10, 28, 34, 0.5);
+  --overlay-channel: 20, 34, 40;
+  --text-channel: 22, 32, 37;
+  --overlay-backdrop: rgba(12, 20, 24, 0.5);
 
   --google-border: #dadce0;
 
@@ -448,15 +448,15 @@
   --mesh-stop-2: transparent;
   --mesh-stop-3: transparent;
 
-  --shadow-sm: 0 1px 2px rgba(16, 48, 56, 0.1);
-  --shadow-md: 0 4px 14px rgba(16, 48, 56, 0.12);
-  --shadow-lg: 0 16px 40px rgba(16, 48, 56, 0.16);
-  --shadow-glass: 0 1px 2px rgba(16, 48, 56, 0.06);
-  --shadow-elevated: 0 12px 36px rgba(16, 48, 56, 0.16);
+  --shadow-sm: 0 1px 2px rgba(20, 34, 40, 0.1);
+  --shadow-md: 0 4px 14px rgba(20, 34, 40, 0.12);
+  --shadow-lg: 0 16px 40px rgba(20, 34, 40, 0.16);
+  --shadow-glass: 0 1px 2px rgba(20, 34, 40, 0.06);
+  --shadow-elevated: 0 12px 36px rgba(20, 34, 40, 0.16);
   --shadow-inner-light: none;
 
-  --scrollbar-thumb: rgba(16, 48, 56, 0.2);
-  --scrollbar-thumb-hover: rgba(16, 48, 56, 0.32);
+  --scrollbar-thumb: rgba(20, 34, 40, 0.2);
+  --scrollbar-thumb-hover: rgba(20, 34, 40, 0.32);
 
   /* Mid-tone hues: readable as fills and strokes on white. */
   --primary-color: #f2571a;
@@ -471,7 +471,7 @@
   --block-steady: #17a86c;
   --block-ramp: #dd9a10;
   --block-cooldown: #5f6fe0;
-  --block-free: #7f959b;
+  --block-free: #84939a;
 }
 
 // The signal orange of the default look needs its own darker text shade.
@@ -479,21 +479,21 @@
   --accent-text: #a53306;
 }
 
-// Petrol surfaces: the navigation and the hero panel stay dark on both schemes of the default
+// Dark surfaces: the navigation and the hero panel stay dark on both schemes of the default
 // look, so they carry the light-on-dark tokens whatever the page around them uses. Theme packs
 // colour both through --sidebar-color / --hero-bg and their normal text tokens.
 :root[data-theme='light']:not([data-theme-pack]) :is(app-nav .sidenav, .ui-hero) {
   color-scheme: dark;
 
-  --text-color: #edf3f2;
-  --label-color: #edf3f2;
+  --text-color: #eef1f2;
+  --label-color: #eef1f2;
   --text-tint-mix: 80%;
   --text-tint-target: white;
   --success-text: #65d9a5;
   --danger-text: #ff7d89;
   --info-text: #8fccef;
-  --text-muted: #b5c8cc;
-  --text-dim: #93abb1;
+  --text-muted: #b6c2c7;
+  --text-dim: #98a6ac;
   --accent-color: #ff6b2c;
   --primary-color: #ff6b2c;
   --accent-text: #ff9060;
@@ -526,25 +526,25 @@
   --form-productive-text: var(--accent-text);
   --seg-track: var(--overlay-5);
   --seg-active: var(--overlay-15);
-  --text-channel: 237, 243, 242;
+  --text-channel: 238, 241, 242;
   --text-45: rgba(var(--text-channel), 0.6);
   --text-50: rgba(var(--text-channel), 0.6);
   --text-55: rgba(var(--text-channel), 0.62);
-  --overlay-channel: 214, 236, 240;
-  --overlay-3: rgba(214, 236, 240, 0.05);
-  --overlay-5: rgba(214, 236, 240, 0.08);
-  --overlay-8: rgba(214, 236, 240, 0.12);
-  --overlay-10: rgba(214, 236, 240, 0.14);
-  --overlay-12: rgba(214, 236, 240, 0.16);
-  --overlay-15: rgba(214, 236, 240, 0.18);
-  --overlay-20: rgba(214, 236, 240, 0.24);
-  --overlay-25: rgba(214, 236, 240, 0.29);
-  --overlay-30: rgba(214, 236, 240, 0.34);
-  --surface-hover: rgba(214, 236, 240, 0.12);
-  --surface-elevated: rgba(214, 236, 240, 0.07);
-  --border-color: rgba(214, 236, 240, 0.16);
-  --border-color-strong: rgba(214, 236, 240, 0.28);
-  --surface-color: #1d4450;
+  --overlay-channel: 234, 242, 245;
+  --overlay-3: rgba(234, 242, 245, 0.05);
+  --overlay-5: rgba(234, 242, 245, 0.08);
+  --overlay-8: rgba(234, 242, 245, 0.12);
+  --overlay-10: rgba(234, 242, 245, 0.14);
+  --overlay-12: rgba(234, 242, 245, 0.16);
+  --overlay-15: rgba(234, 242, 245, 0.18);
+  --overlay-20: rgba(234, 242, 245, 0.24);
+  --overlay-25: rgba(234, 242, 245, 0.29);
+  --overlay-30: rgba(234, 242, 245, 0.34);
+  --surface-hover: rgba(234, 242, 245, 0.12);
+  --surface-elevated: rgba(234, 242, 245, 0.07);
+  --border-color: rgba(234, 242, 245, 0.16);
+  --border-color-strong: rgba(234, 242, 245, 0.28);
+  --surface-color: #2a3a41;
 }
 
 [data-theme-pack] {

@@ -47,16 +47,16 @@ export const THEME_PACKS: readonly ThemePackMeta[] = [
     fallbackLabel: 'Default',
     supportsLight: true,
     preview: {
-      bg: '#0e191d',
+      bg: '#0d1114',
       accent: '#ff6b2c',
-      surface: '#1a2a30',
-      text: '#edf3f2',
+      surface: '#1d2226',
+      text: '#eef1f2',
     },
     previewLight: {
-      bg: '#e9efef',
+      bg: '#f1f3f4',
       accent: '#f2571a',
       surface: '#ffffff',
-      text: '#10262d',
+      text: '#162025',
     },
   },
   {

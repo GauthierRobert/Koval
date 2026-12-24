@@ -1,6 +1,6 @@
 ---
 name: ui-ux-design
-description: Use when creating or modifying HTML templates and SCSS/CSS for Angular components, global styles, design tokens or theme packs. Enforces the token-driven petrol-and-orange design language (flat panels, one dark hero per page, workouts drawn as profiles), visual hierarchy, spacing rhythm, responsive layout down to 320px, accessibility and interaction patterns.
+description: Use when creating or modifying HTML templates and SCSS/CSS for Angular components, global styles, design tokens or theme packs. Enforces the token-driven slate-and-orange design language (flat panels, one dark hero per page, workouts drawn as profiles), visual hierarchy, spacing rhythm, responsive layout down to 320px, accessibility and interaction patterns.
 paths:
   - "frontend/src/**/*.html"
   - "frontend/src/**/*.scss"
@@ -11,7 +11,7 @@ paths:
 
 ## Overview
 
-The look borrows from a race road book: petrol surfaces, one signal orange, big figures, and training drawn as a stage profile. Every UI element must feel intentional, consistent, and accessible. Design for the smallest screen first in your head, then implement desktop-first with `max-width` breakpoints.
+The look borrows from a race road book: near-neutral slate surfaces (a trace of petrol, never blue), one signal orange, big figures, and training drawn as a stage profile. Every UI element must feel intentional, consistent, and accessible. Design for the smallest screen first in your head, then implement desktop-first with `max-width` breakpoints.
 
 The look is driven **entirely by CSS custom properties**: the canonical token surface is
 `frontend/src/styles/_tokens.scss`, theme packs in `styles/themes/` only override tokens (read
