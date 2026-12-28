@@ -5,7 +5,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.0</version>
+        <version>4.2.1</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>com.example</groupId>
@@ -15,7 +15,7 @@
     <description>Backend for AI Training Planner</description>
     <properties>
         <java.version>25</java.version>
-        <spring-ai.version>2.1.0</spring-ai.version>
+        <spring-ai.version>2.1.1</spring-ai.version>
         <!-- Boot 4.2.0 pins 11.0.27; 11.0.29 fixes the Nov 2026 Tomcat CVEs (HTTP upgrade leak
              among them). Drop this override once the Boot parent ships 11.0.29 or later. -->
         <tomcat.version>11.0.29</tomcat.version>
@@ -169,7 +169,7 @@
         <dependency>
             <groupId>com.google.auth</groupId>
             <artifactId>google-auth-library-oauth2-http</artifactId>
-            <version>1.58.0</version>
+            <version>1.61.0</version>
         </dependency>
 
         <!-- RabbitMQ for club feed SSE fan-out across instances (local dev). Boot 4.2 split the
@@ -254,7 +254,7 @@
             <dependency>
                 <groupId>com.google.cloud</groupId>
                 <artifactId>libraries-bom</artifactId>
-                <version>26.94.0</version>
+                <version>26.97.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
